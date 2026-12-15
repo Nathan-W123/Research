@@ -1,0 +1,9 @@
+# tested with Python 3.13
+tensorflow-cpu==2.22.0
+keras==3.16.0
+numpy>=2.0
+scipy>=1.18
+scikit-learn>=1.10
+matplotlib>=3.9
+gemmi>=0.7      # mmCIF -> PDB fallback for entries without a PDB-format file
+pdb2pqr>=3.6      # AMBER charges for the electrostatic-potential feature

@@ -1,0 +1,6 @@
+data/pdb/
+data/features/
+data/runs/
+data/clusters-by-entity-30.txt
+data/*.out
+__pycache__/
