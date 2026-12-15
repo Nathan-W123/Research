@@ -202,7 +202,7 @@ On Complex I the flag marks a quarter of the placed waters, 93–94% of them unc
 
 Retraining Model B with near-miss negatives (cavity points 1.2–2.4 Å from a crystal water) did **not** fix the position error. The check of why turned up something larger: the 2.8 Å minimum spacing between placed waters was itself blocking waters that sit next to other waters. At 2.4 Å spacing recovery rises 4–5 points on every split at the same false-water count, with no retraining.
 
-**One configuration is better than the published one on all three splits:** near-miss + hard negatives, 2.4 Å spacing (4-2 network, 5-seed ensemble, p ≥ 0.5).
+**Best configuration: near-miss + hard negatives at 2.4 Å spacing.** It beats the published pipeline on both recovery and false waters in all three splits (4-2 network, 5-seed ensemble, p ≥ 0.5). Hard negatives alone at 2.4 Å also do, but by less on Complex I (60.7%; 284 and 65.8%; 259).
 
 | Split | Published (2.8 Å): recovered; false/100 | Near-miss + hard negatives, 2.4 Å | Change |
 |---|---|---|---|
