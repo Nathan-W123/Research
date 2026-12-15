@@ -149,6 +149,44 @@ def predict_cands(runs, split, fold, which, arch, seed, cands):
             for c in cands]
 
 
+def plot_summary(results, out):
+    """PR-AUC and placement recovery per split (re-run with --summary-only)"""
+    sp = [s for s in ("xray_cv", "ci_out", "ci_loso") if s in results]
+    fig, axs = plt.subplots(1, 2, figsize=(12, 4.6))
+    w = 0.18
+    for i, s in enumerate(sp):
+        for j, arch in enumerate(ARCHS):
+            for k, which in enumerate("AB"):
+                r = results[s][f"{which}_{arch}"]
+                x = i + (j * 2 + k - 1.5) * w
+                m, e = r["mean_std"]["PR_AUC"]
+                axs[0].bar(x, m, w, yerr=e, color=COL[which], alpha=1.0 if j else 0.55, capsize=2,
+                           label=f"{which} {ARCH_LABEL[arch].replace('70', '75' if which == 'B' else '70', 1)}" if i == 0 else None)
+                if "placement" in r:
+                    m, e = r["placement"]["t0.5_mean_std"]["recovered_pct"]
+                    axs[1].bar(x, m, w, yerr=e, color=COL[which], alpha=1.0 if j else 0.55, capsize=2,
+                               label=f"{which} {ARCH_LABEL[arch].replace('70', '75' if which == 'B' else '70', 1)}" if i == 0 else None)
+        axs[0].plot([i - 2 * w, i + 2 * w], [results[s]["always_no"]["PR_AUC"]] * 2, "k--", lw=1,
+                    label="always no" if i == 0 else None)
+        axs[0].plot([i - 2 * w, i + 2 * w], [results[s]["dowser_E_only"]["PR_AUC"]] * 2, ":", color="0.3", lw=1.5,
+                    label="Dowser E alone" if i == 0 else None)
+        if "placement" in results[s]["dowser_E_only"]:
+            axs[1].plot([i - 2 * w, i + 2 * w], [results[s]["dowser_E_only"]["placement"]["t0.5"]["recovered_pct"]] * 2,
+                        ":", color="0.3", lw=1.5, label="Dowser E alone (E<0)" if i == 0 else None)
+    for ax, t in zip(axs, ["PR-AUC, point set (mean ± std, 5 seeds)",
+                           "% internal crystal waters recovered ≤1 Å (p ≥ 0.5, NMS 2.8 Å)"]):
+        ax.set_xticks(range(len(sp)))
+        ax.set_xticklabels([SPLIT_LABEL[s].replace(" (", "\n(") for s in sp], fontsize=8)
+        ax.set_title(t, fontsize=10)
+    axs[0].set_ylim(0, 1.05)
+    axs[1].set_ylim(0, 100)
+    h, l = axs[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=6, fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.savefig(os.path.join(out, "summary.png"), dpi=150)
+    plt.close(fig)
+
+
 # ----------------------------------------------------------------------------- main
 def fmt(ms, k, pct=False, nd=3):
     m, s = ms[k]
@@ -163,8 +201,12 @@ if __name__ == "__main__":
     ap.add_argument("--features", default="data/features")
     ap.add_argument("--out", default="results")
     ap.add_argument("--no-placement", action="store_true")
+    ap.add_argument("--summary-only", action="store_true", help="redraw summary.png from metrics.json")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    if a.summary_only:
+        plot_summary(json.load(open(os.path.join(a.out, "metrics.json"))), a.out)
+        sys.exit()
     # dataset table + leakage diagnostic (share of points with a crystal water among the 10
     # nearest atoms if waters were part of the environment, as in DowserNN)
     metas = [json.loads(str(np.load(f)["meta"])) for f in sorted(glob.glob(os.path.join(a.features, "*_points.npz")))]
@@ -331,40 +373,7 @@ if __name__ == "__main__":
             print(f"{split}: candidate features missing, placement skipped")
         plt.close("all")
 
-    # ---------------- summary figure: PR-AUC and placement recovery per split
-    sp = [s for s in ("xray_cv", "ci_out", "ci_loso") if s in results]
-    fig, axs = plt.subplots(1, 2, figsize=(12, 4.2))
-    w = 0.18
-    for i, s in enumerate(sp):
-        for j, arch in enumerate(ARCHS):
-            for k, which in enumerate("AB"):
-                r = results[s][f"{which}_{arch}"]
-                x = i + (j * 2 + k - 1.5) * w
-                m, e = r["mean_std"]["PR_AUC"]
-                axs[0].bar(x, m, w, yerr=e, color=COL[which], alpha=1.0 if j else 0.55, capsize=2,
-                           label=f"{which} {ARCH_LABEL[arch]}" if i == 0 else None)
-                if "placement" in r:
-                    m, e = r["placement"]["t0.5_mean_std"]["recovered_pct"]
-                    axs[1].bar(x, m, w, yerr=e, color=COL[which], alpha=1.0 if j else 0.55, capsize=2,
-                               label=f"{which} {ARCH_LABEL[arch]}" if i == 0 else None)
-        axs[0].plot([i - 2 * w, i + 2 * w], [results[s]["always_no"]["PR_AUC"]] * 2, "k--", lw=1,
-                    label="always no" if i == 0 else None)
-        axs[0].plot([i - 2 * w, i + 2 * w], [results[s]["dowser_E_only"]["PR_AUC"]] * 2, ":", color="0.3", lw=1.5,
-                    label="Dowser E alone" if i == 0 else None)
-        if "placement" in results[s]["dowser_E_only"]:
-            axs[1].plot([i - 2 * w, i + 2 * w], [results[s]["dowser_E_only"]["placement"]["t0.5"]["recovered_pct"]] * 2,
-                        ":", color="0.3", lw=1.5, label="Dowser E alone (E<0)" if i == 0 else None)
-    for ax, t in zip(axs, ["PR-AUC, point set (mean ± std, 5 seeds)",
-                           "% internal crystal waters recovered ≤1 Å (p ≥ 0.5, NMS 2.8 Å)"]):
-        ax.set_xticks(range(len(sp)))
-        ax.set_xticklabels([SPLIT_LABEL[s].replace(" (", "\n(") for s in sp], fontsize=8)
-        ax.set_title(t, fontsize=10)
-        ax.legend(fontsize=7, loc="lower left")
-    axs[0].set_ylim(0, 1.05)
-    axs[1].set_ylim(0, 100)
-    fig.tight_layout()
-    fig.savefig(os.path.join(a.out, "summary.png"), dpi=150)
-    plt.close(fig)
+    plot_summary(results, a.out)
 
     with open(os.path.join(a.out, "metrics.json"), "w") as f:
         json.dump(results, f, indent=1, default=float)

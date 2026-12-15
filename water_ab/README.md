@@ -4,7 +4,86 @@
 **Model B** uses the same 70 plus 5 physics features: Dowser energy, electrostatic potential, H-bond donor count, H-bond acceptor count and buriedness.
 Everything else is identical between A and B: data, splits, architecture, optimiser, seeds and early-stopping rule.
 
-RESULTS_PLACEHOLDER
+## Results
+
+**Short answer: yes.** B beats A on every split, both architectures and every metric, and it is better in 100% of the protein-level bootstrap resamples.
+Most of the gain comes from the Dowser energy: `dowser_E` alone (water if E < 0) almost matches B on PR-AUC and recovers slightly more crystal waters, but it places more false waters.
+
+![summary](results/summary.png)
+
+### Point set (held-out proteins; p ≥ 0.5; mean ± std over 5 seeds)
+| Split | Model | Precision | Recall | PR-AUC | TP / FP / FN / TN |
+|---|---|---|---|---|---|
+| X-ray 5-fold | A 70-4-2 | 0.846 ± 0.006 | 0.838 ± 0.008 | 0.916 ± 0.002 | 3215 / 585 / 622 / 4901 |
+| | **B 75-4-2** | **0.968 ± 0.001** | **0.967 ± 0.003** | **0.993 ± 0.000** | 3709 / 124 / 128 / 5362 |
+| | A 70-64-32-2 | 0.861 ± 0.008 | 0.842 ± 0.007 | 0.922 ± 0.002 | 3232 / 523 / 605 / 4963 |
+| | B 75-64-32-2 | 0.960 ± 0.002 | 0.959 ± 0.003 | 0.991 ± 0.001 | 3681 / 154 / 156 / 5332 |
+| | Dowser E alone | 0.909 | 0.995 | 0.991 | 3818 / 384 / 19 / 5102 |
+| | always no | — | 0 | 0.412 | 0 / 0 / 3837 / 5486 |
+| Complex I held out | A 70-4-2 | 0.675 ± 0.017 | 0.836 ± 0.036 | 0.773 ± 0.019 | 3387 / 1642 / 663 / 4144 |
+| | **B 75-4-2** | **0.773 ± 0.015** | **0.932 ± 0.008** | **0.887 ± 0.011** | 3774 / 1111 / 276 / 4675 |
+| | A 70-64-32-2 | 0.689 ± 0.006 | 0.841 ± 0.011 | 0.794 ± 0.010 | 3405 / 1535 / 645 / 4251 |
+| | B 75-64-32-2 | 0.759 ± 0.009 | 0.927 ± 0.007 | 0.865 ± 0.017 | 3753 / 1194 / 297 / 4592 |
+| | Dowser E alone | 0.704 | 0.996 | 0.876 | 4032 / 1695 / 18 / 4091 |
+| | always no | — | 0 | 0.412 | 0 / 0 / 4050 / 5786 |
+| Complex I leave-one-out | A 70-4-2 | 0.744 ± 0.007 | 0.774 ± 0.027 | 0.831 ± 0.002 | 3133 / 1081 / 917 / 4705 |
+| | **B 75-4-2** | **0.838 ± 0.003** | **0.899 ± 0.003** | **0.922 ± 0.002** | 3641 / 702 / 409 / 5084 |
+| | A 70-64-32-2 | 0.751 ± 0.004 | 0.805 ± 0.009 | 0.837 ± 0.005 | 3262 / 1081 / 788 / 4705 |
+| | B 75-64-32-2 | 0.834 ± 0.002 | 0.887 ± 0.007 | 0.916 ± 0.002 | 3591 / 716 / 459 / 5070 |
+
+TP/FP/FN/TN are rounded seed means. Full table, with ECE and ensemble values: [`results/point_metrics.md`](results/point_metrics.md).
+
+**B − A in PR-AUC (5-seed ensemble, protein-level bootstrap 95% CI):**
+| Split | 4-2 | 64-32-2 |
+|---|---|---|
+| X-ray 5-fold | +0.072 [0.064, 0.079] | +0.060 [0.052, 0.067] |
+| Complex I held out | +0.091 [0.082, 0.108] | +0.069 [0.061, 0.077] |
+| Complex I leave-one-out | +0.081 [0.069, 0.099] | +0.068 [0.061, 0.082] |
+
+The Complex I CIs resample only 5 structures, so treat them as rough.
+
+### Placement (all candidate points, NMS 2.8 Å, p ≥ 0.5)
+"Recovered" means a placed water within 1 Å of an internal crystal water. "False" means a placed water with no crystal water within 1 Å, reported per 100 internal crystal waters.
+
+| Split (internal crystal waters) | A 70-4-2 | B 75-4-2 | A 70-64-32-2 | B 75-64-32-2 | Dowser E < 0 |
+|---|---|---|---|---|---|
+| X-ray (3,837) — % recovered | 56.5 ± 0.5 | **73.2 ± 0.7** | 56.4 ± 0.7 | 70.5 ± 0.8 | 76.3 |
+| X-ray — false / 100 | 259 | **101** | 277 | 115 | 168 |
+| Complex I held out (4,050) — % recovered | 45.4 ± 0.8 | **55.3 ± 0.7** | 44.8 ± 0.5 | 53.5 ± 0.9 | 58.4 |
+| Complex I held out — false / 100 | 439 | **302** | 444 | 316 | 381 |
+| Complex I leave-one-out (4,050) — % recovered | 48.8 ± 0.5 | **60.5 ± 0.3** | 48.4 ± 0.7 | 58.0 ± 0.6 | 58.4 |
+| Complex I leave-one-out — false / 100 | 407 | **268** | 423 | 279 | 381 |
+
+"Always no" places nothing (0% recovered, 0 false). Recall/false-water curves over all thresholds are in `results/placement_*.png`; on them B sits on or just left of the Dowser-E curve, and A is clearly worse than both. Full table: [`results/placement_metrics.md`](results/placement_metrics.md).
+
+### Calibration and seed-spread uncertainty (5-seed ensemble)
+| Split | Model | ECE | Brier | AUROC (seed std → error) | Error rate, low / mid / high std tercile |
+|---|---|---|---|---|---|
+| X-ray 5-fold | A 4-2 | 0.044 | 0.092 | 0.82 | 0.9 / 7.1 / 29.3% |
+| | B 4-2 | **0.009** | **0.020** | **0.93** | 0.0 / 0.3 / 6.9% |
+| | A 64-32 | 0.037 | 0.081 | 0.83 | 0.8 / 5.2 / 26.4% |
+| | B 64-32 | 0.009 | 0.022 | 0.93 | 0.1 / 0.4 / 8.2% |
+| Complex I held out | A 4-2 | 0.098 | 0.158 | 0.76 | 3.8 / 22.7 / 39.3% |
+| | B 4-2 | 0.098 | **0.112** | **0.83** | 0.7 / 9.2 / 31.7% |
+| | A 64-32 | 0.108 | 0.157 | 0.76 | 3.3 / 21.3 / 38.5% |
+| | B 64-32 | 0.101 | 0.119 | 0.82 | 0.8 / 10.3 / 33.2% |
+| Complex I leave-one-out | A 4-2 | 0.058 | 0.134 | 0.76 | 2.3 / 18.5 / 36.0% |
+| | B 4-2 | 0.055 | **0.085** | **0.85** | 0.0 / 5.7 / 26.9% |
+| | A 64-32 | 0.070 | 0.130 | 0.78 | 2.1 / 16.3 / 34.5% |
+| | B 64-32 | 0.055 | 0.086 | 0.85 | 0.1 / 5.8 / 27.6% |
+
+- On X-ray proteins, B is well calibrated (ECE 0.009).
+- On Complex I trained on X-ray only, A and B are equally miscalibrated (ECE ≈ 0.10). Both over-predict water above p ≈ 0.4 (see `results/calibration_ci_out.png`).
+- The seed spread is a useful uncertainty signal. The most uncertain third of points is wrong 7–39% of the time, versus 0–4% for the least uncertain third. B's spread ranks its errors better than A's does (AUROC 0.82–0.93 vs 0.76–0.83).
+
+### Architecture
+The 4-unit and 64-32 networks perform almost the same. The 4-unit net is slightly better for B, and the 64-32 net is slightly better for A on the point set. The extra capacity buys nothing in placement.
+
+### Caveats
+- **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
+- **Unmodelled waters.** Many "false" waters may be real waters that are missing from the model, especially in 2.4–2.7 Å cryo-EM maps. False-water counts are upper bounds.
+- **Leave-one-out homologs.** In Complex I leave-one-out, homologous Complex I structures are in training (see Splits).
+- **Energy dominates.** B's gain over A is mostly `dowser_E`. A per-feature ablation was not run.
 
 ## Reproduce
 
@@ -20,10 +99,10 @@ Every step caches per-protein output under `data/` (git-ignored), so an interrup
 | Step | Script | Time on 4 CPUs |
 |---|---|---|
 | Pick X-ray set | `scripts/select_dataset.py` | 1 min |
-| Point sets (train/test) | `build_features.py --part points` | ~25 min |
-| Train 220 models | `scripts/train.py` | TRAIN_TIME |
-| All candidate points (placement test) | `build_features.py --part candidates` | CAND_TIME |
-| Metrics and plots | `scripts/evaluate.py` | EVAL_TIME |
+| Point sets (train/test) | `build_features.py --part points` | ~12 min |
+| Train 220 models | `scripts/train.py` | ~51 min |
+| All candidate points (placement test) | `build_features.py --part candidates` | ~2.5 h (Dowser `placeWat`, ~6 ms/point) |
+| Metrics and plots | `scripts/evaluate.py` | ~12 min |
 
 ## Methods
 
@@ -106,4 +185,4 @@ In `ci_loso`, homologs of the test structure (the same complex from other specie
 | No feature scaling; fixed 30 epochs | Standardised inputs; early stopping on held-out proteins | As requested; applied identically to A and B. |
 | `find_n_nearest_atoms` skips the closest atom even for non-atom sites (DowserNN version) | The DowserPy version is used: a site's own atom is skipped only when it coincides with the site. Checked equal to DowserPy's `generate_Z_descriptors` (max abs diff 2e-7). | — |
 
-**Leakage diagnostic:** the share of points that would have a crystal water among their 10 nearest atoms if waters were in the environment. LEAK_PLACEHOLDER
+**Leakage diagnostic:** the share of points that would have a crystal water among their 10 nearest atoms if waters were in the environment. X-ray: 0.67 of positives vs 0.08 of negatives. Complex I: 0.74 of positives vs 0.15 of negatives. Leaving waters in would hand the network the label.
