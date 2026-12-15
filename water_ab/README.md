@@ -54,6 +54,8 @@ The Complex I CIs resample only 5 structures, so treat them as rough.
 | Complex I leave-one-out (4,050) — % recovered | 48.8 ± 0.5 | **60.5 ± 0.3** | 48.4 ± 0.7 | 58.0 ± 0.6 | 58.4 |
 | Complex I leave-one-out — false / 100 | 407 | **268** | 423 | 279 | 381 |
 
+These numbers keep placed waters at least 2.8 Å apart. That rule turned out to be too wide: at 2.4 Å every model recovers about 5–8 points more and B still leads A by 10–17 points (see "Near-miss negatives and the spacing rule" below; [`results_nms24/`](results_nms24/placement_metrics.md)).
+
 "Always no" places nothing (0% recovered, 0 false). Recall/false-water curves over all thresholds are in `results/placement_*.png`; on them B sits on or just left of the Dowser-E curve, and A is clearly worse than both. Full table: [`results/placement_metrics.md`](results/placement_metrics.md).
 
 ### Calibration and seed-spread uncertainty (5-seed ensemble)
@@ -196,6 +198,63 @@ On Complex I the flag marks a quarter of the placed waters, 93–94% of them unc
 
 **What is left.** Even in ordered regions of Complex I, 69–77% of placed waters have no modelled water within 1 Å. The data cannot say how many of those are real waters the cryo-EM maps did not resolve.
 
+### Near-miss negatives and the spacing rule
+
+Retraining Model B with near-miss negatives (cavity points 1.2–2.4 Å from a crystal water) did **not** fix the position error. The check of why turned up something larger: the 2.8 Å minimum spacing between placed waters was itself blocking waters that sit next to other waters. At 2.4 Å spacing recovery rises 4–5 points on every split at the same false-water count, with no retraining.
+
+**One configuration is better than the published one on all three splits:** near-miss + hard negatives, 2.4 Å spacing (4-2 network, 5-seed ensemble, p ≥ 0.5).
+
+| Split | Published (2.8 Å): recovered; false/100 | Near-miss + hard negatives, 2.4 Å | Change |
+|---|---|---|---|
+| X-ray | 74.4%; 97 | 79.9%; 70 | +5.5 points, 28% fewer false |
+| Complex I held out | 57.3%; 291 | 63.4%; 262 | +6.1 points, 10% fewer false |
+| Complex I leave-one-out | 61.9%; 260 | 66.1%; 254 | +4.2 points, 2% fewer false |
+
+**1. Near-miss negatives** (`build_hardneg.py --shell-frac`). Half of every protein's negatives (5,640 of 11,272) were replaced by random cavity points 1.2–2.4 Å from a crystal water, Complex I included. Published placement, 2.8 Å spacing, mean ± std over 5 seeds; gain is against baseline B at the same false count:
+
+| Split | Baseline B: recovered; false/100 | Near-miss B | Gain (points) | Near-miss points called water |
+|---|---|---|---|---|
+| X-ray | 73.2 ± 0.7%; 101 ± 3 | 73.4 ± 0.6%; 103 ± 2 | −0.6 | 23% → 16% |
+| Complex I held out | 55.3 ± 0.7%; 302 ± 11 | 59.3 ± 0.5%; 257 ± 6 | **+4.6** | 44% → 21% |
+| Complex I leave-one-out | 60.5 ± 0.3%; 268 ± 4 | 60.9 ± 1.1%; 261 ± 4 | −0.5 | 31% → 18% |
+
+The network learned to reject near-miss points, but the water it places still lands in the same spot: recovery within 1.5 and 2 Å does not improve on any split. The one real gain is on Complex I when trained on X-ray proteins only. The cost is point recall on waters: X-ray 96.7% → 92.9%, Complex I 93.2% → 80.5% (held out) and 89.9% → 81.6% (leave-one-out).
+
+![near-miss negatives](results_followup/nearmiss_curves.png)
+
+**2. Where the position error sits** (`followup.py neighbours`). Internal crystal waters grouped by how many other crystal waters lie within 3.5 Å, baseline B, % recovered within 1 Å:
+
+| Split | No water neighbour | 1 neighbour | 2+ neighbours |
+|---|---|---|---|
+| Share of internal waters, X-ray / Complex I | 37% / 34% | 38% / 35% | 25% / 31% |
+| X-ray, 2.8 Å spacing | 91 | 75 | 49 |
+| X-ray, 2.4 Å spacing | 92 | 80 | 60 |
+| Complex I held out, 2.8 Å | 70 | 59 | 42 |
+| Complex I held out, 2.4 Å | 75 | 67 | 51 |
+| Complex I leave-one-out, 2.8 Å | 74 | 62 | 48 |
+| Complex I leave-one-out, 2.4 Å | 77 | 68 | 56 |
+
+Isolated waters are found; waters in pairs and clusters are not. Two causes:
+
+- **The spacing rule.** 35% of X-ray and 18.5% of Complex I internal waters have another crystal water 2.4–2.8 Å away, so a 2.8 Å rule cannot place both where they are. Only 2.6% of X-ray waters have one closer than 2.4 Å (10% in Complex I).
+- **No water–water information.** For a water with 2+ water neighbours, the true site outscores its surroundings in only 45% of X-ray cases (93% for isolated waters), and by Dowser energy alone in 37%. Each point is scored against the protein only, so the model cannot see what a neighbouring water does to the best position. Near-miss training leaves this unchanged (46%).
+
+**3. Spacing 2.8 → 2.4 Å** (`evaluate.py --nms 2.4`, no retraining; mean ± std over 5 seeds):
+
+| Split | B, 2.8 Å: recovered; false/100 | B, 2.4 Å | B, 2.4 Å at the 2.8 Å false count | A, 2.4 Å |
+|---|---|---|---|---|
+| X-ray | 73.2 ± 0.7%; 101 | 78.6 ± 0.9%; 116 | 78.8% (+4.4) | 62.1 ± 0.6%; 294 |
+| Complex I held out | 55.3 ± 0.7%; 302 | 62.9 ± 0.7%; 377 | 62.5% (+5.2) | 52.4 ± 0.8%; 545 |
+| Complex I leave-one-out | 60.5 ± 0.3%; 268 | 66.3 ± 0.3%; 328 | 65.6% (+3.7) | 54.8 ± 0.7%; 497 |
+
+The fourth column raises the threshold until the 2.4 Å placement makes as many false waters as the published one (5-seed ensemble). The 2.4 Å curve is on or above the 2.8 Å curve at every threshold:
+
+![spacing](results_followup/spacing_curves.png)
+
+2.4 Å was not tuned: it is the closest approach already allowed between a candidate point and a protein atom. On the choosing folds recovery keeps rising as the spacing shrinks (85.7% at 2.0 Å), so there is no optimum to pick and the limit has to come from what waters physically do. The A-versus-B result is unchanged at 2.4 Å.
+
+**What is left.** With 2.4 Å spacing, waters with 2+ water neighbours are still recovered only 51–60% of the time. That part needs a model that knows about neighbouring waters when it scores a point.
+
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
 - **Unmodelled waters.** Many "false" waters may be real waters that are missing from the model, especially in 2.4–2.7 Å cryo-EM maps. False-water counts are upper bounds.
@@ -230,6 +289,20 @@ python scripts/followup.py score --runs data/runs --tag base
 python scripts/followup.py score --runs data/runs_hn --tag hn
 python scripts/followup.py refine                                      # position rules on baseline B
 python scripts/followup.py report                                      # -> results_followup/
+```
+
+Near-miss negatives and the spacing rule:
+
+```bash
+python scripts/build_hardneg.py --dst data/features_shell --frac 0 --shell-frac 0.5
+python scripts/build_hardneg.py --dst data/features_shellhn --frac 0.33 --shell-frac 0.33
+python scripts/train.py --train-features data/features_shell --runs data/runs_shell --inputs B
+python scripts/train.py --train-features data/features_shellhn --runs data/runs_shellhn --inputs B
+for t in hn shell shellhn; do python scripts/followup.py score --runs data/runs_$t --tag $t; done
+python scripts/followup.py score --runs data/runs --tag base
+python scripts/followup.py compare                                     # -> results_followup/nearmiss.*, spacing_curves.png
+python scripts/followup.py neighbours                                  # -> results_followup/neighbours.*
+python scripts/evaluate.py --nms 2.4 --out results_nms24               # original A/B placement at 2.4 Å spacing
 ```
 
 ## Methods

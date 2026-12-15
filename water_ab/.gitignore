@@ -10,3 +10,7 @@ data/diagnose/
 data/features_hn/
 data/runs_hn/
 data/followup/
+data/features_shell/
+data/features_shellhn/
+data/runs_shell/
+data/runs_shellhn/

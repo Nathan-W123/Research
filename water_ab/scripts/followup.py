@@ -6,11 +6,15 @@
   refine   compare ways of choosing the exact position inside a high-score region
            (existing models, no retraining); choose on X-ray folds f0-f1, report on the rest
   report   baseline B vs hard-negative B, with and without refinement, plus the B-factor flag
+  compare  baseline B vs Model B retrained on each harder-negative set (hard, near-miss, both)
+  neighbours  position error split by how many crystal waters sit next to each water
 
   python3 scripts/followup.py score --runs data/runs    --tag base
   python3 scripts/followup.py score --runs data/runs_hn --tag hn
   python3 scripts/followup.py refine
   python3 scripts/followup.py report --out results_followup
+  python3 scripts/followup.py compare        # all training sets side by side (needs `score` for each tag)
+  python3 scripts/followup.py neighbours     # position error for waters with / without water neighbours
 """
 import argparse
 import glob
@@ -94,6 +98,18 @@ def cmd_score(a):
             M = [margin(hZ[te], *load_weights(a.runs, "xray_cv", f["fold"], arch, sd)[:3]) for sd in SEEDS]
             np.savez(out, m=np.stack(M).astype(np.float32), y=hy[te], hard=hh[te])
     print("hard-negative test points scored")
+    # same idea for every split, on the set that holds all three kinds of negative
+    if a.kind_features and os.path.isdir(a.kind_features):
+        kp, kZ, ky, kk = load_hard(a.kind_features)
+        for f in folds:
+            te = np.isin(kp, f["test"])
+            for arch in a.archs:
+                out = os.path.join(a.cache, f"{a.tag}_{arch}_kindpts_{f['split']}_{f['fold']}.npz")
+                if os.path.exists(out):
+                    continue
+                M = [margin(kZ[te], *load_weights(a.runs, f["split"], f["fold"], arch, sd)[:3]) for sd in SEEDS]
+                np.savez(out, m=np.stack(M).astype(np.float32), y=ky[te], kind=kk[te])
+        print("points by kind scored")
 
 
 def load_hard(feat_hn):
@@ -151,7 +167,7 @@ def ens_p(m):
     return sig(m.astype(np.float32)).astype(np.float32).mean(0)
 
 
-def place(c, p, t=0.5, order="p", move=None, r=1.0, iters=1):
+def place(c, p, t=0.5, order="p", move=None, r=1.0, iters=1, nms=NMS_R):
     """Indices of the candidate points where waters are placed.
 
     order : which point of a high-score region wins the 2.8 A competition
@@ -163,10 +179,11 @@ def place(c, p, t=0.5, order="p", move=None, r=1.0, iters=1):
             emin      to the lowest Dowser energy
             centroid  to the probability-weighted centre
             oracle    to the point nearest a crystal water (upper bound, not a method)
+    nms   : minimum spacing between placed waters (published: 2.8 A)
     """
     xyz = c["xyz"]
     if order == "p":
-        acc = nms_accept(xyz, p)
+        acc = nms_accept(xyz, p, r=nms)
         acc = acc[p[acc] >= t]
         pool = np.flatnonzero(p >= t)
     else:
@@ -174,7 +191,7 @@ def place(c, p, t=0.5, order="p", move=None, r=1.0, iters=1):
         key = {"margin": lambda: -c["m"].mean(0, dtype=np.float64)[pool],
                "smooth": lambda: -smooth(xyz, p.astype(np.float64))[pool],
                "E": lambda: c["E"][pool]}[order]()
-        acc = greedy(xyz, pool[np.argsort(key, kind="stable")], NMS_R)
+        acc = greedy(xyz, pool[np.argsort(key, kind="stable")], nms)
     if move is None or len(acc) == 0:
         return acc
     tree = cKDTree(xyz[pool])
@@ -207,12 +224,12 @@ def tally(c, acc):
     """hit = within 1 A of an internal crystal water; false = no crystal water of any kind within 1 A"""
     n_pos = len(c["pos"])
     if len(acc) == 0:
-        return {"placed": 0, "false": 0, "rec": 0, "n_pos": n_pos, "near": 0}
+        return {"placed": 0, "false": 0, "rec": 0, "n_pos": n_pos, "near": 0, "rec15": 0, "rec20": 0}
     xa = c["xyz"][acc]
     dw = cKDTree(c["water"]).query(xa)[0]
-    rec = int((cKDTree(xa).query(c["pos"])[0] <= MATCH_R).sum()) if n_pos else 0
-    return {"placed": len(acc), "false": int((dw > MATCH_R).sum()), "rec": rec, "n_pos": n_pos,
-            "near": int(((dw > MATCH_R) & (dw <= 2.0)).sum())}
+    dp = cKDTree(xa).query(c["pos"])[0] if n_pos else np.zeros(0)
+    return {"placed": len(acc), "false": int((dw > MATCH_R).sum()), "rec": int((dp <= MATCH_R).sum()), "n_pos": n_pos,
+            "near": int(((dw > MATCH_R) & (dw <= 2.0)).sum()), "rec15": int((dp <= 1.5).sum()), "rec20": int((dp <= 2.0).sum())}
 
 
 def total(rows):
@@ -269,11 +286,11 @@ def per_seed_placement(prots):
     return mean_std(rows, ["recovered_pct", "false_per_100", "placed"])
 
 
-def sweep(prots, ps):
+def sweep(prots, ps, nms=NMS_R):
     """recovery and false waters at every threshold (published placement: NMS in order of p)"""
     sc, fl, rs, n_pos = [], [], [], 0
     for c, p in zip(prots, ps):
-        acc = nms_accept(c["xyz"], p)
+        acc = nms_accept(c["xyz"], p, r=nms)
         n_pos += len(c["pos"])
         if len(acc) == 0:
             continue
@@ -486,17 +503,259 @@ def cmd_report(a):
     print("\n".join(L))
 
 
+# ----------------------------------------------------------------------------- compare training sets
+TRAIN_LABEL = {"base": "original", "hn": "hard", "shell": "near-miss", "shellhn": "near-miss + hard"}
+CMP_COL = {"base": "#DD8452", "hn": "#6a4ce2", "shell": "#00b894"}  # three series: all pairs pass the palette check
+
+
+def runs_dir(a, tag):
+    return a.runs if tag == "base" else f"{a.runs}_{tag}"
+
+
+def kind_points(a, tag, arch, split, fl):
+    """share of held-out points called water, by kind (mean, std over seeds)"""
+    D = [np.load(os.path.join(a.cache, f"{tag}_{arch}_kindpts_{split}_{f}.npz")) for f in fl]
+    y, kind = np.concatenate([d["y"] for d in D]), np.concatenate([d["kind"] for d in D])
+    sel = {"water": y == 1, "original": (y == 0) & (kind == 0), "hard": kind == 1, "near_miss": kind == 2}
+    rows = []
+    for k in range(len(SEEDS)):
+        p = sig(np.concatenate([d["m"][k] for d in D]).astype(np.float64))
+        rows.append({n: (100 * float((p[m] >= 0.5).mean()) if m.any() else np.nan) for n, m in sel.items()})
+    out = mean_std(rows, list(sel))
+    out["n"] = {n: int(m.sum()) for n, m in sel.items()}
+    return out
+
+
+def cmd_compare(a):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    os.makedirs(a.out, exist_ok=True)
+    folds = json.load(open(os.path.join(a.runs, "folds.json")))
+    KEYS = ["precision", "recall", "PR_AUC"]
+    res, curves, curves24 = {}, {}, {}
+    for split in SPLIT_LABEL:
+        fl = [f["fold"] for f in folds if f["split"] == split]
+        r = res[split] = {}
+        for tag in a.tags:
+            rt = r[tag] = {"points": {}, "placement_per_seed": {}, "kind_points": {}}
+            for arch in ARCHS:
+                ps = load_split(runs_dir(a, tag), split, "B", arch, fl)
+                rt["points"][arch] = mean_std([point_metrics(*ps[sd][:2]) for sd in SEEDS], KEYS)
+                rt["kind_points"][arch] = kind_points(a, tag, arch, split, fl)
+                cf = os.path.join(a.cache, f"perseed_{tag}_{arch}_{split}.json")
+                prots = None
+                if not os.path.exists(cf):
+                    prots = load_part(a, tag, arch, split)
+                    json.dump(per_seed_placement(prots), open(cf, "w"))
+                rt["placement_per_seed"][arch] = json.load(open(cf))
+                if arch != a.arch:
+                    continue
+                prots = prots or load_part(a, tag, arch, split)
+                pe = [ens_p(c["m"]) for c in prots]
+                rt["published"] = total([tally(c, place(c, p)) for c, p in zip(prots, pe)])
+                rt["centre"] = total([tally(c, place(c, p, **CENTRE)) for c, p in zip(prots, pe)])
+                rt["nms24"] = total([tally(c, place(c, p, nms=MIN_SEP)) for c, p in zip(prots, pe)])
+                curves[(split, tag)] = sweep(prots, pe)
+                curves24[(split, tag)] = sweep(prots, pe, nms=MIN_SEP)
+            print(f"{split} {tag} done", flush=True)
+        b = curves[(split, "base")]
+        for tag in a.tags:
+            for pipe in ("published", "centre", "nms24"):
+                t = r[tag][pipe]
+                for k in ("rec15", "rec20"):
+                    t[k + "_pct"] = 100 * t[k] / t["n_pos"]
+                ok = t["false_per_100"] <= b["false_per_100"][-1]
+                t["baseline_recovered_pct_at_same_false"] = float(np.interp(t["false_per_100"], b["false_per_100"],
+                                                                            b["recovered_pct"])) if ok else None
+                t["gain"] = t["recovered_pct"] - t["baseline_recovered_pct_at_same_false"] if ok else None
+            # 2.4 A spacing with the threshold raised until it places as many false waters as baseline B at p >= 0.5
+            c24 = curves24[(split, tag)]
+            r[tag]["nms24"]["recovered_pct_at_baseline_false"] = float(np.interp(
+                r["base"]["published"]["false_per_100"], c24["false_per_100"], c24["recovered_pct"]))
+            for name, cv in (("curve", curves[(split, tag)]), ("curve_spacing24", c24)):
+                k = np.unique(np.linspace(0, len(cv["t"]) - 1, 400).astype(int))
+                r[tag][name] = {q: cv[q][k].tolist() for q in ("t", "recovered_pct", "false_per_100")}
+    json.dump(res, open(os.path.join(a.out, "nearmiss.json"), "w"), indent=1, default=float)
+
+    # figure: the spacing rule, baseline B
+    fig, axs = plt.subplots(1, 3, figsize=(13, 4.4))
+    for ax, split in zip(axs, SPLIT_LABEL):
+        xmax = 1.3 * res[split]["base"]["nms24"]["false_per_100"]
+        for cv, pipe, ls, name in ((curves[(split, "base")], "published", "-", "2.8 Å spacing"),
+                                   (curves24[(split, "base")], "nms24", (0, (4, 2)), "2.4 Å spacing")):
+            on = cv["false_per_100"] <= xmax
+            ax.plot(cv["false_per_100"][on], cv["recovered_pct"][on], color=CMP_COL["base"], lw=2, ls=ls, label=name)
+            op = res[split]["base"][pipe]
+            ax.plot(op["false_per_100"], op["recovered_pct"], "o", ms=9, color=CMP_COL["base"], mec="white", mew=2, zorder=5)
+            ax.annotate(f"{name}\np ≥ 0.5: {op['recovered_pct']:.0f}%, {op['false_per_100']:.0f} false",
+                        (op["false_per_100"], op["recovered_pct"]), fontsize=8, color="#191919", textcoords="offset points",
+                        xytext=(-8, 10) if pipe == "nms24" else (8, -26), ha="right" if pipe == "nms24" else "left")
+        ax.set_title(SPLIT_LABEL[split], fontsize=10, loc="left")
+        ax.set_xlabel("false waters per 100 crystal waters")
+        ax.set_xlim(0, xmax)
+        ax.set_ylim(0, 100)
+        ax.grid(color="#e6e6e6", lw=0.8)
+        ax.set_axisbelow(True)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+    axs[0].set_ylabel("% internal crystal waters recovered (≤ 1 Å)")
+    axs[0].legend(fontsize=8, frameon=False, loc="lower right", title="Minimum distance between placed waters", title_fontsize=8)
+    fig.suptitle("Spacing between placed waters: recovery against false waters at every threshold (baseline B, 4-2 network, 5-seed ensemble)",
+                 fontsize=11, x=0.01, ha="left")
+    fig.tight_layout()
+    fig.savefig(os.path.join(a.out, "spacing_curves.png"), dpi=150)
+    plt.close(fig)
+
+    shown = [t for t in a.tags if t in CMP_COL]
+    fig, axs = plt.subplots(1, 3, figsize=(13, 4.4))
+    for ax, split in zip(axs, SPLIT_LABEL):
+        xmax = 1.25 * res[split]["base"]["published"]["false_per_100"]
+        for tag in shown:
+            cv = curves[(split, tag)]
+            on = cv["false_per_100"] <= xmax
+            ax.plot(cv["false_per_100"][on], cv["recovered_pct"][on], color=CMP_COL[tag], lw=2,
+                    label=f"{TRAIN_LABEL[tag]} negatives")
+            op = res[split][tag]["published"]
+            ax.plot(op["false_per_100"], op["recovered_pct"], "o", ms=9, color=CMP_COL[tag], mec="white", mew=2, zorder=5)
+        ax.set_title(SPLIT_LABEL[split], fontsize=10, loc="left")
+        ax.set_xlabel("false waters per 100 crystal waters")
+        ax.set_xlim(0, xmax)
+        ax.set_ylim(0, 100)
+        ax.grid(color="#e6e6e6", lw=0.8)
+        ax.set_axisbelow(True)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+    axs[0].set_ylabel("% internal crystal waters recovered (≤ 1 Å)")
+    axs[0].legend(fontsize=8, frameon=False, loc="lower right", title="Model B trained with (● = p ≥ 0.5)", title_fontsize=8)
+    fig.suptitle("Near-miss negatives: recovery against false waters at every threshold (4-2 network, 5-seed ensemble)",
+                 fontsize=11, x=0.01, ha="left")
+    fig.tight_layout()
+    fig.savefig(os.path.join(a.out, "nearmiss_curves.png"), dpi=150)
+
+    f1 = lambda ms: "n/a" if np.isnan(ms[0]) else f"{ms[0]:.1f} ± {ms[1]:.1f}"  # noqa: E731
+    f3 = lambda ms: f"{ms[0]:.3f} ± {ms[1]:.3f}"  # noqa: E731
+    net = lambda arch: f"75-{'4-2' if arch == 'h4' else '64-32-2'}"  # noqa: E731
+    L = ["### Pipelines, 4-2 network, 5-seed ensemble, p ≥ 0.5\n",
+         "Gain = recovery above baseline B with only its threshold raised to the same number of false waters. "
+         "'Near-miss false' = placed waters 1-2 Å from a crystal water, per 100 crystal waters.\n",
+         "Last column, 2.4 Å rows only: recovery when the threshold is raised until the false count equals baseline B's at p ≥ 0.5.\n",
+         "| split | training negatives | placement | % recovered ≤ 1 Å | ≤ 1.5 Å | ≤ 2 Å | false per 100 | near-miss false per 100 | placed | gain (points) | % recovered at baseline's false count |",
+         "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for split in SPLIT_LABEL:
+        for tag in a.tags:
+            for pipe, pl in (("published", "published"), ("centre", "+ centre shift"), ("nms24", "spacing 2.4 Å instead of 2.8")):
+                t = res[split][tag][pipe]
+                L.append(f"| {SPLIT_LABEL[split]} | {TRAIN_LABEL[tag]} | {pl} | {t['recovered_pct']:.1f} | {t['rec15_pct']:.1f} | "
+                         f"{t['rec20_pct']:.1f} | {t['false_per_100']:.0f} | {100 * t['near'] / t['n_pos']:.0f} | {t['placed']} | "
+                         + ("n/a |" if t["gain"] is None else f"{t['gain']:+.1f} |")
+                         + (f" {t['recovered_pct_at_baseline_false']:.1f} |" if pipe == "nms24" else " |"))
+    L += ["\n### Placement at p ≥ 0.5, mean ± std over 5 seeds\n",
+          "| split | network | training negatives | % recovered ≤ 1 Å | false per 100 crystal waters | placed |", "|---|---|---|---|---|---|"]
+    for split in SPLIT_LABEL:
+        for arch in ARCHS:
+            for tag in a.tags:
+                ms = res[split][tag]["placement_per_seed"][arch]
+                L.append(f"| {SPLIT_LABEL[split]} | {net(arch)} | {TRAIN_LABEL[tag]} | {f1(ms['recovered_pct'])} | "
+                         f"{f1(ms['false_per_100'])} | {ms['placed'][0]:.0f} |")
+    L += ["\n### Held-out points called water at p ≥ 0.5, by kind (%; mean ± std over 5 seeds)\n",
+          "Test proteins were not trained on by any model. Near-miss = 1.2-2.4 Å from a crystal water; "
+          "favourable empty = Dowser energy < 0, no crystal water within 3 Å (X-ray only).\n",
+          "| split | network | training negatives | waters (recall) | original negatives | favourable empty sites | near-miss points |",
+          "|---|---|---|---|---|---|---|"]
+    for split in SPLIT_LABEL:
+        for arch in ARCHS:
+            for tag in a.tags:
+                k = res[split][tag]["kind_points"][arch]
+                L.append(f"| {SPLIT_LABEL[split]} | {net(arch)} | {TRAIN_LABEL[tag]} | {f1(k['water'])} | {f1(k['original'])} | "
+                         f"{f1(k['hard'])} | {f1(k['near_miss'])} |")
+    L += ["\n### Original held-out points, mean ± std over 5 seeds\n",
+          "| split | network | training negatives | PR-AUC | precision | recall |", "|---|---|---|---|---|---|"]
+    for split in SPLIT_LABEL:
+        for arch in ARCHS:
+            for tag in a.tags:
+                ms = res[split][tag]["points"][arch]
+                L.append(f"| {SPLIT_LABEL[split]} | {net(arch)} | {TRAIN_LABEL[tag]} | {f3(ms['PR_AUC'])} | {f3(ms['precision'])} | {f3(ms['recall'])} |")
+    open(os.path.join(a.out, "nearmiss.md"), "w").write("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
+# ----------------------------------------------------------------------------- water neighbours
+NB_LABEL = ["no water neighbour", "1 water neighbour", "2+ water neighbours"]
+
+
+def cmd_neighbours(a):
+    """Where the position error sits: internal crystal waters with and without water neighbours.
+
+    site outranks surroundings: the best-scoring candidate within 1 A of the water beats every
+    candidate 1-2.4 A from it that is not itself within 1.2 A of another crystal water.
+    """
+    res = {}
+    for split in SPLIT_LABEL:
+        res[split] = {}
+        for tag in a.tags:
+            R = []
+            for c in load_part(a, tag, a.arch, split):
+                if len(c["pos"]) == 0:
+                    continue
+                p, s = ens_p(c["m"]), c["m"].mean(0, dtype=np.float64)
+                tree, wt = cKDTree(c["xyz"]), cKDTree(c["water"])
+                away = wt.query(c["xyz"])[0] >= 1.2  # not on, or right beside, any crystal water
+                nb = np.array([len(x) - 1 for x in wt.query_ball_point(c["pos"], 3.5)])
+                dist = {}
+                for name, r in (("d28", NMS_R), ("d24", MIN_SEP)):
+                    acc = place(c, p, nms=r)
+                    dist[name] = cKDTree(c["xyz"][acc]).query(c["pos"])[0] if len(acc) else np.full(len(c["pos"]), np.inf)
+                inner = tree.query_ball_point(c["pos"], MATCH_R)
+                outer = tree.query_ball_point(c["pos"], 2.4)
+                for i in range(len(c["pos"])):
+                    A = np.array(inner[i], int)
+                    S = np.array([j for j in outer[i] if away[j]], int)
+                    wins = len(A) > 0 and (len(S) == 0 or s[A].max() > s[S].max())
+                    wins_e = len(A) > 0 and (len(S) == 0 or c["E"][A].min() < c["E"][S].min())
+                    R.append((min(nb[i], 2), wins, wins_e, dist["d28"][i] <= MATCH_R, dist["d24"][i] <= MATCH_R,
+                              dist["d28"][i] <= 2.0))
+            R = np.array(R, float)
+            out = []
+            for k in range(3):
+                m = R[:, 0] == k
+                out.append({"n": int(m.sum()), "share_pct": 100 * float(m.mean()),
+                            "site_outranks_model_pct": 100 * float(R[m, 1].mean()),
+                            "site_outranks_energy_pct": 100 * float(R[m, 2].mean()),
+                            "recovered_pct": 100 * float(R[m, 3].mean()),
+                            "recovered_pct_spacing24": 100 * float(R[m, 4].mean()),
+                            "recovered_within_2A_pct": 100 * float(R[m, 5].mean())})
+            res[split][tag] = out
+            print(f"{split} {tag} done", flush=True)
+    os.makedirs(a.out, exist_ok=True)
+    json.dump(res, open(os.path.join(a.out, "neighbours.json"), "w"), indent=1)
+    L = ["### Position error by number of crystal waters within 3.5 Å (4-2 network, 5-seed ensemble, p ≥ 0.5)\n",
+         "| split | training negatives | internal crystal waters | share | site outranks its surroundings: model | Dowser energy | "
+         "% recovered ≤ 1 Å | ≤ 2 Å | ≤ 1 Å at 2.4 Å spacing |", "|---|---|---|---|---|---|---|---|---|"]
+    for split in SPLIT_LABEL:
+        for tag in a.tags:
+            for k, v in enumerate(res[split][tag]):
+                L.append(f"| {SPLIT_LABEL[split]} | {TRAIN_LABEL[tag]} | {NB_LABEL[k]} | {v['share_pct']:.0f}% | "
+                         f"{v['site_outranks_model_pct']:.0f}% | {v['site_outranks_energy_pct']:.0f}% | {v['recovered_pct']:.0f} | "
+                         f"{v['recovered_within_2A_pct']:.0f} | {v['recovered_pct_spacing24']:.0f} |")
+    open(os.path.join(a.out, "neighbours.md"), "w").write("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["score", "refine", "report"])
+    ap.add_argument("cmd", choices=["score", "refine", "report", "compare", "neighbours"])
     ap.add_argument("--runs", default="data/runs")
     ap.add_argument("--runs-hn", default="data/runs_hn")
     ap.add_argument("--features", default="data/features")
     ap.add_argument("--hard-features", default="data/features_hn")
+    ap.add_argument("--kind-features", default="data/features_shellhn",
+                    help="point set holding original, hard and near-miss negatives, for the by-kind check")
+    ap.add_argument("--tags", nargs="*", default=["base", "hn", "shell", "shellhn"])
     ap.add_argument("--cache", default="data/followup")
     ap.add_argument("--tag", default="base")
     ap.add_argument("--arch", default="h4")
     ap.add_argument("--archs", nargs="*", default=list(ARCHS))
     ap.add_argument("--out", default="results_followup")
     a = ap.parse_args()
-    {"score": cmd_score, "refine": cmd_refine, "report": cmd_report}[a.cmd](a)
+    {"score": cmd_score, "refine": cmd_refine, "report": cmd_report, "compare": cmd_compare, "neighbours": cmd_neighbours}[a.cmd](a)

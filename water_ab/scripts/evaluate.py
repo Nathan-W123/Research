@@ -95,8 +95,9 @@ def bootstrap_delta(pA, pB, y, pid, n=1000, seed=0):
 
 
 # ----------------------------------------------------------------------------- placement
-def nms_accept(xyz, p, t_min=0.05, r=NMS_R):
+def nms_accept(xyz, p, t_min=0.05, r=None):
     """greedy NMS in descending p; accepted set at threshold t = accepted with p >= t"""
+    r = NMS_R if r is None else r
     order = np.argsort(-p)
     order = order[p[order] >= t_min]
     if len(order) == 0:
@@ -180,7 +181,7 @@ def plot_summary(results, out):
             axs[1].plot([i - 2 * w, i + 2 * w], [results[s]["dowser_E_only"]["placement"]["t0.5"]["recovered_pct"]] * 2,
                         ":", color="0.3", lw=1.5, label="Dowser E alone (E<0)" if i == 0 else None)
     for ax, t in zip(axs, ["PR-AUC, point set (mean ± std, 5 seeds)",
-                           "% internal crystal waters recovered ≤1 Å (p ≥ 0.5, NMS 2.8 Å)"]):
+                           f"% internal crystal waters recovered ≤1 Å (p ≥ 0.5, NMS {NMS_R} Å)"]):
         ax.set_xticks(range(len(sp)))
         ax.set_xticklabels([SPLIT_LABEL[s].replace(" (", "\n(") for s in sp], fontsize=8)
         ax.set_title(t, fontsize=10)
@@ -207,8 +208,10 @@ if __name__ == "__main__":
     ap.add_argument("--features", default="data/features")
     ap.add_argument("--out", default="results")
     ap.add_argument("--no-placement", action="store_true")
+    ap.add_argument("--nms", type=float, default=NMS_R, help="minimum spacing between placed waters (A)")
     ap.add_argument("--summary-only", action="store_true", help="redraw summary.png from metrics.json")
     a = ap.parse_args()
+    NMS_R = a.nms
     os.makedirs(a.out, exist_ok=True)
     for f in sorted(glob.glob(os.path.join(a.features, "*_points.npz"))):
         with np.load(f) as d:

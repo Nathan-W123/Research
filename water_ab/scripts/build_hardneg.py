@@ -1,4 +1,13 @@
-"""Training set with hard negatives: favourable-energy sites that hold no crystal water.
+"""Training sets with harder negatives than random cavity points.
+
+Two kinds, each replacing a share of a protein's original negatives (set size and the
+water : non-water ratio stay the same):
+
+  hard (--frac)         favourable-energy sites that hold no crystal water
+  shell (--shell-frac)  "near misses": cavity points 1.2-2.4 A from a crystal water, i.e. beside
+                        the site but too close to it to hold a second water
+
+Hard negatives
 
 Model B's false waters have favourable Dowser energy, but the original negatives are random
 cavity points and only ~7% of them do. This swaps a share of each X-ray protein's negatives
@@ -12,10 +21,17 @@ The number of points and the water : non-water ratio are unchanged, so scores st
 with the original model at the same threshold. Complex I (cryo-EM) points are left as they
 are: an empty favourable site is trusted only in <= 2.0 A X-ray structures.
 
-Only training/validation points are meant to come from the output; test points stay the
-original ones (train.py --train-features).
+Shell negatives are drawn at random from the candidate points whose nearest crystal water
+(any kind) lies within --shell. They are used for Complex I as well: the label rests on the
+modelled water being there, not on the map showing that a site is empty.
 
-  python3 scripts/build_hardneg.py --dst data/features_hn
+Only training/validation points are meant to come from the output; test points stay the
+original ones (train.py --train-features). The `hard` array marks each point: 0 = water or
+original negative, 1 = hard, 2 = shell.
+
+  python3 scripts/build_hardneg.py --dst data/features_hn                                  # hard only
+  python3 scripts/build_hardneg.py --dst data/features_shell --frac 0 --shell-frac 0.5     # shell only
+  python3 scripts/build_hardneg.py --dst data/features_shellhn --frac 0.33 --shell-frac 0.33
 """
 import argparse
 import glob
@@ -51,16 +67,19 @@ def main():
     ap.add_argument("--frac", type=float, default=0.5, help="share of a protein's negatives to replace")
     ap.add_argument("--excl", type=float, default=3.0, help="min distance to any crystal water")
     ap.add_argument("--nms", type=float, default=2.8)
+    ap.add_argument("--shell-frac", type=float, default=0.0, help="share of negatives to replace by near misses")
+    ap.add_argument("--shell", type=float, nargs=2, default=[1.2, 2.4], help="near-miss distance range to a crystal water (A)")
     a = ap.parse_args()
     os.makedirs(a.dst, exist_ok=True)
 
-    tot = {"proteins": 0, "neg": 0, "hard": 0, "sites": 0, "short": 0}
-    E_hard, E_easy = [], []
+    tot = {"proteins": 0, "neg": 0, "hard": 0, "sites": 0, "short": 0, "neg_x": 0, "shell": 0, "shell_short": 0}
+    E_hard, E_easy, E_shell, D_shell = [], [], [], []
     for f in sorted(glob.glob(os.path.join(a.src, "*_points.npz"))):
         out = os.path.join(a.dst, os.path.basename(f))
         d = np.load(f)
         meta = json.loads(str(d["meta"]))
-        if "X" not in d.files or meta.get("is_ci"):
+        is_ci = bool(meta.get("is_ci"))
+        if "X" not in d.files or (is_ci and a.shell_frac == 0):
             shutil.copy(f, out)
             continue
         pid = meta["pdb_id"]
@@ -70,39 +89,64 @@ def main():
         dw = cKDTree(wat).query(cx)[0] if len(wat) else np.full(len(cx), np.inf)
         y = d["y"]
         neg = np.flatnonzero(y == 0)
-        used = cKDTree(d["xyz"][neg].astype(np.float64)).query(cx)[0] < 1e-3 if len(neg) else np.zeros(len(cx), bool)
-        sites = energy_sites(cx, E, (dw >= a.excl) & (E < 0) & ~used, a.nms)
-        want = int(round(a.frac * len(neg)))
-        n_hard = min(want, len(sites))
-        rng = np.random.default_rng([zlib.crc32(pid.encode()), 7])
-        take = rng.choice(sites, n_hard, replace=False)
-        drop = rng.choice(neg, n_hard, replace=False)
+        take = drop = np.zeros(0, int)
+        if not is_ci and a.frac > 0:
+            used = cKDTree(d["xyz"][neg].astype(np.float64)).query(cx)[0] < 1e-3 if len(neg) else np.zeros(len(cx), bool)
+            sites = energy_sites(cx, E, (dw >= a.excl) & (E < 0) & ~used, a.nms)
+            want = int(round(a.frac * len(neg)))
+            n_hard = min(want, len(sites))
+            rng = np.random.default_rng([zlib.crc32(pid.encode()), 7])
+            take = rng.choice(sites, n_hard, replace=False)
+            drop = rng.choice(neg, n_hard, replace=False)
+            tot["sites"] += len(sites)
+            tot["short"] += int(n_hard < want)
+            tot["neg_x"] += len(neg)
+            E_hard.append(c["phys"][take, 0])
+        take2 = drop2 = np.zeros(0, int)
+        if a.shell_frac > 0:
+            pool = np.flatnonzero((dw >= a.shell[0]) & (dw <= a.shell[1]))
+            rest = np.setdiff1d(neg, drop)
+            want = int(round(a.shell_frac * len(neg)))
+            n_shell = min(want, len(pool), len(rest))
+            rng2 = np.random.default_rng([zlib.crc32(pid.encode()), 11])
+            take2 = rng2.choice(pool, n_shell, replace=False)
+            drop2 = rng2.choice(rest, n_shell, replace=False)
+            tot["shell_short"] += int(n_shell < want)
+            E_shell.append(c["phys"][take2, 0])
+            D_shell.append(dw[take2])
         keep = np.ones(len(y), bool)
         keep[drop] = False
-        meta.update({"n_hard": int(n_hard), "n_energy_sites": int(len(sites))})
+        keep[drop2] = False
+        add = np.concatenate([take, take2]).astype(int)
+        meta.update({"n_hard": int(len(take)), "n_shell": int(len(take2))})
         np.savez_compressed(
-            out, X=np.concatenate([d["X"][keep], c["X"][take]]),
-            phys=np.concatenate([d["phys"][keep], c["phys"][take]]),
-            y=np.concatenate([y[keep], np.zeros(n_hard, y.dtype)]),
-            xyz=np.concatenate([d["xyz"][keep], c["xyz"][take]]),
-            hard=np.concatenate([np.zeros(keep.sum(), np.int8), np.ones(n_hard, np.int8)]),
+            out, X=np.concatenate([d["X"][keep], c["X"][add]]),
+            phys=np.concatenate([d["phys"][keep], c["phys"][add]]),
+            y=np.concatenate([y[keep], np.zeros(len(add), y.dtype)]),
+            xyz=np.concatenate([d["xyz"][keep], c["xyz"][add]]),
+            hard=np.concatenate([np.zeros(keep.sum(), np.int8), np.ones(len(take), np.int8), np.full(len(take2), 2, np.int8)]),
             meta=json.dumps(meta))
         tot["proteins"] += 1
         tot["neg"] += len(neg)
-        tot["hard"] += n_hard
-        tot["sites"] += len(sites)
-        tot["short"] += int(n_hard < want)
-        E_hard.append(c["phys"][take, 0])
+        tot["hard"] += len(take)
+        tot["shell"] += len(take2)
         E_easy.append(d["phys"][neg, 0])
     shutil.copy(os.path.join(a.src, "vocab.json"), os.path.join(a.dst, "vocab.json"))
-    Eh, Ee = np.concatenate(E_hard), np.concatenate(E_easy)
-    print(f"X-ray proteins: {tot['proteins']}; negatives {tot['neg']}, of which replaced by hard {tot['hard']} "
-          f"({100 * tot['hard'] / tot['neg']:.0f}%)")
-    print(f"energy-placed empty sites available: {tot['sites']}; proteins with fewer than wanted: {tot['short']}")
+    Ee = np.concatenate(E_easy)
+    print(f"proteins changed: {tot['proteins']}; negatives {tot['neg']}")
     print(f"Dowser energy, original negatives: median {np.median(Ee):.1f}, share < 0: {100 * (Ee < 0).mean():.0f}%")
-    print(f"Dowser energy, hard negatives:     median {np.median(Eh):.1f}, quartiles "
-          f"{np.percentile(Eh, 25):.1f} / {np.percentile(Eh, 75):.1f}")
-
+    if E_hard:
+        Eh = np.concatenate(E_hard)
+        print(f"hard: {tot['hard']} of {tot['neg_x']} X-ray negatives replaced ({100 * tot['hard'] / tot['neg_x']:.0f}%); "
+              f"energy-placed empty sites available {tot['sites']}; proteins with fewer than wanted: {tot['short']}")
+        print(f"  Dowser energy: median {np.median(Eh):.1f}, quartiles {np.percentile(Eh, 25):.1f} / {np.percentile(Eh, 75):.1f}")
+    if E_shell:
+        Es, Ds = np.concatenate(E_shell), np.concatenate(D_shell)
+        print(f"shell: {tot['shell']} of {tot['neg']} negatives replaced ({100 * tot['shell'] / tot['neg']:.0f}%); "
+              f"proteins with fewer than wanted: {tot['shell_short']}")
+        print(f"  distance to nearest crystal water: median {np.median(Ds):.2f} A, quartiles "
+              f"{np.percentile(Ds, 25):.2f} / {np.percentile(Ds, 75):.2f}")
+        print(f"  Dowser energy: median {np.median(Es):.1f}, share < 0: {100 * (Es < 0).mean():.0f}%")
 
 if __name__ == "__main__":
     main()
