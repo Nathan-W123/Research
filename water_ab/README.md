@@ -79,6 +79,35 @@ The Complex I CIs resample only 5 structures, so treat them as rough.
 ### Architecture
 The 4-unit and 64-32 networks perform almost the same. The 4-unit net is slightly better for B, and the 64-32 net is slightly better for A on the point set. The extra capacity buys nothing in placement.
 
+### Context check: 10 vs 30 nearest atoms
+**More atom context does not help.** All 220 models were retrained on a 210-number descriptor (30 atoms × 7) with the same points, physics features, splits and seeds. The 10th-nearest atom lies a median 3.9 Å from a point; the 30th lies at 5.2 Å.
+
+4-2 network, p ≥ 0.5 (10 atoms → 30 atoms):
+
+| Split | Model | PR-AUC | % recovered | False / 100 |
+|---|---|---|---|---|
+| X-ray 5-fold | A | 0.916 → 0.923 | 56.5 → 59.3 | 259 → 251 |
+| | B | 0.993 → 0.992 | 73.2 → 71.3 | 101 → 117 |
+| Complex I held out | A | 0.773 → 0.764 | 45.4 → 41.6 | 439 → 383 |
+| | B | 0.887 → 0.853 | 55.3 → 50.9 | 302 → 331 |
+| Complex I leave-one-out | A | 0.831 → 0.823 | 48.8 → 46.9 | 407 → 384 |
+| | B | 0.922 → 0.912 | 60.5 → 58.0 | 268 → 285 |
+
+- **Model B** is worse on every split and both measures, by more than the seed spread.
+- **Model A** is mixed: fewer false waters on Complex I, but also fewer recovered and a lower PR-AUC, so it is more cautious rather than more accurate.
+- **B still beats A at 30 atoms** by +0.06 to +0.09 PR-AUC, ahead in 100% of bootstrap resamples.
+- The 64-32-2 network shows the same pattern. Full table: [`results_k30/compare.md`](results_k30/compare.md); all 30-atom outputs are in `results_k30/`.
+
+A wider atom window is therefore not what limits the network. This does not test a different representation (for example a graph) or information about neighbouring waters.
+
+```bash
+python3 scripts/rebuild_desc.py --check                      # env rebuild matches stored 10-atom descriptors
+python3 scripts/rebuild_desc.py --k 30 --dst data/features_k30   # ~1 min, reuses cached physics
+python3 scripts/train.py --features data/features_k30 --runs data/runs_k30          # ~17 min
+python3 scripts/evaluate.py --features data/features_k30 --runs data/runs_k30 --out results_k30   # ~12 min
+python3 scripts/compare_k.py results/metrics.json results_k30/metrics.json --labels 10 30 --out results_k30/compare.md
+```
+
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
 - **Unmodelled waters.** Many "false" waters may be real waters that are missing from the model, especially in 2.4–2.7 Å cryo-EM maps. False-water counts are upper bounds.
