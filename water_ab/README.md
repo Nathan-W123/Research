@@ -142,6 +142,60 @@ How well one number separates hits from false waters among the placed waters (AU
 - **Neighbouring waters carry almost no signal** (AUROC 0.49–0.56), so a second pass on neighbour scores is unlikely to help.
 - **Local B-factor does separate them on Complex I** (0.68, close to the model score itself). It marks where waters can be resolved, not where they exist, so it suits a confidence flag better than a filter.
 
+### Three fixes tried on Model B's false waters
+
+Hard negatives, a position rule and a B-factor flag were tested on Model B (4-2 network). **On Complex I none of them is worth more than about 3 points of recovery over simply raising the threshold.** On X-ray proteins, hard negatives cut false waters from 97 to 56 per 100 at unchanged recovery. Full tables: [`results_followup/followup.md`](results_followup/followup.md).
+
+Each pipeline is compared with baseline B whose threshold alone is raised until it places the same number of false waters. Gain = recovery above that reference (5-seed ensemble, p ≥ 0.5):
+
+| Pipeline | X-ray: recovered; false/100; gain | Complex I held out | Complex I leave-one-out |
+|---|---|---|---|
+| Baseline B | 74.4%; 97; — | 57.3%; 291; — | 61.9%; 260; — |
+| + centre shift | 75.0%; 94; +0.8 | 59.5%; 278; +2.4 | 63.4%; 248; +1.9 |
+| Hard-negative B | 74.7%; 56; **+2.7** | 53.2%; 223; −1.7 | 60.0%; 211; +0.1 |
+| Hard-negative B + centre shift | 74.3%; 54; +2.7 | 55.0%; 213; +0.7 | 61.5%; 201; +2.4 |
+| Baseline B, ordered regions only | 65.4%; 79; −8.3 | 53.0%; 206; −0.9 | 57.3%; 184; −0.7 |
+| Hard-negative B + centre shift, ordered regions only | 64.9%; 42; −4.6 | 50.7%; 152; +2.5 | 56.8%; 142; +2.9 |
+
+![hard negatives](results_followup/hardneg_curves.png)
+
+**1. Hard negatives** (`scripts/build_hardneg.py`). In each X-ray protein, 47% of the negatives (2,601 of 5,486) were swapped for favourable-energy sites with no crystal water within 3 Å (median energy −3.9 kcal/mol; the original negatives' median is +30). Set size and class balance are unchanged; Complex I points are untouched. Model B was retrained (110 models) and tested on the original held-out points.
+
+| Split | Baseline B: recovered; false/100 | Hard-negative B | Point PR-AUC |
+|---|---|---|---|
+| X-ray | 73.2 ± 0.7%; 101 ± 3 | 73.9 ± 0.6%; 59 ± 1 | 0.993 → 0.994 |
+| Complex I held out | 55.3 ± 0.7%; 302 ± 11 | 52.4 ± 1.4%; 230 ± 9 | 0.887 → 0.842 |
+| Complex I leave-one-out | 60.5 ± 0.3%; 268 ± 4 | 58.8 ± 0.3%; 216 ± 4 | 0.922 → 0.915 |
+
+(mean ± std over 5 seeds.) On held-out X-ray proteins the retrained model calls 17.8 ± 0.6% of empty favourable sites water, down from 40.5 ± 0.7%, so it did learn them. That does not carry to Complex I: there the two curves coincide (leave-one-out) or the retrained model is slightly worse (held out), so the lower false count is a stricter threshold and nothing more.
+
+**2. Position** (`scripts/followup.py refine`, no retraining). The cause proposed earlier, scores tied at p = 1, is wrong: at most 5% of placed waters have p exactly 1. Recovered %; false per 100, baseline B:
+
+| Rule for the exact position | X-ray f0–f1 (chosen on) | X-ray f2–f4 | Complex I held out | Complex I leave-one-out |
+|---|---|---|---|---|
+| Published: highest p | 73.9; 96 | 74.7; 97 | 57.3; 291 | 61.9; 260 |
+| Highest pre-softmax score | 74.4; 97 | 73.9; 98 | 58.7; 290 | 61.6; 260 |
+| Centre of region (mean p within 1 Å) | 75.8; 93 | 72.4; 98 | 54.6; 293 | 59.4; 253 |
+| Lowest energy in region | 76.2; 96 | 76.3; 98 | 59.0; 299 | 58.9; 266 |
+| Shift to p-weighted centre, 1.0 Å | 74.6; 93 | 75.3; 94 | 59.5; 278 | 63.4; 248 |
+| Shift to p-weighted centre, 1.5 Å | 68.8; 85 | 69.1; 87 | 54.3; 243 | 58.0; 214 |
+| Shift to energy minimum, 1.0 Å | 71.2; 89 | 71.8; 88 | 52.6; 245 | 56.5; 224 |
+| Upper bound: best point within 1.0 Å | 87.1; 72 | 86.6; 73 | 75.9; 217 | 77.5; 198 |
+
+The rules that look best on the choosing folds do not hold elsewhere. Only the 1.0 Å centre shift is ahead on all four partitions (+0.6 to +2.2 points recovered, 3–5% fewer false waters); it was picked after seeing all four, so treat that gain as indicative. The upper bound shows 12–19 points are available from position alone; simple rules reach about 2 of them.
+
+**3. B-factor flag.** A placed water is flagged when the atoms within 6 Å have a mean B-factor above the structure's mean (not tuned).
+
+| Split | Tier | Placed | False share | Crystal waters recovered there |
+|---|---|---|---|---|
+| X-ray | ordered / flagged | 5,874 / 1,132 | 52% / 60% | 65.4% / 9.0% |
+| Complex I held out | ordered / flagged | 10,786 / 3,633 | 77% / 94% | 53.0% / 4.3% |
+| Complex I leave-one-out | ordered / flagged | 10,044 / 3,300 | 74% / 93% | 57.3% / 4.6% |
+
+On Complex I the flag marks a quarter of the placed waters, 93–94% of them unconfirmed, at a cost of 4–5 points of recovery. Used as a filter it is no better than a stricter threshold (−0.7 to −0.9 points), and on X-ray it is much worse (−8.3). It is a label for "the map could not confirm this", not a model improvement.
+
+**What is left.** Even in ordered regions of Complex I, 69–77% of placed waters have no modelled water within 1 Å. The data cannot say how many of those are real waters the cryo-EM maps did not resolve.
+
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
 - **Unmodelled waters.** Many "false" waters may be real waters that are missing from the model, especially in 2.4–2.7 Å cryo-EM maps. False-water counts are upper bounds.
@@ -166,6 +220,17 @@ Every step caches per-protein output under `data/` (git-ignored), so an interrup
 | Train 220 models | `scripts/train.py` | ~51 min |
 | All candidate points (placement test) | `build_features.py --part candidates` | ~2.5 h (Dowser `placeWat`, ~6 ms/point) |
 | Metrics and plots | `scripts/evaluate.py` | ~12 min |
+
+Follow-ups on Model B (hard negatives, position, B-factor flag); needs the steps above:
+
+```bash
+python scripts/build_hardneg.py                                        # -> data/features_hn
+python scripts/train.py --train-features data/features_hn --runs data/runs_hn --inputs B   # 110 models, ~10 min
+python scripts/followup.py score --runs data/runs --tag base
+python scripts/followup.py score --runs data/runs_hn --tag hn
+python scripts/followup.py refine                                      # position rules on baseline B
+python scripts/followup.py report                                      # -> results_followup/
+```
 
 ## Methods
 

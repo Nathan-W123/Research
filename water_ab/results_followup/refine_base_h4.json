@@ -1,0 +1,410 @@
+{
+ "xray_tune": {
+  "placed_with_p_exactly_1": 0.00036483035388544326,
+  "published (highest p)": {
+   "placed": 2741,
+   "false": 1460,
+   "rec": 1120,
+   "n_pos": 1515,
+   "near": 407,
+   "recovered_pct": 73.92739273927393,
+   "false_per_100": 96.36963696369637
+  },
+  "highest pre-softmax score": {
+   "placed": 2754,
+   "false": 1463,
+   "rec": 1127,
+   "n_pos": 1515,
+   "near": 403,
+   "recovered_pct": 74.38943894389439,
+   "false_per_100": 96.56765676567657
+  },
+  "centre of region (mean p within 1 A)": {
+   "placed": 2725,
+   "false": 1414,
+   "rec": 1148,
+   "n_pos": 1515,
+   "near": 372,
+   "recovered_pct": 75.77557755775578,
+   "false_per_100": 93.33333333333333
+  },
+  "lowest energy in region": {
+   "placed": 2782,
+   "false": 1454,
+   "rec": 1155,
+   "n_pos": 1515,
+   "near": 384,
+   "recovered_pct": 76.23762376237623,
+   "false_per_100": 95.97359735973598
+  },
+  "published + shift to weighted centre, 1.0 A": {
+   "placed": 2678,
+   "false": 1410,
+   "rec": 1130,
+   "n_pos": 1515,
+   "near": 386,
+   "recovered_pct": 74.58745874587459,
+   "false_per_100": 93.06930693069307
+  },
+  "published + shift to weighted centre, 1.5 A": {
+   "placed": 2459,
+   "false": 1288,
+   "rec": 1043,
+   "n_pos": 1515,
+   "near": 337,
+   "recovered_pct": 68.84488448844884,
+   "false_per_100": 85.01650165016501
+  },
+  "published + mean shift (3 steps), 1.0 A": {
+   "placed": 2508,
+   "false": 1310,
+   "rec": 1070,
+   "n_pos": 1515,
+   "near": 336,
+   "recovered_pct": 70.62706270627062,
+   "false_per_100": 86.46864686468646
+  },
+  "published + shift to energy minimum, 1.0 A": {
+   "placed": 2583,
+   "false": 1348,
+   "rec": 1078,
+   "n_pos": 1515,
+   "near": 354,
+   "recovered_pct": 71.15511551155116,
+   "false_per_100": 88.97689768976898
+  },
+  "published + shift to energy minimum, 1.5 A": {
+   "placed": 2450,
+   "false": 1282,
+   "rec": 1018,
+   "n_pos": 1515,
+   "near": 326,
+   "recovered_pct": 67.1947194719472,
+   "false_per_100": 84.62046204620462
+  },
+  "centre of region + shift to energy minimum, 1.0 A": {
+   "placed": 2549,
+   "false": 1329,
+   "rec": 1066,
+   "n_pos": 1515,
+   "near": 340,
+   "recovered_pct": 70.36303630363037,
+   "false_per_100": 87.72277227722772
+  },
+  "upper bound: best point within 1.0 A": {
+   "placed": 2610,
+   "false": 1097,
+   "rec": 1320,
+   "n_pos": 1515,
+   "near": 172,
+   "recovered_pct": 87.12871287128714,
+   "false_per_100": 72.40924092409242
+  }
+ },
+ "xray_test": {
+  "placed_with_p_exactly_1": 0.0,
+  "published (highest p)": {
+   "placed": 4265,
+   "false": 2258,
+   "rec": 1735,
+   "n_pos": 2322,
+   "near": 614,
+   "recovered_pct": 74.72006890611542,
+   "false_per_100": 97.24375538329026
+  },
+  "highest pre-softmax score": {
+   "placed": 4262,
+   "false": 2277,
+   "rec": 1716,
+   "n_pos": 2322,
+   "near": 638,
+   "recovered_pct": 73.90180878552971,
+   "false_per_100": 98.06201550387597
+  },
+  "centre of region (mean p within 1 A)": {
+   "placed": 4211,
+   "false": 2267,
+   "rec": 1680,
+   "n_pos": 2322,
+   "near": 643,
+   "recovered_pct": 72.3514211886305,
+   "false_per_100": 97.63135228251507
+  },
+  "lowest energy in region": {
+   "placed": 4324,
+   "false": 2268,
+   "rec": 1772,
+   "n_pos": 2322,
+   "near": 591,
+   "recovered_pct": 76.31352282515073,
+   "false_per_100": 97.67441860465117
+  },
+  "published + shift to weighted centre, 1.0 A": {
+   "placed": 4173,
+   "false": 2183,
+   "rec": 1748,
+   "n_pos": 2322,
+   "near": 582,
+   "recovered_pct": 75.27993109388458,
+   "false_per_100": 94.01378122308356
+  },
+  "published + shift to weighted centre, 1.5 A": {
+   "placed": 3828,
+   "false": 2015,
+   "rec": 1604,
+   "n_pos": 2322,
+   "near": 520,
+   "recovered_pct": 69.07838070628769,
+   "false_per_100": 86.7786391042205
+  },
+  "published + mean shift (3 steps), 1.0 A": {
+   "placed": 3900,
+   "false": 2027,
+   "rec": 1653,
+   "n_pos": 2322,
+   "near": 507,
+   "recovered_pct": 71.18863049095607,
+   "false_per_100": 87.29543496985357
+  },
+  "published + shift to energy minimum, 1.0 A": {
+   "placed": 3963,
+   "false": 2031,
+   "rec": 1668,
+   "n_pos": 2322,
+   "near": 492,
+   "recovered_pct": 71.83462532299741,
+   "false_per_100": 87.46770025839793
+  },
+  "published + shift to energy minimum, 1.5 A": {
+   "placed": 3777,
+   "false": 1937,
+   "rec": 1585,
+   "n_pos": 2322,
+   "near": 475,
+   "recovered_pct": 68.26012058570198,
+   "false_per_100": 83.41946597760551
+  },
+  "centre of region + shift to energy minimum, 1.0 A": {
+   "placed": 3908,
+   "false": 2056,
+   "rec": 1590,
+   "n_pos": 2322,
+   "near": 541,
+   "recovered_pct": 68.47545219638243,
+   "false_per_100": 88.54435831180017
+  },
+  "upper bound: best point within 1.0 A": {
+   "placed": 4026,
+   "false": 1684,
+   "rec": 2012,
+   "n_pos": 2322,
+   "near": 236,
+   "recovered_pct": 86.64944013781223,
+   "false_per_100": 72.52368647717485
+  }
+ },
+ "ci_out": {
+  "placed_with_p_exactly_1": 0.048893820653304665,
+  "published (highest p)": {
+   "placed": 14419,
+   "false": 11774,
+   "rec": 2322,
+   "n_pos": 4050,
+   "near": 1878,
+   "recovered_pct": 57.333333333333336,
+   "false_per_100": 290.71604938271605
+  },
+  "highest pre-softmax score": {
+   "placed": 14450,
+   "false": 11759,
+   "rec": 2377,
+   "n_pos": 4050,
+   "near": 1833,
+   "recovered_pct": 58.69135802469136,
+   "false_per_100": 290.34567901234567
+  },
+  "centre of region (mean p within 1 A)": {
+   "placed": 14432,
+   "false": 11874,
+   "rec": 2212,
+   "n_pos": 4050,
+   "near": 1992,
+   "recovered_pct": 54.617283950617285,
+   "false_per_100": 293.18518518518516
+  },
+  "lowest energy in region": {
+   "placed": 14851,
+   "false": 12125,
+   "rec": 2391,
+   "n_pos": 4050,
+   "near": 1883,
+   "recovered_pct": 59.03703703703704,
+   "false_per_100": 299.38271604938274
+  },
+  "published + shift to weighted centre, 1.0 A": {
+   "placed": 13984,
+   "false": 11267,
+   "rec": 2408,
+   "n_pos": 4050,
+   "near": 1797,
+   "recovered_pct": 59.45679012345679,
+   "false_per_100": 278.1975308641975
+  },
+  "published + shift to weighted centre, 1.5 A": {
+   "placed": 12268,
+   "false": 9822,
+   "rec": 2201,
+   "n_pos": 4050,
+   "near": 1564,
+   "recovered_pct": 54.34567901234568,
+   "false_per_100": 242.5185185185185
+  },
+  "published + mean shift (3 steps), 1.0 A": {
+   "placed": 12439,
+   "false": 9922,
+   "rec": 2274,
+   "n_pos": 4050,
+   "near": 1544,
+   "recovered_pct": 56.148148148148145,
+   "false_per_100": 244.98765432098764
+  },
+  "published + shift to energy minimum, 1.0 A": {
+   "placed": 12342,
+   "false": 9916,
+   "rec": 2129,
+   "n_pos": 4050,
+   "near": 1539,
+   "recovered_pct": 52.5679012345679,
+   "false_per_100": 244.8395061728395
+  },
+  "published + shift to energy minimum, 1.5 A": {
+   "placed": 11129,
+   "false": 8891,
+   "rec": 1957,
+   "n_pos": 4050,
+   "near": 1368,
+   "recovered_pct": 48.32098765432099,
+   "false_per_100": 219.53086419753086
+  },
+  "centre of region + shift to energy minimum, 1.0 A": {
+   "placed": 12082,
+   "false": 9728,
+   "rec": 2065,
+   "n_pos": 4050,
+   "near": 1541,
+   "recovered_pct": 50.98765432098765,
+   "false_per_100": 240.19753086419752
+  },
+  "upper bound: best point within 1.0 A": {
+   "placed": 12336,
+   "false": 8795,
+   "rec": 3074,
+   "n_pos": 4050,
+   "near": 816,
+   "recovered_pct": 75.90123456790124,
+   "false_per_100": 217.1604938271605
+  }
+ },
+ "ci_loso": {
+  "placed_with_p_exactly_1": 0.0,
+  "published (highest p)": {
+   "placed": 13344,
+   "false": 10514,
+   "rec": 2506,
+   "n_pos": 4050,
+   "near": 1584,
+   "recovered_pct": 61.876543209876544,
+   "false_per_100": 259.60493827160496
+  },
+  "highest pre-softmax score": {
+   "placed": 13341,
+   "false": 10528,
+   "rec": 2493,
+   "n_pos": 4050,
+   "near": 1585,
+   "recovered_pct": 61.55555555555556,
+   "false_per_100": 259.95061728395063
+  },
+  "centre of region (mean p within 1 A)": {
+   "placed": 12984,
+   "false": 10231,
+   "rec": 2406,
+   "n_pos": 4050,
+   "near": 1646,
+   "recovered_pct": 59.407407407407405,
+   "false_per_100": 252.6172839506173
+  },
+  "lowest energy in region": {
+   "placed": 13478,
+   "false": 10770,
+   "rec": 2385,
+   "n_pos": 4050,
+   "near": 1720,
+   "recovered_pct": 58.888888888888886,
+   "false_per_100": 265.9259259259259
+  },
+  "published + shift to weighted centre, 1.0 A": {
+   "placed": 12900,
+   "false": 10027,
+   "rec": 2567,
+   "n_pos": 4050,
+   "near": 1485,
+   "recovered_pct": 63.382716049382715,
+   "false_per_100": 247.58024691358025
+  },
+  "published + shift to weighted centre, 1.5 A": {
+   "placed": 11282,
+   "false": 8683,
+   "rec": 2347,
+   "n_pos": 4050,
+   "near": 1312,
+   "recovered_pct": 57.95061728395062,
+   "false_per_100": 214.39506172839506
+  },
+  "published + mean shift (3 steps), 1.0 A": {
+   "placed": 11627,
+   "false": 8946,
+   "rec": 2433,
+   "n_pos": 4050,
+   "near": 1314,
+   "recovered_pct": 60.074074074074076,
+   "false_per_100": 220.88888888888889
+  },
+  "published + shift to energy minimum, 1.0 A": {
+   "placed": 11654,
+   "false": 9058,
+   "rec": 2290,
+   "n_pos": 4050,
+   "near": 1358,
+   "recovered_pct": 56.54320987654321,
+   "false_per_100": 223.65432098765433
+  },
+  "published + shift to energy minimum, 1.5 A": {
+   "placed": 10577,
+   "false": 8255,
+   "rec": 2039,
+   "n_pos": 4050,
+   "near": 1277,
+   "recovered_pct": 50.34567901234568,
+   "false_per_100": 203.82716049382717
+  },
+  "centre of region + shift to energy minimum, 1.0 A": {
+   "placed": 11250,
+   "false": 8815,
+   "rec": 2134,
+   "n_pos": 4050,
+   "near": 1402,
+   "recovered_pct": 52.69135802469136,
+   "false_per_100": 217.65432098765433
+  },
+  "upper bound: best point within 1.0 A": {
+   "placed": 11646,
+   "false": 8033,
+   "rec": 3138,
+   "n_pos": 4050,
+   "near": 678,
+   "recovered_pct": 77.48148148148148,
+   "false_per_100": 198.34567901234567
+  }
+ }
+}

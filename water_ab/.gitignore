@@ -7,3 +7,6 @@ __pycache__/
 data/features_k30/
 data/runs_k30/
 data/diagnose/
+data/features_hn/
+data/runs_hn/
+data/followup/

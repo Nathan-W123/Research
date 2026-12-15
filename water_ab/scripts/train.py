@@ -91,22 +91,27 @@ def run_job(job):
 
     pid, X, phys, y = load_points(a.features)
     Z = inputs(X, phys, which)
+    if a.train_features:  # train/validation points from another feature set; test points stay the same
+        pid_t, X_t, phys_t, y_t = load_points(a.train_features)
+        Zt = inputs(X_t, phys_t, which)
+    else:
+        pid_t, y_t, Zt = pid, y, Z
     xray_train = sorted(set(train_ids) - set(CI_IDS))
     rng = np.random.default_rng([seed, zlib.crc32(f"{split}{fold}".encode())])
     val_ids = set(rng.choice(xray_train, max(1, int(round(0.1 * len(xray_train)))), replace=False))
-    tr = np.isin(pid, train_ids) & ~np.isin(pid, list(val_ids))
-    va = np.isin(pid, list(val_ids))
+    tr = np.isin(pid_t, train_ids) & ~np.isin(pid_t, list(val_ids))
+    va = np.isin(pid_t, list(val_ids))
     te = np.isin(pid, test_ids)
-    mu = Z[tr].mean(0)
-    sd = Z[tr].std(0)
+    mu = Zt[tr].mean(0)
+    sd = Zt[tr].std(0)
     sd[sd < 1e-8] = 1.0
-    f = lambda m: ((Z[m] - mu) / sd).astype(np.float32)  # noqa: E731
-    onehot = lambda m: np.stack([y[m] == 1, y[m] == 0], 1).astype(np.float32)  # [1,0] = water  # noqa: E731
+    f = lambda Z_, m: ((Z_[m] - mu) / sd).astype(np.float32)  # noqa: E731
+    onehot = lambda y_, m: np.stack([y_[m] == 1, y_[m] == 0], 1).astype(np.float32)  # [1,0] = water  # noqa: E731
     model = build(Z.shape[1], ARCHS[arch])
     es = keras.callbacks.EarlyStopping(monitor="val_loss", patience=a.patience, restore_best_weights=True)
-    hist = model.fit(f(tr), onehot(tr), validation_data=(f(va), onehot(va)), epochs=a.epochs,
+    hist = model.fit(f(Zt, tr), onehot(y_t, tr), validation_data=(f(Zt, va), onehot(y_t, va)), epochs=a.epochs,
                      batch_size=32, shuffle=True, callbacks=[es], verbose=0)
-    p = model.predict(f(te), batch_size=4096, verbose=0)[:, 0]
+    p = model.predict(f(Z, te), batch_size=4096, verbose=0)[:, 0]
     os.makedirs(os.path.dirname(out), exist_ok=True)
     model.save(out + ".keras")
     np.savez_compressed(out + ".npz", p=p.astype(np.float32), y=y[te], pid=pid[te], mu=mu, sd=sd,
@@ -119,6 +124,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--features", default="data/features")
     ap.add_argument("--runs", default="data/runs")
+    ap.add_argument("--train-features", default=None,
+                    help="take training/validation points from this feature set (test points stay --features)")
+    ap.add_argument("--inputs", nargs="*", default=["A", "B"], help="which input sets to train")
     ap.add_argument("--splits", nargs="*", default=["xray_cv", "ci_out", "ci_loso"])
     ap.add_argument("--archs", nargs="*", default=list(ARCHS))
     ap.add_argument("--seeds", nargs="*", type=int, default=SEEDS)
@@ -134,7 +142,7 @@ if __name__ == "__main__":
         json.dump([{"split": s, "fold": k, "train": tr, "test": te} for s, k, tr, te in folds], fh, indent=1)
     print(f"{len(set(pid))} proteins, {len(y)} points ({y.sum()} water), {len(folds)} folds")
     jobs = [(s, k, tr, te, w, ar, sd, a) for s, k, tr, te in folds
-            for ar in a.archs for w in ("A", "B") for sd in a.seeds]
+            for ar in a.archs for w in a.inputs for sd in a.seeds]
     with get_context("spawn").Pool(a.workers) as pool:
         for i, (out, msg) in enumerate(pool.imap_unordered(run_job, jobs)):
             print(f"[{i + 1}/{len(jobs)}] {out}: {msg}", flush=True)
