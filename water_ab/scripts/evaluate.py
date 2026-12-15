@@ -29,7 +29,13 @@ from train import ARCHS, SEEDS, inputs, load_points  # noqa: E402
 SPLIT_LABEL = {"xray_cv": "X-ray, 5-fold by protein",
                "ci_out": "Complex I held out (train X-ray only)",
                "ci_loso": "Complex I leave-one-structure-out (CI homologs in train)"}
-ARCH_LABEL = {"h4": "70-4-2", "h64-32": "70-64-32-2"}
+ARCH_LABEL = {"h4": "4-2", "h64-32": "64-32-2"}
+N_DESC = 70  # descriptor width (7 x nearest atoms); set from the data in __main__
+
+
+def lab(arch, which=None):
+    """Layer widths, e.g. 70-4-2 for A and 75-4-2 for B at 10 atoms."""
+    return f"{N_DESC + (5 if which == 'B' else 0)}-{ARCH_LABEL[arch]}"
 COL = {"A": "#4C72B0", "B": "#DD8452"}
 NMS_R, MATCH_R = 2.8, 1.0
 
@@ -161,11 +167,11 @@ def plot_summary(results, out):
                 x = i + (j * 2 + k - 1.5) * w
                 m, e = r["mean_std"]["PR_AUC"]
                 axs[0].bar(x, m, w, yerr=e, color=COL[which], alpha=1.0 if j else 0.55, capsize=2,
-                           label=f"{which} {ARCH_LABEL[arch].replace('70', '75' if which == 'B' else '70', 1)}" if i == 0 else None)
+                           label=f"{which} {lab(arch, which)}" if i == 0 else None)
                 if "placement" in r:
                     m, e = r["placement"]["t0.5_mean_std"]["recovered_pct"]
                     axs[1].bar(x, m, w, yerr=e, color=COL[which], alpha=1.0 if j else 0.55, capsize=2,
-                               label=f"{which} {ARCH_LABEL[arch].replace('70', '75' if which == 'B' else '70', 1)}" if i == 0 else None)
+                               label=f"{which} {lab(arch, which)}" if i == 0 else None)
         axs[0].plot([i - 2 * w, i + 2 * w], [results[s]["always_no"]["PR_AUC"]] * 2, "k--", lw=1,
                     label="always no" if i == 0 else None)
         axs[0].plot([i - 2 * w, i + 2 * w], [results[s]["dowser_E_only"]["PR_AUC"]] * 2, ":", color="0.3", lw=1.5,
@@ -204,6 +210,11 @@ if __name__ == "__main__":
     ap.add_argument("--summary-only", action="store_true", help="redraw summary.png from metrics.json")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    for f in sorted(glob.glob(os.path.join(a.features, "*_points.npz"))):
+        with np.load(f) as d:
+            if "X" in d.files:
+                N_DESC = d["X"].shape[1]
+                break
     if a.summary_only:
         plot_summary(json.load(open(os.path.join(a.out, "metrics.json"))), a.out)
         sys.exit()
@@ -267,7 +278,7 @@ if __name__ == "__main__":
                                           "n_test_points": int(len(y)), "n_test_water": int(y.sum()),
                                           "n_test_proteins": int(len(np.unique(pid)))}
                 ms = res[f"{which}_{arch}"]["mean_std"]
-                rows_md.append([SPLIT_LABEL[split], f"{which} ({len(ARCHS[arch]) and ARCH_LABEL[arch].replace('70', '75' if which == 'B' else '70', 1)})",
+                rows_md.append([SPLIT_LABEL[split], f"{which} ({len(ARCHS[arch]) and lab(arch, which)})",
                                 fmt(ms, "precision"), fmt(ms, "recall"), fmt(ms, "PR_AUC"),
                                 f"{ms['TP'][0]:.0f}/{ms['FP'][0]:.0f}/{ms['FN'][0]:.0f}/{ms['TN'][0]:.0f}",
                                 fmt(ms, "ECE"), f"{em['PR_AUC']:.3f}", f"{em['ECE']:.3f}"])
@@ -289,10 +300,10 @@ if __name__ == "__main__":
             res[f"delta_PR_AUC_{arch}"] = {"B_minus_A_seed_mean": res[f"B_{arch}"]["mean_std"]["PR_AUC"][0] - res[f"A_{arch}"]["mean_std"]["PR_AUC"][0],
                                            "ensemble_bootstrap_95CI": [lo, hi], "bootstrap_frac_B_better": frac}
             ax_pr[0, j].axhline(prev, color="grey", ls="--", label=f"always no (= prevalence {prev:.2f})")
-            ax_pr[0, j].set(title=ARCH_LABEL[arch], xlabel="recall (water)", ylabel="precision", xlim=(0, 1), ylim=(0, 1.02))
+            ax_pr[0, j].set(title=lab(arch), xlabel="recall (water)", ylabel="precision", xlim=(0, 1), ylim=(0, 1.02))
             ax_pr[0, j].legend(fontsize=8, loc="lower left")
             ax_cal[0, j].plot([0, 1], [0, 1], color="grey", ls="--", lw=1)
-            ax_cal[0, j].set(title=ARCH_LABEL[arch], xlabel="mean predicted p(water), 5-seed ensemble",
+            ax_cal[0, j].set(title=lab(arch), xlabel="mean predicted p(water), 5-seed ensemble",
                              ylabel="observed water fraction", xlim=(0, 1), ylim=(0, 1))
             ax_cal[0, j].legend(fontsize=8, loc="upper left")
         de = res["dowser_E_only"]
@@ -313,7 +324,7 @@ if __name__ == "__main__":
         ok = True
         eC = sum([load_cands(a.features, prots, "B") or [None] for prots in test_by_fold.values()], [])
         if all(c is not None for c in eC):
-            ecE = placement_curve(eC, [p_from_E(c["Z"][:, 70]) for c in eC], thresholds)
+            ecE = placement_curve(eC, [p_from_E(c["Z"][:, N_DESC]) for c in eC], thresholds)
             k5 = int(np.flatnonzero(thresholds == 0.5)[0])
             res["dowser_E_only"]["placement"] = {
                 "t0.5": {"recovered_pct": float(ecE["recovered_pct"][k5]), "false": float(ecE["false"][k5]),
@@ -363,7 +374,7 @@ if __name__ == "__main__":
             if not ok:
                 break
             axs[0, j].plot([0], [0], "s", color="grey", label="always no")
-            axs[0, j].set(title=f"{ARCH_LABEL[arch]} (★ = p ≥ 0.5)", xlabel="false waters per 100 crystal waters",
+            axs[0, j].set(title=f"{lab(arch)} (★ = p ≥ 0.5)", xlabel="false waters per 100 crystal waters",
                           ylabel="% internal crystal waters recovered (≤1 Å)")
             axs[0, j].legend(fontsize=8)
         if ok:
@@ -395,7 +406,7 @@ if __name__ == "__main__":
                     continue
                 ms, n = r["t0.5_mean_std"], r["n_internal_crystal_waters"]
                 k = r["ensemble_curve"]["t"].index(0.5)
-                rows.append([SPLIT_LABEL[s], f"{which} ({ARCH_LABEL[arch].replace('70', '75' if which == 'B' else '70', 1)})",
+                rows.append([SPLIT_LABEL[s], f"{which} ({lab(arch, which)})",
                              f"{ms['recovered_pct'][0]:.1f} ± {ms['recovered_pct'][1]:.1f}",
                              f"{ms['placed'][0]:.0f} ± {ms['placed'][1]:.0f}", f"{ms['false'][0]:.0f} ± {ms['false'][1]:.0f}",
                              f"{100 * ms['false'][0] / n:.0f}",

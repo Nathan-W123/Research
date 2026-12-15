@@ -4,3 +4,5 @@ data/runs/
 data/clusters-by-entity-30.txt
 data/*.out
 __pycache__/
+data/features_k30/
+data/runs_k30/
