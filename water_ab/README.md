@@ -108,6 +108,40 @@ python3 scripts/evaluate.py --features data/features_k30 --runs data/runs_k30 --
 python3 scripts/compare_k.py results/metrics.json results_k30/metrics.json --labels 10 30 --out results_k30/compare.md
 ```
 
+### Where the false waters sit
+Diagnosis of Model B (4-2 network, 5-seed ensemble, p ≥ 0.5) on held-out proteins. No training; about 8 minutes.
+
+```bash
+python3 scripts/diagnose_false.py --out results/false_waters   # writes results/false_waters.json
+```
+
+| | X-ray | Complex I held out | Complex I leave-one-out |
+|---|---|---|---|
+| Placed / hits / false | 7,006 / 2,855 / 3,718 | 14,419 / 2,322 / 11,774 | 13,344 / 2,506 / 10,514 |
+| Crystal waters recovered within 1.0 / 1.5 / 2.0 Å | 74.4 / 87.5 / 94.8% | 57.3 / 80.0 / 93.5% | 61.9 / 81.0 / 92.8% |
+| False waters 1–2 Å from a crystal water (near miss) | 27.5% | 16.0% | 15.1% |
+| False waters > 6 Å from any crystal water | 30.3% | 48.6% | 49.6% |
+| False waters scored p > 0.9 | 65% | 84% | 77% |
+| Median Dowser energy, false vs hit (kcal/mol) | −6.4 vs −11.9 | −7.8 vs −10.8 | −8.7 vs −11.2 |
+
+How well one number separates hits from false waters among the placed waters (AUROC; 0.5 is chance):
+
+| Number | In Model B? | X-ray | Complex I held out | Complex I leave-one-out |
+|---|---|---|---|---|
+| Model score p | — | 0.85 | 0.71 | 0.74 |
+| Dowser energy | yes | 0.84 | 0.70 | 0.68 |
+| Polar partners within 3.5 Å | yes | 0.64 | 0.59 | 0.57 |
+| Local B-factor (z-score, atoms within 6 Å) | no | 0.56 | 0.68 | 0.68 |
+| Carbon share of the lining (within 4.5 Å) | no | 0.63 | 0.51 | 0.53 |
+| Placed neighbours within 3.5 Å | no | 0.56 | 0.49 | 0.52 |
+| Room around the site (candidate points within 3 Å) | no | 0.50 | 0.50 | 0.49 |
+
+- **Position, not site, is the main miss.** The model finds 93–95% of crystal-water sites within 2 Å but only 57–74% within 1 Å. Each near miss counts as both a missed water and a false water.
+- **The model is confident about its false waters.** Raising the threshold to p ≥ 0.9 removes only 16–35% of them.
+- **Training never showed it this kind of negative.** False waters have favourable energy (median −6 to −9 kcal/mol), but only 7% of X-ray and 29% of Complex I training negatives have an energy below 0.
+- **Neighbouring waters carry almost no signal** (AUROC 0.49–0.56), so a second pass on neighbour scores is unlikely to help.
+- **Local B-factor does separate them on Complex I** (0.68, close to the model score itself). It marks where waters can be resolved, not where they exist, so it suits a confidence flag better than a filter.
+
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
 - **Unmodelled waters.** Many "false" waters may be real waters that are missing from the model, especially in 2.4–2.7 Å cryo-EM maps. False-water counts are upper bounds.

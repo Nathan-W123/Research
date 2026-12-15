@@ -1,0 +1,326 @@
+{
+ "xray_cv": {
+  "n_internal_crystal": 3837,
+  "placed": 7006,
+  "hit": 2855,
+  "edge": 433,
+  "false": 3718,
+  "false_per_100": 96.89861871253584,
+  "recovered_pct_by_tolerance": {
+   "1.0 A": 74.4070888715142,
+   "1.5 A": 87.4641647120146,
+   "2.0 A": 94.78759447485015
+  },
+  "false_by_distance_to_nearest_crystal_water_pct": {
+   "1-2 A (near miss)": 27.461000537923614,
+   "2-3.5 A (next to a water)": 16.460462614308767,
+   "3.5-6 A": 25.766541151156535,
+   "> 6 A (far from any)": 30.31199569661108
+  },
+  "by_cavity_crystal_waters": {
+   "no crystal water": {
+    "share_of_false_pct": 43.302850995158686,
+    "false": 1610,
+    "hit": 0,
+    "false_per_hit": null
+   },
+   "1-2": {
+    "share_of_false_pct": 21.543840774610004,
+    "false": 801,
+    "hit": 1483,
+    "false_per_hit": 0.5401213755900203
+   },
+   "3-10": {
+    "share_of_false_pct": 24.341043571812804,
+    "false": 905,
+    "hit": 1032,
+    "false_per_hit": 0.876937984496124
+   },
+   "> 10": {
+    "share_of_false_pct": 10.812264658418504,
+    "false": 402,
+    "hit": 340,
+    "false_per_hit": 1.1823529411764706
+   }
+  },
+  "false_stats": {
+   "n": 3718,
+   "p_median": 0.9685654640197754,
+   "p_gt_0.9_pct": 65.35771920387306,
+   "seed_sd_median": 0.019431985914707184,
+   "E_median": -6.360000133514404,
+   "polar_median": 3.0,
+   "polar_le1_pct": 20.683162990855298,
+   "buried_median": 203.0,
+   "no_placed_neighbour_pct": 65.0080688542227,
+   "next_to_a_hit_pct": 17.724583109198495,
+   "free3_median": 113.0,
+   "bz_median": -0.4545916526561288,
+   "carbon_median": 0.6956521739130435
+  },
+  "hit_stats": {
+   "n": 2855,
+   "p_median": 0.9997509717941284,
+   "p_gt_0.9_pct": 97.61821366024517,
+   "seed_sd_median": 0.0001327142963418737,
+   "E_median": -11.880000114440918,
+   "polar_median": 4.0,
+   "polar_le1_pct": 4.693520140105079,
+   "buried_median": 202.0,
+   "no_placed_neighbour_pct": 52.364273204903675,
+   "next_to_a_hit_pct": 29.70227670753065,
+   "free3_median": 114.0,
+   "bz_median": -0.5344879524988484,
+   "carbon_median": 0.6521739130434783
+  },
+  "auroc_hit_vs_false": {
+   "model score p": 0.8544038609914941,
+   "Dowser energy": 0.8351530256083671,
+   "polar partners": 0.6412982612160842,
+   "buriedness": 0.4903845918327933,
+   "|ESP|": 0.5668298022871645,
+   "placed neighbours within 3.5 A": 0.5602861169545799,
+   "free3 (room around the site)": 0.49958544082887335,
+   "bz (local B-factor)": 0.5559752385564052,
+   "carbon share of lining": 0.6284600688278446
+  },
+  "simple_cuts": {
+   "p >= 0.9": {
+    "false_removed_pct": 34.642280796126954,
+    "hits_lost_pct": 2.3817863397548162
+   },
+   "polar partners >= 2": {
+    "false_removed_pct": 20.683162990855298,
+    "hits_lost_pct": 4.693520140105079
+   },
+   "E <= -8 kcal/mol": {
+    "false_removed_pct": 65.06186121570737,
+    "hits_lost_pct": 13.099824868651488
+   },
+   "local B-factor below structure mean": {
+    "false_removed_pct": 18.34319526627219,
+    "hits_lost_pct": 12.154115586690018
+   },
+   "has a placed neighbour": {
+    "false_removed_pct": 65.0080688542227,
+    "hits_lost_pct": 52.364273204903675
+   }
+  }
+ },
+ "ci_out": {
+  "n_internal_crystal": 4050,
+  "placed": 14419,
+  "hit": 2322,
+  "edge": 323,
+  "false": 11774,
+  "false_per_100": 290.71604938271605,
+  "recovered_pct_by_tolerance": {
+   "1.0 A": 57.333333333333336,
+   "1.5 A": 79.95061728395062,
+   "2.0 A": 93.45679012345678
+  },
+  "false_by_distance_to_nearest_crystal_water_pct": {
+   "1-2 A (near miss)": 15.950399184644132,
+   "2-3.5 A (next to a water)": 15.941905894343469,
+   "3.5-6 A": 19.55155427212502,
+   "> 6 A (far from any)": 48.55614064888738
+  },
+  "by_cavity_crystal_waters": {
+   "no crystal water": {
+    "share_of_false_pct": 20.29896381858332,
+    "false": 2390,
+    "hit": 0,
+    "false_per_hit": null
+   },
+   "1-2": {
+    "share_of_false_pct": 8.943434686597588,
+    "false": 1053,
+    "hit": 368,
+    "false_per_hit": 2.8614130434782608
+   },
+   "3-10": {
+    "share_of_false_pct": 5.38474605062001,
+    "false": 634,
+    "hit": 221,
+    "false_per_hit": 2.8687782805429864
+   },
+   "> 10": {
+    "share_of_false_pct": 65.37285544419909,
+    "false": 7697,
+    "hit": 1733,
+    "false_per_hit": 4.441431044431622
+   }
+  },
+  "false_stats": {
+   "n": 11774,
+   "p_median": 0.9997386932373047,
+   "p_gt_0.9_pct": 83.63342959062341,
+   "seed_sd_median": 0.0002749765699263662,
+   "E_median": -7.760000228881836,
+   "polar_median": 3.0,
+   "polar_le1_pct": 21.454051299473416,
+   "buried_median": 195.0,
+   "no_placed_neighbour_pct": 30.652284695090877,
+   "next_to_a_hit_pct": 14.149821640903687,
+   "free3_median": 192.0,
+   "bz_median": -0.4648772961951545,
+   "carbon_median": 0.6666666666666666
+  },
+  "hit_stats": {
+   "n": 2322,
+   "p_median": 0.9999955892562866,
+   "p_gt_0.9_pct": 97.67441860465115,
+   "seed_sd_median": 4.9487289288663305e-06,
+   "E_median": -10.8100004196167,
+   "polar_median": 3.0,
+   "polar_le1_pct": 11.024978466838933,
+   "buried_median": 201.0,
+   "no_placed_neighbour_pct": 27.260981912144704,
+   "next_to_a_hit_pct": 32.55813953488372,
+   "free3_median": 201.0,
+   "bz_median": -0.8004140601630795,
+   "carbon_median": 0.65
+  },
+  "auroc_hit_vs_false": {
+   "model score p": 0.7108353059567007,
+   "Dowser energy": 0.7024183162743293,
+   "polar partners": 0.587423317147068,
+   "buriedness": 0.5864550198710805,
+   "|ESP|": 0.5206580449162646,
+   "placed neighbours within 3.5 A": 0.4886688643878313,
+   "free3 (room around the site)": 0.49673889840634855,
+   "bz (local B-factor)": 0.6813742692368636,
+   "carbon share of lining": 0.5142840719569697
+  },
+  "simple_cuts": {
+   "p >= 0.9": {
+    "false_removed_pct": 16.366570409376592,
+    "hits_lost_pct": 2.3255813953488373
+   },
+   "polar partners >= 2": {
+    "false_removed_pct": 21.454051299473416,
+    "hits_lost_pct": 11.024978466838933
+   },
+   "E <= -8 kcal/mol": {
+    "false_removed_pct": 52.04688296245966,
+    "hits_lost_pct": 21.016365202411713
+   },
+   "local B-factor below structure mean": {
+    "false_removed_pct": 29.055546118566333,
+    "hits_lost_pct": 7.536606373815675
+   },
+   "has a placed neighbour": {
+    "false_removed_pct": 30.652284695090877,
+    "hits_lost_pct": 27.260981912144704
+   }
+  }
+ },
+ "ci_loso": {
+  "n_internal_crystal": 4050,
+  "placed": 13344,
+  "hit": 2506,
+  "edge": 324,
+  "false": 10514,
+  "false_per_100": 259.60493827160496,
+  "recovered_pct_by_tolerance": {
+   "1.0 A": 61.876543209876544,
+   "1.5 A": 80.96296296296296,
+   "2.0 A": 92.8395061728395
+  },
+  "false_by_distance_to_nearest_crystal_water_pct": {
+   "1-2 A (near miss)": 15.065626783336503,
+   "2-3.5 A (next to a water)": 15.693361232642191,
+   "3.5-6 A": 19.62145710481263,
+   "> 6 A (far from any)": 49.61955487920867
+  },
+  "by_cavity_crystal_waters": {
+   "no crystal water": {
+    "share_of_false_pct": 19.878257561346775,
+    "false": 2090,
+    "hit": 0,
+    "false_per_hit": null
+   },
+   "1-2": {
+    "share_of_false_pct": 8.997527106714857,
+    "false": 946,
+    "hit": 380,
+    "false_per_hit": 2.4894736842105263
+   },
+   "3-10": {
+    "share_of_false_pct": 5.459387483355526,
+    "false": 574,
+    "hit": 241,
+    "false_per_hit": 2.3817427385892116
+   },
+   "> 10": {
+    "share_of_false_pct": 65.66482784858285,
+    "false": 6904,
+    "hit": 1885,
+    "false_per_hit": 3.6625994694960213
+   }
+  },
+  "false_stats": {
+   "n": 10514,
+   "p_median": 0.9939297437667847,
+   "p_gt_0.9_pct": 77.21133726459958,
+   "seed_sd_median": 0.0034831410739570856,
+   "E_median": -8.710000038146973,
+   "polar_median": 3.0,
+   "polar_le1_pct": 21.352482404413166,
+   "buried_median": 196.0,
+   "no_placed_neighbour_pct": 34.28761651131824,
+   "next_to_a_hit_pct": 14.561536998287997,
+   "free3_median": 195.0,
+   "bz_median": -0.46907379075172406,
+   "carbon_median": 0.6666666666666666
+  },
+  "hit_stats": {
+   "n": 2506,
+   "p_median": 0.9996868968009949,
+   "p_gt_0.9_pct": 95.5706304868316,
+   "seed_sd_median": 0.00017999016563408077,
+   "E_median": -11.180000305175781,
+   "polar_median": 3.0,
+   "polar_le1_pct": 12.928970470869913,
+   "buried_median": 201.0,
+   "no_placed_neighbour_pct": 28.731045490822027,
+   "next_to_a_hit_pct": 34.43735035913807,
+   "free3_median": 206.0,
+   "bz_median": -0.7944441787594704,
+   "carbon_median": 0.65
+  },
+  "auroc_hit_vs_false": {
+   "model score p": 0.7380382194014563,
+   "Dowser energy": 0.6777720156046261,
+   "polar partners": 0.5677073710558992,
+   "buriedness": 0.5631613858525728,
+   "|ESP|": 0.5180207980208352,
+   "placed neighbours within 3.5 A": 0.5188709357386291,
+   "free3 (room around the site)": 0.484784377490219,
+   "bz (local B-factor)": 0.6791999942007168,
+   "carbon share of lining": 0.5299323472628977
+  },
+  "simple_cuts": {
+   "p >= 0.9": {
+    "false_removed_pct": 22.78866273540042,
+    "hits_lost_pct": 4.429369513168395
+   },
+   "polar partners >= 2": {
+    "false_removed_pct": 21.352482404413166,
+    "hits_lost_pct": 12.928970470869913
+   },
+   "E <= -8 kcal/mol": {
+    "false_removed_pct": 43.085409929617654,
+    "hits_lost_pct": 16.95929768555467
+   },
+   "local B-factor below structure mean": {
+    "false_removed_pct": 29.22769640479361,
+    "hits_lost_pct": 7.462090981644054
+   },
+   "has a placed neighbour": {
+    "false_removed_pct": 34.28761651131824,
+    "hits_lost_pct": 28.731045490822027
+   }
+  }
+ }
+}
