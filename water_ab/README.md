@@ -1070,6 +1070,83 @@ A candidate is more often next to a carbon and more often without a polar partne
 - Only PyMOL was tested as a viewer. Residue numbers are site numbers here and ranks in the list's files, so `resi 341` is a different water in each.
 - All limits of the site table apply (previous section).
 
+### Water wires: which candidate waters would link the hydrogen-bond network
+
+**173 of the 1,599 candidate waters (10.8%) would link two or more parts of their structure's hydrogen-bond network that the deposited model leaves apart; 46 of 536 (8.6%) in the membrane-arm core. Random cavity points with the same surroundings do so just as often (11.1%), so this is a list of what each candidate would connect if it is a water. It is not evidence that the waters are there.** Files: `results_wires/` (`wires.md` has every table).
+
+How it is measured. The network of a structure is its titratable side chains (Asp, Glu, His, Lys, Arg, Tyr) and its deposited waters; two are linked when their N or O atoms lie within 3.5 Å (the models have no hydrogens, so a link is a distance). A group is a connected part. Each candidate water is tested alone: it *joins* when it has links to two or more groups. Membrane-arm core = nearest protein atom in ND1–ND6 or ND4L.
+
+| | n | joins 2+ groups | joins titratable residues | membrane-arm core: n | joins 2+ groups |
+|---|---|---|---|---|---|
+| **candidate waters** | 1,599 | **10.8%** | 8.0% | 536 | **8.6%** |
+| random cavity points, same surroundings | 1,599 | 11.1% (10.0–12.2) | 8.1% (7.2–9.2) | 536 | 8.0% (6.2–10.3) |
+| random cavity points, same number of polar atoms | 1,599 | 7.1% (5.8–8.3) | 5.0% | 536 | 4.7% (2.9–6.5) |
+| random cavity points | 1,599 | 5.4% (4.6–6.4) | 3.4% | 536 | 3.3% (2.1–4.7) |
+| new placed waters outside the candidate sites | 4,769 | 12.5% | 9.0% | 1,778 | 9.7% |
+| real waters at the list's grid points | 3,273 | 25.8% | 14.5% | 875 | 21.4% |
+| ... at the candidates' number of nearby waters | | 13.4% | 10.8% | | 10.4% |
+| deposited waters, each left out | 7,334 | 28.6% | 14.4% | 1,822 | 25.9% |
+
+Random rows: one point per candidate in the same structure and region, under the list's rules (2.4 Å from every atom, water and other point), 100 draws; brackets are the middle 95% of the draws. "Same surroundings" also matches carbon contact, the number of polar atoms, a polar atom within 3.0 Å and the number of deposited waters within 3.5 Å.
+
+**Why the plain random points are the wrong comparison.** 74.9% of them have a carbon within 3 Å, against 11.6% of the candidates: most are places no water would sit. Matching the carbon contact alone lifts their rate from 5.4% to 9.2%; with the number of polar atoms as well it is 12.5%. The first version of this analysis compared with the plain points and reported "twice chance"; that reading is withdrawn.
+
+**Why real waters join more often.** 58.9% of the real waters have another deposited water within 3.5 Å, against 16.8% of the candidates (the candidate sites are by definition places where no structure has a water). With the same number of waters nearby the rates are close: none 6.5% against 9.6%, one 27.5% against 26.0%, two or more 48.4% against 53.4%.
+
+**Firm joins.** A join is called firm when it holds under four tests: links at 3.2 Å, links at 3.8 Å, the groups of the network linked at 4.0 Å, and other polar atoms (backbone, other side chains, ligands) counted as connectors between groups.
+
+| | joins | firm | joins titratable residues | firm | membrane-arm core: joins | firm | joins titratable residues | firm |
+|---|---|---|---|---|---|---|---|---|
+| candidate waters | 173 | 51 (29.5%) | 128 | 38 | 46 | 12 | 33 | 8 |
+| same-surroundings points | 177.4 | 57.9 (46–68) | 130.1 | 38.9 (28–48) | 43.1 | 14.8 (10–21) | 29.7 | 9.1 (4–15) |
+| real waters at the list's grid points | 845 | 225 (26.6%) | 475 | 107 | 187 | 55 | 84 | 22 |
+
+About half of the joins are lost at 3.2 Å (89 of 173 remain), and in 114 of the 173 the second joined group is a single residue or water. Of the 280 linked residues 71 are Arg and 39 Tyr; without those two, 53 of the 128 joins of titratable residues remain (11 of 33 in the core).
+
+The eight firm joins of titratable residues in the membrane-arm core (`wires.md` lists all 33):
+
+| Site | Structure | Subunit | Links (Å) | Tier | Density peak | Also without Arg and Tyr |
+|---|---|---|---|---|---|---|
+| S01993 | 7O71 | ND2 | Arg26 2.72, Asp61 (chain X) 3.06 | A | yes | no |
+| S02223 | 6YJ4 | ND4 | Arg162 2.65, water 2.66, Lys581 (ND5) 2.90 | B | no | yes |
+| S02352 | 6YJ4 | ND4L | Tyr78 3.05, Glu367 (chain P) 3.12, His372 (chain P) 3.41 | C | no | yes |
+| S01038 | 7ZMB | ND5 | Glu397 2.91, Tyr411 3.10 | B | no | no |
+| S00656 | 7ZMB | ND1 | water 2.52, Glu211 2.90 | D | no | yes |
+| S02171 | 6YJ4 | ND4 | Asp82 2.87, Tyr482 3.06, water 3.50 | A | no | no |
+| S02343 | 7ZMB | ND4 | Tyr467 2.44, Arg471 2.93 | B | no | no |
+| S02619 | 7R44 | ND4 | Glu378 2.85, His293 2.89 | C | no | yes |
+
+**By site.** A water joins groups in two or more structures for 38 of the 715 sites (16 in two or more lineages). Same-surroundings points give 15.5 (10–23); dealing the joins out among candidates with the same number of links gives 30.0 (24–36). In at least one structure: 131 sites, against 161.0 (145–178). The same site has the same residues around it in related structures, so this shows that the calls repeat, not that the water is there.
+
+**Other checks on the result.**
+- Grid position: a real water tested at the list's grid point keeps its class in 86.3% of cases; 83.7% of true joins are kept and 4.1% of non-joins become joins. If candidates err the same way, about 65% of their joins would be joins at the true position (55% in the core).
+- Other settings (candidates against same-surroundings points): 3.2 Å 8.0% / 8.7%; 3.8 Å 11.9% / 12.5%; with Ser and Thr 16.4% / 14.9%; Asp, Glu, His, Lys only 8.0% / 7.5%; with the 1,769 placed waters that another structure models added to the network 14.1% / 15.1%.
+- All candidates of a structure added together merge 214 groups; same-surroundings points 215.8 (195–237).
+- Density: 23.1% of the joining candidates sit on a peak of their own map, 21.2% of the others.
+
+![Site S01993 in 7O71](results_wires/example_S01993_7O71.png)
+
+*Site S01993 in 7O71 (magenta): 2.7 Å from Arg26 of ND2 and 3.1 Å from Asp61 of chain X, which the deposited model leaves in separate groups. Blue spheres are deposited waters.*
+
+**Checked** (`wires.py check --tamper`, 10 lines).
+- Every row of both tables recomputed by a second route (another PDB reader, brute-force distances, a walk over an adjacency list): links, groups, classes, the four tests, the call without Arg and Tyr, surroundings, subunit and region; the ND chain letters against the sequence match between structures.
+- `wires.json`: the run repeated; the candidates' numbers recounted from the table; the reference rows, tests, surroundings, position table and networks by the second route. `wires.md` against a fresh rendering.
+- Random rows: the candidates and the first draw of each of the five random rows obey their rules (on the grid, 2.4 Å from atoms, waters and each other, the candidates' numbers per region, the surroundings they are matched on), and their classes are recomputed by the second route.
+- Each PyMOL script is run by PyMOL as delivered; its selections and drawn links equal the table.
+- 60 broken copies all fail (58 of the files, 2 of the second route itself), and each of the 10 lines is set off by at least one.
+- Two defects of the first version were found by the independent review, not by the self-check. (1) The chance level was the plain random points, which gave a headline of "2.0 times chance"; it is withdrawn (above). (2) The PyMOL scripts stopped with an error at a comment line that contained semicolons; the self-check had run the scripts without their comment lines. It now runs the file as delivered, and a copy with the old comment line fails.
+- The new PyMOL line gave one false alarm: PyMOL prints the title records of 7ZMB, and one holds the word "UNKNOWN". Lines that are title records of the structure file are now skipped.
+- The independent review recomputed every number of the first version with its own code (0 of 1,599 rows differ). Its own numbers for the fairer comparison are reproduced here: same surroundings 10.95% (here 11.1%), real waters at the candidates' mix 13.4%, other new waters 12.5%, sites 159 and 16.1 (here 161.0 and 15.5), shuffle within the same number of links 29.9 (here 30.0). Its tests of firmness differ slightly and give nine firm joins in the core, the eight above and one more (S02420 in 7O71). The rewritten script and this text were not reviewed again.
+
+**Limits.**
+- Links are distances between heavy atoms at grid positions: no hydrogens, no angles, no energies.
+- The same-surroundings points share four properties with the candidates and were not scored by the network. The comparison says that these four properties are enough to give the candidates' rate, not that nothing else matters.
+- Only titratable side chains and waters are nodes; backbone and other polar side chains enter only in the fourth test.
+- The membrane-arm core is the seven ND subunits by nearest protein atom, not a depth in the membrane; it includes their loops outside the membrane.
+- 7ZMB has 51 titratable residues without side-chain atoms in the model (6YJ4 9, 7R44 2, 8OM1 1); they are not part of the network.
+- The site table's sequence match leaves ND5 without a partner chain between the mammalian and the fungal structures (also ND4 and ND6 for some pairs), which limits agreement across lineages there.
+- All limits of the candidate files apply (previous section).
+
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
 - **Unmodelled waters.** Some "false" waters are real waters missing from the model. On Complex I the count falls from 262 to 133 per 100 when the waters of all five structures are the reference (section above); for the X-ray proteins this was not measured. False-water counts are upper bounds.
@@ -1154,6 +1231,9 @@ python scripts/sites.py check --tamper                                 # files a
 python scripts/candidates.py run                                       # candidate new sites as viewer files -> results_candidates/ (1 min; uses the maps for one comparison if they are there)
 python scripts/candidates.py check --tamper                            # files against the site table, the list, the models (gemmi, Biopython, PyMOL) and a fresh carry; 22 broken copies have to fail (6 min)
 python scripts/candidates.py figure                                    # the example picture (needs PyMOL: pip install pymol-open-source-whl)
+python scripts/wires.py run                                            # candidate waters on the hydrogen-bond network -> results_wires/ (3 min)
+python scripts/wires.py check --tamper                                 # both tables, every number of wires.json and wires.md by a second route, the PyMOL scripts run as delivered; 60 broken copies have to fail (15 min)
+python scripts/wires.py figure                                         # the example picture (needs PyMOL)
 ```
 
 ## Methods

@@ -14,6 +14,7 @@
 - C:waterlist2 · water list in the second-stage order (mean of five refits), random-order control, comparison with the reference-order list, self-check proven on a tampered copy · water_ab/scripts/waterlist2.py, water_ab/results_waters_stage2
 - C:sites · one table of water sites across the five structures: placed and deposited waters carried between structures and grouped at 1 A (at most one placed and one deposited water per structure), three definitions of new, chance levels from random-order lists, self-check with 30 broken copies · water_ab/scripts/sites.py, water_ab/results_sites
 - C:candidates · candidate new sites as viewer files: table per site and per water, one PDB and one PyMOL script per structure, contact counts against deposited waters, position test, self-check with broken copies and a load test · water_ab/scripts/candidates.py, water_ab/results_candidates
+- C:wires · candidate waters on the hydrogen-bond network of each structure (titratable side chains + deposited waters, 3.5 A): what each would link, firmness tests, chance level from random cavity points with the same surroundings, PyMOL script per structure, self-check with broken copies · water_ab/scripts/wires.py, water_ab/results_wires
 - C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results* · tasks: T-01, T-02, T-03, T-04, T-05
 ## Tasks
 - T-01 · neighbour-water inputs (Model C) + swap step, evaluated against the best pipeline · 2026-12-16 · done · decided: D-01, D-02, D-03, D-04, D-05 · taught: L-01, L-02, L-03, L-04, L-05
@@ -25,6 +26,7 @@
 - T-07 · Complex I water list in the second-stage order: 71.2% of known waters recovered against 63.4% at 259 against 262 false per 100; 1,099 tier A/B new sites another structure models; tiers C and D no better than the first stage alone · 2026-12-16 · done
 - T-08 · one table of water sites: 11,134 sites; 715 new sites placed in two or more structures against 564-584 for random-order lists; 98% of the known internal waters have a placed water within 2.4 A (misses are positional); agreement between lists is correlated evidence (+12.9 / +8.4 points at equal score) · 2026-12-16 · done
 - T-09 · candidate files for a molecular viewer: 715 new sites placed in two or more structures (564-584 for random-order lists); one PDB per structure with the 1,599 waters the structure itself places, at grid points; carried and averaged positions tried and dropped after review · 2026-12-16 · done
+- T-10 · water wires: 173 of 1,599 candidate waters would join 2+ groups of the network (10.8%), the rate of random cavity points with the same surroundings (11.1%); 8 firm joins of titratable residues in the membrane-arm core; a join is a description, not evidence · 2026-12-16 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -127,3 +129,19 @@
 - L-16 --applies-to--> C:candidates · 2026-12-16
 - L-11 --applies-to--> C:candidates · 2026-12-16
 - L-04 --applies-to--> C:candidates · 2026-12-16
+- T-10 --decided--> D-23 · 2026-12-16
+- T-10 --decided--> D-24 · 2026-12-16
+- C:wires --depends-on--> C:candidates · 2026-12-16
+- C:wires --depends-on--> C:waterlist2 · 2026-12-16
+- C:wires --depends-on--> C:xstruct · 2026-12-16
+- C:report --depends-on--> C:wires · 2026-12-16
+- T-10 --touched--> C:wires · 2026-12-16
+- T-10 --touched--> C:report · 2026-12-16
+- D-24 --governs--> C:wires · 2026-12-16
+- T-10 --taught--> L-11 · 2026-12-16
+- T-10 --taught--> L-12 · 2026-12-16
+- T-10 --taught--> L-16 · 2026-12-16
+- L-11 --applies-to--> C:wires · 2026-12-16
+- L-17 --applies-to--> C:wires · 2026-12-16
+- L-16 --applies-to--> C:wires · 2026-12-16
+- L-04 --applies-to--> C:wires · 2026-12-16
