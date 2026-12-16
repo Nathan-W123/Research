@@ -28,3 +28,4 @@ data/mine/
 data/runs_mine*/
 data/runs_s64/
 data/*.log
+data/position/
