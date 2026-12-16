@@ -822,48 +822,88 @@ Examples. The site next to Asp556 of chain G in 6YJ4 (no water in that model, on
 
 ### One table of water sites across the five structures
 
-**`results_sites/complex1_sites.csv` lists every water site of Complex I once: 11,134 sites from the 13,781 placed waters of the second-stage list and the 7,334 deposited waters of the five structures.** The list of the previous section has one row per placed water and structure, so a site that two structures lack appears twice. Here each row says, per structure, whether the site is modelled, placed (rank, tier), has room but no water, or cannot be compared.
+**`results_sites/complex1_sites.csv` groups the 13,781 placed waters of the second-stage list and the 7,334 deposited waters of the five structures into 11,134 sites.** The list of the previous section has one row per placed water and structure, so a place that two structures lack appears twice. Here each row says, per structure, whether the site is modelled, placed (rank, tier), has room but no water (and why), or cannot be compared.
 
 How a site is made. Every water is carried into the other four structures with the local Cα fit of the cross-structure check. Two waters are linked when one, carried over, lies within 1 Å of the other (or a placed and a deposited water of one structure lie within 1 Å). Links are added shortest first, and a link that would put two placed waters, or two deposited waters, of one structure into one site is skipped. So a site holds at most one placed and one deposited water per structure. The rule was fixed from a pilot before any table was made: 19,949 links; joined without a rule, 83 groups (763 waters, 3.6%) would chain neighbouring sites; skipping 138 links splits them into 179 sites.
 
-| Kind of site | Sites |
+**A site is a group at the 1 Å scale, not a place.** Two waters 1–2.4 Å apart are usually two sites of one place. Every row therefore gives the distance to the nearest deposited water of any structure, and per structure the distance to its nearest placed and deposited water.
+
+| Kind of site (column `class`) | Sites |
 |---|---|
 | modelled and placed in the same structure | 2,276 |
 | modelled, placed only in structures that do not model it | 362 |
-| modelled, placed nowhere | 2,405 |
-| placed, modelled nowhere (new) | 6,091 |
+| modelled, not placed | 2,405 |
+| ... of those, a placed water of the same structure 1–2.4 Å from the deposited water | 646 |
+| beside a modelled water: no deposited water in the site, but a placed water within 2.4 Å of one in its structure | 1,445 |
+| new: no deposited water in the site, every placed water more than 2.4 Å from the deposited waters of its structure | 4,646 |
+| ... of those, no deposited water of any structure within 2.4 Å | 3,408 |
 | all | 11,134 |
 
-**New sites, each counted once.** Random order = the same grouping with every list replaced by its random-order list (the first stage's p ≥ 0.5 points placed in a random order, 3 draws). It is the level the ordered lists have to beat.
+"New" is the list's definition (more than 2.4 Å from a deposited water). 6,091 sites have no deposited water in them; 1,445 of those sit beside one.
 
-| | The lists | Random order (3 draws) |
-|---|---|---|
-| new sites | 6,091 | 7,207–7,229 |
-| new sites placed in 2 or more structures | 1,126 | 1,068–1,097 |
-| new sites placed in 3 or more structures | 224 | 188–207 |
-| modelled sites placed in 2 or more structures | 1,763 | 1,309–1,353 |
-| modelled sites placed nowhere | 2,405 | 2,733–2,752 |
+**New sites, each counted once, against random-order lists.** Random-order lists = every structure's list replaced by the first stage's p ≥ 0.5 points placed with the same 2.4 Å rule in a random order (3 draws); deposited waters unchanged. It is what the first stage gives before any ordering.
 
-- **Two lists placing the same new site is mostly what the first stage gives in any order** (1,126 against about 1,090). The same network reads similar surroundings in related structures and gives similar answers. Agreement between lists is a second reading by the same model, not independent evidence like a deposited water or a density peak.
-- The order matters for modelled sites: 1,763 are placed in two or more structures against about 1,330.
-- Of the 1,126 new sites placed in two or more structures, 591 have a tier A or B water and 245 also have a density peak in a structure that places them. 4,965 new sites are placed in one structure only; 4,084 of them have room in another structure that does not place a water there.
+| Definition of a new site | Placed in | The lists | Random-order lists |
+|---|---|---|---|
+| no deposited water in the site | 1 or more structures | 6,091 | 7,207–7,229 |
+| | 2 or more | 1,126 | 1,068–1,097 |
+| | 3 or more | 224 | 188–207 |
+| new (column `class`) | 1 or more | 4,646 | 5,005–5,018 |
+| | 2 or more | 715 | 564–584 |
+| | 3 or more | 120 | 70–88 |
+| new, and no deposited water of any structure within 2.4 Å | 1 or more | 3,408 | 3,450–3,488 |
+| | 2 or more | 556 | 424–430 |
+| | 3 or more | 86 | 53–57 |
+| modelled sites | placed in 2 or more | 1,763 | 1,309–1,353 |
+| modelled sites | placed nowhere | 2,405 | 2,733–2,752 |
+
+- **The order gives about a quarter more new sites that two or more structures place** (715 against 564–584; 556 against 424–430 by the strictest definition) and about half more in three or more (120 against 70–88).
+- Under the loosest definition the difference nearly disappears (1,126 against about 1,090): random-order lists put more waters beside modelled ones, and those pair up across structures.
+- **Candidates.** Of the 715 new sites placed in two or more structures, 386 have a tier A or B water, 282 a density peak in a structure that places them, and 183 both. By the strictest definition: 556, 314, 224 and 150.
+
+**New sites placed in one structure (3,931).** What the other four structures have at the carried position:
+
+| The other structure | Cells |
+|---|---|
+| cannot be compared (no fit) | 5,837 |
+| no room (a protein atom within 2 Å) | 3,418 |
+| room, no water of the site | 6,469 |
+| ... a deposited water within 2.4 Å | 1,302 (20%) |
+| ... a placed water within 2.4 Å | 2,191 (34%) |
+| ... outside the structure's search grid | 2,105 (33%) |
+| ... searched, every point within 1 Å scored below 0.5 | 828 (13%) |
+| ... a point scored 0.5 or more within 1 Å, blocked by a water further away | 43 (1%) |
+
+- **"Room without a water" is rarely a disagreement between lists.** In 54% of these cells the other structure has a water within 2.4 Å, and in 33% the place is outside its search grid. 13% are places it searched and scored below 0.5.
+- 2,139 of the 3,931 sites have a water of another structure within 2.4 Å. 733 cannot be compared with any other structure.
 
 **The earlier candidates, each site once.** The list flags 1,769 new waters as modelled in another structure, 1,099 of them in tiers A and B. They fall on 1,410 and 915 sites. Counted through the sites (which also join waters through a third structure) it is 2,161 waters on 1,574 sites, and 1,279 on 1,012 in tiers A and B.
 
-**Do the lists agree more than chance.** A placed water is carried into the other structures; counted are waters that can be compared with at least one (the fit works, and there is room or a water at the place). Chance levels are weighted to the structures the tested waters come from.
+**Do the lists agree more than chance.** A placed water is carried into the other structures; counted are waters that can be compared with at least one (the fit works, and there is room or a water at the place). Agreement is counted directly, not through the sites. Three chance levels, weighted to the structures the tested waters come from: the tested structure's points in a random order against the other lists as they are; all five lists in a random order; random cavity points away from the deposited waters.
 
-| New waters, tier | Comparable | Another structure places a water within 1 Å, % | Random order, % | Random cavity points, % |
-|---|---|---|---|---|
-| A | 1,489 | 71.2 | 42.8 | 15.6 |
-| B | 1,454 | 59.4 | 42.7 | 15.5 |
-| C | 1,981 | 51.6 | 42.6 | 15.4 |
-| D | 2,477 | 34.4 | 42.1 | 14.8 |
-| All | 7,401 | 51.3 | 42.5 | 15.3 |
+| Waters | Tier | Comparable | Another structure places a water within 1 Å, % | Random order, this structure | Random order, all lists | Random cavity points |
+|---|---|---|---|---|---|---|
+| new | A | 1,489 | 71.2 | 42.8 | 40.2 | 15.6 |
+| new | B | 1,454 | 59.4 | 42.7 | 40.1 | 15.5 |
+| new | C | 1,981 | 51.6 | 42.6 | 39.9 | 15.4 |
+| new | D | 2,477 | 34.4 | 42.1 | 39.5 | 14.8 |
+| new | All | 7,401 | 51.3 | 42.5 | 39.9 | 15.3 |
+| all placed | All | 12,733 | 58.6 | 47.9 | 45.4 | 14.2 |
 
-- For all placed waters it is 58.6% against 47.9% in a random order (tier A 78.6%, tier D 36.8%). Tier D agrees less often than a random order.
+The same for all placed waters at larger radii (the comparable waters are those of the 1 Å row):
+
+| Another structure's placed water within | The lists, % | Random order, this structure | Random cavity points |
+|---|---|---|---|
+| 1.0 Å | 58.6 | 47.9 | 14.2 |
+| 1.5 Å | 76.3 | 72.8 | 32.2 |
+| 2.0 Å | 84.0 | 83.8 | 45.9 |
+| 2.4 Å | 87.0 | 87.1 | 52.6 |
+
+- **The lists agree on where water is; the order adds agreement on the exact position.** Within 1 Å it is 58.6% against 47.9%; within 2 Å, 84.0% against 83.8%.
+- Tier D agrees less often than a random order (34.4% against 42.1% for new waters).
 - Related structures agree most: 8OM1 and 7R44 (47–53%, random order 35–38%), 7O71 and 6YJ4 (48%, random order 35–36%); other pairs 30–39% (24–29%).
 
-**What agreement adds inside a tier.** Tested where the answer is known: the structure's own deposited model (a water within 1 Å) and, for new waters, a peak in its own map. Agreement is counted directly (the carried water has a placed water of the other structure within 1 Å), so a deposited water cannot be the link.
+**What agreement adds inside a tier.** Tested where the answer is known: the structure's own deposited model (a water within 1 Å) and, for new waters, a peak in its own map.
 
 | Tier | Other structures placing | Waters | Own model, % | New waters | Density peak, % |
 |---|---|---|---|---|---|
@@ -880,58 +920,89 @@ How a site is made. Every water is carried into the other four structures with t
 | D | 1 | 958 | 8.8 | 669 | 16.1 |
 | D | 2+ | 285 | 13.7 | 184 | 19.6 |
 
-Placed by one or more others minus placed by none, in points, compared inside one structure and one score band (95% interval from resampling sites). "And region" also holds the number of own deposited waters 2.4–8 Å away equal, because well-ordered regions have more modelled waters, more density peaks and more agreement at once.
+Placed by one or more others minus placed by none, in points, compared inside one structure and one score band (95% interval from resampling sites, 2,000 draws). "And region" also holds the number of own deposited waters 2.4–8 Å away equal, because well-ordered regions have more modelled waters, more density peaks and more agreement at once.
 
 | Tier | Own model, equal score | Equal score and region | Density peak of new waters, equal score | Equal score and region |
 |---|---|---|---|---|
-| A | +21.7 (+17.4, +26.2) | +17.6 (+13.7, +22.1) | +18.7 (+13.5, +24.4) | +18.8 (+13.8, +25.7) |
-| B | +14.7 (+11.4, +18.8) | +13.8 (+10.2, +17.5) | +9.3 (+4.2, +14.5) | +9.0 (+3.9, +14.3) |
-| C | +10.2 (+7.2, +12.6) | +7.5 (+4.2, +10.6) | +5.6 (+2.0, +9.2) | +4.2 (+0.1, +8.5) |
-| D | +4.9 (+3.1, +7.1) | +4.6 (+2.8, +6.7) | +2.5 (−0.5, +5.4) | +2.4 (−0.5, +5.5) |
-| All | +14.8 (+13.0, +16.7) | +12.9 (+10.7, +14.8) | +9.0 (+6.9, +11.1) | +8.4 (+6.3, +10.8) |
+| A | +21.7 (+17.5, +25.7) | +17.6 (+13.7, +21.7) | +18.7 (+12.8, +24.6) | +18.8 (+12.9, +25.4) |
+| B | +14.7 (+11.2, +18.0) | +13.8 (+9.9, +17.0) | +9.3 (+4.4, +14.3) | +9.0 (+3.3, +14.5) |
+| C | +10.2 (+7.8, +12.8) | +7.5 (+4.5, +10.6) | +5.6 (+1.6, +9.5) | +4.2 (−0.4, +8.7) |
+| D | +4.9 (+3.0, +6.8) | +4.6 (+2.6, +6.6) | +2.5 (−0.7, +5.5) | +2.4 (−0.7, +5.6) |
+| All | +14.8 (+12.9, +16.7) | +12.9 (+10.9, +14.9) | +9.0 (+6.6, +11.2) | +8.4 (+6.0, +10.7) |
 
-- **A placed water that another structure's list also places is more often real, at equal score**: +12.9 points on the own model and +8.4 points on a density peak. The effect is largest in tier A and not separable from zero for density in tier D.
-- So agreement is worth using to rank inside tiers A and B, although the count of agreeing new sites is close to the random-order level.
+By structure, equal score and region:
 
-**Deposited waters: what the lists do at their site.**
+| Structure | Own model, all tiers | Density peak of new waters, all tiers | Own model, tiers A and B | Density peak, tiers A and B |
+|---|---|---|---|---|
+| 8OM1 | +17.4 (+12.7, +22.1) | −0.7 (−8.1, +5.4) | +16.6 (+10.6, +23.5) | −3.4 (−17.1, +9.7) |
+| 7O71 | +17.0 (+12.4, +21.1) | +7.8 (+2.6, +13.2) | +23.9 (+16.9, +30.1) | +10.1 (−0.5, +19.0) |
+| 7R44 | +15.8 (+10.8, +20.5) | +6.3 (+1.3, +11.4) | +18.8 (+10.8, +26.7) | +16.6 (+8.3, +24.6) |
+| 7ZMB | +12.7 (+8.0, +17.2) | +4.5 (−0.8, +9.7) | +15.7 (+7.9, +22.9) | +3.7 (−5.8, +12.4) |
+| 6YJ4 | +1.6 (−0.5, +3.7) | +13.3 (+9.2, +17.3) | +2.7 (−0.8, +6.0) | +19.2 (+12.0, +26.2) |
 
-| Deposited waters | All | Placed water of the same structure within 1 Å, same site | Same site, 1–3 Å away | Placed only in another structure | Placed nowhere |
-|---|---|---|---|---|---|
-| inside a cavity (the waters the model is scored on) | 4,050 | 2,868 (70.8%) | 375 (9.3%) | 290 (7.2%) | 517 (12.8%) |
-| outside the cavities | 3,284 | 387 (11.8%) | 102 (3.1%) | 597 (18.2%) | 2,198 (66.9%) |
+| Variant (all tiers, equal score and region) | Own model | Density peak of new waters |
+|---|---|---|
+| also equal number of structures the water can be compared with | +12.6 (+9.3, +14.2) | +7.4 (+4.6, +10.3) |
+| two or more others against exactly one | +7.2 (+4.8, +9.8) | +6.0 (+2.3, +9.3) |
+| without 6YJ4 | +16.0 (+13.4, +18.5) | +5.6 (+2.7, +8.4) |
+| without 8OM1 | +11.8 (+9.5, +13.8) | +9.2 (+6.7, +11.8) |
+| agreement with the random-order lists of the other structures (3 draws) | +6.4 to +7.2 | +3.3 to +4.7 |
 
-- Recovered, as everywhere else here (a placed water of the same structure within 1 Å, whatever its site): 2,882 of 4,050 = 71.2%, the list's own number. 14 of them have that placed water in a neighbouring site.
-- 375 internal waters (9.3%) are near misses: a placed water 1–3 Å away that matches the same water of another structure. They are not counted as recovered. 290 more (7.2%) are missed in their own structure but placed at the same site in another one. 517 (12.8%) are placed nowhere.
-- The same shows on the list side: 3,273 placed waters are "own model" (within 1 Å); 469 more share a site with a deposited water of their own structure 1.0–2.9 Å away (median 1.23 Å). 467 of these are among the list's 2,371 "beside a modelled water".
+- **A placed water that another structure's list also places is more often real at equal score: +12.9 points on the own model and +8.4 on a density peak.** It is correlated evidence, weaker than a deposited water: the same network reads similar surroundings in related structures.
+- **About half of it is there without the order.** A water that agrees with the random-order list of another structure is already +6.4 to +7.2 and +3.3 to +4.7 points more often real. That half says the first stage finds water at this place in a related structure too.
+- **Each test is blind in one structure.** Own model: +12.7 to +17.4 in four structures, +1.6 in 6YJ4, which models 275 waters. Density peak: +4.5 to +13.3 in four, −0.7 in 8OM1. In tiers A and B the density result is clear in 7R44 and 6YJ4 only.
+- Waters placed by another structure can be compared with all four structures in 50% of cases, the others in 21%. Holding that equal leaves +12.6 and +7.4.
+- For a density peak the effect is not separable from zero in tiers C and D.
 
-**Per structure.** Placed waters at sites that another structure models, and sites modelled elsewhere where this structure has room but no placed water:
+**Deposited waters: the nearest placed water of the same structure.**
 
-| Structure | Deposited | Placed | Placed, modelled in another structure | Room, modelled in another structure, not placed | Placed, modelled nowhere, also placed in another | Placed, modelled nowhere, alone |
-|---|---|---|---|---|---|---|
-| 8OM1 | 2,945 | 2,888 | 122 | 637 | 434 | 971 |
-| 7O71 | 1,616 | 2,873 | 380 | 1,262 | 687 | 962 |
-| 7R44 | 905 | 2,546 | 698 | 1,952 | 453 | 798 |
-| 7ZMB | 1,593 | 2,651 | 345 | 1,170 | 344 | 1,203 |
-| 6YJ4 | 275 | 2,823 | 962 | 1,841 | 659 | 1,031 |
+| Deposited waters | All | Within 1 Å (recovered) | 1–2.4 Å | None within 2.4 Å |
+|---|---|---|---|---|
+| inside a cavity (the waters the model is scored on) | 4,050 | 2,882 (71.2%) | 1,087 (26.8%) | 81 (2.0%) |
+| outside the cavities | 3,284 | 391 (11.9%) | 393 (12.0%) | 2,500 (76.1%) |
 
-Examples. Site S00164 is the water next to Asp556 of chain G in 6YJ4 (rank 1 there): modelled and placed in 8OM1, 7O71 and 7R44 (ranks 3, 7, 13; placed 0.54–0.57 Å from the deposited water), placed but not modelled in 7ZMB (rank 578) and 6YJ4. Site S00341 is new: no structure models it, all five lists place it in tier A (ranks 25, 56, 96, 75, 15) at the backbone of chain L residues 462–474 (chain 5 in 7O71 and 7ZMB), and one of the five maps has a peak there.
+- **Misses are positional, not absences.** 98% of the internal deposited waters have a placed water of their structure within 2.4 Å; 81 have none.
+- Read by site, the 4,050 split into 2,868 with a placed water of their structure in the site within 1 Å, 375 with one in the site further away, 290 in a site placed only in another structure and 517 in a site placed nowhere. The last two are statements about the 1 Å group: 717 of those 807 waters have a placed water of their structure 1–2.4 Å away.
+- The 375 are not evidence of a near match. Of the 1,087 waters missed by 1–2.4 Å, 34.0% share a site with a placed water of their structure; with random-order lists it is 28–29%.
+- On the list side: 3,273 placed waters are "own model" (within 1 Å). 469 more share a site with a deposited water of their structure 1.0–2.9 Å away (median 1.23 Å), joined through another structure; 467 of them are among the list's 2,371 "beside a modelled water". 10 own-model waters are in a neighbouring site, and 8 share their site with a different deposited water of their structure.
 
-Files: `complex1_sites.csv` (one row per site; per structure its state, rank, tier, score, deposited water, cavity flag, distance placed to deposited, coordinates, nearest protein atom; sorted by the number of structures that place it, then model it, then the best score), `complex1_waters_sites.csv` (the list with the site of every water and the counts of other structures that place it, model it and can be compared), `sites.json`, `sites.md`.
+**Per structure.** Sites that another structure models, where this structure has room and no water of the site:
 
-**Checked** (`sites.py check --tamper`).
-- Every water is in exactly one site. The waters of a site are joined by links of 1 Å or less, and every link between two sites is one the rule has to skip. The sites equal a rebuild from the links.
-- Every cell carries its own water (tier, score, position, nearest atom, state); the per-water counts are recomputed from the carried positions by a second route.
-- The list's "own model" column against the sites: 10 waters in the list only (joining the sites would put two waters of one structure into one), 469 by site only (all more than 1 Å away), none unexplained. The first version of this test was too narrow and failed on 6 legitimate cases; the test was corrected, not the table.
-- The recovered count from the coordinates in the two files is 2,882, the list's own tally.
-- 15 broken copies of the files (a water moved to another site, a water dropped, a site split, two sites merged, edited counts, scores, states, positions, table numbers and chance levels) all fail the check.
+| Structure | Deposited | Placed | Placed at a site modelled in another structure | Room, modelled in another structure | ... a water within 2.4 Å | ... outside the search grid | ... searched, not placed | Placed at a new site, also placed in another | Placed at a new site, alone |
+|---|---|---|---|---|---|---|---|---|---|
+| 8OM1 | 2,945 | 2,888 | 122 | 637 | 345 | 249 | 43 | 232 | 538 |
+| 7O71 | 1,616 | 2,873 | 380 | 1,262 | 566 | 613 | 83 | 475 | 773 |
+| 7R44 | 905 | 2,546 | 698 | 1,952 | 602 | 1,232 | 118 | 257 | 729 |
+| 7ZMB | 1,593 | 2,651 | 345 | 1,170 | 554 | 537 | 79 | 187 | 919 |
+| 6YJ4 | 275 | 2,823 | 962 | 1,841 | 662 | 1,064 | 115 | 448 | 972 |
+
+- **Most waters a structure could take over from another model are out of the pipeline's reach.** Of 6,862 such cells, 3,695 (54%) are outside the structure's search grid, 2,729 (40%) have a water within 2.4 Å, and 438 (6%) were searched and not placed.
+
+**How firm the grouping is.**
+- Sites are chains of 1 Å links. Of 4,016 sites with two or more waters, the two furthest waters (carried into one structure, largest over the five) are more than 1.5 Å apart in 561 sites (3,309 waters), more than 2 Å in 144 (939) and more than 2.4 Å in 39 (273); the largest is 3.28 Å. The largest site has 10 waters. Column `spread`.
+- Sites by link radius: 13,126 at 0.75 Å, 11,134 at 1 Å, 9,868 at 1.25 Å, 9,110 at 1.5 Å.
+- With 0.05 Å of noise on the link lengths, 104–156 of the 21,115 waters get other site-mates (3 draws). The split inside the 83 chained groups is arbitrary at that level.
+
+Examples. Site S00164 is the water next to Asp556 of chain G in 6YJ4 (rank 1 there): modelled and placed in 8OM1, 7O71 and 7R44 (ranks 3, 7, 13; placed 0.54–0.57 Å from the deposited water), placed but not modelled in 7ZMB (rank 578) and 6YJ4. Site S00341 is new by every definition (14.5 Å from the nearest deposited water of any structure): all five lists place it in tier A (ranks 25, 56, 96, 75, 15) at the backbone of chain L residues 462–482 (chain 5 in 7O71 and 7ZMB), and one of the five maps has a peak there.
+
+Files: `complex1_sites.csv` (one row per site: class, counts, best tier and score, nearest deposited water, spread; per structure its state, why a room cell has no water, rank, tier, score, deposited water, cavity flag, distances, coordinates, nearest protein atom; sorted by the number of structures that place the site, then model it, then the best score), `complex1_waters_sites.csv` (the list with the site and class of every water and the counts of other structures that place it, model it and can be compared), `sites.json`, `sites.md`.
+
+**Checked** (`sites.py check --tamper`, 16 lines).
+- Sites: every water is in exactly one site; the waters of a site are joined by links of 1 Å or less; every link between two sites is one the rule has to skip and was blocked at its turn in the shortest-first order; the sites equal a rebuild.
+- Cells: every cell of both files is rebuilt from the site's waters and the carried positions, including the cells that have to be empty; the per-water counts are recomputed by a second route.
+- Numbers that do not come from the two files (links, chance levels, random-order site tables, radius and noise runs) are run again and compared; the carried positions are compared with a fresh carry; `sites.md` with a fresh rendering.
+- The list's "own model" column against the sites: 10 in the list only, 469 by site only, 8 with another deposited water in the site, none unexplained. The recovered count from the coordinates in the site table is 2,882, the list's own tally.
+- 30 broken copies all fail the check, and each of the 16 lines is set off by at least one of them: a water moved to another site, a water dropped, a site split, two sites merged, the sites rebuilt longest link first with both files and all tables consistent, edited counts, scores, states, room reasons, positions, distances and classes, edited table numbers, chance levels, random-order counts, totals and radius runs, an edited `sites.md`, shifted stored positions, a changed row of the list and a changed tally of the list.
+- An independent review rebuilt every table of the first version with its own code. It found one wrong number (the site count at 0.75 Å: the pilot ignored the radius for links inside a structure) and three readings that did not hold as worded: "new site" mixed two definitions (6,091 against 4,646), "placed nowhere" and "near miss" described the 1 Å group and not the place, and "not independent evidence" was too strong. It also found that the control numbers were outside the self-check. All of this is corrected above, and the review's own counts (4,646; 715; 556; 3,408; 1,087; 81; the per-structure differences; 13,126) are reproduced by the script.
+- The first run of the wider check failed on the real files: a distance of 2.4003 Å was written as 2.400, which moved one site across the 2.4 Å line (3,407 against 3,408). Distances are now written so that the file gives the same answer as the coordinates.
 
 **Limits.**
-- Agreement between lists is not independent evidence (above). The +12.9 and +8.4 points hold at equal score and equal local water density; other differences between regions (local resolution) are not controlled.
-- The link radius is the project's 1 Å through a 12 Å local fit. At 0.75 Å the pilot gives 12,606 groups instead of 11,038 (14% more), so the number of sites depends on the radius. 138 links were skipped; the waters on either side are in neighbouring sites.
-- 881 new sites placed in one structure cannot be compared with any other structure (no fit or no room), so "placed in one structure" is not always "the others disagree".
-- A site's "placed + deposited" is not "recovered": see the distance column. Positions are grid points for placed waters and deposited coordinates where a structure models the site.
+- A site is a group at the 1 Å scale (above). Use `nearest_deposited` and the per-structure distances before calling a site new or a water absent.
+- Agreement between lists is correlated evidence. The +12.9 and +8.4 points hold at equal score and equal local water density; local resolution is not controlled, and each test is blind in one structure.
+- The three definitions of "new", the radius table, the per-structure split and the variants were added after the review, with the first tables already seen. The linking rule itself was fixed from the pilot before any table.
+- Random-order levels are from 3 draws.
 - The site table is built from one list (the mean of five refits). Another five refits place 73% of the same grid points (previous section), so single-structure tier C and D sites would change; this was not re-run here.
-- The linking rule was chosen from a pilot that counted chained groups only; no outcome was looked at before the rule was fixed.
+- Positions are grid points for placed waters and deposited coordinates where a structure models the site.
 
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
@@ -1012,8 +1083,8 @@ scripts/run_position.sh                                                # second 
 python scripts/waterlist2.py run                                       # water list in the second-stage order -> results_waters_stage2/ (needs run_position.sh, results_map and the maps)
 python scripts/waterlist2.py check                                     # reference order through the new code against results_waters; new files against scores and deposited models
 python scripts/sites.py carry                                          # every water carried into the other four structures -> data/sites (1 min)
-python scripts/sites.py run                                            # one table of water sites -> results_sites/ (2 min)
-python scripts/sites.py check --tamper                                 # the files against the list, the structures and the carried positions; 15 broken copies have to fail (2 min)
+python scripts/sites.py run                                            # one table of water sites, chance levels and tables -> results_sites/ (2 min)
+python scripts/sites.py check --tamper                                 # files against the list, structures, a fresh carry and fresh controls; 30 broken copies have to fail (35 min; 5 min without --tamper)
 ```
 
 ## Methods

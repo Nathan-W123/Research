@@ -1,6 +1,6 @@
 # Current task
 Task: T-08
-Status: verifying
+Status: done
 Request: One table of water sites across the five Complex I structures: each site once, which structures model it, which lists place it, best tier (auto-picked next step, D-19).
 ## Brief
 - Outcome: results_sites/ with one row per water site (CSV), the placed waters of the second-stage list with their site id, and summary tables. A site is a group of waters (placed or deposited, any structure) that sit at the same place of the complex.
@@ -19,19 +19,27 @@ Request: One table of water sites across the five Complex I structures: each sit
   5. self-check that fails on a tampered copy (L-16); independent review before the report document changes (L-10)
 ## Graph
 - N1 · plan · this brief · after: none · done · handoff: brief above
-- N2 · explore · pilot: carry all waters, link, count groups with two waters of one structure and kind under plain and mutual-nearest linking · after: N1 · done · handoff: 21,115 waters; 32,714 directed links at 1 A, 98.0% returned the other way; plain linking: 11,038 sites, 83 hold two waters of one structure and kind (763 waters, 3.6%); mutual: 69 (3.1%); at 0.75 A: 14 (0.6%). Rule fixed before any table: links at 1 A in either direction, added shortest first, a link that would put two waters of one structure and kind into a site is skipped (counted)
-- N3 · build · scripts/sites.py run / check; results_sites · after: N2 · done · handoff: 11,134 sites (2,276 modelled+placed in one structure, 362 modelled and placed only elsewhere, 2,405 modelled placed nowhere, 6,091 new). New sites placed in 2+ structures 1,126 against 1,068-1,097 under random-order lists. Direct agreement of new waters 51.3% (random order 42.5, random cavity points 15.3). At equal score and region, placed by 1+ others: +12.9 points own model, +8.4 points density peak. T-07's 1,099 tier A/B candidates sit on 915 sites. Internal deposited waters: 70.8% placed within 1 A in site (2,882 = 71.2% by the project's count), 9.3% near miss in site, 7.2% placed only elsewhere, 12.8% nowhere. check --tamper: 12 lines pass, 15 broken copies caught
-- N4 · verify · self-checks (with a tampered copy) + independent subagent · after: N3 · running · handoff:
-- N5 · merge · README section, report document (after N4), records, push · after: N4 · pending · handoff:
+- N2 · explore · pilot: carry all waters, link, count groups with two waters of one structure and kind under plain and mutual-nearest linking · after: N1 · done · handoff: 21,115 waters; 32,714 directed links at 1 A, 98.0% returned the other way; plain linking: 11,038 groups, 83 hold two waters of one structure and kind (763 waters, 3.6%); mutual: 69 (3.1%); at 0.75 A: 13,120 groups, 6 chained (corrected after the review: the first pilot ignored the radius for links inside a structure). Rule fixed before any table: links at 1 A in either direction, added shortest first, a link that would put two waters of one structure and kind into a site is skipped (counted)
+- N3 · build · scripts/sites.py run / check; results_sites · after: N2 · done · handoff: first version: 11,134 sites, tables, 12 check lines, 15 broken copies caught; README section drafted, WIP pushed (9dfe5af)
+- N4 · verify · self-checks (with broken copies) + independent subagent, one fix cycle · after: N3 · done · handoff: review rebuilt every table with its own code: all reproduce; one wrong number (0.75 A count, pilot bug); "new site" mixed two definitions (6,091 against 4,646); "placed nowhere" / "near miss" described the 1 A group, not the place (1,087 of 1,168 misses have a placed water 1-2.4 A away); "not independent evidence" too strong; two controls named "random order"; control numbers, report file and stored carry outside the self-check. All main findings confirmed by own runs, then sites.py rewritten: three definitions of new with random-order counts beside each, plain-distance table for deposited waters, room-cell reasons, spread / radius / noise runs, both random-order controls, radius table, per-structure split and variants (2,000 draws), 16 check lines, 30 broken copies. The widened check failed on the real files at its first run (a distance of 2.4003 A written as 2.400: 3,407 against 3,408 sites) and passes after the fix
+- N5 · merge · README section, report document, records, push · after: N4 · done · handoff: README section rewritten (281 numbers checked against sites.json); report document section with chart; D-20 revised; lessons consolidated
 ## Progress
 - 2026-12-16 14:42 UTC · Q-09 auto-picked (no answer by 14:42), D-19
 - 2026-12-16 14:43 UTC · brief written; pilot started
 - 2026-12-16 15:29 UTC · sites.py run/check built; README section drafted; WIP pushed; independent review started
+- 2026-12-16 16:10 UTC · review returned; main findings confirmed by own script; one fix cycle started
+- 2026-12-16 16:23 UTC · sites.py rewritten and run: 11,134 sites, same grouping; numbers match the review's (4,646; 715; 556; 1,087; 81; 13,126)
+- 2026-12-16 16:30 UTC · wider check failed on the real files (line 13: 3,407 against 3,408); distances now written so the file gives the same answer as the coordinates; rerun passes 16 lines, 28 of 28 broken copies
+- 2026-12-16 16:52 UTC · two more broken copies (a changed list, a changed tally) for the three check lines that nothing had set off; README section rewritten; records updated
 ## Observations
 - Pilot before building (L-01) took 3 minutes and settled the linking rule with numbers instead of a guess: chaining is rare (3.6% of waters), so a simple constrained rule is enough.
 - The self-check failed on the real table (6 cases): the test of 'own model in the list but not in the site' assumed the conflict was always with the own structure; the links were legitimately skipped for a conflict in a third structure. Test corrected, table unchanged. A check with teeth also finds wrong expectations (L-16).
 - Adding the random-order control to the count (not only to the rate) changed the headline: new sites placed in 2+ structures are 1,126 against about 1,090 in a random order, so the agreement count is not evidence by itself (L-11 applied before review).
 - The first within-tier test used site-based agreement, where an own deposited water can be the link to the other structure; switched to direct agreement before any number was written up (L-12 question: is anything compared with a set it is part of).
 - carry.npz read through NpzFile unpacked an array on every access: the check ran over 10 minutes; loading it once brought it to 21 s.
+- The random-order control hid the effect in the first draft because it was applied under the loosest definition of a new site (1,126 against about 1,090); under the list's definition it is 715 against 564-584 (L-11 extended: apply the control under every definition).
+- Three names carried two meanings each in the first draft (new site, random order, placed nowhere); a 1 A group was read as a place (L-04 extended).
+- The self-check proved the files but not the numbers quoted from the control runs, the report file or the stored inputs; once those were inside, the check found a real rounding defect on its first run (L-16 extended).
+- A formatter rewrites scripts/sites.py after each write, so the Write tool refuses a second write without a fresh read; small edits by string replacement work.
 ## Pending question
 ## Handoff
