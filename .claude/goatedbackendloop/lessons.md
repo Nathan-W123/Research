@@ -1,5 +1,5 @@
 # Project lessons
-Last consolidated: 2026-12-16 (after T-06, file past 80 lines: one outcome recorded under both L-04 and L-07 kept under L-04 only; no duplicate lessons, none validated yet to compress)
+Last consolidated: 2026-12-16 (after T-07: L-08 merged into L-11, three chance-level lessons became one; L-15 rewritten with its T-07 outcome; none validated yet to compress)
 
 ### L-02 · Heavy analyses one at a time
 - Observation: the report was killed (exit 137) while a second analysis ran beside it.
@@ -42,14 +42,6 @@ Last consolidated: 2026-12-16 (after T-06, file past 80 lines: one outcome recor
 - Status: under revision
 - Outcomes: -2026-12-16 didn't help as first written (T-03: yardstick bias stated, estimate still mislabelled a floor); adjustment rewritten above
 
-### L-08 · A chance level needs control points that sit where the tested points sit
-- Observation: random cavity points were used as chance for placed waters, but they lie closer to the protein (median 2.5-2.6 A against 2.7 A), where a density peak has less room. Chance was 6.4% unmatched and 9.2% matched.
-- Evidence: 2026-12-16 · independent check of T-03, confirmed with scratch confirm.py (8OM1: 1.9% near a peak at 2.4-2.6 A from the nearest atom, 14.6% at 3.0-3.6 A); fixed in scripts/mapcheck.py (matched_rate).
-- Adjustment: before using a random control set, compare it with the test set on the variables the test depends on; re-weight or resample to match, and report both levels.
-- Scope: project
-- Status: provisional
-- Outcomes:
-
 ### L-09 · A detector that works on voxel neighbours must run on a common grid
 - Observation: the peak search (26-neighbour maxima) found fewer peaks in maps with coarse voxels: 6YJ4 own waters near a peak 75% as deposited (1.055 A), 88% on a grid twice as fine.
 - Evidence: 2026-12-16 · independent check of T-03, confirmed with scratch confirm.py; fixed by interpolating every map to 0.55 A or finer (refine in scripts/mapcheck.py), covered by the self-check.
@@ -58,13 +50,13 @@ Last consolidated: 2026-12-16 (after T-06, file past 80 lines: one outcome recor
 - Status: provisional
 - Outcomes:
 
-### L-11 · A deliverable built on a measurement carries that measurement's chance level
-- Observation: the water list's first write-up called 2,775 waters "backed by another structure or by density" without the chance levels measured one task earlier; up to 39% of those flags are what random cavity points score, and a density peak alone is close to chance in the lowest tier.
-- Evidence: 2026-12-16 · independent check of T-04 (finding 1), confirmed from results_waters/complex1_waters.csv and results_map/mapcheck.json; fixed in waterlist.py (table 2 of waters.md).
-- Adjustment: when a column or a count rests on a test, print the test's chance rate beside it in the same table, and lead with the class that stands furthest above chance.
+### L-11 · Chance levels: print them, match the control to the tested points, and use the null for what changed
+- Observation: three reviews found the same family of gap. T-03: random cavity points sat closer to the protein than the placed waters (chance 6.4% unmatched, 9.2% matched). T-04: flags were reported without the chance levels measured one task earlier. T-07: the chance levels printed were for random cavity points, but the task changed the order; a random order of the same points already gives 17% and 19% for the two flags, so tier C is 2-3 points above it and tier D below, and "the same water is placed again" needs the random-order level too (12% same point, 53% within 1 A).
+- Evidence: 2026-12-16 · T-03 check (mapcheck.py matched_rate); T-04 review finding 1; T-07 review findings 2, 3 and 7, confirmed with `waterlist2.py run` (random_lists, shared, chance_other_weighted).
+- Adjustment: beside every rate print its chance level in the same table. Build the control so it differs from the tested set only in the thing the task changed: for an ordering, the same points in a random order; for a flag on placed points, control points matched on what the flag depends on and weighted to where the tested points sit. Compare groups only at equal size.
 - Scope: project
 - Status: provisional
-- Outcomes: -2026-12-16 not applied to the first draft (T-05: "a placed water within 2 A of 95-97% of crystal waters" was written without chance, which is 33% on X-ray and 55% on Complex I; fixed after the review, and the claim now holds for X-ray only) · +2026-12-16 helped (T-06: the site-first rate was given with its random-order level before review; the reviewer asked only for the mean of several random orders)
+- Outcomes: -2026-12-16 not applied to the first draft (T-05: a count without chance; fixed after review) · +2026-12-16 helped (T-06: the site-first rate was given with its random-order level before review) · -2026-12-16 wrong null (T-07: chance printed for random cavity points, not for a random order; unequal tier D and X-ray bands compared; adjustment rewritten and L-08 merged in)
 
 ### L-13 · Points beside a positive cannot be taught as negatives one at a time
 - Observation: retraining on the model's own blockers (placed waters 1-2.4 A from a crystal water) lowered those points but lost recovery: a neighbouring near-miss point that was not mined took the site (79% of 498 lost waters), or the site itself fell below 0.5 (50% of 424 for high-score near misses). An oracle that deletes the blockers with all other scores fixed had shown +9 to +12 points.
@@ -82,10 +74,13 @@ Last consolidated: 2026-12-16 (after T-06, file past 80 lines: one outcome recor
 - Status: provisional
 - Outcomes:
 
-### L-15 · Every trained stage gets refit seeds, not only the networks
-- Observation: the second stage (gradient boosting with early stopping) was fitted once. The interval from resampling five related structures was +5.5 to +7.1; five refits give +5.5 to +7.0 for the total but move single structures by 1 to 5 points, and leave-one-out by ±1. The networks had five seeds from the start; the new stage did not.
-- Evidence: 2026-12-16 · T-06 review finding 3, confirmed with `position.py extra` (results_position/extra.json, "seeds").
-- Adjustment: for any fitted stage with randomness (subsampling, early-stopping split, initialisation), refit with at least five seeds as part of the main run and print the range beside the resampling interval. With five or fewer test units, lead with the refit range.
+### L-15 · Every trained stage gets refit seeds, and an average is judged against fits outside it
+- Observation: the second stage was fitted once; five refits moved single structures by 1 to 5 points (T-06). T-07 averaged five refits and first compared the average with those same five. Refits outside the average share 60-62% of grid points with the list, not 66-68%; the gain from averaging is 1.2-1.4 points on Complex I held out (both averages above all ten single fits) but 0.3-0.5 elsewhere, inside the single-fit range.
+- Evidence: 2026-12-16 · T-06 review finding 3 (`position.py extra`); T-07 review findings 3 and 4, confirmed with `position.py ensemble` (second set of five refits, subset means) and `waterlist2.py run`.
+- Adjustment: refit any fitted stage with at least five seeds in the main run and print the range beside the resampling interval; with five or fewer test units lead with the refit range. When refits are averaged, fit a second disjoint set: compare the average with single fits outside it, and state the gain from averaging against the mean single fit on each test set separately.
 - Scope: project
 - Status: provisional
-- Outcomes:
+- Outcomes: +2026-12-16 helped (T-07: averaging the refits was the direct use of the spread; two averages agree on 73% of placed points against 53-54% for two single fits) · -2026-12-16 incomplete (T-07 first draft: stability measured against the refits inside the average, "averaging adds to the gain" stated for all test sets; adjustment extended)
+
+## Retired
+- L-08 · control points must sit where the tested points sit · merged into L-11 on 2026-12-16 (same family: chance levels)

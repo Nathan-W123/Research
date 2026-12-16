@@ -120,3 +120,11 @@
 - Alternatives considered: re-scoring the earlier Complex I comparisons against the fuller reference (backlog 2); refining placed positions off the grid (backlog 4); stop.
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user prefers another next step or wants the reference-order list kept as the only one.
+
+### D-18 · Second-stage water list: what it is and how to read it (2026-12-16)
+- Decision: results_waters_stage2 is the list to rank Complex I waters by: order q x p with q the mean of five refits, tiers = rank bands at the reference-order list's tier sizes. Tiers A and B are the ones to use for new sites; tiers C and D are reported as no better supported than the first stage alone. The reference-order list stays in results_waters for comparison. Claims about a list are stated against a random order of the same points and against refits outside any average (L-11, L-15).
+- Why: 71.2% of internal modelled waters recovered against 63.4% at 259 against 262 false per 100; the gain is in the top 5,000 ranks (first 1,000: 58% own model against 44%). New waters of tiers A and B are 22 and 11 points above a random order for the other-structure flag; tier C +3, tier D -9. Two averages of five refits agree on 73% of placed points, two single fits on 53-54%.
+- Alternatives considered: the reference-order list as the only list; tiers by fixed score cut-offs (a score value does not mean the same on the two sets: the tier A cut-off takes in 43% of X-ray placed waters and 26% on Complex I); a single fit of the second stage.
+- Source: assumption, unconfirmed
+- Revisit if: the user wants one list only, a calibrated score or another tier definition; Model B or the search grid changes; the sites are merged across structures (backlog 10).
+

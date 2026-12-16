@@ -11,6 +11,7 @@
 - C:waterlist · writes the placed waters of each Complex I structure with tier and evidence · water_ab/scripts/waterlist.py, water_ab/results_waters
 - C:mine · mined near-miss training sets (held-out miners, leak rule), retraining, oracle, fit check, position probe, report · water_ab/scripts/mine.py, run_mine.sh, water_ab/results_mine
 - C:position · second-stage classifier for the exact position (site against the other high-scoring points), placement in the order q x p, controls, refit seeds, report · water_ab/scripts/position.py, run_position.sh, water_ab/results_position
+- C:waterlist2 · water list in the second-stage order (mean of five refits), random-order control, comparison with the reference-order list, self-check proven on a tampered copy · water_ab/scripts/waterlist2.py, water_ab/results_waters_stage2
 - C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results*
 ## Tasks
 - T-01 · neighbour-water inputs (Model C) + swap step, evaluated against the best pipeline · 2026-12-16 · done
@@ -19,7 +20,7 @@
 - T-04 · ranked water list for the five Complex I structures (probability, tier, evidence; CSV + PDB): 975 tier A/B new sites that another structure models · 2026-12-16 · done
 - T-05 · mined near-miss negatives, Model B retrained: no gain (-10 points X-ray, -2 to -9 Complex I for placed blockers); position probe +2 points on X-ray as a lead · 2026-12-16 · done
 - T-06 · second-stage position model ordering the placements: +3.9 points on X-ray f2-f4, +6.2 / +4.7 on Complex I at the reference's false count; far false waters unchanged · 2026-12-16 · done
-- T-07 · Complex I water list regenerated with the second-stage order (mean of five refits, q x p as confidence) · 2026-12-16 · running
+- T-07 · Complex I water list in the second-stage order: 71.2% of known waters recovered against 63.4% at 259 against 262 false per 100; 1,099 tier A/B new sites another structure models; tiers C and D no better than the first stage alone · 2026-12-16 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -68,10 +69,10 @@
 - T-03 --touched--> C:mapcheck · 2026-12-16
 - T-03 --decided--> D-10 · 2026-12-16
 - D-10 --governs--> C:mapcheck · 2026-12-16
-- T-03 --taught--> L-08 · 2026-12-16
+- T-03 --taught--> L-11 · 2026-12-16
 - T-03 --taught--> L-09 · 2026-12-16
 - T-03 --taught--> L-10 · 2026-12-16
-- L-08 --applies-to--> C:mapcheck · 2026-12-16
+- L-11 --applies-to--> C:mapcheck · 2026-12-16
 - L-09 --applies-to--> C:mapcheck · 2026-12-16
 - L-07 --applies-to--> C:mapcheck · 2026-12-16
 - C:report --depends-on--> C:mapcheck · 2026-12-16
@@ -119,3 +120,19 @@
 - L-13 --applies-to--> C:position · 2026-12-16
 - L-03 --applies-to--> C:position · 2026-12-16
 - T-07 --decided--> D-17 · 2026-12-16
+- C:waterlist2 --depends-on--> C:position · 2026-12-16
+- C:waterlist2 --depends-on--> C:waterlist · 2026-12-16
+- C:waterlist2 --depends-on--> C:mapcheck · 2026-12-16
+- C:waterlist2 --depends-on--> C:xstruct · 2026-12-16
+- C:report --depends-on--> C:waterlist2 · 2026-12-16
+- T-07 --touched--> C:waterlist2 · 2026-12-16
+- T-07 --touched--> C:position · 2026-12-16
+- T-07 --touched--> C:report · 2026-12-16
+- T-07 --fixed--> C:position · 2026-12-16
+- T-07 --decided--> D-18 · 2026-12-16
+- D-18 --governs--> C:waterlist2 · 2026-12-16
+- D-17 --governs--> C:waterlist2 · 2026-12-16
+- T-07 --taught--> L-16 · 2026-12-16
+- L-16 --applies-to--> C:waterlist2 · 2026-12-16
+- L-11 --applies-to--> C:waterlist2 · 2026-12-16
+- L-15 --applies-to--> C:waterlist2 · 2026-12-16
