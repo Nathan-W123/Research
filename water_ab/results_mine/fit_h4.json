@@ -1,0 +1,40 @@
+{
+ "arch": "h4",
+ "blockers": 904,
+ "blockers_with_a_site": 726,
+ "water_sites": 3837,
+ "models": {
+  "reference": {
+   "blockers_scored_water_pct": 94.13716814159292,
+   "blocker_outranks_site_pct": 47.24517906336088,
+   "water_sites_scored_water_pct": 98.17565806619756,
+   "recovered_pct": 81.02684388845452,
+   "false_per_100": 59.60385718008861,
+   "placed_beside_pct": 20.414454529885255
+  },
+  "blk": {
+   "blockers_scored_water_pct": 59.07079646017699,
+   "blocker_outranks_site_pct": 14.049586776859504,
+   "water_sites_scored_water_pct": 97.28954912692207,
+   "recovered_pct": 75.68412822517593,
+   "false_per_100": 54.49569976544175,
+   "placed_beside_pct": 22.475266007093524
+  },
+  "hi": {
+   "blockers_scored_water_pct": 52.10176991150443,
+   "blocker_outranks_site_pct": 30.02754820936639,
+   "water_sites_scored_water_pct": 87.72478498827209,
+   "recovered_pct": 74.7198332030232,
+   "false_per_100": 37.45113369820172,
+   "placed_beside_pct": 18.21897182189718
+  },
+  "both": {
+   "blockers_scored_water_pct": 36.283185840707965,
+   "blocker_outranks_site_pct": 17.21763085399449,
+   "water_sites_scored_water_pct": 89.80974719833203,
+   "recovered_pct": 73.91191034662496,
+   "false_per_100": 38.67604899661194,
+   "placed_beside_pct": 19.211716562567304
+  }
+ }
+}

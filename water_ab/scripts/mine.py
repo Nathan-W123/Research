@@ -10,6 +10,8 @@ become the negatives.
         negatives, if a protein has more blockers than near-miss negatives).
   hi    every near-miss negative is redrawn from the near-miss points the held-out model scores p >= 0.5
   both  the placed blockers, and the remaining near-miss negatives redrawn from the p >= 0.5 points
+  blkx  as blk, but Complex I structures in the training set keep their random near-miss negatives
+        (X-ray folds only: separates the effect of mining from that of Complex I labels)
 
 Set size and the water : non-water ratio are those of the reference set; test points are untouched.
 
@@ -52,8 +54,10 @@ from train import CI_IDS, SEEDS, inputs, load_points  # noqa: E402
 REF = "shellhn"  # the reference pipeline's training set and score tag
 SHELL = (1.2, 2.4)  # near-miss range, as in build_hardneg.py
 ARMS = ["blk", "hi", "both"]
-TAG = {"blk": "mblk", "hi": "mhi", "both": "mboth"}
-ARM_LABEL = {"blk": "placed blockers", "hi": "high-score near misses", "both": "blockers + high-score near misses"}
+EXTRA = ["blkx"]  # run for the X-ray folds only (build / train --arms blkx --splits xray_cv)
+TAG = {"blk": "mblk", "hi": "mhi", "both": "mboth", "blkx": "mblkx"}
+ARM_LABEL = {"blk": "placed blockers", "hi": "high-score near misses", "both": "blockers + high-score near misses",
+             "blkx": "placed blockers, mined on X-ray proteins only"}
 MINER_RUNS = {"s1x": "data/runs_s1x", "s1xci": "data/runs_s1x", "s2x": "data/runs_s2x", REF: "data/runs_shellhn"}
 K_BLK, K_HI = 4, 5  # `hard` codes of mined points (0 water / original, 1 hard, 2 near miss, 3 gap)
 SPLITS = [("xray_cv", "X-ray, 5-fold by protein"), ("ci_out", "Complex I, trained on X-ray only"),
@@ -208,7 +212,10 @@ def cmd_build(a):
             man["miners"].setdefault(name, {})[pid] = list(key)
             for arm in a.arms:
                 rng = np.random.default_rng([zlib.crc32(pid.encode()), zlib.crc32(f"{arm}{name}".encode())])
-                keep, hard, add, kind = assemble(d, cxyz, blk, hi, arm, rng)
+                if arm == "blkx":
+                    keep, hard, add, kind = assemble(d, cxyz, blk[:0] if pid in CI_IDS else blk, hi, "blk", rng)
+                else:
+                    keep, hard, add, kind = assemble(d, cxyz, blk, hi, arm, rng)
                 meta = json.loads(str(d["meta"]))
                 meta.update({"miner": list(key), "n_blockers": int(len(blk)), "n_high": int(len(hi)), "n_mined": int(len(add))})
                 out = os.path.join(a.sets, arm, name)
@@ -262,13 +269,13 @@ def cmd_train(a):
 # ----------------------------------------------------------------------------- oracle
 def cmd_oracle(a):
     """Upper bound from the reference model's own scores: placed waters beside a crystal water removed with
-    crystal-water knowledge (not a method). `one round` removes only the points placed now; `all` removes every
-    near-miss point, which is where repeated rounds end."""
+    crystal-water knowledge (not a method). `one round` removes only the points placed now; `repeated` does that
+    until no placed water sits beside a crystal water; `all` removes every near-miss point."""
     os.makedirs(a.out, exist_ok=True)
     ns = SimpleNamespace(runs=a.base_runs, cache=a.cache, features=a.features)
     res = {}
     for split, label in SPLITS:
-        rows = {k: [] for k in ("reference", "one round", "all")}
+        rows = {k: [] for k in ("reference", "one round", "repeated", "all")}
         st = {"placed": 0, "on": 0, "beside": 0, "isolated": 0, "near_miss_points": 0, "near_miss_high": 0, "rounds": []}
         for c in load_part(ns, REF, a.arch, split):
             p = ens_p(c["m"])
@@ -295,7 +302,7 @@ def cmd_oracle(a):
             q = p.copy()
             q[sh] = 0
             rows["all"].append(tally(c, place(c, q, nms=MIN_SEP)))
-            assert tally(c, cur) == rows["all"][-1]
+            rows["repeated"].append(tally(c, cur))
         rounds = st.pop("rounds")
         st["rounds_median"], st["rounds_max"] = float(np.median(rounds)), int(max(rounds))
         res[split] = {"label": label, "stats": st, **{k: total(v) for k, v in rows.items()}}
@@ -305,10 +312,12 @@ def cmd_oracle(a):
          "Recovered % of internal crystal waters within 1 Å; false waters per 100 internal crystal waters.\n",
          "| | " + " | ".join(r["label"] for r in res.values()) + " |", "|---|" + "---|" * len(res)]
     for k, lab in (("reference", "reference pipeline"), ("one round", "placed blockers removed once"),
-                   ("all", "every near-miss point removed")):
+                   ("repeated", "placed blockers removed until none is left"), ("all", "every near-miss point removed")):
         L.append(f"| {lab} | " + " | ".join(f"{r[k]['recovered_pct']:.1f}%; {r[k]['false_per_100']:.0f}" for r in res.values()) + " |")
     L.append("| placed waters beside a crystal water | " + " | ".join(
         f"{r['stats']['beside']} of {r['stats']['placed']} ({100 * r['stats']['beside'] / r['stats']['placed']:.1f}%)" for r in res.values()) + " |")
+    L.append("| rounds until none is left, median (max) per protein | " + " | ".join(
+        f"{r['stats']['rounds_median']:.0f} ({r['stats']['rounds_max']})" for r in res.values()) + " |")
     L.append("| near-miss points scoring p ≥ 0.5 | " + " | ".join(
         f"{100 * r['stats']['near_miss_high'] / r['stats']['near_miss_points']:.1f}%" for r in res.values()) + " |")
     open(os.path.join(a.out, "oracle.md"), "w").write("\n".join(L) + "\n")
@@ -446,7 +455,7 @@ def cmd_selfcheck(a):
 PARTS = [("xray_cv", ("f0", "f1"), "X-ray folds f0-f1 (used to choose)"), ("xray_cv", ("f2", "f3", "f4"), "X-ray folds f2-f4"),
          ("xray_cv", None, "X-ray, all five folds"), ("ci_out", None, "Complex I, trained on X-ray only"),
          ("ci_loso", None, "Complex I, leave-one-structure-out")]
-COL = {"blk": "#DD8452", "hi": "#6a4ce2", "both": "#00b894"}
+COL = {"blk": "#DD8452", "hi": "#6a4ce2", "both": "#00b894", "blkx": "#DD8452"}
 INK, GREY = "#191919", "#8a8a8a"
 
 
@@ -485,7 +494,7 @@ def cmd_report(a):
                              "curve": {"false_per_100": cv0["false_per_100"][::max(1, len(cv0["t"]) // 400)].tolist(),
                                        "recovered_pct": cv0["recovered_pct"][::max(1, len(cv0["t"]) // 400)].tolist()}},
                "arms": {}}
-        for arm in a.arms:
+        for arm in a.arms + (EXTRA if a.arms == ARMS else []):
             if not have(TAG[arm], split):
                 continue
             A = W.accepted(ns, "nms", TAG[arm], split)
@@ -500,7 +509,7 @@ def cmd_report(a):
                                                                "false_per_100": rm["false_per_100"], **pm},
                                 "curve": {"false_per_100": cv["false_per_100"][::k].tolist(), "recovered_pct": cv["recovered_pct"][::k].tolist()}}
         res["parts"].append(row)
-    tune = res["parts"][0]["arms"]
+    tune = {k: v for k, v in res["parts"][0]["arms"].items() if k in ARMS}
     if tune:
         best = max(tune, key=lambda k: tune[k]["matched"]["delta"])
         res["chosen"] = {"arm": best, "delta_on_tune_folds": tune[best]["matched"]["delta"], "adopted": bool(tune[best]["matched"]["delta"] > 0)}
@@ -590,7 +599,7 @@ def plot(a, res):
     for ax, row in zip(np.atleast_1d(axs), rows):
         r = row["reference"]
         xmax = 1.6 * r["false_per_100"]
-        for name, v, col, lw in [("reference", r, INK, 2.2)] + [(ARM_LABEL[k], v, COL[k], 1.8) for k, v in row["arms"].items()]:
+        for name, v, col, lw in [("reference", r, INK, 2.2)] + [(ARM_LABEL[k], v, COL[k], 1.8) for k, v in row["arms"].items() if k in ARMS]:
             x, y = np.array(v["curve"]["false_per_100"]), np.array(v["curve"]["recovered_pct"])
             ax.plot(x[x <= xmax], y[x <= xmax], color=col, lw=lw, label=name, solid_capstyle="round")
             ax.plot(v["false_per_100"], v["recovered_pct"], "o", ms=7, color=col, mec="white", mew=1.5, zorder=5)
