@@ -396,74 +396,82 @@ Limits:
 
 ### Do the Complex I placed waters sit on cryo-EM density?
 
-**Short answer: about one in five does.** Of the placed waters with no modelled water within 2.4 Å, 21% sit on a density peak of the structure's own cryo-EM map. Random cavity points score 6% and modelled waters 94%. Counting every kind of evidence, 46% of all placed waters are supported and 54% are not.
+**Short answer: about one in four lies near a density peak, against one in ten by chance.** Of the placed waters with no modelled water within 2.4 Å, 23% lie within 1 Å of a density peak in the structure's own cryo-EM map. Comparable random cavity points score 9% and modelled waters 96%. Counting every kind of evidence, 47% of all placed waters have support and 53% have none.
 
-`scripts/mapcheck.py` reads each structure's deposited EMDB map and finds density peaks: local maxima at least 2 Å from every modelled non-water atom. Peak height is measured on the map's own scale, from 0 (empty cavity) to 1 (the modelled atoms within 8 Å). A point is on a peak when one of height ≥ 0.4 lies within 1 Å. That height is the one that best separates modelled waters from random cavity points; the placed waters play no part in choosing it. Placed waters come from models trained on X-ray proteins only.
+`scripts/mapcheck.py` reads each structure's deposited EMDB map and finds density peaks: local maxima 2 to 5 Å from the modelled non-water atoms and above the map's empty-cavity level. Maps with voxels above 0.55 Å are first interpolated onto a finer grid, because a coarse grid loses peaks. Peak height is measured on the map's own scale, from 0 (empty cavity) to 1 (the modelled atoms within 8 Å). A point is near a peak when one of height ≥ 0.4 lies within 1 Å. That height is the one that best separates modelled waters from random cavity points; the placed waters play no part in choosing it. Placed waters come from models trained on X-ray proteins only.
 
-| Point set (all five structures) | points | on a density peak, % |
+| Point set (all five structures) | points | within 1 Å of a density peak, % |
 |---|---|---|
-| Own internal waters (built into this map) | 4,050 | 94.5 |
-| Waters of the related structure that this model lacks | 1,497 | 43.4 |
-| Placed, on a modelled water | 2,958 | 88.3 |
-| Placed, beside a modelled water (1–2.4 Å): false | 2,646 | 3.7 |
-| Placed, isolated: false | 7,958 | 20.6 |
-| Random cavity points, isolated | 10,000 | 5.8 |
+| Own internal waters (built into this map) | 4,050 | 96.1 |
+| Waters of the related structure that this model lacks | 1,497 | 50.4 |
+| Placed, on a modelled water | 2,958 | 90.3 |
+| Placed, beside a modelled water (1–2.4 Å): false | 2,646 | 4.3 |
+| Placed, isolated: false | 7,958 | 23.0 |
+| Random cavity points, isolated | 10,000 | 6.4 |
+| Random cavity points at the placed waters' distance from the protein (matched chance) | 300,000 | 9.2 |
 
-| Structure (deposited map) | own waters | related structure's waters missing here | placed, isolated | random, isolated |
-|---|---|---|---|---|
-| 8OM1 (sharpened) | 95.2 | too few (27) | 15.9 | 3.4 |
-| 7O71 (post-processed) | 95.4 | too few (47) | 29.1 | 11.9 |
-| 7ZMB (density-modified) | 93.9 | none | 9.9 | 3.4 |
-| 7R44 (composite of 3 focused maps) | 97.9 | 37.2 | 24.8 | 5.5 |
-| 6YJ4 (post-processed) | 75.3 | 49.2 | 19.7 | 4.7 |
+| Structure (deposited map) | own waters | related structure's waters missing here | placed, isolated | random, isolated | matched chance |
+|---|---|---|---|---|---|
+| 8OM1 (sharpened) | 96.3 | too few (27) | 15.9 | 3.6 | 6.3 |
+| 7O71 (post-processed) | 95.4 | too few (47) | 29.1 | 11.9 | 15.6 |
+| 7ZMB (density-modified) | 95.9 | none | 12.5 | 4.2 | 6.1 |
+| 7R44 (composite of 3 focused maps) | 99.4 | 41.5 | 26.2 | 6.0 | 7.8 |
+| 6YJ4 (post-processed) | 88.5 | 59.2 | 25.0 | 6.2 | 8.9 |
 
 ![density check](results_map/mapcheck.png)
 
-- **The test has power.** Modelled waters are on a peak 16 times as often as random cavity points.
-- **A real water often leaves no peak.** Waters modelled in the related structure but missing here are on a peak 43% of the time, so a missing peak does not rule a water out.
-- **At least 18% of the isolated false waters behave like modelled waters** (7–21% by structure). This is a floor, because the modelled waters were built into these maps. Measured against the related structure's missing waters instead, the share is 61% in 7R44 and 34% in 6YJ4; that yardstick can err in either direction.
-- **The two tests agree.** Isolated false waters found in another structure are on a peak 37% of the time, the others 16%.
-- **The model's probability tracks the evidence.** Isolated points are on a peak 3% of the time below p = 0.05, 14% at 0.5–0.9 and 30% above 0.999.
+- **Chance depends on the room for a peak.** A peak must lie 2 Å from every atom, and random cavity points sit closer to the protein than placed waters (median 2.5–2.6 Å against 2.7 Å). Random points re-weighted to the placed waters' distances score 9.2%, not 6.4%.
+- **About 16% of the isolated false waters behave like modelled waters** (95% interval 15–17%; 7–20% by structure; 19% with unmatched chance). This is an estimate, not a bound. It falls to 9% at peak height 0.7 and moves with the match radius: 5% at 0.5 Å, 11% at 0.75 Å, 26% at 1.5 Å.
+- **Against the related structure's missing waters the share is higher**: 55% in 7R44 (47–64%) and 32% in 6YJ4 (28–36%). Those waters are near a peak only 50% of the time. Some may not exist here and some are carried over slightly off, but it shows that a missing peak does not rule a water out.
+- **The two tests agree.** Isolated false waters found in another structure are near a peak 43% of the time, the others 18%.
+- **The model's probability tracks the evidence.** Isolated placed waters are near a peak 16% of the time at p 0.5–0.9 and 34% above 0.999, while their matched chance level falls from 12% to 7%.
 
 The cross-structure check and the density check together, for the false placed waters (%):
 
 | False placed waters | number | another structure only | density peak only | both | neither |
 |---|---|---|---|---|---|
-| Beside a modelled water | 2,646 | 19.0 | 2.6 | 1.1 | 77.3 |
-| Isolated | 7,958 | 12.9 | 12.9 | 7.7 | 66.4 |
-| Random cavity points, isolated (chance) | 10,000 | 3.4 | 4.8 | 0.9 | 90.8 |
+| Beside a modelled water | 2,646 | 18.8 | 3.1 | 1.3 | 76.9 |
+| Isolated | 7,958 | 11.9 | 14.2 | 8.8 | 65.1 |
+| Random cavity points, isolated (chance) | 10,000 | 3.3 | 5.3 | 1.1 | 90.3 |
 
 All 13,562 placed waters, by model probability (%):
 
 | p | placed waters | on a modelled water of the own structure | another structure or a density peak | neither |
 |---|---|---|---|---|
-| 0.5–0.9 | 3,436 | 8 | 19 | 72 |
-| 0.9–0.99 | 3,525 | 17 | 23 | 60 |
-| 0.99–0.999 | 2,953 | 24 | 26 | 49 |
-| 0.999–1 | 3,648 | 38 | 28 | 35 |
-| All | 13,562 | 22 | 24 | 54 |
+| 0.5–0.9 | 3,436 | 8 | 20 | 71 |
+| 0.9–0.99 | 3,525 | 17 | 24 | 59 |
+| 0.99–0.999 | 2,953 | 24 | 28 | 48 |
+| 0.999–1 | 3,648 | 38 | 28 | 34 |
+| All | 13,562 | 22 | 25 | 53 |
 
-**Density peaks the models lack are a clean reference only where the model is sparse.** Peaks of height ≥ 0.4 with no modelled water within 2.4 Å, internal:
+- **Support rises with probability, from 29% to 66%.**
+- **"Supported" is generous**: 10% of random isolated cavity points pass one of the two tests, and 612 of the supported waters lie beside a modelled water (most likely displaced copies).
+- **"Neither" is an upper limit on wrong placements, not an estimate.** Each test misses real waters.
+
+**Density peaks the models lack are not a usable reference.** Peaks of height ≥ 0.4 with no modelled water within 2.4 Å, internal:
 
 | Structure | modelled internal waters | unmodelled peaks | found as a water in another structure, %: peaks / own waters / random | placed by the pipeline, %: peaks / own waters / random |
 |---|---|---|---|---|
-| 8OM1 | 1,545 | 382 | 6 / 43 / 1 | 27 / 61 / 6 |
+| 8OM1 | 1,545 | 390 | 5 / 43 / 1 | 25 / 61 / 6 |
 | 7O71 | 914 | 1,690 | 9 / 52 / 3 | 20 / 66 / 8 |
-| 7ZMB | 882 | 554 | 8 / 48 / 3 | 20 / 58 / 9 |
-| 7R44 | 535 | 720 | 43 / 90 / 7 | 54 / 76 / 10 |
-| 6YJ4 | 174 | 960 | 46 / 65 / 8 | 43 / 56 / 11 |
+| 7ZMB | 882 | 666 | 7 / 48 / 3 | 21 / 58 / 9 |
+| 7R44 | 535 | 769 | 44 / 90 / 7 | 53 / 76 / 10 |
+| 6YJ4 | 174 | 1,214 | 42 / 65 / 8 | 42 / 56 / 11 |
 
-- **In 7R44 and 6YJ4 the unmodelled peaks are often waters**, and the pipeline places 54% and 43% of them.
-- **In the other three maps few are confirmed elsewhere** (6–9%), so the peaks are not added to the reference.
-- **Counting every unmodelled peak as a water gives a floor for the false count**: 109 per 100 internal waters, and 90 with the other structures' waters added (262 against the deposited waters).
+- **Where the model is sparse (7R44, 6YJ4) many unmodelled peaks are waters**: 44% and 42% are confirmed in another structure, and the pipeline places 53% and 42% of them.
+- **In the other three maps few are confirmed elsewhere** (5–9%), so the peaks are not added to the reference.
+- **Counting every unmodelled peak as a water barely lowers the false count**: 10,604 → 8,925 false placed waters (78% → 66% of placed waters). The ratio per 100 internal waters falls from 262 to 102 mainly because the reference doubles (4,050 → 8,779 waters), so it is not a bound.
 
-With leave-one-structure-out models the answer is the same (21% of isolated false waters on a peak; 52% of placed waters unsupported).
+With leave-one-structure-out models the answer is the same (24% of isolated false waters near a peak, matched chance 10%, share 17%; 51% of placed waters unsupported).
 
 Limits:
 
 - **A peak is not proof of a water, and no peak is not proof of absence.** Peaks can be ions, lipid or noise; waters with high B-factors are not resolved at 2.4–2.75 Å.
-- **The five maps were processed differently.** Heights are relative to each map, but noise still differs: random points score 3% to 12%.
-- **Deposited maps only.** Half maps and unsharpened maps were not used.
+- **"Near a peak" means within 1 Å.** Only 5% of the isolated placed waters have a peak within 0.5 Å, against 89% of modelled waters.
+- **The five maps were processed differently.** Heights are relative to each map, but noise still differs: matched chance runs from 6% to 16%, so raw rates are not comparable across maps.
+- **Matching for distance to the protein is one of several possible chance models.** It cannot tell more room for a peak from a more water-like site, so the true chance level lies between 6% and 9%.
+- **Deposited maps only.** Half maps and unsharpened maps were not used, so noise peaks cannot be told from signal.
+- **Checked independently.** A fresh review re-implemented the map reader and peak finder for all five structures (headline rates within 1.5 points, on the deposited grids) and found the first write-up overstated three things: two "floors" that were not bounds, a chance level that was too low, and rates that depended on the map's voxel size. The matched chance level, the finer grid and the wording above are the fixes.
 
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
@@ -535,7 +543,7 @@ python scripts/xstruct.py plot
 python scripts/xstruct.py thresholds
 python scripts/mapcheck.py fetch                                       # the five EMDB maps -> data/maps (3.5 GB)
 python scripts/mapcheck.py selfcheck                                   # map reader, map-model registration, peak finder
-python scripts/mapcheck.py run                                         # -> results_map/mapcheck.md, mapcheck.json
+python scripts/mapcheck.py run                                         # -> results_map/mapcheck.md, mapcheck.json (first run interpolates four maps: 6 min, 3 GB beside the maps)
 python scripts/mapcheck.py plot
 ```
 
