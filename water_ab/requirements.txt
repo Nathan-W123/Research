@@ -7,3 +7,5 @@ scikit-learn>=1.10
 matplotlib>=3.9
 gemmi>=0.7      # mmCIF -> PDB fallback for entries without a PDB-format file
 pdb2pqr>=3.6      # AMBER charges for the electrostatic-potential feature
+biopython>=1.85   # second PDB reader in candidates.py check
+# optional: pymol-open-source-whl>=3.2 for the viewer load test and the example picture of candidates.py

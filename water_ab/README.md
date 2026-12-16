@@ -1004,6 +1004,72 @@ Files: `complex1_sites.csv` (one row per site: class, counts, best tier and scor
 - The site table is built from one list (the mean of five refits). Another five refits place 73% of the same grid points (previous section), so single-structure tier C and D sites would change; this was not re-run here.
 - Positions are grid points for placed waters and deposited coordinates where a structure models the site.
 
+### Candidate new water sites as files for a molecular viewer
+
+**`results_candidates/` holds the 715 sites that two or more structures place and where no structure has a deposited water in the site, as one PDB file per structure (1,599 waters over the five files), two tables and a PyMOL script per structure.** Run `pymol 7O71_candidates.pml` in that folder: it fetches the entry and shows the candidates as coloured spheres. These are candidates to look at next to a map, not confirmed waters.
+
+| | seen | same grouping with random-order lists |
+|---|---|---|
+| sites placed in 2 or more structures | 715 | 564–584 |
+| ... in 3 or more | 120 | 70–88 |
+| no deposited water of any structure within 2.4 Å, placed in 2 or more | 556 | 424–430 |
+| ... in 3 or more | 86 | 53–57 |
+
+Most of the agreement between structures comes from cavities having the same shape (previous section), so the files order the sites by the other evidence. Density: 342 of the 1,599 waters (21.4%) sit on a peak of their own map, against about 151 (9.4%) for random cavity points at the same distance from the protein.
+
+| Chain in the PDB file | sites | waters | meaning |
+|---|---|---|---|
+| t | 150 | 355 | no deposited water of any structure within 2.4 Å; the site has a tier A or B water and a density peak |
+| u | 164 | 376 | ... a tier A or B water, no density peak |
+| v | 242 | 505 | ... tiers C and D only |
+| 0 | 159 | 363 | a deposited water of another structure lies within 2.4 Å: not in the site (1 Å), but modelled close by |
+
+Residue number = site number, occupancy = the water's own score, B-factor = number of structures that place the site. **The chain describes the site, not the water**: of the 355 chain t waters, 160 are themselves tier A or B on a peak of their own map, and in 23 of the 183 sites with a tier A or B water and a peak the two are in different structures. The water's own tier and density flag are in `candidate_waters.csv`.
+
+**Which structures agree.** The five models are three lineages: mammal (8OM1 mouse, 7R44 bovine), *Y. lipolytica* (7O71, 6YJ4) and *C. thermophilum* (7ZMB). Two models of one lineage have nearly the same cavities, so their agreement says the least.
+
+| Placed in | sites |
+|---|---|
+| one lineage only (7O71 + 6YJ4: 301; 8OM1 + 7R44: 159) | 460 |
+| two lineages | 211 |
+| all three lineages | 44 |
+
+**How the candidates compare with deposited waters.**
+
+| | waters | carbon within 3 Å | no protein N or O within 3.5 Å |
+|---|---|---|---|
+| deposited waters inside a cavity | 4,050 | 1.8% | 5.3% |
+| candidates in the PDB files | 1,599 | 11.6% | 9.7% |
+| positions carried into a structure that has room but no water there (table only) | 774 | 55.4% | 18.2% |
+
+A candidate is more often next to a carbon and more often without a polar partner than a deposited water. Every candidate keeps the list's rules: 2.4 Å from every atom of the model and from every other water of its structure.
+
+**Two things the first version did and this one does not** (an independent review found both):
+- *Positions carried over from other structures.* The first version also wrote, for a structure that does not place a site, the position transferred from the structures that do. Of the 774 such cells with room, 229 have a carbon within 2.6 Å and 429 within 3 Å; 268 are outside the structure's search grid (it has no cavity point there). They stay in the table as places to compare and are not in the PDB files.
+- *Averaged positions.* Averaging a site's waters over structures moves the median distance to the deposited water from 0.61 to 0.54 Å on the 3,117 modelled waters where it can be tested (62% closer). But where the mean comes closer than 2.4 Å to the protein it is no better (0.66 against 0.69 Å, 172 waters), it would break the list's 2.4 Å rule for 110 of 1,594 candidate waters, and on the candidates' own maps the map value is higher at the mean for 52.6% (50.2–55.1) against 61.4% on the test waters. The files keep the list's grid points, the same atoms as in `results_waters_stage2/<ID>_waters.pdb`.
+
+**The same place twice.** 58 pairs of candidate sites (105 sites) lie within 2.4 Å of each other in some structure's frame and are probably one place seen as two sites; column `near_candidate` names the other site.
+
+![Site S00341 in 7O71](results_candidates/example_S00341_7O71.png)
+
+*Site S00341 in 7O71 (large sphere): tier A, on a peak of the 7O71 map, placed in all five structures, 14.5 Å from the nearest deposited water of any structure. Smaller spheres are other candidates in chain colours (t magenta, u orange, v yellow, 0 cyan); dashes are N and O atoms within 3.5 Å.*
+
+**Checked** (`candidates.py check --tamper`, 10 lines).
+- The sites and their counts against the site table; every row of both tables against the list and the site table; every placed candidate against the atom of that rank in the list's own PDB file.
+- Distances and contacts recomputed with a second PDB reader; the PDB files read with two more readers and with PyMOL through the delivered scripts, next to the deposited model; chain letters against the deposited models and the list's files.
+- Chance levels, the deposited-water reference, the position test (fresh carry) and the map comparison (maps read again) are run again and compared; `candidates.md` with a fresh rendering.
+- 22 broken copies all fail, and each of the 10 lines is set off by at least one. One copy was not caught at first (a pair of nearby sites marked on one side only), and the line was tightened.
+- The load test in PyMOL caught a real defect: the delivered script named an object `model`, a reserved word, and stopped at the first selection.
+- The public mmCIF entries have the same atoms and frame as the local files (checked once by hand; the check itself does not use the network).
+- The independent review recomputed every cell and number of the first version with its own code and found no disagreement in the files. Its own counts for the points above (460, 301, 159, 44; 23; 61.4% and 52.6%; 20 sites with a spread above 1.5 Å; 814 waters with a score below 0.5) are reproduced by the script. The rewritten script was not reviewed again.
+
+**Limits.**
+- No chance level exists for the chains t, u, v (random-order lists have no tiers) or by lineage.
+- The contact comparison uses grid points for candidates and refined coordinates for deposited waters; part of the difference is the 0.5 Å grid.
+- The map level at carried positions (that of random points) is the review's measurement and is not repeated by the script.
+- Only PyMOL was tested as a viewer. Residue numbers are site numbers here and ranks in the list's files, so `resi 341` is a different water in each.
+- All limits of the site table apply (previous section).
+
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
 - **Unmodelled waters.** Some "false" waters are real waters missing from the model. On Complex I the count falls from 262 to 133 per 100 when the waters of all five structures are the reference (section above); for the X-ray proteins this was not measured. False-water counts are upper bounds.
@@ -1085,6 +1151,9 @@ python scripts/waterlist2.py check                                     # referen
 python scripts/sites.py carry                                          # every water carried into the other four structures -> data/sites (1 min)
 python scripts/sites.py run                                            # one table of water sites, chance levels and tables -> results_sites/ (2 min)
 python scripts/sites.py check --tamper                                 # files against the list, structures, a fresh carry and fresh controls; 30 broken copies have to fail (35 min; 5 min without --tamper)
+python scripts/candidates.py run                                       # candidate new sites as viewer files -> results_candidates/ (1 min; uses the maps for one comparison if they are there)
+python scripts/candidates.py check --tamper                            # files against the site table, the list, the models (gemmi, Biopython, PyMOL) and a fresh carry; 22 broken copies have to fail (6 min)
+python scripts/candidates.py figure                                    # the example picture (needs PyMOL: pip install pymol-open-source-whl)
 ```
 
 ## Methods

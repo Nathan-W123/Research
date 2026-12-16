@@ -7,7 +7,7 @@ Last consolidated: 2026-12-16 (after T-08: L-14 merged into L-03, L-07 into L-06
 - Adjustment: run report / bound / scoring / check jobs one after another; free per-split caches inside long reports. After a memory kill, measure the step's peak memory alone before treating it as load.
 - Scope: project
 - Status: provisional
-- Outcomes: +2026-12-16 helped (T-01 re-run alone finished) · -2026-12-16 incomplete (T-05 kills worked around as load; adjustment extended) · +2026-12-16 helped (T-08: pilot, run and check run one at a time, no kill)
+- Outcomes: +2026-12-16 helped (T-01 re-run alone finished) · -2026-12-16 incomplete (T-05 kills worked around as load; adjustment extended) · +2026-12-16 helped (T-08: pilot, run and check run one at a time, no kill) · +2026-12-16 helped (T-09: run, figure and check run one after another, no kill)
 
 ### L-03 · Tuning folds flatter a setting, and a pilot scored on the test folds spends them
 - Observation: the swap step gained +1.8 points on the folds where its setting was chosen and +1.0 elsewhere (T-01). The T-05 probe was scored on X-ray f2-f4 and that number started T-06, so T-06's +3.9 there was not an untouched result; only the step from the probe (+1.9) was new.
@@ -23,7 +23,7 @@ Last consolidated: 2026-12-16 (after T-08: L-14 merged into L-03, L-07 into L-06
 - Adjustment: define each measure once and use it in every table; label a run that sees held-out truth as an oracle and say what it holds fixed. A name carried into a new table keeps its definition: if the new table changes who is in the set, count under both definitions and name them apart. Say "absent", "nowhere" or "new" at the distance scale of the claim, not of the grouping. Give each control its own name.
 - Scope: project
 - Status: provisional
-- Outcomes: -2026-12-16 not applied to the first draft (T-05: two measures in the short answer) · -2026-12-16 not applied to the first draft (T-08: three names with two meanings each; the review caught them; adjustment extended)
+- Outcomes: -2026-12-16 not applied to the first draft (T-05: two measures in the short answer) · -2026-12-16 not applied to the first draft (T-08: three names with two meanings each; the review caught them; adjustment extended) · ±2026-12-16 mixed (T-09: a cross-tabulation before review found 70 cells named differently in two tables; the review still found "no structure models" used for sites with another structure's deposited water 1-2.4 A away)
 
 ### L-06 · Rates against an incomplete reference: fix both sides, and call it a bound only if every input pushes the same way
 - Observation: T-02 removed confirmed "false" waters from the numerator but still divided by the deposited waters (207 per 100 where the consistent tally gives 133). "At most a quarter to a third" (T-02) and "at least 18%" (T-03) were written from anchored estimates whose inputs pushed in different directions.
@@ -47,7 +47,7 @@ Last consolidated: 2026-12-16 (after T-08: L-14 merged into L-03, L-07 into L-06
 - Adjustment: beside every rate and every count print its chance level in the same table. Build the control so it differs from the tested set only in the thing the task changed: for an ordering, the same points in a random order; for a flag on placed points, control points matched on what the flag depends on and weighted to where the tested points sit. Apply the control under every definition of the tested set and at more than one radius; when two lists are compared, randomise each side separately. Compare groups only at equal size.
 - Scope: project
 - Status: provisional
-- Outcomes: -2026-12-16 not applied to the first draft (T-05) · +2026-12-16 helped (T-06: random-order level given before review) · -2026-12-16 wrong null (T-07; adjustment rewritten) · ±2026-12-16 mixed (T-08: the control on the count was added before review and changed the headline, but under one definition only; adjustment extended)
+- Outcomes: -2026-12-16 not applied to the first draft (T-05) · +2026-12-16 helped (T-06: random-order level given before review) · -2026-12-16 wrong null (T-07; adjustment rewritten) · ±2026-12-16 mixed (T-08: the control on the count was added before review and changed the headline, but under one definition only; adjustment extended) · -2026-12-16 not applied to the first draft (T-09: no chance level for sites placed in 3+ structures or for density peaks; the review asked, both added)
 
 ### L-13 · Points beside a positive cannot be taught as negatives one at a time
 - Observation: retraining on the model's own blockers lowered those points but lost recovery: a neighbouring near-miss point took the site (79% of 498 lost waters), or the site itself fell below 0.5. An oracle that deletes the blockers had shown +9 to +12 points.
@@ -69,3 +69,11 @@ Last consolidated: 2026-12-16 (after T-08: L-14 merged into L-03, L-07 into L-06
 - L-08 · control points must sit where the tested points sit · merged into L-11 on 2026-12-16
 - L-07 · call an estimate a bound only when every input pushes the same way · merged into L-06 on 2026-12-16 (same family: rates against an incomplete reference)
 - L-14 · a pilot scored on the test folds spends them · merged into L-03 on 2026-12-16 (same family: which folds a number may be quoted from)
+
+### L-17 · A position written as a water needs a chemistry check against deposited waters
+- Observation: positions carried from other structures were written as HOH records. They passed the clash rule (2 A to protein) and every parser, and most were not places a water can sit.
+- Evidence: 2026-12-16 · T-09 review, confirmed: carbon within 3 A for 63% of the carried positions against 2% of deposited waters; no protein N/O within 3.5 A for 18% against 5%; map level like random points.
+- Adjustment: before any set of positions goes into a file as waters, print beside it the same two contact counts for the deposited waters (carbon within 3 A, no protein N/O within 3.5 A) and, where maps exist, the map level against random points. Write only sets that look like waters on these counts; keep the comparison in the output.
+- Scope: project
+- Status: provisional
+- Outcomes:

@@ -149,3 +149,10 @@
 - Alternatives considered: water wires on the hydrogen-bond network (2-3 h; cut-offs and residue choices are the user's); splitting the 1,087 known waters still missed by 1-2.4 A by cause (about 1 h).
 - Source: auto-picked, no answer in 15 min (Q-10, deadline 17:32 UTC)
 - Revisit if: the user prefers another next step, another candidate definition, or another file layout.
+
+### D-22 · Candidate files: own placed waters at the list's grid points only (2026-12-16, after the review)
+- Decision: each candidate PDB file holds only the waters its own structure places (1,599 over five files), at the grid points of the second-stage list. Positions carried from other structures and positions averaged across structures are not written; the table keeps the site table's cell for structures that do not place a site. Chains t / u / v = site more than 2.4 A from every deposited water, by group (tier A/B water and a density peak; tier A/B water; tiers C/D only); chain 0 = a deposited water of another structure within 2.4 A (159 sites). Residue number = site number, occupancy = the water's own score, B-factor = number of structures placing the site.
+- Why: the independent review, confirmed by my own recount: carried positions have a carbon within 3 A in 63% of cases against 2% for deposited waters and sit at random-point map levels; the averaged position is closer to modelled waters (median 0.61 -> 0.54 A) but no better on the candidates' own maps (higher for 52.6%, interval 50.2-55.1, against 61.4% on modelled waters) and not in the 2.0-2.4 A band.
+- Alternatives considered: carried positions as a separate chain (first version; rejected: read as waters in a viewer, most are not water places); averaged positions with a fall-back to the grid point (first version; rejected: no gain where it would be applied); dropping the 159 sites near another structure's deposited water (rejected: they are the best-supported, kept and marked).
+- Source: assumption, unconfirmed (recommended by the independent review; applied in the fix cycle)
+- Revisit if: positions are refined against the maps; the user wants carried positions or another chain layout.
