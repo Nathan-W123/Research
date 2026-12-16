@@ -1,0 +1,224 @@
+{
+ "settings": {
+  "sites": "results_sites",
+  "list": "results_waters_stage2",
+  "clash": 2.0,
+  "min_sep": 2.4
+ },
+ "chance": {
+  "sites": [
+   564,
+   568,
+   584
+  ],
+  "far_from_any_deposited": [
+   424,
+   426,
+   430
+  ]
+ },
+ "pilot": {
+  "placed": {
+   "grid point": {
+    "n": 3117,
+    "median": 0.6123863159803247,
+    "within_0.5": 35.99615014436959,
+    "within_1": 85.0176451716394
+   },
+   "mean": {
+    "n": 3117,
+    "median": 0.540535053657871,
+    "within_0.5": 44.14501122874559,
+    "within_1": 88.48251523901187
+   },
+   "mean_closer_pct": 61.597690086621746,
+   "by_structure": {
+    "8OM1": {
+     "n": 1078,
+     "grid point": 0.5958401266410593,
+     "mean": 0.5297054180755412
+    },
+    "7O71": {
+     "n": 760,
+     "grid point": 0.6190481853362688,
+     "mean": 0.5227354846383426
+    },
+    "7R44": {
+     "n": 561,
+     "grid point": 0.5533913624190404,
+     "mean": 0.49625964271607814
+    },
+    "7ZMB": {
+     "n": 565,
+     "grid point": 0.66597072007707,
+     "mean": 0.6134136795351918
+    },
+    "6YJ4": {
+     "n": 153,
+     "grid point": 0.7588735072460983,
+     "mean": 0.6578945849063609
+    }
+   }
+  },
+  "nearest deposited within 2.4 A": {
+   "grid point": {
+    "n": 3940,
+    "median": 0.7393480186498835,
+    "within_0.5": 28.477157360406093,
+    "within_1": 67.58883248730965
+   },
+   "mean": {
+    "n": 3940,
+    "median": 0.6505828569517758,
+    "within_0.5": 34.87309644670051,
+    "within_1": 69.9746192893401
+   },
+   "mean_closer_pct": 56.370558375634516
+  },
+  "not placed": {
+   "one carried water": {
+    "n": 396,
+    "median": 0.8126231449444332,
+    "within_0.5": 19.19191919191919,
+    "within_1": 71.71717171717171
+   },
+   "mean of carried": {
+    "n": 396,
+    "median": 0.6814463696034955,
+    "within_0.5": 28.535353535353536,
+    "within_1": 75.5050505050505
+   }
+  }
+ },
+ "tables": {
+  "sites": 715,
+  "groups": {
+   "1": 183,
+   "2": 203,
+   "3": 329
+  },
+  "tier_AB": 386,
+  "far_from_any_deposited": 556,
+  "group_1_far_from_any_deposited": 150,
+  "by_n_placed": {
+   "2": 595,
+   "3": 84,
+   "4": 23,
+   "5": 13
+  },
+  "by_structure": {
+   "8OM1": {
+    "placed": 232,
+    "carried": 71,
+    "room, deposited water within 2.4 A": 46,
+    "room, placed water within 2.4 A": 20,
+    "no room": 89,
+    "not comparable": 243,
+    "mean within 2 A of the protein": 7,
+    "mean within 2.4 A of a water": 3,
+    "another candidate within 2.4 A": 4
+   },
+   "7O71": {
+    "placed": 475,
+    "carried": 43,
+    "room, deposited water within 2.4 A": 17,
+    "room, placed water within 2.4 A": 40,
+    "no room": 45,
+    "not comparable": 93,
+    "mean within 2 A of the protein": 2,
+    "mean within 2.4 A of a water": 0,
+    "another candidate within 2.4 A": 0
+   },
+   "7R44": {
+    "placed": 257,
+    "carried": 69,
+    "room, deposited water within 2.4 A": 14,
+    "room, placed water within 2.4 A": 50,
+    "no room": 97,
+    "not comparable": 217,
+    "mean within 2 A of the protein": 8,
+    "mean within 2.4 A of a water": 2,
+    "another candidate within 2.4 A": 1
+   },
+   "7ZMB": {
+    "placed": 187,
+    "carried": 124,
+    "room, deposited water within 2.4 A": 46,
+    "room, placed water within 2.4 A": 63,
+    "no room": 151,
+    "not comparable": 129,
+    "mean within 2 A of the protein": 6,
+    "mean within 2.4 A of a water": 3,
+    "another candidate within 2.4 A": 6
+   },
+   "6YJ4": {
+    "placed": 448,
+    "carried": 59,
+    "room, deposited water within 2.4 A": 10,
+    "room, placed water within 2.4 A": 54,
+    "no room": 44,
+    "not comparable": 94,
+    "mean within 2 A of the protein": 2,
+    "mean within 2.4 A of a water": 2,
+    "another candidate within 2.4 A": 2
+   }
+  },
+  "placed_by_group": {
+   "8OM1": {
+    "1": 61,
+    "2": 72,
+    "3": 99
+   },
+   "7O71": {
+    "1": 135,
+    "2": 127,
+    "3": 213
+   },
+   "7R44": {
+    "1": 62,
+    "2": 78,
+    "3": 117
+   },
+   "7ZMB": {
+    "1": 50,
+    "2": 68,
+    "3": 69
+   },
+   "6YJ4": {
+    "1": 129,
+    "2": 123,
+    "3": 196
+   }
+  },
+  "position": {
+   "grid point: nothing to average with": 5,
+   "grid point: the mean is within 2 A of the protein": 4,
+   "grid point: the mean is within 2.4 A of another candidate": 4,
+   "grid point: the mean is within 2.4 A of another water": 298,
+   "mean": 1288
+  },
+  "shift": {
+   "placed": 1599,
+   "median": 0.269,
+   "p90": 0.4772,
+   "max": 1.058,
+   "grid point kept": 311
+  },
+  "written": {
+   "n": 1965,
+   "closest_protein": 2.006,
+   "closest_water": 2.401,
+   "protein_within_3.5": 1872,
+   "protein_within_2.4": 225,
+   "carried_protein_within_2.4": 141,
+   "closest_candidate": 2.4004759944644363
+  },
+  "in_pdb": {
+   "8OM1": 303,
+   "7O71": 518,
+   "7R44": 326,
+   "7ZMB": 311,
+   "6YJ4": 507
+  }
+ }
+}

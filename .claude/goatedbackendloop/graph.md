@@ -23,6 +23,7 @@
 - T-06 · second-stage position model ordering the placements: +3.9 points on X-ray f2-f4, +6.2 / +4.7 on Complex I at the reference's false count; far false waters unchanged · 2026-12-16 · done
 - T-07 · Complex I water list in the second-stage order: 71.2% of known waters recovered against 63.4% at 259 against 262 false per 100; 1,099 tier A/B new sites another structure models; tiers C and D no better than the first stage alone · 2026-12-16 · done
 - T-08 · one table of water sites: 11,134 sites; 715 new sites placed in two or more structures against 564-584 for random-order lists; 98% of the known internal waters have a placed water within 2.4 A (misses are positional); agreement between lists is correlated evidence (+12.9 / +8.4 points at equal score) · 2026-12-16 · done
+- T-09 · candidate files for a molecular viewer: new sites placed in two or more structures, one PDB per structure and a table · 2026-12-16 · running
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -138,3 +139,4 @@
 - L-04 --applies-to--> C:sites · 2026-12-16
 - L-11 --applies-to--> C:sites · 2026-12-16
 - L-16 --applies-to--> C:sites · 2026-12-16
+- T-09 --decided--> D-21 · 2026-12-16

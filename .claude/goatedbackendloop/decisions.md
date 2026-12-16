@@ -142,3 +142,10 @@
 - Alternatives considered: mutual-nearest links only (69 chained groups instead of 83, same problem); 0.75 A links (6 chained groups, 13,126 sites; splits real sites); 1.25 / 1.5 A links (9,868 / 9,110 sites, 682 / 1,927 links skipped); plain connected groups (a site could hold two waters of one structure); agreement counted through the sites for the within-tier test (rejected: an own deposited water can be the link); calling agreement "not independent evidence" (first draft; too strong, per the review).
 - Source: assumption, unconfirmed
 - Revisit if: the user wants another radius or grouping rule, only cavity waters in the table, or the site table built from another list; the list changes (D-18).
+
+### D-21 · Next task: candidate files for a molecular viewer (2026-12-16)
+- Decision: T-09 writes the new sites that two or more structures place (715; 183 with a tier A/B water and a density peak) as one PDB file per structure and one table, and tests that the files load next to the deposited models.
+- Why: the site table (T-08) says where the candidates are, but only as rows of a CSV; the project's aim is to look at water positions in Complex I. Cheapest step that makes the result usable.
+- Alternatives considered: water wires on the hydrogen-bond network (2-3 h; cut-offs and residue choices are the user's); splitting the 1,087 known waters still missed by 1-2.4 A by cause (about 1 h).
+- Source: auto-picked, no answer in 15 min (Q-10, deadline 17:32 UTC)
+- Revisit if: the user prefers another next step, another candidate definition, or another file layout.
