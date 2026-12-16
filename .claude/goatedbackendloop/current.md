@@ -1,6 +1,6 @@
 # Current task
 Task: T-02
-Status: building
+Status: done
 Request: Check whether Complex I "false" waters are real by comparing each structure's placed waters with the waters modelled in the other four Complex I structures (auto-picked next step, D-06).
 ## Brief
 - Outcome: an estimate of the share of Complex I "false" waters that are real waters missing from the deposited model, and corrected false-water counts.
@@ -16,15 +16,20 @@ Request: Check whether Complex I "false" waters are real by comparing each struc
 ## Graph
 - N1 · plan · structures, settings, anchors, success criteria · after: none · done · handoff: brief above; D-06, D-07
 - N2 · build · scripts/xstruct.py: chain matching, local superposition, self-tests · after: N1 · done · handoff: selfcheck passes (rigid copy error 2e-13 A; 45/45 mouse-bovine chains matched to the same letter; reference tally 63.4%; 262 reproduced)
-- N3 · build · run on false waters, own crystal waters, random cavity points; both splits · after: N2 · done · handoff: results_xstruct/xstruct.md: own 56.3%, isolated false 22.8%, random 4.8% found; 28% of isolated false behave like real waters; 262 -> 207 false per 100; same with tight / wide fit settings
-- N4 · verify · self-tests + independent subagent · after: N3 · running · handoff:
-- N5 · merge · README, results, report document, commit, push · after: N4 · pending · handoff:
+- N3 · build · run on false waters, own crystal waters, random cavity points; both splits · after: N2 · done · handoff: results_xstruct/xstruct.md: own 56.3%, isolated false 22.8%, random 4.8% found; at least 28% of isolated false behave like real waters. First reading (262 -> 207 false per 100) superseded at N4
+- N4 · verify · self-tests + independent subagent · after: N3 · done · handoff: every number reproduced; two pairs re-implemented independently (within 2 points); two conclusions overturned and confirmed by my own re-scoring: (1) against a fuller reference false waters are 262 -> 174 (+ related) -> 133 (+ all four) per 100, not 207; (2) 28% is a floor, not a ceiling. Script extended (fuller reference, cross-scoring, B-factor quartiles, thresholds), selfcheck PASS
+- N5 · merge · README, results, report document, commit, push · after: N4 · done · handoff: README section rewritten and checked against the results files; report document rev 28 (new section + chart); pushed
 ## Progress
 - 2026-12-16 04:36 UTC · Q-03 auto-picked (no answer); brief posted
 - 04:53 UTC · script built, self-checks pass, main run and two sensitivity runs done; independent check started; README section drafted
+- before 05:25 UTC · independent check back: numbers reproduce, conclusion too pessimistic; fuller-reference tally built and confirmed
+- 05:30 UTC · README and report rewritten; records updated; pushed
 ## Observations
 - Share of real waters among isolated false waters rises as the structure has fewer modelled waters (8OM1 10% ... 6YJ4 39%).
 - Found rate rises with model probability (2% below 0.05 to 37% above 0.999), yet stays below the own-water rate (56%); raising the threshold to 0.999 cuts false waters to 56 per 100 but recovery to 30%.
 - Naive pooling across structures gave 35%; the count-weighted per-structure estimate is 28% (the pooled own-water rate is dominated by 8OM1, the pooled false-water rate by 6YJ4). Weighted estimate kept as the one measure.
+- The independent check caught a wrong conclusion that every self-check passed: the draft corrected the false count but kept the deposited waters as the denominator (-> L-06).
+- An estimate anchored on the modelled waters is a floor: modelled waters are the best ordered (found elsewhere 80 / 57 / 45 / 42% by B-factor quartile) (-> L-07).
+- The pipeline places 2,515-2,825 waters in every structure while the models hold 275-2,945; the false ratio per structure tracks the model's water count.
 ## Pending question
 ## Handoff

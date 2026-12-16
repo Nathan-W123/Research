@@ -12,15 +12,16 @@ Sessions: 0 · Last consolidated: never
 - Adjustment: before building a fix for a failure rate, first (1) split the failures by cause from existing outputs and (2) where the fix feeds the model new information, run the cheapest oracle version of that information. Put both in the brief.
 - Scope: workflow
 - Status: provisional
-- Outcomes:
+- Outcomes: +2026-12-16 helped (T-02 measured where Complex I false waters come from before any further model change: about half is a reference gap)
 ### L-05 · Run the cheap check instead of arguing it is not needed
 - Observation: a planned strict check was first skipped with an argument that it could only favour the new model; an independent reviewer showed the argument was unsound. Running it took 5 minutes and settled the point.
 - Evidence: 2026-12-16 · water_ab task T-01: strict Complex I held-out re-run (30 models) gave -1.0 / -1.1 against -1.1 / +0.1 in the main run.
 - Adjustment: when a success criterion names a check, run it before the write-up; do not replace a check that costs minutes with reasoning about what it would show.
 - Scope: workflow
 - Status: provisional
-- Outcomes:
+- Outcomes: +2026-12-16 helped (T-02: re-scoring against the fuller reference took minutes and overturned the draft conclusion)
 ## Retired
 ## Changelog
 - 2026-12-16 · created; stated preferences copied from the user's standing preferences
 - 2026-12-16 · added L-01 and L-05 (provisional) after task T-01
+- 2026-12-16 · L-01 and L-05 each gained one supporting outcome from task T-02 (same session, still provisional)

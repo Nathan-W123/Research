@@ -196,7 +196,7 @@ The rules that look best on the choosing folds do not hold elsewhere. Only the 1
 
 On Complex I the flag marks a quarter of the placed waters, 93–94% of them unconfirmed, at a cost of 4–5 points of recovery. Used as a filter it is no better than a stricter threshold (−0.7 to −0.9 points), and on X-ray it is much worse (−8.3). It is a label for "the map could not confirm this", not a model improvement.
 
-**What is left.** Even in ordered regions of Complex I, 69–77% of placed waters have no modelled water within 1 Å. The data cannot say how many of those are real waters the cryo-EM maps did not resolve.
+**What is left.** Even in ordered regions of Complex I, 69–77% of placed waters have no modelled water within 1 Å. The data cannot say how many of those are real waters the cryo-EM maps did not resolve (the cross-structure check further down gives a partial answer).
 
 ### Near-miss negatives and the spacing rule
 
@@ -334,37 +334,49 @@ Not run: the 64-32 network, and nested first-pass models for the X-ray folds and
 
 ### Are the Complex I "false" waters real? A cross-structure check
 
-*Provisional: an independent check of this section is still running.*
+**Short answer: about half of the Complex I false-water ratio comes from waters the deposited models lack.** Scored against the waters of all five structures, the pipeline places 133 false waters per 100 internal waters, not 262 (174 if only the related structure's waters are added). Even so, 68% of placed waters match no modelled water in any of the five.
 
-**Short answer: mostly not.** About 28% of the isolated "false" waters behave like real waters that the deposited model lacks (10–39% by structure). That lowers the Complex I count from 262 to about 207 false waters per 100 internal crystal waters: still about 2 per crystal water.
+The five structures were modelled with very different numbers of waters (275 to 2,945), while the pipeline places about the same number in each (2,515 to 2,825). `scripts/xstruct.py` carries points between structures by fitting the local protein environment (matched chains, Cα atoms within 12 Å). Placed waters come from the best pipeline with models trained on X-ray proteins only, so nothing in them comes from Complex I.
 
-The five Complex I structures were modelled with very different numbers of waters (275 to 2,945), so a water missing from one may be present in another. `scripts/xstruct.py` carries every placed water of one structure into each of the other four by fitting its local protein environment (matched chains, Cα atoms within 12 Å), and calls it *found* when a modelled water lies within 1 Å there. Two anchors say how to read the rate: the structure's own internal waters (what a real, ordered water scores) and random cavity points (what chance scores). Placed waters come from the best pipeline with models trained on X-ray proteins only, so nothing in them comes from Complex I.
+**1. A fuller reference.** The waters of the other structures are carried into each structure and added where it has no water within 2.4 Å. The related structure is the other mammal (mouse, bovine) or the other *Y. lipolytica* structure.
 
-| Point set (all five structures) | points | found in another structure, % (within 1.5 Å) |
+| Reference | internal reference waters | recovered, % | false per 100 | placed waters that are false, % |
+|---|---|---|---|---|
+| The structure's deposited waters | 4,050 | 63.4 | 262 | 78 |
+| + waters of the related structure | 5,547 | 61.2 | 174 | 71 |
+| + waters of all four other structures | 6,887 | 55.4 | 133 | 68 |
+
+| Structure | waters modelled | waters placed | false per 100: deposited | + related structure | + all four others |
+|---|---|---|---|---|---|
+| 8OM1 (mouse, 2.39 Å) | 2,945 | 2,825 | 111 | 108 | 101 |
+| 7O71 (*Y. lipolytica*, 2.40 Å) | 1,616 | 2,806 | 234 | 219 | 146 |
+| 7ZMB (*C. thermophilum*, 2.75 Å) | 1,593 | 2,630 | 233 | 233 (none) | 156 |
+| 7R44 (bovine, 2.40 Å) | 905 | 2,515 | 380 | 131 | 117 |
+| 6YJ4 (*Y. lipolytica*, 2.70 Å) | 275 | 2,786 | 1,532 | 244 | 158 |
+
+![cross-structure check](results_xstruct/xstruct.png)
+
+- **The ratio follows the reference, not the placements.** Per structure it runs from 111 to 1,532 with the deposited waters and from 101 to 158 with the fuller reference.
+- **The same placements score the same against the same water model.** Bovine placements carried into the mouse structure lie on a mouse water 39.2% of the time, exactly the rate of the mouse structure's own placements (39.2%); against the bovine model they score 19.2%. For the two *Y. lipolytica* structures: 22.0% against 23.9%, and 4.3% against the sparse model.
+- **The pipeline finds waters a model lacks about as often as waters it has.** Of 697 internal mouse waters missing from the bovine model it recovers 52.1%; of 726 waters of 7O71 missing from 6YJ4, 57.6% (deposited waters: 63.4%).
+- **About 1.3 false waters per real water remain** (1.0 to 1.6 by structure). The mouse model, the most complete, barely moves (111 to 101). For X-ray proteins the figure is 0.7.
+
+**2. Is a point found as a modelled water in another structure?** Within 1 Å after carrying it over (1.5 Å in brackets). Isolated = no modelled water of its own structure within 2.4 Å.
+
+| Point set (all five structures) | points | found in another structure, % |
 |---|---|---|
 | The structure's own internal waters | 4,050 | 56.3 (65.0) |
 | Placed, on a modelled water (≤ 1 Å) | 2,958 | 59.6 (69.3) |
 | Placed, beside a modelled water (1–2.4 Å): false | 2,646 | 21.5 (45.2) |
-| Placed, isolated (> 2.4 Å from any modelled water): false | 7,958 | 22.8 (34.7) |
+| Placed, isolated: false | 7,958 | 22.8 (34.7) |
 | Random cavity points, isolated | 10,000 | 4.8 (12.4) |
 
 - **The test has power.** Real waters are found elsewhere 12 times as often as random points.
-- **Isolated false waters sit a third of the way from chance to real.** The share that behaves like real waters is (22.8 − 4.8) / (56.3 − 4.8) computed per structure and weighted by each structure's isolated false waters: 28%.
-- **False waters beside a modelled water are displaced copies of it**, not extra waters: 65 of the 262 per 100.
+- **At least 28% of the isolated false waters behave like the structure's own waters** (10% for the mouse structure up to 39% for 6YJ4; per structure, each one's rate placed between its random points and its own waters, weighted by its isolated false waters). This is a floor: the yardstick is the waters that were modelled, and those are the best ordered. By B-factor quartile within a structure, own waters are found elsewhere 80%, 57%, 45% and 42% of the time. The share also grows with the match radius (33% at 1.5 Å), so some isolated false waters are near-misses of a real water rather than exact hits.
+- **False waters beside a modelled water (65 of the 262 per 100) are most likely displaced copies of it.** They sit 1–2.4 Å from a water the model has.
+- **The model's probability carries real information.** Isolated points are found elsewhere 2% of the time below p = 0.05, 11% at 0.5–0.9, 21% at 0.9–0.99, 28% at 0.99–0.999 and 37% above 0.999.
 
-| Structure | modelled waters | false per 100 (beside + isolated) | own waters found, % | isolated false found, % | random found, % | isolated false that behave like real waters |
-|---|---|---|---|---|---|---|
-| 8OM1 (mouse, 2.39 Å) | 2,945 | 111 (59 + 52) | 45.8 | 5.8 | 1.6 | 10% |
-| 7O71 (*Y. lipolytica*, 2.40 Å) | 1,616 | 234 (62 + 172) | 52.3 | 13.3 | 2.9 | 21% |
-| 7R44 (bovine, 2.40 Å) | 905 | 380 (50 + 330) | 91.3 | 31.5 | 7.6 | 29% |
-| 7ZMB (*C. thermophilum*, 2.75 Å) | 1,593 | 233 (79 + 154) | 55.1 | 16.5 | 3.6 | 25% |
-| 6YJ4 (*Y. lipolytica*, 2.70 Å) | 275 | 1,532 (119 + 1,413) | 64.9 | 30.4 | 8.0 | 39% |
-
-The fewer waters a structure has modelled, the larger the share of its false waters that are real. The two cleanest pairs agree: bovine waters carried into the mouse structure are found 90.6% of the time, isolated false waters 28.1%, random points 6.1% (26% behave like real waters); for the two *Y. lipolytica* structures the figures are 51.2 / 20.8 / 4.2 (35%).
-
-![cross-structure check](results_xstruct/xstruct.png)
-
-The model's probability carries real information: isolated points are found elsewhere 2% of the time below p = 0.05, 11% at 0.5–0.9, 21% at 0.9–0.99, 28% at 0.99–0.999 and 37% above 0.999. Raising the threshold is still a poor fix:
+Raising the threshold is still a poor fix (deposited waters as the reference; `results_xstruct/thresholds.md`):
 
 | Threshold | recovered, % | false per 100 (beside + isolated) |
 |---|---|---|
@@ -373,17 +385,18 @@ The model's probability carries real information: isolated points are found else
 | p ≥ 0.99 | 44.6 | 111 (30 + 81) |
 | p ≥ 0.999 | 29.5 | 56 (16 + 40) |
 
-With leave-one-structure-out models the answer is the same (29%; 254 → 197 per 100). It does not move with the fit settings (9 Å and RMSD ≤ 1.0 Å: 29%; 16 Å: 28%).
+With leave-one-structure-out models the answer is the same (254 → 168 → 128 false per 100). It does not move with the fit settings (9 Å environment: 175 and 137; 16 Å: 174 and 133).
 
 Limits:
 
-- **A lower bound.** The anchor is the waters that were modelled, which are the best ordered. Real waters that nobody modelled are probably seen less often in other structures, so the true share is higher than 28%. The bovine–mouse pair bounds how much: 91% of bovine waters reappear in the mouse model, against 28% of bovine isolated false waters.
-- **Five models, no maps.** A water absent from all five models can still be in the density. Checking the cryo-EM maps directly is the next level of evidence.
-- **Only comparable sites count.** 9% of isolated false waters have no fitted environment or no room in any other structure and are left out.
+- **Still an upper bound.** A water missing from all five models cannot be seen by this test. Checking the cryo-EM maps directly is the next level of evidence.
+- **Waters of another species may not exist in this one.** The all-four reference can over-count real waters; the related-structure row (174) is the cautious version, and 7ZMB has no close relative among the five.
+- **Added waters are internal by an approximation.** A carried water counts as internal when a cavity grid point lies within 0.45 Å, which agrees with the stored label for 92–96% of a structure's own waters.
+- **Checked independently.** A fresh review re-implemented the fit for two pairs (rates within 2 points), reproduced every table from the results file, and found the first write-up's conclusion too pessimistic: it had corrected the false count but kept the deposited waters as the denominator. Section 1 is the fix.
 
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
-- **Unmodelled waters.** Some "false" waters are real waters missing from the model. On Complex I a cross-structure check puts this at about 28% of the isolated ones, or 55 of 262 per 100 (section above); for the X-ray proteins it was not measured. False-water counts are upper bounds.
+- **Unmodelled waters.** Some "false" waters are real waters missing from the model. On Complex I the count falls from 262 to 133 per 100 when the waters of all five structures are the reference (section above); for the X-ray proteins this was not measured. False-water counts are upper bounds.
 - **Leave-one-out homologs.** In Complex I leave-one-out, homologous Complex I structures are in training (see Splits).
 - **Energy dominates.** B's gain over A is mostly `dowser_E`. A per-feature ablation was not run.
 
@@ -448,6 +461,7 @@ Cross-structure check of the Complex I false waters (needs the scores of `shellh
 python scripts/xstruct.py selfcheck                                    # fit, alignment, chain matching, reference tally
 python scripts/xstruct.py run                                          # -> results_xstruct/xstruct.md, xstruct.json
 python scripts/xstruct.py plot
+python scripts/xstruct.py thresholds
 ```
 
 ## Methods

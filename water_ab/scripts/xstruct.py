@@ -9,9 +9,14 @@ Points are split by their distance to the nearest water of their own structure:
   on a water  <= 1 A      beside a water  1 - 2.4 A (a displaced copy of it)      isolated  > 2.4 A
 Only isolated points can show a water that the deposited model lacks.
 
+The same fit run the other way gives a fuller reference for each structure: the waters of the other structures
+are carried in and added where the structure has no water within 2.4 A. Placed waters are then tallied against
+the deposited waters, against those plus the related structure's, and against those plus all four others'.
+
   python3 scripts/xstruct.py selfcheck      # fit, alignment, chain matching, reference tally
   python3 scripts/xstruct.py run            # -> results_xstruct/xstruct.json, xstruct.md
   python3 scripts/xstruct.py plot           # -> results_xstruct/xstruct.png
+  python3 scripts/xstruct.py thresholds     # -> results_xstruct/thresholds.md
 """
 import argparse
 import json
@@ -40,6 +45,12 @@ NEAR = (MATCH_R, 1.5)  # "found" radii: the project's 1 A, and 1.5 A beside it
 MIN_ID, MIN_ALIGNED, MIN_LEN = 0.20, 0.5, 30
 SPLITS = {"ci_out": "trained on X-ray proteins only", "ci_loso": "leave-one-structure-out"}
 P_BINS = [(0.0, 0.05), (0.05, 0.2), (0.2, 0.5), (0.5, 0.9), (0.9, 0.99), (0.99, 0.999), (0.999, 1.01)]
+G_INT = 0.45      # a carried water is internal when a cavity grid point lies this close (the stored label of own waters agrees for 92-96%)
+# other structures in the order their waters are added; the first is the related one (both mammals, or the same species)
+SOURCES = {"8OM1": ["7R44", "7O71", "7ZMB", "6YJ4"], "7R44": ["8OM1", "7O71", "7ZMB", "6YJ4"], "7O71": ["6YJ4", "7ZMB", "8OM1", "7R44"],
+           "6YJ4": ["7O71", "7ZMB", "8OM1", "7R44"], "7ZMB": ["7O71", "6YJ4", "8OM1", "7R44"]}
+RELATED = {"8OM1": "7R44", "7R44": "8OM1", "7O71": "6YJ4", "6YJ4": "7O71"}  # 7ZMB has no close relative among the five
+REFS = {"deposited": "the structure's deposited waters", "related": "+ waters of the related structure", "all": "+ waters of all four other structures"}
 CLEAN_PAIRS = [("7R44", "8OM1"), ("6YJ4", "7O71")]  # bovine in mouse (both mammals); the two Y. lipolytica structures
 SPECIES = {"8OM1": "mouse, 2.39 Å", "7R44": "bovine, 2.40 Å", "7O71": "Y. lipolytica, 2.40 Å",
            "6YJ4": "Y. lipolytica, 2.70 Å", "7ZMB": "C. thermophilum, 2.75 Å"}
@@ -63,7 +74,8 @@ def load_structure(pid, ci_dir):
         chains.setdefault(ch, []).append(k)
     return {"pid": pid, "ca": s["xyz"][idx], "ca_res": res,
             "chains": {ch: np.array(v) for ch, v in chains.items()},
-            "heavy": s["xyz"][~s["is_water"]], "water": s["xyz"][s["water_O"]]}
+            "heavy": s["xyz"][~s["is_water"]], "water": s["xyz"][s["water_O"]],
+            "water_b": np.array([float(lines[i][60:66]) for i in np.flatnonzero(s["water_O"])])}
 
 
 def kabsch(P, Q, w):
@@ -203,6 +215,31 @@ class Complexes:
         return res
 
 
+# ----------------------------------------------------------------------------- a fuller reference
+def added_waters(X, a, cand, sources):
+    """waters of `sources` carried into structure a, kept where a has no water (its own, or one already added)
+    within 2.4 A. Returns their coordinates and whether each is internal (on a's cavity grid)."""
+    ref = [cand["water"].astype(np.float64)]
+    for b in sources:
+        ok, _, _, out, _ = carry(X.S[b], X.S[a], X.map[(b, a)], X.S[b]["water"], X.tree[b])
+        x = out[ok]
+        if len(x):
+            x = x[cKDTree(np.vstack(ref)).query(x)[0] > MIN_SEP]
+        if len(x):
+            ref.append(x[greedy(x, np.arange(len(x)), MIN_SEP)])
+    add = np.vstack(ref[1:]) if len(ref) > 1 else np.zeros((0, 3))
+    internal = cKDTree(cand["xyz"]).query(add)[0] <= G_INT if len(add) else np.zeros(0, bool)
+    return add, internal
+
+
+def tally_ref(xa, ref_all, ref_int):
+    """the project's tally against a given reference: recovered = internal reference water with a placed water
+    within 1 A; false = placed water with no reference water of any kind within 1 A"""
+    dw = cKDTree(ref_all).query(xa)[0]
+    dp = cKDTree(xa).query(ref_int)[0]
+    return {"placed": int(len(xa)), "false": int((dw > MATCH_R).sum()), "rec": int((dp <= MATCH_R).sum()), "n_int": int(len(ref_int))}
+
+
 # ----------------------------------------------------------------------------- point sets
 def klass(dw_own):
     """0 on a water, 1 beside a water, 2 isolated (by distance to the nearest water of the own structure)"""
@@ -247,11 +284,11 @@ def cmd_run(a):
     R_ENV, MAX_RMSD = a.r_env, a.max_rmsd
     X = Complexes(a.ci_dir)
     ns = SimpleNamespace(runs=a.base_runs, cache=a.cache, features=a.features)
-    out = {"settings": {"R_ENV": R_ENV, "MIN_PAIRS": MIN_PAIRS, "MAX_RMSD": MAX_RMSD, "CLASH": CLASH, "radii": NEAR,
+    out = {"settings": {"R_ENV": R_ENV, "MIN_PAIRS": MIN_PAIRS, "MAX_RMSD": MAX_RMSD, "CLASH": CLASH, "radii": NEAR, "G_INT": G_INT,
                         "tag": a.tag, "arch": a.arch},
            "chains_matched": {f"{x}>{y}": len(v) for (x, y), v in X.chain_map.items()}, "splits": {}}
     own, rnd = {}, {}
-    cand = {}
+    cand, extra = {}, {}
     for pid in CI_IDS:  # sets that do not depend on the model
         c = np.load(os.path.join(a.features, f"{pid}_candidates.npz"))
         cand[pid] = {"xyz": c["xyz"].astype(np.float64), "water": c["water_xyz"], "pos": c["pos_xyz"]}
@@ -263,7 +300,12 @@ def cmd_run(a):
         for name, kk in (("beside", 1), ("isolated", 2)):
             idx = spaced_sample(cand[pid]["xyz"], np.flatnonzero(k == kk), a.n_random, rng)
             rnd[pid][name] = X.found(pid, cand[pid]["xyz"][idx])
-        print(pid, "own waters and random points done", flush=True)
+        extra[pid] = {"related": added_waters(X, pid, cand[pid], [RELATED[pid]] if pid in RELATED else []),
+                      "all": added_waters(X, pid, cand[pid], SOURCES[pid])}
+        wi = cKDTree(X.S[pid]["water"]).query(cand[pid]["pos"])[1]  # own internal waters by B-factor quartile
+        b = X.S[pid]["water_b"][wi]
+        cand[pid]["b_quart"] = np.searchsorted(np.quantile(b, [0.25, 0.5, 0.75]), b, side="right")
+        print(pid, "own waters, random points, added waters done:", {k: (len(v[0]), int(v[1].sum())) for k, v in extra[pid].items()}, flush=True)
     for split in a.splits:
         res = {"label": SPLITS[split], "by_structure": {}, "pairs": {}}
         tl = []
@@ -284,6 +326,17 @@ def cmd_run(a):
             row = {"n_internal": int(len(c["pos"])), "n_water": int(len(c["water"])), "placed": int(len(acc)),
                    "false": int((ka > 0).sum()), "false_beside": int((ka == 1).sum()), "false_isolated": int((ka == 2).sum()),
                    "sets": {name: {str(r): rate(F, r) for r in NEAR} for name, F in sets.items()}, "by_p": []}
+            row["own_by_b"] = [rate(sub(own[pid], cand[pid]["b_quart"] == q), NEAR[0]) for q in range(4)]
+            xa = c["xyz"][acc]  # tallies against the three references
+            row["refs"] = {"deposited": tally_ref(xa, c["water"], c["pos"])}
+            for name, (add, internal) in extra[pid].items():
+                row["refs"][name] = tally_ref(xa, np.vstack([c["water"], add]), np.vstack([c["pos"], add[internal]]))
+                row["refs"][name]["added"], row["refs"][name]["added_internal"] = int(len(add)), int(internal.sum())
+                if internal.any():  # waters known to be missing from this model: how many does the pipeline find?
+                    row["refs"][name]["added_recovered"] = int((cKDTree(xa).query(add[internal])[0] <= MATCH_R).sum())
+            if pid in RELATED:  # the same placements scored in the related structure's frame against its waters
+                ok, dw = placed[RELATED[pid]]
+                row["in_related"] = {"structure": RELATED[pid], "comparable": int(ok.sum()), "on_water": int((ok & (dw <= MATCH_R)).sum())}
             # isolated points by model probability: unplaced below 0.5, placed above
             unplaced = np.ones(len(p), bool)
             unplaced[acc] = False
@@ -309,13 +362,16 @@ def cmd_run(a):
 
 
 def summarise(res):
-    """pooled rates, the share of isolated false waters that behave like real waters, corrected false count"""
+    """pooled rates and tallies; the share of isolated false waters that behave like the structure's own waters"""
     B = res["by_structure"]
     pooled = {name: {r: add(*[B[p]["sets"][name][r] for p in B]) for r in map(str, NEAR)} for name in next(iter(B.values()))["sets"]}
     res["pooled"] = pooled
     res["by_p"] = [{"lo": P_BINS[i][0], "hi": min(P_BINS[i][1], 1.0), **{r: add(*[B[p]["by_p"][i][r] for p in B]) for r in map(str, NEAR)}}
                    for i in range(len(P_BINS))]
     n_pos = sum(B[p]["n_internal"] for p in B)
+    res["refs"] = {name: {k: sum(B[p]["refs"][name].get(k, 0) for p in B) for k in ("placed", "false", "rec", "n_int", "added", "added_internal", "added_recovered")}
+                   for name in REFS}
+    res["own_by_b"] = [add(*[B[p]["own_by_b"][q] for p in B]) for q in range(4)]
     est = {}
     for r in map(str, NEAR):
         e = {"by_structure": {}}
@@ -336,8 +392,6 @@ def summarise(res):
         e["false_per_100"] = 100.0 * n_false / n_pos
         e["isolated_per_100"] = 100.0 * sum(B[p]["false_isolated"] for p in B) / n_pos
         e["beside_per_100"] = 100.0 * sum(B[p]["false_beside"] for p in B) / n_pos
-        e["likely_real_per_100"] = 100.0 * real / n_pos
-        e["false_per_100_corrected"] = 100.0 * (n_false - real) / n_pos
         est[r] = e
     res["estimate"] = est
 
@@ -346,45 +400,75 @@ def f1(v):
     return "–" if v != v else f"{v:.1f}"
 
 
+def per100(d):
+    return 100.0 * d["false"] / d["n_int"]
+
+
 def write_md(a, out):
+    r1, r2 = map(str, NEAR)
     L = ["### Are the Complex I \"false\" waters real? A cross-structure check\n",
          f"Reference pipeline (Model B, near-miss + hard negatives, 4-2 network, 5-seed ensemble, p ≥ 0.5, {MIN_SEP} Å spacing). "
-         f"A point is carried into each of the other four Complex I structures by fitting its Cα environment "
-         f"({R_ENV:.0f} Å, at least {MIN_PAIRS} pairs, fit RMSD ≤ {MAX_RMSD} Å) and is *found* when a modelled water lies within "
-         f"1 Å there (1.5 Å in brackets). Rates are over points that can be compared in at least one other structure.\n"]
-    r1, r2 = map(str, NEAR)
+         f"A point is carried from one Complex I structure into another by fitting its Cα environment "
+         f"({R_ENV:.0f} Å, at least {MIN_PAIRS} pairs after dropping pairs more than {FIT_CUT:.0f} Å apart, at least "
+         f"{100 * MIN_COVER:.0f}% of the point's Cα atoms) and needs {CLASH:.0f} Å of room there.\n"]
     for split, res in out["splits"].items():
-        P, E = res["pooled"], res["estimate"]
+        P, E, B, R = res["pooled"], res["estimate"], res["by_structure"], res["refs"]
         L += [f"\n#### Placements from models {res['label']}\n",
-              f"Reference tally: {res['reference']['recovered_pct']:.1f}% recovered; {res['reference']['false_per_100']:.1f} false per 100 internal crystal waters.\n",
+              "**1. Tally against a fuller reference.** Waters of the other structures are carried in and added where the structure "
+              f"has no water within {MIN_SEP} Å. Recovered = internal reference water with a placed water within 1 Å; false = placed water "
+              "with no reference water within 1 Å.\n",
+              "| Reference | internal reference waters | recovered, % | false per 100 internal reference waters | placed waters that are false, % |",
+              "|---|---|---|---|---|"]
+        for name, lab in REFS.items():
+            d = R[name]
+            L.append(f"| {lab} | {d['n_int']} | {100 * d['rec'] / d['n_int']:.1f} | {per100(d):.0f} | {100 * d['false'] / d['placed']:.0f} |")
+        L += ["\nBy structure, false per 100 internal reference waters (internal reference waters):\n",
+              "| Structure | modelled waters | placed waters | " + " | ".join(REFS.values()) + " | added internal waters the pipeline recovers, % (related; all four) |",
+              "|---|---|---|" + "---|" * (len(REFS) + 1)]
+        for p, row in B.items():
+            rr = row["refs"]
+            got = " ; ".join("–" if not rr[k].get("added_internal") else f"{100 * rr[k].get('added_recovered', 0) / rr[k]['added_internal']:.1f} ({rr[k]['added_internal']})"
+                             for k in ("related", "all"))
+            L.append(f"| {p} ({SPECIES[p]}) | {row['n_water']} | {row['placed']} | "
+                     + " | ".join(f"{per100(rr[k]):.0f} ({rr[k]['n_int']})" for k in REFS) + f" | {got} |")
+        L += ["\nThe same placements scored in the related structure, against its waters (placed waters within 1 Å of a water, %):\n",
+              "| Placements of | against its own waters | carried into | against that structure's waters (placements comparable) | that structure's own placements against its own waters |",
+              "|---|---|---|---|---|"]
+        for p, row in B.items():
+            if "in_related" in row:
+                q = row["in_related"]
+                o = lambda x: 100 * (1 - B[x]["refs"]["deposited"]["false"] / B[x]["refs"]["deposited"]["placed"])  # noqa: E731
+                L.append(f"| {p} | {o(p):.1f} | {q['structure']} | {100 * q['on_water'] / q['comparable']:.1f} ({q['comparable']}) | {o(q['structure']):.1f} |")
+        L += ["\n**2. Is a point found as a modelled water in another structure?** Within 1 Å (1.5 Å in brackets), over points that can be "
+              "compared in at least one other structure.\n",
               "| Point set | points | comparable | found in another structure, % |", "|---|---|---|---|"]
         for name in ("own waters", "placed, on a water", "placed, beside a water", "placed, isolated", "random, beside a water", "random, isolated"):
             d = P[name]
             L.append(f"| {name} | {d[r1]['n']} | {d[r1]['comparable']} | {pct(d[r1]):.1f} ({pct(d[r2]):.1f}) |")
         L += ["\nBy structure, found within 1 Å, % (points comparable):\n",
-              "| Structure | modelled waters | false per 100 (beside + isolated) | own waters | placed, isolated | random, isolated | isolated false waters that behave like real waters |",
-              "|---|---|---|---|---|---|---|"]
-        for p, row in res["by_structure"].items():
+              "| Structure | false per 100 (beside + isolated) | own waters | placed, isolated | random, isolated | isolated false waters that behave like the structure's own waters |",
+              "|---|---|---|---|---|---|"]
+        for p, row in B.items():
             s = row["sets"]
-            L.append(f"| {p} ({SPECIES[p]}) | {row['n_water']} | {100 * row['false'] / row['n_internal']:.0f} "
+            L.append(f"| {p} | {100 * row['false'] / row['n_internal']:.0f} "
                      f"({100 * row['false_beside'] / row['n_internal']:.0f} + {100 * row['false_isolated'] / row['n_internal']:.0f}) | "
                      + " | ".join(f"{pct(s[k][r1]):.1f} ({s[k][r1]['comparable']})" for k in ("own waters", "placed, isolated", "random, isolated"))
                      + f" | {100 * E[r1]['by_structure'][p]:.0f}% |")
-        L += ["\nIsolated points by model probability (unplaced below 0.5, placed above), found within 1 Å:\n",
+        e = E[r1]
+        L += [f"\nWeighted by each structure's isolated false waters, {100 * e['share']:.0f}% of them behave like the structure's own waters "
+              f"({100 * E[r2]['share']:.0f}% with the 1.5 Å radius). This is a floor: the yardstick is the waters that were modelled, "
+              "and those are the best ordered (next table).\n",
+              "Own internal waters by B-factor quartile within their structure (lowest first), found within 1 Å, %:\n",
+              "| | " + " | ".join(f"quartile {q + 1}" for q in range(4)) + " |", "|---|---|---|---|---|",
+              "| found, % | " + " | ".join(f1(pct(d)) for d in res["own_by_b"]) + " |",
+              "\nIsolated points by model probability (unplaced below 0.5, placed above), found within 1 Å:\n",
               "| p | " + " | ".join(f"{b['lo']:g}–{b['hi']:g}" for b in res["by_p"]) + " |", "|---|" + "---|" * len(res["by_p"]),
               "| found, % | " + " | ".join(f1(pct(b[r1])) for b in res["by_p"]) + " |",
-              "| points comparable | " + " | ".join(str(b[r1]["comparable"]) for b in res["by_p"]) + " |"]
-        e = E[r1]
-        L += [f"\nFalse waters per 100 internal crystal waters: {e['false_per_100']:.0f} = {e['beside_per_100']:.0f} beside a modelled water "
-              f"+ {e['isolated_per_100']:.0f} isolated. Of the isolated ones, {100 * e['share']:.0f}% behave like real waters "
-              f"(per structure {', '.join(f'{100 * v:.0f}%' for v in e['by_structure'].values())}; "
-              f"with the 1.5 Å radius {100 * E[r2]['share']:.0f}%). That is about {e['likely_real_per_100']:.0f} per 100, "
-              f"leaving {e['false_per_100_corrected']:.0f} false per 100.\n",
-              "The two cleanest pairs (found within 1 Å, %):\n",
-              "| Pair | own waters | placed, isolated | random, isolated | isolated false waters that behave like real waters |", "|---|---|---|---|---|"]
-        L += [f"| {k.replace('>', ' in ')} | {v['own']:.1f} | {v['placed']:.1f} | {v['random']:.1f} | {100 * v['share']:.0f}% |" for k, v in e["clean_pairs"].items()]
-        L += ["",
-              "Pairs of structures, found within 1 Å, %: own waters / placed, isolated / random, isolated\n",
+              "| points comparable | " + " | ".join(str(b[r1]["comparable"]) for b in res["by_p"]) + " |",
+              "\nThe two cleanest pairs (found within 1 Å, %):\n",
+              "| Pair | own waters | placed, isolated | random, isolated |", "|---|---|---|---|"]
+        L += [f"| {k.replace('>', ' in ')} | {v['own']:.1f} | {v['placed']:.1f} | {v['random']:.1f} |" for k, v in e["clean_pairs"].items()]
+        L += ["\nPairs of structures, found within 1 Å, %: own waters / placed, isolated / random, isolated\n",
               "| from \\ in | " + " | ".join(CI_IDS) + " |", "|---|" + "---|" * len(CI_IDS)]
         for x in CI_IDS:
             cells = []
@@ -394,6 +478,7 @@ def write_md(a, out):
             L.append(f"| {x} | " + " | ".join(cells) + " |")
     open(os.path.join(a.out, f"xstruct{a.suffix}.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
+
 
 
 # ----------------------------------------------------------------------------- self-check
@@ -428,6 +513,19 @@ def cmd_selfcheck(a):
     on_atom = A["heavy"][:50]
     assert not carry(A, B, m, on_atom)[0].any(), "a point on a protein atom has no room for a water"
     print("points far from the protein, or on a protein atom, are not comparable")
+    # 3b. half the waters removed from the structure, then restored from its rotated copy
+    kept, gone = A["water"][1::2], A["water"][0::2]
+    half = dict(A, water=kept)
+    Xs = SimpleNamespace(S={"half": half, "copy": B}, map={("copy", "half"): match_chains(B, half)[0]}, tree={"copy": cKDTree(B["ca"])})
+    grid = np.load(os.path.join(a.features, f"{a.pid}_candidates.npz"))["xyz"].astype(np.float64)
+    add, internal = added_waters(Xs, "half", {"water": kept, "xyz": grid}, ["copy"])
+    back = cKDTree(gone).query(add)[0]
+    lone = gone[(cKDTree(kept).query(gone)[0] > MIN_SEP) & (cKDTree(A["heavy"]).query(gone)[0] >= CLASH)]
+    assert back.max() < 1e-6 and len(add) >= 0.9 * len(lone), (back.max(), len(add), len(lone))
+    assert len(added_waters(Xs, "half", {"water": A["water"], "xyz": grid}, ["copy"])[0]) == 0, "nothing to add to a complete model"
+    full, part = tally_ref(grid[::500], A["water"], A["water"]), tally_ref(grid[::500], np.vstack([kept, add]), np.vstack([kept, add]))
+    print(f"fuller reference: {len(add)} of {len(lone)} removed waters with no kept water within {MIN_SEP} Å restored exactly; "
+          f"nothing added to the complete model; false count {part['false']} against {full['false']} with the full water list")
     # 4. chain matching between structures that name their chains alike
     X = Complexes(a.ci_dir)
     for x, y in (("8OM1", "7R44"), ("7O71", "7ZMB"), ("7O71", "6YJ4")):
@@ -466,23 +564,27 @@ def cmd_plot(a):
     out = json.load(open(os.path.join(a.out, "xstruct.json")))
     res = out["splits"][a.splits[0]]
     r1 = str(NEAR[0])
-    BLUE, GREY, INK = "#257de0", "#8a8a8a", "#222222"
+    BLUE, MID, GREY, INK = "#257de0", "#8bb8ef", "#8a8a8a", "#222222"
     plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False})
-    fig, ax = plt.subplots(1, 2, figsize=(12.5, 4.8), gridspec_kw={"width_ratios": [1.1, 1]})
-    # left: by structure
-    ids = list(res["by_structure"])
+    fig, ax = plt.subplots(1, 2, figsize=(12.5, 4.9), gridspec_kw={"width_ratios": [1.15, 1]})
+    # left: false per 100 by structure, against the three references
+    B = res["by_structure"]
+    ids = sorted(B, key=lambda p: -B[p]["n_water"])
     y = np.arange(len(ids))[::-1]
-    for name, col, mk in (("own waters", INK, "D"), ("placed, isolated", BLUE, "o"), ("random, isolated", GREY, "s")):
-        v = [pct(res["by_structure"][p]["sets"][name][r1]) for p in ids]
-        ax[0].scatter(v, y, color=col, marker=mk, s=46, zorder=3, label={"own waters": "the structure's own waters",
-                      "placed, isolated": "isolated \"false\" waters", "random, isolated": "random cavity points"}[name])
     for yy, p in zip(y, ids):
-        s = res["by_structure"][p]["sets"]
-        ax[0].plot([pct(s["random, isolated"][r1]), pct(s["own waters"][r1])], [yy, yy], color="#d0d0d0", lw=2, zorder=1)
-    ax[0].set_yticks(y, [f"{p}\n{SPECIES[p]}" for p in ids])
-    ax[0].set_xlabel("found as a modelled water in another Complex I structure, %")
-    ax[0].set_xlim(0, 100)
-    ax[0].legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=3, fontsize=9, handletextpad=0.2, columnspacing=1.2)
+        v = [per100(B[p]["refs"][k]) for k in REFS]
+        ax[0].plot([min(v), max(v)], [yy, yy], color="#d0d0d0", lw=2, zorder=1)
+        ax[0].text(max(v) * 1.12, yy, f"{v[0]:.0f}", va="center", fontsize=9, color=GREY)
+        ax[0].text(min(v) / 1.12, yy, f"{v[2]:.0f}", va="center", ha="right", fontsize=9, color=BLUE)
+    for k, col, mk in zip(REFS, (GREY, MID, BLUE), ("s", "o", "o")):
+        ax[0].scatter([per100(B[p]["refs"][k]) for p in ids], y, color=col, marker=mk, s=46, zorder=3, label=REFS[k])
+    ax[0].set_xscale("log")
+    ax[0].set_xlim(60, 2600)
+    ax[0].set_xticks([100, 200, 500, 1000, 2000], ["100", "200", "500", "1,000", "2,000"])
+    ax[0].minorticks_off()
+    ax[0].set_yticks(y, [f"{p} ({SPECIES[p]})\n{B[p]['n_water']:,} waters modelled" for p in ids])
+    ax[0].set_xlabel("false waters per 100 internal reference waters (log scale)")
+    ax[0].legend(frameon=False, loc="lower left", bbox_to_anchor=(-0.45, 1.0), ncol=3, fontsize=9, handletextpad=0.2, columnspacing=1.0)
     # right: by model probability
     b = res["by_p"]
     x = np.arange(len(b))
@@ -492,23 +594,52 @@ def cmd_plot(a):
         ax[1].text(xi, vi + 1.2, f"{vi:.0f}", ha="center", fontsize=9)
     own = pct(res["pooled"]["own waters"][r1])
     ax[1].axhline(own, color=INK, lw=1, ls="--")
-    ax[1].text(len(b) - 0.5, own + 1.5, f"own waters {own:.0f}%", ha="right", fontsize=9)
+    ax[1].text(len(b) - 0.5, own + 1.5, f"the structures' own waters {own:.0f}%", ha="right", fontsize=9)
     ax[1].set_xticks(x, [f"{k['lo']:g}–{k['hi']:g}" for k in b], fontsize=8)
-    ax[1].set_xlabel("model probability of the isolated point\n(grey: not placed, blue: placed as a water)")
-    ax[1].set_ylabel("found in another structure, %")
+    ax[1].set_xlabel("model probability of a point with no modelled water within 2.4 Å\n(grey: not placed, blue: placed as a water)")
+    ax[1].set_ylabel("a water is modelled there in another structure, %")
     ax[1].set_ylim(0, max(100, own + 10))
-    e = res["estimate"][r1]
-    fig.suptitle(f"Complex I: {100 * e['share']:.0f}% of isolated \"false\" waters behave like real waters "
-                 f"(found elsewhere {pct(res['pooled']['placed, isolated'][r1]):.0f}% of the time; real waters {own:.0f}%, random points "
-                 f"{pct(res['pooled']['random, isolated'][r1]):.0f}%)", x=0.01, ha="left", fontsize=11.5)
+    R = res["refs"]
+    fig.suptitle(f"Complex I: false waters fall from {per100(R['deposited']):.0f} to {per100(R['all']):.0f} per 100 when the waters of all five "
+                 f"structures are the reference", x=0.01, ha="left", fontsize=11.5)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.savefig(os.path.join(a.out, "xstruct.png"), dpi=170)
     print("wrote", os.path.join(a.out, "xstruct.png"))
 
 
+def cmd_thresholds(a):
+    """The reference pipeline's Complex I tally when only waters above a probability are kept (deposited waters as the reference)."""
+    ns = SimpleNamespace(runs=a.base_runs, cache=a.cache, features=a.features)
+    L = ["### Complex I tally by probability threshold (deposited waters as the reference)", "",
+         "Reference pipeline, 2.4 Å spacing. False = no modelled water within 1 Å; beside = a modelled water at 1–2.4 Å; isolated = none within 2.4 Å.", ""]
+    for split in a.splits:
+        P = [(c, ens_p(c["m"])) for c in load_part(ns, a.tag, a.arch, split)]
+        L += [f"#### Models {SPLITS[split]}", "", "| Threshold | placed | recovered, % | false per 100 | beside | isolated | placed waters that are false, % |",
+              "|---|---|---|---|---|---|---|"]
+        for thr in (0.5, 0.9, 0.99, 0.999):
+            n = dict(rec=0, bes=0, iso=0, pos=0, placed=0)
+            for c, p in P:
+                acc = place(c, p, nms=MIN_SEP)
+                xa = c["xyz"][acc[p[acc] >= thr]]
+                dw = cKDTree(c["water"]).query(xa)[0]
+                n["rec"] += int((cKDTree(xa).query(c["pos"])[0] <= MATCH_R).sum())
+                n["bes"] += int(((dw > MATCH_R) & (dw <= MIN_SEP)).sum())
+                n["iso"] += int((dw > MIN_SEP).sum())
+                n["pos"] += len(c["pos"])
+                n["placed"] += len(xa)
+            k = 100.0 / n["pos"]
+            L.append(f"| p ≥ {thr:g} | {n['placed']} | {k * n['rec']:.1f} | {k * (n['bes'] + n['iso']):.0f} | {k * n['bes']:.0f} | {k * n['iso']:.0f} | "
+                     f"{100.0 * (n['bes'] + n['iso']) / n['placed']:.0f} |")
+        L.append("")
+    path = os.path.join(a.out, "thresholds.md")
+    open(path, "w").write("\n".join(L))
+    print("\n".join(L))
+    print("wrote", path)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["selfcheck", "run", "plot"])
+    ap.add_argument("cmd", choices=["selfcheck", "run", "plot", "thresholds"])
     ap.add_argument("--ci-dir", default="../../wang-py/dowsernn/test_data", help="folder with the 5 Complex I PDB files")
     ap.add_argument("--base-runs", default="data/runs")
     ap.add_argument("--features", default="data/features")
@@ -523,4 +654,4 @@ if __name__ == "__main__":
     ap.add_argument("--suffix", default="", help="run: name suffix of the output files (sensitivity runs)")
     ap.add_argument("--out", default="results_xstruct")
     a = ap.parse_args()
-    {"selfcheck": cmd_selfcheck, "run": cmd_run, "plot": cmd_plot}[a.cmd](a)
+    {"selfcheck": cmd_selfcheck, "run": cmd_run, "plot": cmd_plot, "thresholds": cmd_thresholds}[a.cmd](a)

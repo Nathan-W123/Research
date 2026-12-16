@@ -8,6 +8,7 @@
    1.0,
    1.5
   ],
+  "G_INT": 0.45,
   "tag": "shellhn",
   "arch": "h4"
  },
@@ -269,7 +270,68 @@
         "pairs_found": 24
        }
       }
-     ]
+     ],
+     "own_by_b": [
+      {
+       "n": 386,
+       "comparable": 384,
+       "found": 316,
+       "pairs": 1391,
+       "pairs_found": 673
+      },
+      {
+       "n": 386,
+       "comparable": 383,
+       "found": 195,
+       "pairs": 1088,
+       "pairs_found": 273
+      },
+      {
+       "n": 385,
+       "comparable": 360,
+       "found": 101,
+       "pairs": 812,
+       "pairs_found": 128
+      },
+      {
+       "n": 388,
+       "comparable": 336,
+       "found": 54,
+       "pairs": 605,
+       "pairs_found": 69
+      }
+     ],
+     "refs": {
+      "deposited": {
+       "placed": 2825,
+       "false": 1719,
+       "rec": 949,
+       "n_int": 1545
+      },
+      "related": {
+       "placed": 2825,
+       "false": 1697,
+       "rec": 971,
+       "n_int": 1573,
+       "added": 58,
+       "added_internal": 28,
+       "added_recovered": 22
+      },
+      "all": {
+       "placed": 2825,
+       "false": 1681,
+       "rec": 984,
+       "n_int": 1662,
+       "added": 387,
+       "added_internal": 117,
+       "added_recovered": 35
+      }
+     },
+     "in_related": {
+      "structure": "7R44",
+      "comparable": 2558,
+      "on_water": 500
+     }
     },
     "7O71": {
      "n_internal": 914,
@@ -503,7 +565,68 @@
         "pairs_found": 137
        }
       }
-     ]
+     ],
+     "own_by_b": [
+      {
+       "n": 226,
+       "comparable": 225,
+       "found": 169,
+       "pairs": 746,
+       "pairs_found": 387
+      },
+      {
+       "n": 230,
+       "comparable": 228,
+       "found": 131,
+       "pairs": 704,
+       "pairs_found": 278
+      },
+      {
+       "n": 229,
+       "comparable": 228,
+       "found": 97,
+       "pairs": 606,
+       "pairs_found": 151
+      },
+      {
+       "n": 229,
+       "comparable": 224,
+       "found": 75,
+       "pairs": 543,
+       "pairs_found": 114
+      }
+     ],
+     "refs": {
+      "deposited": {
+       "placed": 2806,
+       "false": 2135,
+       "rec": 606,
+       "n_int": 914
+      },
+      "related": {
+       "placed": 2806,
+       "false": 2109,
+       "rec": 630,
+       "n_int": 961,
+       "added": 91,
+       "added_internal": 47,
+       "added_recovered": 24
+      },
+      "all": {
+       "placed": 2806,
+       "false": 1973,
+       "rec": 747,
+       "n_int": 1360,
+       "added": 1099,
+       "added_internal": 446,
+       "added_recovered": 141
+      }
+     },
+     "in_related": {
+      "structure": "6YJ4",
+      "comparable": 2540,
+      "on_water": 105
+     }
     },
     "7R44": {
      "n_internal": 535,
@@ -737,7 +860,68 @@
         "pairs_found": 323
        }
       }
-     ]
+     ],
+     "own_by_b": [
+      {
+       "n": 134,
+       "comparable": 134,
+       "found": 133,
+       "pairs": 515,
+       "pairs_found": 326
+      },
+      {
+       "n": 133,
+       "comparable": 133,
+       "found": 127,
+       "pairs": 451,
+       "pairs_found": 246
+      },
+      {
+       "n": 134,
+       "comparable": 128,
+       "found": 118,
+       "pairs": 354,
+       "pairs_found": 199
+      },
+      {
+       "n": 134,
+       "comparable": 130,
+       "found": 104,
+       "pairs": 321,
+       "pairs_found": 134
+      }
+     ],
+     "refs": {
+      "deposited": {
+       "placed": 2515,
+       "false": 2032,
+       "rec": 405,
+       "n_int": 535
+      },
+      "related": {
+       "placed": 2515,
+       "false": 1619,
+       "rec": 772,
+       "n_int": 1237,
+       "added": 1671,
+       "added_internal": 702,
+       "added_recovered": 367
+      },
+      "all": {
+       "placed": 2515,
+       "false": 1585,
+       "rec": 801,
+       "n_int": 1347,
+       "added": 2051,
+       "added_internal": 812,
+       "added_recovered": 396
+      }
+     },
+     "in_related": {
+      "structure": "8OM1",
+      "comparable": 2285,
+      "on_water": 897
+     }
     },
     "7ZMB": {
      "n_internal": 882,
@@ -971,7 +1155,62 @@
         "pairs_found": 143
        }
       }
-     ]
+     ],
+     "own_by_b": [
+      {
+       "n": 221,
+       "comparable": 210,
+       "found": 140,
+       "pairs": 729,
+       "pairs_found": 294
+      },
+      {
+       "n": 219,
+       "comparable": 194,
+       "found": 75,
+       "pairs": 587,
+       "pairs_found": 138
+      },
+      {
+       "n": 132,
+       "comparable": 110,
+       "found": 49,
+       "pairs": 318,
+       "pairs_found": 72
+      },
+      {
+       "n": 310,
+       "comparable": 257,
+       "found": 158,
+       "pairs": 828,
+       "pairs_found": 342
+      }
+     ],
+     "refs": {
+      "deposited": {
+       "placed": 2630,
+       "false": 2053,
+       "rec": 512,
+       "n_int": 882
+      },
+      "related": {
+       "placed": 2630,
+       "false": 2053,
+       "rec": 512,
+       "n_int": 882,
+       "added": 0,
+       "added_internal": 0
+      },
+      "all": {
+       "placed": 2630,
+       "false": 1902,
+       "rec": 643,
+       "n_int": 1218,
+       "added": 946,
+       "added_internal": 336,
+       "added_recovered": 131
+      }
+     }
     },
     "6YJ4": {
      "n_internal": 174,
@@ -1205,7 +1444,68 @@
         "pairs_found": 700
        }
       }
-     ]
+     ],
+     "own_by_b": [
+      {
+       "n": 44,
+       "comparable": 44,
+       "found": 39,
+       "pairs": 166,
+       "pairs_found": 99
+      },
+      {
+       "n": 43,
+       "comparable": 43,
+       "found": 30,
+       "pairs": 132,
+       "pairs_found": 56
+      },
+      {
+       "n": 43,
+       "comparable": 43,
+       "found": 25,
+       "pairs": 108,
+       "pairs_found": 36
+      },
+      {
+       "n": 44,
+       "comparable": 44,
+       "found": 20,
+       "pairs": 94,
+       "pairs_found": 30
+      }
+     ],
+     "refs": {
+      "deposited": {
+       "placed": 2786,
+       "false": 2665,
+       "rec": 97,
+       "n_int": 174
+      },
+      "related": {
+       "placed": 2786,
+       "false": 2192,
+       "rec": 518,
+       "n_int": 903,
+       "added": 1303,
+       "added_internal": 729,
+       "added_recovered": 421
+      },
+      "all": {
+       "placed": 2786,
+       "false": 2050,
+       "rec": 643,
+       "n_int": 1299,
+       "added": 2291,
+       "added_internal": 1125,
+       "added_recovered": 546
+      }
+     },
+     "in_related": {
+      "structure": "7O71",
+      "comparable": 2615,
+      "on_water": 575
+     }
     }
    },
    "pairs": {
@@ -2440,6 +2740,65 @@
      }
     }
    ],
+   "refs": {
+    "deposited": {
+     "placed": 13562,
+     "false": 10604,
+     "rec": 2569,
+     "n_int": 4050,
+     "added": 0,
+     "added_internal": 0,
+     "added_recovered": 0
+    },
+    "related": {
+     "placed": 13562,
+     "false": 9670,
+     "rec": 3403,
+     "n_int": 5556,
+     "added": 3123,
+     "added_internal": 1506,
+     "added_recovered": 834
+    },
+    "all": {
+     "placed": 13562,
+     "false": 9191,
+     "rec": 3818,
+     "n_int": 6886,
+     "added": 6774,
+     "added_internal": 2836,
+     "added_recovered": 1249
+    }
+   },
+   "own_by_b": [
+    {
+     "n": 1011,
+     "comparable": 997,
+     "found": 797,
+     "pairs": 3547,
+     "pairs_found": 1779
+    },
+    {
+     "n": 1011,
+     "comparable": 981,
+     "found": 558,
+     "pairs": 2962,
+     "pairs_found": 991
+    },
+    {
+     "n": 923,
+     "comparable": 869,
+     "found": 390,
+     "pairs": 2198,
+     "pairs_found": 586
+    },
+    {
+     "n": 1105,
+     "comparable": 991,
+     "found": 411,
+     "pairs": 2391,
+     "pairs_found": 689
+    }
+   ],
    "estimate": {
     "1.0": {
      "by_structure": {
@@ -2466,9 +2825,7 @@
      },
      "false_per_100": 261.82716049382714,
      "isolated_per_100": 196.49382716049382,
-     "beside_per_100": 65.33333333333333,
-     "likely_real_per_100": 54.44909860428433,
-     "false_per_100_corrected": 207.3780618895428
+     "beside_per_100": 65.33333333333333
     },
     "1.5": {
      "by_structure": {
@@ -2495,9 +2852,7 @@
      },
      "false_per_100": 261.82716049382714,
      "isolated_per_100": 196.49382716049382,
-     "beside_per_100": 65.33333333333333,
-     "likely_real_per_100": 64.14756610763801,
-     "false_per_100_corrected": 197.67959438618917
+     "beside_per_100": 65.33333333333333
     }
    }
   }

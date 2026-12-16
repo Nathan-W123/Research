@@ -46,5 +46,14 @@
 - Decision: placements from the X-ray-trained models (ci_out) are the headline; a point is carried into another structure by fitting matched Calpha atoms within 12 A (at least 10 pairs, fit RMSD <= 1.5 A); "supported" = a modelled water within 1.0 A in at least one other structure (1.5 A reported beside it). Anchors: own internal crystal waters (upper) and random cavity points (lower).
 - Why: X-ray-trained models have no Complex I knowledge, so support is independent; 1.0 A is the match radius used everywhere else in the project.
 - Alternatives considered: whole-chain superposition (conformational differences between structures move sites by more than 1 A); leave-one-out placements as headline (the models were trained on the other four structures' waters).
+- Note (after the independent check): the RMSD limit never rejects a point at 1.5 A, because pairs more than 2 A apart are dropped first; acceptance is decided by the 10-pair and 50%-coverage rules.
 - Source: assumption, unconfirmed
 - Revisit if: the true-water anchor is not well above the random-point anchor.
+
+### D-08 · Complex I false waters are reported against a fuller reference (2026-12-16)
+- Decision: the headline for T-02 is the standard tally against three references: deposited waters, + the related structure's waters, + all four other structures' waters (added where the structure has no water within 2.4 A; internal if a cavity grid point lies within 0.45 A). The "found elsewhere" share (28%) is reported as a floor.
+- Why: the independent check showed the first reading corrected the false count but not the denominator; the same placements score 39% against the mouse water model and 19% against the bovine one.
+- Alternatives considered: keep the deposited waters as the denominator (inconsistent); use only the related structure (kept as the cautious row, since waters of another species may not exist in the target).
+- Source: assumption, unconfirmed
+- Revisit if: the cryo-EM maps disagree with the transferred waters.
+

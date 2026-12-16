@@ -6,11 +6,11 @@
 - C:placement · scoring cache, greedy placement, tally, sweep, compare · water_ab/scripts/followup.py, evaluate.py
 - C:wctx · neighbour-water inputs (Model C), two-pass / one-at-a-time placement, diagnostics, report · water_ab/scripts/wctx.py
 - C:swap · swap step in placement (one placed water replaced by two) · water_ab/scripts/joint.py
-- C:xstruct · carries points between Complex I structures by local superposition; support by modelled waters elsewhere · water_ab/scripts/xstruct.py
+- C:xstruct · carries points between Complex I structures by local superposition; fuller water reference, support by modelled waters elsewhere, threshold tally · water_ab/scripts/xstruct.py
 - C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results*
 ## Tasks
 - T-01 · neighbour-water inputs (Model C) + swap step, evaluated against the best pipeline · 2026-12-16 · done
-- T-02 · are Complex I false waters real: cross-structure comparison · 2026-12-16 · running
+- T-02 · are Complex I false waters real: cross-structure comparison and fuller-reference tally · 2026-12-16 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -46,3 +46,11 @@
 - D-07 --governs--> C:xstruct · 2026-12-16
 - C:xstruct --depends-on--> C:placement · 2026-12-16
 - T-02 --touched--> C:xstruct · 2026-12-16
+- C:report --depends-on--> C:xstruct · 2026-12-16
+- T-02 --touched--> C:report · 2026-12-16
+- T-02 --decided--> D-08 · 2026-12-16
+- D-08 --governs--> C:xstruct · 2026-12-16
+- T-02 --taught--> L-06 · 2026-12-16
+- T-02 --taught--> L-07 · 2026-12-16
+- L-06 --applies-to--> C:xstruct · 2026-12-16
+- L-07 --applies-to--> C:report · 2026-12-16

@@ -23,3 +23,19 @@
 - Scope: project
 - Status: provisional
 - Outcomes:
+
+### L-06 · Correct a rate against one fuller reference, numerator and denominator together
+- Observation: the first write-up of the cross-structure check removed "false" waters that another structure confirms but still divided by the deposited waters, giving 207 false per 100 where the consistent tally gives 133.
+- Evidence: 2026-12-16 · independent check of T-02; my own re-scoring in scripts/xstruct.py (refs: deposited 262, + related 174, + all four 133).
+- Adjustment: when labels are incomplete, build the fuller reference set first and run the standard tally against it; never patch one side of a ratio.
+- Scope: project
+- Status: provisional
+- Outcomes:
+
+### L-07 · Say which way the yardstick is biased before calling an estimate a ceiling or a floor
+- Observation: "at most a quarter to a third of isolated false waters are real" was written from an estimate whose yardstick (the modelled waters) is the best-ordered subset, so the estimate is a floor.
+- Evidence: 2026-12-16 · independent check of T-02; own waters found elsewhere 80 / 57 / 45 / 42% by B-factor quartile.
+- Adjustment: for every anchored estimate, state the anchor's bias and the direction it pushes the estimate; show the split that demonstrates it.
+- Scope: project
+- Status: provisional
+- Outcomes:
