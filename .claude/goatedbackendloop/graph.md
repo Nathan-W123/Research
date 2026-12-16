@@ -7,10 +7,12 @@
 - C:wctx · neighbour-water inputs (Model C), two-pass / one-at-a-time placement, diagnostics, report · water_ab/scripts/wctx.py
 - C:swap · swap step in placement (one placed water replaced by two) · water_ab/scripts/joint.py
 - C:xstruct · carries points between Complex I structures by local superposition; fuller water reference, support by modelled waters elsewhere, threshold tally · water_ab/scripts/xstruct.py
+- C:mapcheck · samples the deposited cryo-EM maps at placed waters and anchor points · water_ab/scripts/mapcheck.py
 - C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results*
 ## Tasks
 - T-01 · neighbour-water inputs (Model C) + swap step, evaluated against the best pipeline · 2026-12-16 · done
 - T-02 · are Complex I false waters real: cross-structure comparison and fuller-reference tally · 2026-12-16 · done
+- T-03 · are the unconfirmed Complex I placed waters on cryo-EM density · 2026-12-16 · running
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -54,3 +56,6 @@
 - T-02 --taught--> L-07 · 2026-12-16
 - L-06 --applies-to--> C:xstruct · 2026-12-16
 - L-07 --applies-to--> C:report · 2026-12-16
+- T-03 --decided--> D-09 · 2026-12-16
+- C:mapcheck --depends-on--> C:xstruct · 2026-12-16
+- T-03 --touched--> C:mapcheck · 2026-12-16

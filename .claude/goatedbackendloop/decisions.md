@@ -57,3 +57,10 @@
 - Source: assumption, unconfirmed
 - Revisit if: the cryo-EM maps disagree with the transferred waters.
 
+### D-09 · Next task: check the unconfirmed Complex I placed waters against the cryo-EM maps (2026-12-16)
+- Decision: T-03 measures map density at placed water sites in each structure's deposited EMDB map (8OM1 EMD-16965, 7R44 EMD-14266, 7O71 EMD-12742, 6YJ4 EMD-10815, 7ZMB EMD-14794).
+- Why: after T-02, 68% of placed waters match no modelled water in any of the five structures; the maps are the only further evidence, and the public archive is reachable.
+- Alternatives considered: mined blocker negatives; re-scoring earlier Complex I comparisons against the fuller reference; stop.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user prefers another next step.
+
