@@ -21,15 +21,20 @@ Request: Mined blocker negatives: retrain Model B with the points beside a cryst
   4. mined sets: same size and ratio as the reference set, mined points 1.2-2.4 A from a crystal water, no duplicate of an existing training point
 ## Graph
 - N1 · plan · cause split + oracle on existing scores · after: none · done · handoff: headroom +15 points X-ray, +30 Complex I; one mining round reaches about half of it
-- N2 · build · scripts/mine.py (mined sets, training, scoring, report) · after: N1 · running · handoff:
-- N3 · explore · pilot on Complex I held out, arms blk and hi (leak-free with existing miners) · after: N2 · pending · handoff:
-- N4 · build · pair miners + nested run for X-ray folds and Complex I LOSO · after: N3 · pending · handoff:
+- N2 · build · scripts/mine.py (mined sets, training, scoring, report) · after: N1 · done · handoff: commands oracle, score-ci, build, train, fit, capacity, selfcheck, report; train.py gained the xray_pair split; 50 pair miners trained (data/runs_s2x)
+- N3 · explore · pilot on Complex I held out, arms blk / hi / both (leak-free with existing miners) · after: N2 · done · handoff: negative. Recovered; false per 100 at p >= 0.5: reference 63.4; 262 · blk 60.0; 242 · hi 52.4; 169 · both 54.1; 177. At the reference's false count: -2.1 / -2.6 / -3.3 points. Fit check on the training proteins: blockers still scored as water 94% -> 59% (blk), but in-sample recovery falls 81.0 -> 75.7% and the share placed beside a water rises 20.4 -> 22.5%: a neighbouring point takes over and the sites lose score
+- N4 · build · pair miners + nested run for X-ray folds and Complex I LOSO (all three arms, to confirm or overturn the pilot) + 64-32 capacity check · after: N3 · running · handoff:
 - N5 · verify · self-checks + independent subagent · after: N4 · pending · handoff:
 - N6 · merge · README section, report document (after N5), records, push · after: N5 · pending · handoff:
 ## Progress
 - 2026-12-16 08:55 UTC · Q-06 auto-picked (no answer by 08:55)
 - 09:00 UTC · oracle run on existing scores (scratch script; goes into mine.py)
+- 09:10 UTC · 50 pair miners trained; 09:13 pilot on Complex I held out negative for all three arms
+- 09:14 UTC · fit check: the model lowers the mined points but not relative to the sites
+- 09:15 UTC · full nested run started (150 models); placed blockers by distance to the water: X-ray 53% within 1.5 A; recovery within 1.0 / 1.5 / 2.0 A is 79.9 / 91.6 / 96.8 (X-ray), 63.4 / 86.5 / 95.5 (Complex I held out)
 ## Observations
 - The summary carried over a wrong claim (existing X-ray fold models "never saw Complex I"); train.py shows they train on all five structures. The X-ray-only fold models from the T-01 strict check are the valid miners.
+- The oracle showed headroom (+15 / +30 points) but not whether the model can use it; the in-sample fit check (2 minutes) answered that before the 30-minute nested run and should have been in the brief beside the oracle.
+- One training of ~10 s per model was a wrong estimate for sets that include Complex I (about 50 s per model with 4 workers).
 ## Pending question
 ## Handoff

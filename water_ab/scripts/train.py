@@ -15,6 +15,7 @@ Splits
   ci_loso : test = one Complex I structure; train = X-ray + the other 4 CI
             (homologs of the test protein ARE in training: the "new CI structure" use case)
   xray_only : as xray_cv but with no Complex I in training (only with --splits xray_only)
+  xray_pair : X-ray proteins minus two folds, no Complex I; test = those two folds (only with --splits xray_pair)
 """
 import argparse
 import glob
@@ -60,6 +61,10 @@ def make_folds(pid, split_seed=0, n_folds=5):
         folds.append(("ci_loso", c, xray + [c2 for c2 in CI_IDS if c2 != c], [c]))
     for k in range(n_folds):  # not run by default: X-ray folds with no Complex I in training (wctx.py strict check)
         folds.append(("xray_only", f"f{k}", [p for p in xray if fold_of[p] != k], [p for p in xray if fold_of[p] == k]))
+    for j in range(n_folds):  # not run by default: X-ray proteins minus two folds, no Complex I (mine.py: miners for the X-ray folds)
+        for k in range(j + 1, n_folds):
+            folds.append(("xray_pair", f"f{j}{k}", [p for p in xray if fold_of[p] not in (j, k)],
+                          [p for p in xray if fold_of[p] in (j, k)]))
     return folds
 
 

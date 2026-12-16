@@ -23,3 +23,7 @@ data/runs_wX/
 data/runs_s1x/
 data/runs_wPx/
 data/maps/
+data/runs_s2x/
+data/mine/
+data/runs_mine_*/
+data/*.log
