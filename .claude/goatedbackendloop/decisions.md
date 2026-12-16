@@ -156,3 +156,10 @@
 - Alternatives considered: carried positions as a separate chain (first version; rejected: read as waters in a viewer, most are not water places); averaged positions with a fall-back to the grid point (first version; rejected: no gain where it would be applied); dropping the 159 sites near another structure's deposited water (rejected: they are the best-supported, kept and marked).
 - Source: assumption, unconfirmed (recommended by the independent review; applied in the fix cycle)
 - Revisit if: positions are refined against the maps; the user wants carried positions or another chain layout.
+
+### D-23 · Next task: water wires on the hydrogen-bond network (2026-12-16)
+- Decision: T-10 puts the water sites of each Complex I structure on its hydrogen-bond network (deposited waters, candidate waters, titratable side chains) and lists the candidate waters that join groups of waters and titratable residues the deposited model leaves apart, in the membrane arm and overall, with chance levels.
+- Why: the site table and the viewer files say where candidate waters are, not which ones connect; the project's aim is the proton path. Highest open backlog item (10, P2).
+- Alternatives considered: re-scoring the earlier A-vs-B comparisons on Complex I against the fuller reference (about 1 h); splitting the 1,087 known waters still missed by 1-2.4 A by cause (about 1 h); stop.
+- Source: auto-picked, no answer in 15 min (Q-11, deadline 19:11 UTC)
+- Revisit if: the user prefers another next step, other cut-offs or another residue set (all are script settings).
