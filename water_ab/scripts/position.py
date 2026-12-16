@@ -495,13 +495,14 @@ def outranks(a, split, cfg, fs=None):
     from it, and not on another water's site): how often the best on-site point outranks the best beside point,
     under p and under q^a x p. Read from the stored second-stage scores."""
     S = stored(a, f"position_{split}")
-    n = k0 = k1 = 0
+    n = k0 = k1 = kr = 0
+    rng = np.random.default_rng(0)
     for c in load_part(ns(a), REF, a.arch, split):
         pool, q = S[c["pid"]]
         if (fs is not None and c["fold"] not in fs) or not len(pool) or not len(c["pos"]):
             continue
         p = ens_p(c["m"]).astype(np.float64)[pool]
-        s = q ** cfg["exponent"] * p
+        s, u = q ** cfg["exponent"] * p, rng.random(len(pool))  # u: a random order, as the chance level
         x = c["xyz"][pool]
         dw = cKDTree(c["water"]).query(x)[0]
         for w, near in zip(c["pos"], cKDTree(x).query_ball_point(c["pos"], SHELL[1])):
@@ -509,8 +510,9 @@ def outranks(a, split, cfg, fs=None):
             d = np.linalg.norm(x[near] - w, axis=1) if len(near) else np.zeros(0)
             on, be = near[d <= MATCH_R], near[(d >= SHELL[0]) & (dw[near] >= SHELL[0])]
             if len(on) and len(be):
-                n, k0, k1 = n + 1, k0 + int(p[on].max() > p[be].max()), k1 + int(s[on].max() > s[be].max())
-    return {"waters": n, "site_first_pct_p": 100.0 * k0 / max(n, 1), "site_first_pct_second": 100.0 * k1 / max(n, 1)}
+                n, k0, k1, kr = n + 1, k0 + int(p[on].max() > p[be].max()), k1 + int(s[on].max() > s[be].max()), kr + int(u[on].max() > u[be].max())
+    return {"waters": n, "site_first_pct_p": 100.0 * k0 / max(n, 1), "site_first_pct_second": 100.0 * k1 / max(n, 1),
+            "site_first_pct_random": 100.0 * kr / max(n, 1)}
 
 
 def f1(x):
@@ -546,9 +548,9 @@ def cmd_report(a):
     mech = {label: outranks(a, sp, cfg, fs) for sp, fs, label in PARTS}
     json.dump(mech, open(os.path.join(a.out, "mechanism.json"), "w"), indent=1)
     L += ["", "Does the site now come first? Internal crystal waters with a p ≥ 0.5 point on the site and another beside it: how often the best on-site point is ranked above the best beside point.", "",
-          "| Test set | Waters with both | Site first, order p | Site first, order q × p |", "|---|---|---|---|"]
+          "| Test set | Waters with both | Site first, random order (chance) | Site first, order p | Site first, order q × p |", "|---|---|---|---|---|"]
     for label, m in mech.items():
-        L.append(f"| {label} | {m['waters']:,} | {m['site_first_pct_p']:.1f}% | {m['site_first_pct_second']:.1f}% |")
+        L.append(f"| {label} | {m['waters']:,} | {m['site_first_pct_random']:.1f}% | {m['site_first_pct_p']:.1f}% | {m['site_first_pct_second']:.1f}% |")
     L += ["", "Complex I by structure (difference in recovery at the reference's false count, points):", "", "| Test set | " + " | ".join(CI_IDS) + " |", "|---|" + "---|" * len(CI_IDS)]
     for label, s in res["parts"].items():
         d = s["second"]["matched"].get("delta_by_protein")

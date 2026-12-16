@@ -37,13 +37,13 @@ Further up the curve:
 
 Does the site now come first? Internal crystal waters with a p ≥ 0.5 point on the site and another beside it: how often the best on-site point is ranked above the best beside point.
 
-| Test set | Waters with both | Site first, order p | Site first, order q × p |
-|---|---|---|---|
-| X-ray folds f0-f1 (used to choose) | 1,215 | 73.3% | 78.9% |
-| X-ray folds f2-f4 | 1,874 | 70.9% | 76.5% |
-| X-ray, all five folds | 3,089 | 71.8% | 77.4% |
-| Complex I, held out | 3,707 | 52.4% | 62.3% |
-| Complex I, leave-one-out | 3,650 | 58.1% | 64.7% |
+| Test set | Waters with both | Site first, random order (chance) | Site first, order p | Site first, order q × p |
+|---|---|---|---|---|
+| X-ray folds f0-f1 (used to choose) | 1,215 | 53.1% | 73.3% | 78.9% |
+| X-ray folds f2-f4 | 1,874 | 49.3% | 70.9% | 76.5% |
+| X-ray, all five folds | 3,089 | 51.3% | 71.8% | 77.4% |
+| Complex I, held out | 3,707 | 37.1% | 52.4% | 62.3% |
+| Complex I, leave-one-out | 3,650 | 40.3% | 58.1% | 64.7% |
 
 Complex I by structure (difference in recovery at the reference's false count, points):
 
