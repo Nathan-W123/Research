@@ -34,3 +34,17 @@
 - Alternatives considered: neighbour-water inputs only; full joint optimisation of all placed waters (over-splits: +24 false per 100 for +0.4 points on the tuning folds).
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user prefers to keep placement unchanged.
+
+### D-06 · Next task: check whether Complex I "false" waters are real (2026-12-16)
+- Decision: T-02 compares each Complex I structure's placed waters with the waters modelled in the other four structures.
+- Why: the oracle breakdown showed false waters in the context cost 6-7 points on Complex I; whether they are wrong or unmodelled decides every later step.
+- Alternatives considered: mined blocker negatives; 64-32 network for Model C; stop.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user prefers another next step.
+
+### D-07 · Cross-structure test settings (2026-12-16)
+- Decision: placements from the X-ray-trained models (ci_out) are the headline; a point is carried into another structure by fitting matched Calpha atoms within 12 A (at least 10 pairs, fit RMSD <= 1.5 A); "supported" = a modelled water within 1.0 A in at least one other structure (1.5 A reported beside it). Anchors: own internal crystal waters (upper) and random cavity points (lower).
+- Why: X-ray-trained models have no Complex I knowledge, so support is independent; 1.0 A is the match radius used everywhere else in the project.
+- Alternatives considered: whole-chain superposition (conformational differences between structures move sites by more than 1 A); leave-one-out placements as headline (the models were trained on the other four structures' waters).
+- Source: assumption, unconfirmed
+- Revisit if: the true-water anchor is not well above the random-point anchor.

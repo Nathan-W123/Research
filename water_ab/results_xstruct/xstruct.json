@@ -1,0 +1,4972 @@
+{
+ "settings": {
+  "R_ENV": 12.0,
+  "MIN_PAIRS": 10,
+  "MAX_RMSD": 1.5,
+  "CLASH": 2.0,
+  "radii": [
+   1.0,
+   1.5
+  ],
+  "tag": "shellhn",
+  "arch": "h4"
+ },
+ "chains_matched": {
+  "8OM1>7O71": 26,
+  "8OM1>7R44": 45,
+  "8OM1>7ZMB": 26,
+  "8OM1>6YJ4": 25,
+  "7O71>8OM1": 26,
+  "7O71>7R44": 25,
+  "7O71>7ZMB": 40,
+  "7O71>6YJ4": 42,
+  "7R44>8OM1": 45,
+  "7R44>7O71": 26,
+  "7R44>7ZMB": 32,
+  "7R44>6YJ4": 26,
+  "7ZMB>8OM1": 26,
+  "7ZMB>7O71": 40,
+  "7ZMB>7R44": 32,
+  "7ZMB>6YJ4": 40,
+  "6YJ4>8OM1": 25,
+  "6YJ4>7O71": 42,
+  "6YJ4>7R44": 25,
+  "6YJ4>7ZMB": 40
+ },
+ "splits": {
+  "ci_out": {
+   "label": "trained on X-ray proteins only",
+   "by_structure": {
+    "8OM1": {
+     "n_internal": 1545,
+     "n_water": 2945,
+     "placed": 2825,
+     "false": 1719,
+     "false_beside": 908,
+     "false_isolated": 811,
+     "sets": {
+      "own waters": {
+       "1.0": {
+        "n": 1545,
+        "comparable": 1465,
+        "found": 671,
+        "pairs": 3896,
+        "pairs_found": 1146
+       },
+       "1.5": {
+        "n": 1545,
+        "comparable": 1465,
+        "found": 775,
+        "pairs": 3896,
+        "pairs_found": 1399
+       }
+      },
+      "random, beside a water": {
+       "1.0": {
+        "n": 2000,
+        "comparable": 1862,
+        "found": 148,
+        "pairs": 4754,
+        "pairs_found": 175
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1862,
+        "found": 514,
+        "pairs": 4754,
+        "pairs_found": 748
+       }
+      },
+      "random, isolated": {
+       "1.0": {
+        "n": 2000,
+        "comparable": 1807,
+        "found": 29,
+        "pairs": 4008,
+        "pairs_found": 33
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1807,
+        "found": 61,
+        "pairs": 4008,
+        "pairs_found": 77
+       }
+      },
+      "placed, on a water": {
+       "1.0": {
+        "n": 1106,
+        "comparable": 1051,
+        "found": 532,
+        "pairs": 2788,
+        "pairs_found": 883
+       },
+       "1.5": {
+        "n": 1106,
+        "comparable": 1051,
+        "found": 618,
+        "pairs": 2788,
+        "pairs_found": 1114
+       }
+      },
+      "placed, beside a water": {
+       "1.0": {
+        "n": 908,
+        "comparable": 850,
+        "found": 126,
+        "pairs": 2170,
+        "pairs_found": 159
+       },
+       "1.5": {
+        "n": 908,
+        "comparable": 850,
+        "found": 269,
+        "pairs": 2170,
+        "pairs_found": 388
+       }
+      },
+      "placed, isolated": {
+       "1.0": {
+        "n": 811,
+        "comparable": 718,
+        "found": 42,
+        "pairs": 1397,
+        "pairs_found": 47
+       },
+       "1.5": {
+        "n": 811,
+        "comparable": 718,
+        "found": 77,
+        "pairs": 1397,
+        "pairs_found": 89
+       }
+      }
+     },
+     "by_p": [
+      {
+       "lo": 0.0,
+       "hi": 0.05,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1809,
+        "found": 18,
+        "pairs": 4019,
+        "pairs_found": 19
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1809,
+        "found": 51,
+        "pairs": 4019,
+        "pairs_found": 56
+       }
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.2,
+       "1.0": {
+        "n": 1449,
+        "comparable": 1284,
+        "found": 45,
+        "pairs": 2675,
+        "pairs_found": 51
+       },
+       "1.5": {
+        "n": 1449,
+        "comparable": 1284,
+        "found": 103,
+        "pairs": 2675,
+        "pairs_found": 118
+       }
+      },
+      {
+       "lo": 0.2,
+       "hi": 0.5,
+       "1.0": {
+        "n": 1102,
+        "comparable": 964,
+        "found": 45,
+        "pairs": 1991,
+        "pairs_found": 50
+       },
+       "1.5": {
+        "n": 1102,
+        "comparable": 964,
+        "found": 88,
+        "pairs": 1991,
+        "pairs_found": 108
+       }
+      },
+      {
+       "lo": 0.5,
+       "hi": 0.9,
+       "1.0": {
+        "n": 318,
+        "comparable": 284,
+        "found": 9,
+        "pairs": 569,
+        "pairs_found": 10
+       },
+       "1.5": {
+        "n": 318,
+        "comparable": 284,
+        "found": 19,
+        "pairs": 569,
+        "pairs_found": 22
+       }
+      },
+      {
+       "lo": 0.9,
+       "hi": 0.99,
+       "1.0": {
+        "n": 224,
+        "comparable": 204,
+        "found": 13,
+        "pairs": 380,
+        "pairs_found": 15
+       },
+       "1.5": {
+        "n": 224,
+        "comparable": 204,
+        "found": 24,
+        "pairs": 380,
+        "pairs_found": 29
+       }
+      },
+      {
+       "lo": 0.99,
+       "hi": 0.999,
+       "1.0": {
+        "n": 151,
+        "comparable": 131,
+        "found": 9,
+        "pairs": 252,
+        "pairs_found": 10
+       },
+       "1.5": {
+        "n": 151,
+        "comparable": 131,
+        "found": 14,
+        "pairs": 252,
+        "pairs_found": 15
+       }
+      },
+      {
+       "lo": 0.999,
+       "hi": 1.0,
+       "1.0": {
+        "n": 118,
+        "comparable": 99,
+        "found": 11,
+        "pairs": 196,
+        "pairs_found": 12
+       },
+       "1.5": {
+        "n": 118,
+        "comparable": 99,
+        "found": 20,
+        "pairs": 196,
+        "pairs_found": 23
+       }
+      }
+     ]
+    },
+    "7O71": {
+     "n_internal": 914,
+     "n_water": 1616,
+     "placed": 2806,
+     "false": 2135,
+     "false_beside": 567,
+     "false_isolated": 1568,
+     "sets": {
+      "own waters": {
+       "1.0": {
+        "n": 914,
+        "comparable": 906,
+        "found": 474,
+        "pairs": 2607,
+        "pairs_found": 930
+       },
+       "1.5": {
+        "n": 914,
+        "comparable": 906,
+        "found": 569,
+        "pairs": 2607,
+        "pairs_found": 1158
+       }
+      },
+      "random, beside a water": {
+       "1.0": {
+        "n": 1921,
+        "comparable": 1870,
+        "found": 207,
+        "pairs": 5197,
+        "pairs_found": 275
+       },
+       "1.5": {
+        "n": 1921,
+        "comparable": 1870,
+        "found": 626,
+        "pairs": 5197,
+        "pairs_found": 980
+       }
+      },
+      "random, isolated": {
+       "1.0": {
+        "n": 2000,
+        "comparable": 1910,
+        "found": 56,
+        "pairs": 4606,
+        "pairs_found": 71
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1910,
+        "found": 162,
+        "pairs": 4606,
+        "pairs_found": 216
+       }
+      },
+      "placed, on a water": {
+       "1.0": {
+        "n": 671,
+        "comparable": 663,
+        "found": 360,
+        "pairs": 1940,
+        "pairs_found": 705
+       },
+       "1.5": {
+        "n": 671,
+        "comparable": 663,
+        "found": 429,
+        "pairs": 1940,
+        "pairs_found": 892
+       }
+      },
+      "placed, beside a water": {
+       "1.0": {
+        "n": 567,
+        "comparable": 557,
+        "found": 104,
+        "pairs": 1556,
+        "pairs_found": 144
+       },
+       "1.5": {
+        "n": 567,
+        "comparable": 557,
+        "found": 244,
+        "pairs": 1556,
+        "pairs_found": 388
+       }
+      },
+      "placed, isolated": {
+       "1.0": {
+        "n": 1568,
+        "comparable": 1506,
+        "found": 201,
+        "pairs": 3605,
+        "pairs_found": 273
+       },
+       "1.5": {
+        "n": 1568,
+        "comparable": 1506,
+        "found": 349,
+        "pairs": 3605,
+        "pairs_found": 504
+       }
+      }
+     },
+     "by_p": [
+      {
+       "lo": 0.0,
+       "hi": 0.05,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1903,
+        "found": 24,
+        "pairs": 4602,
+        "pairs_found": 26
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1903,
+        "found": 104,
+        "pairs": 4602,
+        "pairs_found": 131
+       }
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.2,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1909,
+        "found": 139,
+        "pairs": 4482,
+        "pairs_found": 166
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1909,
+        "found": 357,
+        "pairs": 4482,
+        "pairs_found": 470
+       }
+      },
+      {
+       "lo": 0.2,
+       "hi": 0.5,
+       "1.0": {
+        "n": 1458,
+        "comparable": 1391,
+        "found": 124,
+        "pairs": 3338,
+        "pairs_found": 148
+       },
+       "1.5": {
+        "n": 1458,
+        "comparable": 1391,
+        "found": 281,
+        "pairs": 3338,
+        "pairs_found": 384
+       }
+      },
+      {
+       "lo": 0.5,
+       "hi": 0.9,
+       "1.0": {
+        "n": 565,
+        "comparable": 543,
+        "found": 32,
+        "pairs": 1251,
+        "pairs_found": 40
+       },
+       "1.5": {
+        "n": 565,
+        "comparable": 543,
+        "found": 76,
+        "pairs": 1251,
+        "pairs_found": 101
+       }
+      },
+      {
+       "lo": 0.9,
+       "hi": 0.99,
+       "1.0": {
+        "n": 426,
+        "comparable": 411,
+        "found": 60,
+        "pairs": 993,
+        "pairs_found": 79
+       },
+       "1.5": {
+        "n": 426,
+        "comparable": 411,
+        "found": 97,
+        "pairs": 993,
+        "pairs_found": 137
+       }
+      },
+      {
+       "lo": 0.99,
+       "hi": 0.999,
+       "1.0": {
+        "n": 303,
+        "comparable": 287,
+        "found": 55,
+        "pairs": 708,
+        "pairs_found": 73
+       },
+       "1.5": {
+        "n": 303,
+        "comparable": 287,
+        "found": 90,
+        "pairs": 708,
+        "pairs_found": 129
+       }
+      },
+      {
+       "lo": 0.999,
+       "hi": 1.0,
+       "1.0": {
+        "n": 274,
+        "comparable": 265,
+        "found": 54,
+        "pairs": 653,
+        "pairs_found": 81
+       },
+       "1.5": {
+        "n": 274,
+        "comparable": 265,
+        "found": 86,
+        "pairs": 653,
+        "pairs_found": 137
+       }
+      }
+     ]
+    },
+    "7R44": {
+     "n_internal": 535,
+     "n_water": 905,
+     "placed": 2515,
+     "false": 2032,
+     "false_beside": 269,
+     "false_isolated": 1763,
+     "sets": {
+      "own waters": {
+       "1.0": {
+        "n": 535,
+        "comparable": 526,
+        "found": 480,
+        "pairs": 1641,
+        "pairs_found": 906
+       },
+       "1.5": {
+        "n": 535,
+        "comparable": 526,
+        "found": 496,
+        "pairs": 1641,
+        "pairs_found": 1022
+       }
+      },
+      "random, beside a water": {
+       "1.0": {
+        "n": 1360,
+        "comparable": 1329,
+        "found": 167,
+        "pairs": 3889,
+        "pairs_found": 208
+       },
+       "1.5": {
+        "n": 1360,
+        "comparable": 1329,
+        "found": 617,
+        "pairs": 3889,
+        "pairs_found": 920
+       }
+      },
+      "random, isolated": {
+       "1.0": {
+        "n": 2000,
+        "comparable": 1825,
+        "found": 139,
+        "pairs": 4295,
+        "pairs_found": 160
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1825,
+        "found": 351,
+        "pairs": 4295,
+        "pairs_found": 431
+       }
+      },
+      "placed, on a water": {
+       "1.0": {
+        "n": 483,
+        "comparable": 475,
+        "found": 416,
+        "pairs": 1433,
+        "pairs_found": 746
+       },
+       "1.5": {
+        "n": 483,
+        "comparable": 475,
+        "found": 446,
+        "pairs": 1433,
+        "pairs_found": 886
+       }
+      },
+      "placed, beside a water": {
+       "1.0": {
+        "n": 269,
+        "comparable": 263,
+        "found": 80,
+        "pairs": 818,
+        "pairs_found": 107
+       },
+       "1.5": {
+        "n": 269,
+        "comparable": 263,
+        "found": 173,
+        "pairs": 818,
+        "pairs_found": 292
+       }
+      },
+      "placed, isolated": {
+       "1.0": {
+        "n": 1763,
+        "comparable": 1623,
+        "found": 512,
+        "pairs": 3690,
+        "pairs_found": 631
+       },
+       "1.5": {
+        "n": 1763,
+        "comparable": 1623,
+        "found": 755,
+        "pairs": 3690,
+        "pairs_found": 1000
+       }
+      }
+     },
+     "by_p": [
+      {
+       "lo": 0.0,
+       "hi": 0.05,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1821,
+        "found": 65,
+        "pairs": 4237,
+        "pairs_found": 70
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1821,
+        "found": 222,
+        "pairs": 4237,
+        "pairs_found": 258
+       }
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.2,
+       "1.0": {
+        "n": 1970,
+        "comparable": 1813,
+        "found": 261,
+        "pairs": 4182,
+        "pairs_found": 300
+       },
+       "1.5": {
+        "n": 1970,
+        "comparable": 1813,
+        "found": 600,
+        "pairs": 4182,
+        "pairs_found": 775
+       }
+      },
+      {
+       "lo": 0.2,
+       "hi": 0.5,
+       "1.0": {
+        "n": 1514,
+        "comparable": 1398,
+        "found": 251,
+        "pairs": 3207,
+        "pairs_found": 289
+       },
+       "1.5": {
+        "n": 1514,
+        "comparable": 1398,
+        "found": 531,
+        "pairs": 3207,
+        "pairs_found": 686
+       }
+      },
+      {
+       "lo": 0.5,
+       "hi": 0.9,
+       "1.0": {
+        "n": 475,
+        "comparable": 433,
+        "found": 82,
+        "pairs": 990,
+        "pairs_found": 91
+       },
+       "1.5": {
+        "n": 475,
+        "comparable": 433,
+        "found": 141,
+        "pairs": 990,
+        "pairs_found": 173
+       }
+      },
+      {
+       "lo": 0.9,
+       "hi": 0.99,
+       "1.0": {
+        "n": 523,
+        "comparable": 469,
+        "found": 125,
+        "pairs": 1026,
+        "pairs_found": 151
+       },
+       "1.5": {
+        "n": 523,
+        "comparable": 469,
+        "found": 191,
+        "pairs": 1026,
+        "pairs_found": 245
+       }
+      },
+      {
+       "lo": 0.99,
+       "hi": 0.999,
+       "1.0": {
+        "n": 381,
+        "comparable": 354,
+        "found": 132,
+        "pairs": 813,
+        "pairs_found": 164
+       },
+       "1.5": {
+        "n": 381,
+        "comparable": 354,
+        "found": 183,
+        "pairs": 813,
+        "pairs_found": 256
+       }
+      },
+      {
+       "lo": 0.999,
+       "hi": 1.0,
+       "1.0": {
+        "n": 384,
+        "comparable": 367,
+        "found": 173,
+        "pairs": 861,
+        "pairs_found": 225
+       },
+       "1.5": {
+        "n": 384,
+        "comparable": 367,
+        "found": 240,
+        "pairs": 861,
+        "pairs_found": 326
+       }
+      }
+     ]
+    },
+    "7ZMB": {
+     "n_internal": 882,
+     "n_water": 1593,
+     "placed": 2630,
+     "false": 2053,
+     "false_beside": 695,
+     "false_isolated": 1358,
+     "sets": {
+      "own waters": {
+       "1.0": {
+        "n": 882,
+        "comparable": 767,
+        "found": 423,
+        "pairs": 2440,
+        "pairs_found": 843
+       },
+       "1.5": {
+        "n": 882,
+        "comparable": 767,
+        "found": 519,
+        "pairs": 2440,
+        "pairs_found": 1054
+       }
+      },
+      "random, beside a water": {
+       "1.0": {
+        "n": 1930,
+        "comparable": 1648,
+        "found": 196,
+        "pairs": 5042,
+        "pairs_found": 260
+       },
+       "1.5": {
+        "n": 1930,
+        "comparable": 1648,
+        "found": 596,
+        "pairs": 5042,
+        "pairs_found": 962
+       }
+      },
+      "random, isolated": {
+       "1.0": {
+        "n": 2000,
+        "comparable": 1519,
+        "found": 55,
+        "pairs": 3991,
+        "pairs_found": 69
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1519,
+        "found": 154,
+        "pairs": 3991,
+        "pairs_found": 193
+       }
+      },
+      "placed, on a water": {
+       "1.0": {
+        "n": 577,
+        "comparable": 508,
+        "found": 293,
+        "pairs": 1594,
+        "pairs_found": 598
+       },
+       "1.5": {
+        "n": 577,
+        "comparable": 508,
+        "found": 362,
+        "pairs": 1594,
+        "pairs_found": 764
+       }
+      },
+      "placed, beside a water": {
+       "1.0": {
+        "n": 695,
+        "comparable": 592,
+        "found": 160,
+        "pairs": 1876,
+        "pairs_found": 239
+       },
+       "1.5": {
+        "n": 695,
+        "comparable": 592,
+        "found": 317,
+        "pairs": 1876,
+        "pairs_found": 532
+       }
+      },
+      "placed, isolated": {
+       "1.0": {
+        "n": 1358,
+        "comparable": 992,
+        "found": 164,
+        "pairs": 2645,
+        "pairs_found": 254
+       },
+       "1.5": {
+        "n": 1358,
+        "comparable": 992,
+        "found": 263,
+        "pairs": 2645,
+        "pairs_found": 410
+       }
+      }
+     },
+     "by_p": [
+      {
+       "lo": 0.0,
+       "hi": 0.05,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1531,
+        "found": 35,
+        "pairs": 3996,
+        "pairs_found": 45
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1531,
+        "found": 110,
+        "pairs": 3996,
+        "pairs_found": 154
+       }
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.2,
+       "1.0": {
+        "n": 1939,
+        "comparable": 1434,
+        "found": 119,
+        "pairs": 3838,
+        "pairs_found": 163
+       },
+       "1.5": {
+        "n": 1939,
+        "comparable": 1434,
+        "found": 283,
+        "pairs": 3838,
+        "pairs_found": 391
+       }
+      },
+      {
+       "lo": 0.2,
+       "hi": 0.5,
+       "1.0": {
+        "n": 1488,
+        "comparable": 1123,
+        "found": 122,
+        "pairs": 3045,
+        "pairs_found": 162
+       },
+       "1.5": {
+        "n": 1488,
+        "comparable": 1123,
+        "found": 274,
+        "pairs": 3045,
+        "pairs_found": 407
+       }
+      },
+      {
+       "lo": 0.5,
+       "hi": 0.9,
+       "1.0": {
+        "n": 433,
+        "comparable": 323,
+        "found": 26,
+        "pairs": 835,
+        "pairs_found": 31
+       },
+       "1.5": {
+        "n": 433,
+        "comparable": 323,
+        "found": 47,
+        "pairs": 835,
+        "pairs_found": 64
+       }
+      },
+      {
+       "lo": 0.9,
+       "hi": 0.99,
+       "1.0": {
+        "n": 345,
+        "comparable": 253,
+        "found": 39,
+        "pairs": 683,
+        "pairs_found": 64
+       },
+       "1.5": {
+        "n": 345,
+        "comparable": 253,
+        "found": 65,
+        "pairs": 683,
+        "pairs_found": 101
+       }
+      },
+      {
+       "lo": 0.99,
+       "hi": 0.999,
+       "1.0": {
+        "n": 287,
+        "comparable": 207,
+        "found": 35,
+        "pairs": 565,
+        "pairs_found": 57
+       },
+       "1.5": {
+        "n": 287,
+        "comparable": 207,
+        "found": 61,
+        "pairs": 565,
+        "pairs_found": 102
+       }
+      },
+      {
+       "lo": 0.999,
+       "hi": 1.0,
+       "1.0": {
+        "n": 293,
+        "comparable": 209,
+        "found": 64,
+        "pairs": 562,
+        "pairs_found": 102
+       },
+       "1.5": {
+        "n": 293,
+        "comparable": 209,
+        "found": 90,
+        "pairs": 562,
+        "pairs_found": 143
+       }
+      }
+     ]
+    },
+    "6YJ4": {
+     "n_internal": 174,
+     "n_water": 275,
+     "placed": 2786,
+     "false": 2665,
+     "false_beside": 207,
+     "false_isolated": 2458,
+     "sets": {
+      "own waters": {
+       "1.0": {
+        "n": 174,
+        "comparable": 174,
+        "found": 113,
+        "pairs": 500,
+        "pairs_found": 219
+       },
+       "1.5": {
+        "n": 174,
+        "comparable": 174,
+        "found": 137,
+        "pairs": 500,
+        "pairs_found": 302
+       }
+      },
+      "random, beside a water": {
+       "1.0": {
+        "n": 641,
+        "comparable": 629,
+        "found": 80,
+        "pairs": 1722,
+        "pairs_found": 105
+       },
+       "1.5": {
+        "n": 641,
+        "comparable": 629,
+        "found": 261,
+        "pairs": 1722,
+        "pairs_found": 439
+       }
+      },
+      "random, isolated": {
+       "1.0": {
+        "n": 2000,
+        "comparable": 1920,
+        "found": 154,
+        "pairs": 4743,
+        "pairs_found": 214
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1920,
+        "found": 389,
+        "pairs": 4743,
+        "pairs_found": 614
+       }
+      },
+      "placed, on a water": {
+       "1.0": {
+        "n": 121,
+        "comparable": 121,
+        "found": 79,
+        "pairs": 345,
+        "pairs_found": 150
+       },
+       "1.5": {
+        "n": 121,
+        "comparable": 121,
+        "found": 99,
+        "pairs": 345,
+        "pairs_found": 208
+       }
+      },
+      "placed, beside a water": {
+       "1.0": {
+        "n": 207,
+        "comparable": 207,
+        "found": 61,
+        "pairs": 572,
+        "pairs_found": 99
+       },
+       "1.5": {
+        "n": 207,
+        "comparable": 207,
+        "found": 113,
+        "pairs": 572,
+        "pairs_found": 208
+       }
+      },
+      "placed, isolated": {
+       "1.0": {
+        "n": 2458,
+        "comparable": 2376,
+        "found": 723,
+        "pairs": 6047,
+        "pairs_found": 1200
+       },
+       "1.5": {
+        "n": 2458,
+        "comparable": 2376,
+        "found": 1060,
+        "pairs": 6047,
+        "pairs_found": 1916
+       }
+      }
+     },
+     "by_p": [
+      {
+       "lo": 0.0,
+       "hi": 0.05,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1916,
+        "found": 64,
+        "pairs": 4657,
+        "pairs_found": 84
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1916,
+        "found": 233,
+        "pairs": 4657,
+        "pairs_found": 347
+       }
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.2,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1929,
+        "found": 279,
+        "pairs": 4834,
+        "pairs_found": 388
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1929,
+        "found": 637,
+        "pairs": 4834,
+        "pairs_found": 1042
+       }
+      },
+      {
+       "lo": 0.2,
+       "hi": 0.5,
+       "1.0": {
+        "n": 1863,
+        "comparable": 1808,
+        "found": 313,
+        "pairs": 4595,
+        "pairs_found": 462
+       },
+       "1.5": {
+        "n": 1863,
+        "comparable": 1808,
+        "found": 686,
+        "pairs": 4595,
+        "pairs_found": 1137
+       }
+      },
+      {
+       "lo": 0.5,
+       "hi": 0.9,
+       "1.0": {
+        "n": 695,
+        "comparable": 675,
+        "found": 106,
+        "pairs": 1606,
+        "pairs_found": 161
+       },
+       "1.5": {
+        "n": 695,
+        "comparable": 675,
+        "found": 191,
+        "pairs": 1606,
+        "pairs_found": 298
+       }
+      },
+      {
+       "lo": 0.9,
+       "hi": 0.99,
+       "1.0": {
+        "n": 654,
+        "comparable": 630,
+        "found": 175,
+        "pairs": 1571,
+        "pairs_found": 271
+       },
+       "1.5": {
+        "n": 654,
+        "comparable": 630,
+        "found": 271,
+        "pairs": 1571,
+        "pairs_found": 454
+       }
+      },
+      {
+       "lo": 0.99,
+       "hi": 0.999,
+       "1.0": {
+        "n": 539,
+        "comparable": 516,
+        "found": 184,
+        "pairs": 1355,
+        "pairs_found": 293
+       },
+       "1.5": {
+        "n": 539,
+        "comparable": 516,
+        "found": 255,
+        "pairs": 1355,
+        "pairs_found": 463
+       }
+      },
+      {
+       "lo": 0.999,
+       "hi": 1.0,
+       "1.0": {
+        "n": 570,
+        "comparable": 555,
+        "found": 258,
+        "pairs": 1515,
+        "pairs_found": 475
+       },
+       "1.5": {
+        "n": 570,
+        "comparable": 555,
+        "found": 343,
+        "pairs": 1515,
+        "pairs_found": 701
+       }
+      }
+     ]
+    }
+   },
+   "pairs": {
+    "8OM1>7O71": {
+     "own waters": {
+      "1.0": {
+       "n": 1545,
+       "comparable": 851,
+       "found": 292,
+       "pairs": 851,
+       "pairs_found": 292
+      },
+      "1.5": {
+       "n": 1545,
+       "comparable": 851,
+       "found": 385,
+       "pairs": 851,
+       "pairs_found": 385
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 782,
+       "found": 14,
+       "pairs": 782,
+       "pairs_found": 14
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 782,
+       "found": 28,
+       "pairs": 782,
+       "pairs_found": 28
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 811,
+       "comparable": 236,
+       "found": 10,
+       "pairs": 236,
+       "pairs_found": 10
+      },
+      "1.5": {
+       "n": 811,
+       "comparable": 236,
+       "found": 23,
+       "pairs": 236,
+       "pairs_found": 23
+      }
+     }
+    },
+    "8OM1>7R44": {
+     "own waters": {
+      "1.0": {
+       "n": 1545,
+       "comparable": 1431,
+       "found": 526,
+       "pairs": 1431,
+       "pairs_found": 526
+      },
+      "1.5": {
+       "n": 1545,
+       "comparable": 1431,
+       "found": 557,
+       "pairs": 1431,
+       "pairs_found": 557
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1722,
+       "found": 6,
+       "pairs": 1722,
+       "pairs_found": 6
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1722,
+       "found": 11,
+       "pairs": 1722,
+       "pairs_found": 11
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 811,
+       "comparable": 700,
+       "found": 23,
+       "pairs": 700,
+       "pairs_found": 23
+      },
+      "1.5": {
+       "n": 811,
+       "comparable": 700,
+       "found": 29,
+       "pairs": 700,
+       "pairs_found": 29
+      }
+     }
+    },
+    "8OM1>7ZMB": {
+     "own waters": {
+      "1.0": {
+       "n": 1545,
+       "comparable": 835,
+       "found": 281,
+       "pairs": 835,
+       "pairs_found": 281
+      },
+      "1.5": {
+       "n": 1545,
+       "comparable": 835,
+       "found": 386,
+       "pairs": 835,
+       "pairs_found": 386
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 811,
+       "found": 10,
+       "pairs": 811,
+       "pairs_found": 10
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 811,
+       "found": 32,
+       "pairs": 811,
+       "pairs_found": 32
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 811,
+       "comparable": 241,
+       "found": 14,
+       "pairs": 241,
+       "pairs_found": 14
+      },
+      "1.5": {
+       "n": 811,
+       "comparable": 241,
+       "found": 31,
+       "pairs": 241,
+       "pairs_found": 31
+      }
+     }
+    },
+    "8OM1>6YJ4": {
+     "own waters": {
+      "1.0": {
+       "n": 1545,
+       "comparable": 779,
+       "found": 47,
+       "pairs": 779,
+       "pairs_found": 47
+      },
+      "1.5": {
+       "n": 1545,
+       "comparable": 779,
+       "found": 71,
+       "pairs": 779,
+       "pairs_found": 71
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 693,
+       "found": 3,
+       "pairs": 693,
+       "pairs_found": 3
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 693,
+       "found": 6,
+       "pairs": 693,
+       "pairs_found": 6
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 811,
+       "comparable": 220,
+       "found": 0,
+       "pairs": 220,
+       "pairs_found": 0
+      },
+      "1.5": {
+       "n": 811,
+       "comparable": 220,
+       "found": 6,
+       "pairs": 220,
+       "pairs_found": 6
+      }
+     }
+    },
+    "7O71>8OM1": {
+     "own waters": {
+      "1.0": {
+       "n": 914,
+       "comparable": 526,
+       "found": 305,
+       "pairs": 526,
+       "pairs_found": 305
+      },
+      "1.5": {
+       "n": 914,
+       "comparable": 526,
+       "found": 390,
+       "pairs": 526,
+       "pairs_found": 390
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 794,
+       "found": 33,
+       "pairs": 794,
+       "pairs_found": 33
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 794,
+       "found": 99,
+       "pairs": 794,
+       "pairs_found": 99
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1568,
+       "comparable": 606,
+       "found": 112,
+       "pairs": 606,
+       "pairs_found": 112
+      },
+      "1.5": {
+       "n": 1568,
+       "comparable": 606,
+       "found": 202,
+       "pairs": 606,
+       "pairs_found": 202
+      }
+     }
+    },
+    "7O71>7R44": {
+     "own waters": {
+      "1.0": {
+       "n": 914,
+       "comparable": 541,
+       "found": 221,
+       "pairs": 541,
+       "pairs_found": 221
+      },
+      "1.5": {
+       "n": 914,
+       "comparable": 541,
+       "found": 265,
+       "pairs": 541,
+       "pairs_found": 265
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 787,
+       "found": 12,
+       "pairs": 787,
+       "pairs_found": 12
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 787,
+       "found": 30,
+       "pairs": 787,
+       "pairs_found": 30
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1568,
+       "comparable": 614,
+       "found": 43,
+       "pairs": 614,
+       "pairs_found": 43
+      },
+      "1.5": {
+       "n": 1568,
+       "comparable": 614,
+       "found": 69,
+       "pairs": 614,
+       "pairs_found": 69
+      }
+     }
+    },
+    "7O71>7ZMB": {
+     "own waters": {
+      "1.0": {
+       "n": 914,
+       "comparable": 682,
+       "found": 309,
+       "pairs": 682,
+       "pairs_found": 309
+      },
+      "1.5": {
+       "n": 914,
+       "comparable": 682,
+       "found": 385,
+       "pairs": 682,
+       "pairs_found": 385
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1261,
+       "found": 21,
+       "pairs": 1261,
+       "pairs_found": 21
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1261,
+       "found": 69,
+       "pairs": 1261,
+       "pairs_found": 69
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1568,
+       "comparable": 998,
+       "found": 91,
+       "pairs": 998,
+       "pairs_found": 91
+      },
+      "1.5": {
+       "n": 1568,
+       "comparable": 998,
+       "found": 185,
+       "pairs": 998,
+       "pairs_found": 185
+      }
+     }
+    },
+    "7O71>6YJ4": {
+     "own waters": {
+      "1.0": {
+       "n": 914,
+       "comparable": 858,
+       "found": 95,
+       "pairs": 858,
+       "pairs_found": 95
+      },
+      "1.5": {
+       "n": 914,
+       "comparable": 858,
+       "found": 118,
+       "pairs": 858,
+       "pairs_found": 118
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1764,
+       "found": 5,
+       "pairs": 1764,
+       "pairs_found": 5
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1764,
+       "found": 18,
+       "pairs": 1764,
+       "pairs_found": 18
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1568,
+       "comparable": 1387,
+       "found": 27,
+       "pairs": 1387,
+       "pairs_found": 27
+      },
+      "1.5": {
+       "n": 1568,
+       "comparable": 1387,
+       "found": 48,
+       "pairs": 1387,
+       "pairs_found": 48
+      }
+     }
+    },
+    "7R44>8OM1": {
+     "own waters": {
+      "1.0": {
+       "n": 535,
+       "comparable": 522,
+       "found": 473,
+       "pairs": 522,
+       "pairs_found": 473
+      },
+      "1.5": {
+       "n": 535,
+       "comparable": 522,
+       "found": 492,
+       "pairs": 522,
+       "pairs_found": 492
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1714,
+       "found": 104,
+       "pairs": 1714,
+       "pairs_found": 104
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1714,
+       "found": 279,
+       "pairs": 1714,
+       "pairs_found": 279
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1763,
+       "comparable": 1553,
+       "found": 436,
+       "pairs": 1553,
+       "pairs_found": 436
+      },
+      "1.5": {
+       "n": 1763,
+       "comparable": 1553,
+       "found": 646,
+       "pairs": 1553,
+       "pairs_found": 646
+      }
+     }
+    },
+    "7R44>7O71": {
+     "own waters": {
+      "1.0": {
+       "n": 535,
+       "comparable": 378,
+       "found": 205,
+       "pairs": 378,
+       "pairs_found": 205
+      },
+      "1.5": {
+       "n": 535,
+       "comparable": 378,
+       "found": 250,
+       "pairs": 378,
+       "pairs_found": 250
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 832,
+       "found": 20,
+       "pairs": 832,
+       "pairs_found": 20
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 832,
+       "found": 59,
+       "pairs": 832,
+       "pairs_found": 59
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1763,
+       "comparable": 703,
+       "found": 86,
+       "pairs": 703,
+       "pairs_found": 86
+      },
+      "1.5": {
+       "n": 1763,
+       "comparable": 703,
+       "found": 146,
+       "pairs": 703,
+       "pairs_found": 146
+      }
+     }
+    },
+    "7R44>7ZMB": {
+     "own waters": {
+      "1.0": {
+       "n": 535,
+       "comparable": 388,
+       "found": 196,
+       "pairs": 388,
+       "pairs_found": 196
+      },
+      "1.5": {
+       "n": 535,
+       "comparable": 388,
+       "found": 237,
+       "pairs": 388,
+       "pairs_found": 237
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 932,
+       "found": 28,
+       "pairs": 932,
+       "pairs_found": 28
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 932,
+       "found": 80,
+       "pairs": 932,
+       "pairs_found": 80
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1763,
+       "comparable": 774,
+       "found": 93,
+       "pairs": 774,
+       "pairs_found": 93
+      },
+      "1.5": {
+       "n": 1763,
+       "comparable": 774,
+       "found": 175,
+       "pairs": 774,
+       "pairs_found": 175
+      }
+     }
+    },
+    "7R44>6YJ4": {
+     "own waters": {
+      "1.0": {
+       "n": 535,
+       "comparable": 353,
+       "found": 32,
+       "pairs": 353,
+       "pairs_found": 32
+      },
+      "1.5": {
+       "n": 535,
+       "comparable": 353,
+       "found": 43,
+       "pairs": 353,
+       "pairs_found": 43
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 817,
+       "found": 8,
+       "pairs": 817,
+       "pairs_found": 8
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 817,
+       "found": 13,
+       "pairs": 817,
+       "pairs_found": 13
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1763,
+       "comparable": 660,
+       "found": 16,
+       "pairs": 660,
+       "pairs_found": 16
+      },
+      "1.5": {
+       "n": 1763,
+       "comparable": 660,
+       "found": 33,
+       "pairs": 660,
+       "pairs_found": 33
+      }
+     }
+    },
+    "7ZMB>8OM1": {
+     "own waters": {
+      "1.0": {
+       "n": 882,
+       "comparable": 533,
+       "found": 277,
+       "pairs": 533,
+       "pairs_found": 277
+      },
+      "1.5": {
+       "n": 882,
+       "comparable": 533,
+       "found": 375,
+       "pairs": 533,
+       "pairs_found": 375
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 721,
+       "found": 24,
+       "pairs": 721,
+       "pairs_found": 24
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 721,
+       "found": 84,
+       "pairs": 721,
+       "pairs_found": 84
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1358,
+       "comparable": 441,
+       "found": 103,
+       "pairs": 441,
+       "pairs_found": 103
+      },
+      "1.5": {
+       "n": 1358,
+       "comparable": 441,
+       "found": 167,
+       "pairs": 441,
+       "pairs_found": 167
+      }
+     }
+    },
+    "7ZMB>7O71": {
+     "own waters": {
+      "1.0": {
+       "n": 882,
+       "comparable": 701,
+       "found": 303,
+       "pairs": 701,
+       "pairs_found": 303
+      },
+      "1.5": {
+       "n": 882,
+       "comparable": 701,
+       "found": 366,
+       "pairs": 701,
+       "pairs_found": 366
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1215,
+       "found": 28,
+       "pairs": 1215,
+       "pairs_found": 28
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1215,
+       "found": 71,
+       "pairs": 1215,
+       "pairs_found": 71
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1358,
+       "comparable": 836,
+       "found": 89,
+       "pairs": 836,
+       "pairs_found": 89
+      },
+      "1.5": {
+       "n": 1358,
+       "comparable": 836,
+       "found": 140,
+       "pairs": 836,
+       "pairs_found": 140
+      }
+     }
+    },
+    "7ZMB>7R44": {
+     "own waters": {
+      "1.0": {
+       "n": 882,
+       "comparable": 541,
+       "found": 212,
+       "pairs": 541,
+       "pairs_found": 212
+      },
+      "1.5": {
+       "n": 882,
+       "comparable": 541,
+       "found": 246,
+       "pairs": 541,
+       "pairs_found": 246
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 873,
+       "found": 13,
+       "pairs": 873,
+       "pairs_found": 13
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 873,
+       "found": 26,
+       "pairs": 873,
+       "pairs_found": 26
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1358,
+       "comparable": 553,
+       "found": 51,
+       "pairs": 553,
+       "pairs_found": 51
+      },
+      "1.5": {
+       "n": 1358,
+       "comparable": 553,
+       "found": 79,
+       "pairs": 553,
+       "pairs_found": 79
+      }
+     }
+    },
+    "7ZMB>6YJ4": {
+     "own waters": {
+      "1.0": {
+       "n": 882,
+       "comparable": 665,
+       "found": 51,
+       "pairs": 665,
+       "pairs_found": 51
+      },
+      "1.5": {
+       "n": 882,
+       "comparable": 665,
+       "found": 67,
+       "pairs": 665,
+       "pairs_found": 67
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1182,
+       "found": 4,
+       "pairs": 1182,
+       "pairs_found": 4
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1182,
+       "found": 12,
+       "pairs": 1182,
+       "pairs_found": 12
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1358,
+       "comparable": 815,
+       "found": 11,
+       "pairs": 815,
+       "pairs_found": 11
+      },
+      "1.5": {
+       "n": 1358,
+       "comparable": 815,
+       "found": 24,
+       "pairs": 815,
+       "pairs_found": 24
+      }
+     }
+    },
+    "6YJ4>8OM1": {
+     "own waters": {
+      "1.0": {
+       "n": 174,
+       "comparable": 95,
+       "found": 46,
+       "pairs": 95,
+       "pairs_found": 46
+      },
+      "1.5": {
+       "n": 174,
+       "comparable": 95,
+       "found": 72,
+       "pairs": 95,
+       "pairs_found": 72
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 778,
+       "found": 54,
+       "pairs": 778,
+       "pairs_found": 54
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 778,
+       "found": 162,
+       "pairs": 778,
+       "pairs_found": 162
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 2458,
+       "comparable": 1039,
+       "found": 281,
+       "pairs": 1039,
+       "pairs_found": 281
+      },
+      "1.5": {
+       "n": 2458,
+       "comparable": 1039,
+       "found": 494,
+       "pairs": 1039,
+       "pairs_found": 494
+      }
+     }
+    },
+    "6YJ4>7O71": {
+     "own waters": {
+      "1.0": {
+       "n": 174,
+       "comparable": 172,
+       "found": 88,
+       "pairs": 172,
+       "pairs_found": 88
+      },
+      "1.5": {
+       "n": 174,
+       "comparable": 172,
+       "found": 111,
+       "pairs": 172,
+       "pairs_found": 111
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1812,
+       "found": 77,
+       "pairs": 1812,
+       "pairs_found": 77
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1812,
+       "found": 215,
+       "pairs": 1812,
+       "pairs_found": 215
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 2458,
+       "comparable": 2288,
+       "found": 477,
+       "pairs": 2288,
+       "pairs_found": 477
+      },
+      "1.5": {
+       "n": 2458,
+       "comparable": 2288,
+       "found": 688,
+       "pairs": 2288,
+       "pairs_found": 688
+      }
+     }
+    },
+    "6YJ4>7R44": {
+     "own waters": {
+      "1.0": {
+       "n": 174,
+       "comparable": 100,
+       "found": 36,
+       "pairs": 100,
+       "pairs_found": 36
+      },
+      "1.5": {
+       "n": 174,
+       "comparable": 100,
+       "found": 43,
+       "pairs": 100,
+       "pairs_found": 43
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 864,
+       "found": 26,
+       "pairs": 864,
+       "pairs_found": 26
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 864,
+       "found": 85,
+       "pairs": 864,
+       "pairs_found": 85
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 2458,
+       "comparable": 1109,
+       "found": 168,
+       "pairs": 1109,
+       "pairs_found": 168
+      },
+      "1.5": {
+       "n": 2458,
+       "comparable": 1109,
+       "found": 274,
+       "pairs": 1109,
+       "pairs_found": 274
+      }
+     }
+    },
+    "6YJ4>7ZMB": {
+     "own waters": {
+      "1.0": {
+       "n": 174,
+       "comparable": 133,
+       "found": 49,
+       "pairs": 133,
+       "pairs_found": 49
+      },
+      "1.5": {
+       "n": 174,
+       "comparable": 133,
+       "found": 76,
+       "pairs": 133,
+       "pairs_found": 76
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1289,
+       "found": 57,
+       "pairs": 1289,
+       "pairs_found": 57
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1289,
+       "found": 152,
+       "pairs": 1289,
+       "pairs_found": 152
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 2458,
+       "comparable": 1611,
+       "found": 274,
+       "pairs": 1611,
+       "pairs_found": 274
+      },
+      "1.5": {
+       "n": 2458,
+       "comparable": 1611,
+       "found": 460,
+       "pairs": 1611,
+       "pairs_found": 460
+      }
+     }
+    }
+   },
+   "reference": {
+    "recovered_pct": 63.4320987654321,
+    "false_per_100": 261.82716049382714
+   },
+   "pooled": {
+    "own waters": {
+     "1.0": {
+      "n": 4050,
+      "comparable": 3838,
+      "found": 2161,
+      "pairs": 11084,
+      "pairs_found": 4044
+     },
+     "1.5": {
+      "n": 4050,
+      "comparable": 3838,
+      "found": 2496,
+      "pairs": 11084,
+      "pairs_found": 4935
+     }
+    },
+    "random, beside a water": {
+     "1.0": {
+      "n": 7852,
+      "comparable": 7338,
+      "found": 798,
+      "pairs": 20604,
+      "pairs_found": 1023
+     },
+     "1.5": {
+      "n": 7852,
+      "comparable": 7338,
+      "found": 2614,
+      "pairs": 20604,
+      "pairs_found": 4049
+     }
+    },
+    "random, isolated": {
+     "1.0": {
+      "n": 10000,
+      "comparable": 8981,
+      "found": 433,
+      "pairs": 21643,
+      "pairs_found": 547
+     },
+     "1.5": {
+      "n": 10000,
+      "comparable": 8981,
+      "found": 1117,
+      "pairs": 21643,
+      "pairs_found": 1531
+     }
+    },
+    "placed, on a water": {
+     "1.0": {
+      "n": 2958,
+      "comparable": 2818,
+      "found": 1680,
+      "pairs": 8100,
+      "pairs_found": 3082
+     },
+     "1.5": {
+      "n": 2958,
+      "comparable": 2818,
+      "found": 1954,
+      "pairs": 8100,
+      "pairs_found": 3864
+     }
+    },
+    "placed, beside a water": {
+     "1.0": {
+      "n": 2646,
+      "comparable": 2469,
+      "found": 531,
+      "pairs": 6992,
+      "pairs_found": 748
+     },
+     "1.5": {
+      "n": 2646,
+      "comparable": 2469,
+      "found": 1116,
+      "pairs": 6992,
+      "pairs_found": 1808
+     }
+    },
+    "placed, isolated": {
+     "1.0": {
+      "n": 7958,
+      "comparable": 7215,
+      "found": 1642,
+      "pairs": 17384,
+      "pairs_found": 2405
+     },
+     "1.5": {
+      "n": 7958,
+      "comparable": 7215,
+      "found": 2504,
+      "pairs": 17384,
+      "pairs_found": 3919
+     }
+    }
+   },
+   "by_p": [
+    {
+     "lo": 0.0,
+     "hi": 0.05,
+     "1.0": {
+      "n": 10000,
+      "comparable": 8980,
+      "found": 206,
+      "pairs": 21511,
+      "pairs_found": 244
+     },
+     "1.5": {
+      "n": 10000,
+      "comparable": 8980,
+      "found": 720,
+      "pairs": 21511,
+      "pairs_found": 946
+     }
+    },
+    {
+     "lo": 0.05,
+     "hi": 0.2,
+     "1.0": {
+      "n": 9358,
+      "comparable": 8369,
+      "found": 843,
+      "pairs": 20011,
+      "pairs_found": 1068
+     },
+     "1.5": {
+      "n": 9358,
+      "comparable": 8369,
+      "found": 1980,
+      "pairs": 20011,
+      "pairs_found": 2796
+     }
+    },
+    {
+     "lo": 0.2,
+     "hi": 0.5,
+     "1.0": {
+      "n": 7425,
+      "comparable": 6684,
+      "found": 855,
+      "pairs": 16176,
+      "pairs_found": 1111
+     },
+     "1.5": {
+      "n": 7425,
+      "comparable": 6684,
+      "found": 1860,
+      "pairs": 16176,
+      "pairs_found": 2722
+     }
+    },
+    {
+     "lo": 0.5,
+     "hi": 0.9,
+     "1.0": {
+      "n": 2486,
+      "comparable": 2258,
+      "found": 255,
+      "pairs": 5251,
+      "pairs_found": 333
+     },
+     "1.5": {
+      "n": 2486,
+      "comparable": 2258,
+      "found": 474,
+      "pairs": 5251,
+      "pairs_found": 658
+     }
+    },
+    {
+     "lo": 0.9,
+     "hi": 0.99,
+     "1.0": {
+      "n": 2172,
+      "comparable": 1967,
+      "found": 412,
+      "pairs": 4653,
+      "pairs_found": 580
+     },
+     "1.5": {
+      "n": 2172,
+      "comparable": 1967,
+      "found": 648,
+      "pairs": 4653,
+      "pairs_found": 966
+     }
+    },
+    {
+     "lo": 0.99,
+     "hi": 0.999,
+     "1.0": {
+      "n": 1661,
+      "comparable": 1495,
+      "found": 415,
+      "pairs": 3693,
+      "pairs_found": 597
+     },
+     "1.5": {
+      "n": 1661,
+      "comparable": 1495,
+      "found": 603,
+      "pairs": 3693,
+      "pairs_found": 965
+     }
+    },
+    {
+     "lo": 0.999,
+     "hi": 1.0,
+     "1.0": {
+      "n": 1639,
+      "comparable": 1495,
+      "found": 560,
+      "pairs": 3787,
+      "pairs_found": 895
+     },
+     "1.5": {
+      "n": 1639,
+      "comparable": 1495,
+      "found": 779,
+      "pairs": 3787,
+      "pairs_found": 1330
+     }
+    }
+   ],
+   "estimate": {
+    "1.0": {
+     "by_structure": {
+      "8OM1": 0.09604034535198014,
+      "7O71": 0.2108834135634051,
+      "7R44": 0.28611385320862254,
+      "7ZMB": 0.25056612620595914,
+      "6YJ4": 0.39367168243296224
+     },
+     "share": 0.2790759525713232,
+     "clean_pairs": {
+      "7R44>8OM1": {
+       "own": 90.61302681992338,
+       "placed": 28.07469414037347,
+       "random": 6.0676779463243875,
+       "share": 0.2602983663471667
+      },
+      "6YJ4>7O71": {
+       "own": 51.16279069767442,
+       "placed": 20.847902097902097,
+       "random": 4.249448123620309,
+       "share": 0.353810942975991
+      }
+     },
+     "false_per_100": 261.82716049382714,
+     "isolated_per_100": 196.49382716049382,
+     "beside_per_100": 65.33333333333333,
+     "likely_real_per_100": 54.83670198919976,
+     "false_per_100_corrected": 206.9904585046274
+    },
+    "1.5": {
+     "by_structure": {
+      "8OM1": 0.14837827432326656,
+      "7O71": 0.2704674749001797,
+      "7R44": 0.3635034670390049,
+      "7ZMB": 0.2846240561259126,
+      "6YJ4": 0.416456403464604
+     },
+     "share": 0.32614396851525534,
+     "clean_pairs": {
+      "7R44>8OM1": {
+       "own": 94.25287356321839,
+       "placed": 41.596909207984545,
+       "random": 16.277712952158694,
+       "share": 0.3247084848227254
+      },
+      "6YJ4>7O71": {
+       "own": 64.53488372093024,
+       "placed": 30.06993006993007,
+       "random": 11.86534216335541,
+       "share": 0.34563786522946316
+      }
+     },
+     "false_per_100": 261.82716049382714,
+     "isolated_per_100": 196.49382716049382,
+     "beside_per_100": 65.33333333333333,
+     "likely_real_per_100": 64.08527657887413,
+     "false_per_100_corrected": 197.74188391495304
+    }
+   }
+  },
+  "ci_loso": {
+   "label": "leave-one-structure-out",
+   "by_structure": {
+    "8OM1": {
+     "n_internal": 1545,
+     "n_water": 2945,
+     "placed": 2706,
+     "false": 1579,
+     "false_beside": 805,
+     "false_isolated": 774,
+     "sets": {
+      "own waters": {
+       "1.0": {
+        "n": 1545,
+        "comparable": 1465,
+        "found": 671,
+        "pairs": 3896,
+        "pairs_found": 1146
+       },
+       "1.5": {
+        "n": 1545,
+        "comparable": 1465,
+        "found": 775,
+        "pairs": 3896,
+        "pairs_found": 1399
+       }
+      },
+      "random, beside a water": {
+       "1.0": {
+        "n": 2000,
+        "comparable": 1862,
+        "found": 148,
+        "pairs": 4754,
+        "pairs_found": 175
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1862,
+        "found": 514,
+        "pairs": 4754,
+        "pairs_found": 748
+       }
+      },
+      "random, isolated": {
+       "1.0": {
+        "n": 2000,
+        "comparable": 1807,
+        "found": 29,
+        "pairs": 4008,
+        "pairs_found": 33
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1807,
+        "found": 61,
+        "pairs": 4008,
+        "pairs_found": 77
+       }
+      },
+      "placed, on a water": {
+       "1.0": {
+        "n": 1127,
+        "comparable": 1070,
+        "found": 545,
+        "pairs": 2842,
+        "pairs_found": 921
+       },
+       "1.5": {
+        "n": 1127,
+        "comparable": 1070,
+        "found": 628,
+        "pairs": 2842,
+        "pairs_found": 1144
+       }
+      },
+      "placed, beside a water": {
+       "1.0": {
+        "n": 805,
+        "comparable": 746,
+        "found": 111,
+        "pairs": 1907,
+        "pairs_found": 140
+       },
+       "1.5": {
+        "n": 805,
+        "comparable": 746,
+        "found": 245,
+        "pairs": 1907,
+        "pairs_found": 347
+       }
+      },
+      "placed, isolated": {
+       "1.0": {
+        "n": 774,
+        "comparable": 686,
+        "found": 43,
+        "pairs": 1377,
+        "pairs_found": 49
+       },
+       "1.5": {
+        "n": 774,
+        "comparable": 686,
+        "found": 73,
+        "pairs": 1377,
+        "pairs_found": 84
+       }
+      }
+     },
+     "by_p": [
+      {
+       "lo": 0.0,
+       "hi": 0.05,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1796,
+        "found": 20,
+        "pairs": 4058,
+        "pairs_found": 21
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1796,
+        "found": 50,
+        "pairs": 4058,
+        "pairs_found": 51
+       }
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.2,
+       "1.0": {
+        "n": 1274,
+        "comparable": 1129,
+        "found": 29,
+        "pairs": 2350,
+        "pairs_found": 33
+       },
+       "1.5": {
+        "n": 1274,
+        "comparable": 1129,
+        "found": 84,
+        "pairs": 2350,
+        "pairs_found": 105
+       }
+      },
+      {
+       "lo": 0.2,
+       "hi": 0.5,
+       "1.0": {
+        "n": 1160,
+        "comparable": 1042,
+        "found": 54,
+        "pairs": 2175,
+        "pairs_found": 60
+       },
+       "1.5": {
+        "n": 1160,
+        "comparable": 1042,
+        "found": 99,
+        "pairs": 2175,
+        "pairs_found": 114
+       }
+      },
+      {
+       "lo": 0.5,
+       "hi": 0.9,
+       "1.0": {
+        "n": 312,
+        "comparable": 273,
+        "found": 12,
+        "pairs": 566,
+        "pairs_found": 13
+       },
+       "1.5": {
+        "n": 312,
+        "comparable": 273,
+        "found": 21,
+        "pairs": 566,
+        "pairs_found": 23
+       }
+      },
+      {
+       "lo": 0.9,
+       "hi": 0.99,
+       "1.0": {
+        "n": 236,
+        "comparable": 215,
+        "found": 10,
+        "pairs": 414,
+        "pairs_found": 12
+       },
+       "1.5": {
+        "n": 236,
+        "comparable": 215,
+        "found": 21,
+        "pairs": 414,
+        "pairs_found": 27
+       }
+      },
+      {
+       "lo": 0.99,
+       "hi": 0.999,
+       "1.0": {
+        "n": 140,
+        "comparable": 123,
+        "found": 9,
+        "pairs": 242,
+        "pairs_found": 10
+       },
+       "1.5": {
+        "n": 140,
+        "comparable": 123,
+        "found": 12,
+        "pairs": 242,
+        "pairs_found": 13
+       }
+      },
+      {
+       "lo": 0.999,
+       "hi": 1.0,
+       "1.0": {
+        "n": 86,
+        "comparable": 75,
+        "found": 12,
+        "pairs": 155,
+        "pairs_found": 14
+       },
+       "1.5": {
+        "n": 86,
+        "comparable": 75,
+        "found": 19,
+        "pairs": 155,
+        "pairs_found": 21
+       }
+      }
+     ]
+    },
+    "7O71": {
+     "n_internal": 914,
+     "n_water": 1616,
+     "placed": 2730,
+     "false": 2038,
+     "false_beside": 532,
+     "false_isolated": 1506,
+     "sets": {
+      "own waters": {
+       "1.0": {
+        "n": 914,
+        "comparable": 906,
+        "found": 474,
+        "pairs": 2607,
+        "pairs_found": 930
+       },
+       "1.5": {
+        "n": 914,
+        "comparable": 906,
+        "found": 569,
+        "pairs": 2607,
+        "pairs_found": 1158
+       }
+      },
+      "random, beside a water": {
+       "1.0": {
+        "n": 1921,
+        "comparable": 1870,
+        "found": 207,
+        "pairs": 5197,
+        "pairs_found": 275
+       },
+       "1.5": {
+        "n": 1921,
+        "comparable": 1870,
+        "found": 626,
+        "pairs": 5197,
+        "pairs_found": 980
+       }
+      },
+      "random, isolated": {
+       "1.0": {
+        "n": 2000,
+        "comparable": 1910,
+        "found": 56,
+        "pairs": 4606,
+        "pairs_found": 71
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1910,
+        "found": 162,
+        "pairs": 4606,
+        "pairs_found": 216
+       }
+      },
+      "placed, on a water": {
+       "1.0": {
+        "n": 692,
+        "comparable": 682,
+        "found": 384,
+        "pairs": 2008,
+        "pairs_found": 750
+       },
+       "1.5": {
+        "n": 692,
+        "comparable": 682,
+        "found": 446,
+        "pairs": 2008,
+        "pairs_found": 925
+       }
+      },
+      "placed, beside a water": {
+       "1.0": {
+        "n": 532,
+        "comparable": 525,
+        "found": 117,
+        "pairs": 1424,
+        "pairs_found": 161
+       },
+       "1.5": {
+        "n": 532,
+        "comparable": 525,
+        "found": 224,
+        "pairs": 1424,
+        "pairs_found": 379
+       }
+      },
+      "placed, isolated": {
+       "1.0": {
+        "n": 1506,
+        "comparable": 1446,
+        "found": 201,
+        "pairs": 3444,
+        "pairs_found": 271
+       },
+       "1.5": {
+        "n": 1506,
+        "comparable": 1446,
+        "found": 335,
+        "pairs": 3444,
+        "pairs_found": 483
+       }
+      }
+     },
+     "by_p": [
+      {
+       "lo": 0.0,
+       "hi": 0.05,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1902,
+        "found": 34,
+        "pairs": 4566,
+        "pairs_found": 39
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1902,
+        "found": 104,
+        "pairs": 4566,
+        "pairs_found": 124
+       }
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.2,
+       "1.0": {
+        "n": 1897,
+        "comparable": 1825,
+        "found": 128,
+        "pairs": 4317,
+        "pairs_found": 154
+       },
+       "1.5": {
+        "n": 1897,
+        "comparable": 1825,
+        "found": 308,
+        "pairs": 4317,
+        "pairs_found": 408
+       }
+      },
+      {
+       "lo": 0.2,
+       "hi": 0.5,
+       "1.0": {
+        "n": 1476,
+        "comparable": 1419,
+        "found": 115,
+        "pairs": 3407,
+        "pairs_found": 133
+       },
+       "1.5": {
+        "n": 1476,
+        "comparable": 1419,
+        "found": 295,
+        "pairs": 3407,
+        "pairs_found": 379
+       }
+      },
+      {
+       "lo": 0.5,
+       "hi": 0.9,
+       "1.0": {
+        "n": 515,
+        "comparable": 493,
+        "found": 37,
+        "pairs": 1138,
+        "pairs_found": 46
+       },
+       "1.5": {
+        "n": 515,
+        "comparable": 493,
+        "found": 72,
+        "pairs": 1138,
+        "pairs_found": 93
+       }
+      },
+      {
+       "lo": 0.9,
+       "hi": 0.99,
+       "1.0": {
+        "n": 438,
+        "comparable": 421,
+        "found": 41,
+        "pairs": 1007,
+        "pairs_found": 57
+       },
+       "1.5": {
+        "n": 438,
+        "comparable": 421,
+        "found": 90,
+        "pairs": 1007,
+        "pairs_found": 132
+       }
+      },
+      {
+       "lo": 0.99,
+       "hi": 0.999,
+       "1.0": {
+        "n": 360,
+        "comparable": 344,
+        "found": 76,
+        "pairs": 837,
+        "pairs_found": 96
+       },
+       "1.5": {
+        "n": 360,
+        "comparable": 344,
+        "found": 110,
+        "pairs": 837,
+        "pairs_found": 154
+       }
+      },
+      {
+       "lo": 0.999,
+       "hi": 1.0,
+       "1.0": {
+        "n": 193,
+        "comparable": 188,
+        "found": 47,
+        "pairs": 462,
+        "pairs_found": 72
+       },
+       "1.5": {
+        "n": 193,
+        "comparable": 188,
+        "found": 63,
+        "pairs": 462,
+        "pairs_found": 104
+       }
+      }
+     ]
+    },
+    "7R44": {
+     "n_internal": 535,
+     "n_water": 905,
+     "placed": 2516,
+     "false": 2029,
+     "false_beside": 268,
+     "false_isolated": 1761,
+     "sets": {
+      "own waters": {
+       "1.0": {
+        "n": 535,
+        "comparable": 526,
+        "found": 480,
+        "pairs": 1641,
+        "pairs_found": 906
+       },
+       "1.5": {
+        "n": 535,
+        "comparable": 526,
+        "found": 496,
+        "pairs": 1641,
+        "pairs_found": 1022
+       }
+      },
+      "random, beside a water": {
+       "1.0": {
+        "n": 1360,
+        "comparable": 1329,
+        "found": 167,
+        "pairs": 3889,
+        "pairs_found": 208
+       },
+       "1.5": {
+        "n": 1360,
+        "comparable": 1329,
+        "found": 617,
+        "pairs": 3889,
+        "pairs_found": 920
+       }
+      },
+      "random, isolated": {
+       "1.0": {
+        "n": 2000,
+        "comparable": 1825,
+        "found": 139,
+        "pairs": 4295,
+        "pairs_found": 160
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1825,
+        "found": 351,
+        "pairs": 4295,
+        "pairs_found": 431
+       }
+      },
+      "placed, on a water": {
+       "1.0": {
+        "n": 487,
+        "comparable": 478,
+        "found": 420,
+        "pairs": 1439,
+        "pairs_found": 747
+       },
+       "1.5": {
+        "n": 487,
+        "comparable": 478,
+        "found": 450,
+        "pairs": 1439,
+        "pairs_found": 890
+       }
+      },
+      "placed, beside a water": {
+       "1.0": {
+        "n": 268,
+        "comparable": 262,
+        "found": 97,
+        "pairs": 828,
+        "pairs_found": 129
+       },
+       "1.5": {
+        "n": 268,
+        "comparable": 262,
+        "found": 176,
+        "pairs": 828,
+        "pairs_found": 286
+       }
+      },
+      "placed, isolated": {
+       "1.0": {
+        "n": 1761,
+        "comparable": 1631,
+        "found": 521,
+        "pairs": 3763,
+        "pairs_found": 642
+       },
+       "1.5": {
+        "n": 1761,
+        "comparable": 1631,
+        "found": 780,
+        "pairs": 3763,
+        "pairs_found": 1028
+       }
+      }
+     },
+     "by_p": [
+      {
+       "lo": 0.0,
+       "hi": 0.05,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1825,
+        "found": 70,
+        "pairs": 4344,
+        "pairs_found": 76
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1825,
+        "found": 229,
+        "pairs": 4344,
+        "pairs_found": 272
+       }
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.2,
+       "1.0": {
+        "n": 1742,
+        "comparable": 1619,
+        "found": 220,
+        "pairs": 3759,
+        "pairs_found": 257
+       },
+       "1.5": {
+        "n": 1742,
+        "comparable": 1619,
+        "found": 538,
+        "pairs": 3759,
+        "pairs_found": 681
+       }
+      },
+      {
+       "lo": 0.2,
+       "hi": 0.5,
+       "1.0": {
+        "n": 1666,
+        "comparable": 1541,
+        "found": 285,
+        "pairs": 3562,
+        "pairs_found": 323
+       },
+       "1.5": {
+        "n": 1666,
+        "comparable": 1541,
+        "found": 632,
+        "pairs": 3562,
+        "pairs_found": 810
+       }
+      },
+      {
+       "lo": 0.5,
+       "hi": 0.9,
+       "1.0": {
+        "n": 495,
+        "comparable": 457,
+        "found": 93,
+        "pairs": 1073,
+        "pairs_found": 108
+       },
+       "1.5": {
+        "n": 495,
+        "comparable": 457,
+        "found": 159,
+        "pairs": 1073,
+        "pairs_found": 200
+       }
+      },
+      {
+       "lo": 0.9,
+       "hi": 0.99,
+       "1.0": {
+        "n": 544,
+        "comparable": 495,
+        "found": 127,
+        "pairs": 1104,
+        "pairs_found": 147
+       },
+       "1.5": {
+        "n": 544,
+        "comparable": 495,
+        "found": 208,
+        "pairs": 1104,
+        "pairs_found": 256
+       }
+      },
+      {
+       "lo": 0.99,
+       "hi": 0.999,
+       "1.0": {
+        "n": 492,
+        "comparable": 459,
+        "found": 196,
+        "pairs": 1074,
+        "pairs_found": 253
+       },
+       "1.5": {
+        "n": 492,
+        "comparable": 459,
+        "found": 263,
+        "pairs": 1074,
+        "pairs_found": 370
+       }
+      },
+      {
+       "lo": 0.999,
+       "hi": 1.0,
+       "1.0": {
+        "n": 230,
+        "comparable": 220,
+        "found": 105,
+        "pairs": 512,
+        "pairs_found": 134
+       },
+       "1.5": {
+        "n": 230,
+        "comparable": 220,
+        "found": 150,
+        "pairs": 512,
+        "pairs_found": 202
+       }
+      }
+     ]
+    },
+    "7ZMB": {
+     "n_internal": 882,
+     "n_water": 1593,
+     "placed": 2638,
+     "false": 2019,
+     "false_beside": 626,
+     "false_isolated": 1393,
+     "sets": {
+      "own waters": {
+       "1.0": {
+        "n": 882,
+        "comparable": 767,
+        "found": 423,
+        "pairs": 2440,
+        "pairs_found": 843
+       },
+       "1.5": {
+        "n": 882,
+        "comparable": 767,
+        "found": 519,
+        "pairs": 2440,
+        "pairs_found": 1054
+       }
+      },
+      "random, beside a water": {
+       "1.0": {
+        "n": 1930,
+        "comparable": 1648,
+        "found": 196,
+        "pairs": 5042,
+        "pairs_found": 260
+       },
+       "1.5": {
+        "n": 1930,
+        "comparable": 1648,
+        "found": 596,
+        "pairs": 5042,
+        "pairs_found": 962
+       }
+      },
+      "random, isolated": {
+       "1.0": {
+        "n": 2000,
+        "comparable": 1519,
+        "found": 55,
+        "pairs": 3991,
+        "pairs_found": 69
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1519,
+        "found": 154,
+        "pairs": 3991,
+        "pairs_found": 193
+       }
+      },
+      "placed, on a water": {
+       "1.0": {
+        "n": 619,
+        "comparable": 542,
+        "found": 313,
+        "pairs": 1717,
+        "pairs_found": 638
+       },
+       "1.5": {
+        "n": 619,
+        "comparable": 542,
+        "found": 378,
+        "pairs": 1717,
+        "pairs_found": 797
+       }
+      },
+      "placed, beside a water": {
+       "1.0": {
+        "n": 626,
+        "comparable": 534,
+        "found": 160,
+        "pairs": 1662,
+        "pairs_found": 242
+       },
+       "1.5": {
+        "n": 626,
+        "comparable": 534,
+        "found": 290,
+        "pairs": 1662,
+        "pairs_found": 496
+       }
+      },
+      "placed, isolated": {
+       "1.0": {
+        "n": 1393,
+        "comparable": 1004,
+        "found": 178,
+        "pairs": 2682,
+        "pairs_found": 264
+       },
+       "1.5": {
+        "n": 1393,
+        "comparable": 1004,
+        "found": 271,
+        "pairs": 2682,
+        "pairs_found": 415
+       }
+      }
+     },
+     "by_p": [
+      {
+       "lo": 0.0,
+       "hi": 0.05,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1509,
+        "found": 39,
+        "pairs": 3990,
+        "pairs_found": 46
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1509,
+        "found": 102,
+        "pairs": 3990,
+        "pairs_found": 131
+       }
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.2,
+       "1.0": {
+        "n": 1820,
+        "comparable": 1358,
+        "found": 124,
+        "pairs": 3636,
+        "pairs_found": 165
+       },
+       "1.5": {
+        "n": 1820,
+        "comparable": 1358,
+        "found": 271,
+        "pairs": 3636,
+        "pairs_found": 380
+       }
+      },
+      {
+       "lo": 0.2,
+       "hi": 0.5,
+       "1.0": {
+        "n": 1683,
+        "comparable": 1255,
+        "found": 137,
+        "pairs": 3426,
+        "pairs_found": 177
+       },
+       "1.5": {
+        "n": 1683,
+        "comparable": 1255,
+        "found": 297,
+        "pairs": 3426,
+        "pairs_found": 440
+       }
+      },
+      {
+       "lo": 0.5,
+       "hi": 0.9,
+       "1.0": {
+        "n": 449,
+        "comparable": 325,
+        "found": 38,
+        "pairs": 854,
+        "pairs_found": 46
+       },
+       "1.5": {
+        "n": 449,
+        "comparable": 325,
+        "found": 60,
+        "pairs": 854,
+        "pairs_found": 78
+       }
+      },
+      {
+       "lo": 0.9,
+       "hi": 0.99,
+       "1.0": {
+        "n": 381,
+        "comparable": 277,
+        "found": 41,
+        "pairs": 737,
+        "pairs_found": 59
+       },
+       "1.5": {
+        "n": 381,
+        "comparable": 277,
+        "found": 68,
+        "pairs": 737,
+        "pairs_found": 102
+       }
+      },
+      {
+       "lo": 0.99,
+       "hi": 0.999,
+       "1.0": {
+        "n": 321,
+        "comparable": 222,
+        "found": 42,
+        "pairs": 578,
+        "pairs_found": 73
+       },
+       "1.5": {
+        "n": 321,
+        "comparable": 222,
+        "found": 63,
+        "pairs": 578,
+        "pairs_found": 109
+       }
+      },
+      {
+       "lo": 0.999,
+       "hi": 1.0,
+       "1.0": {
+        "n": 242,
+        "comparable": 180,
+        "found": 57,
+        "pairs": 513,
+        "pairs_found": 86
+       },
+       "1.5": {
+        "n": 242,
+        "comparable": 180,
+        "found": 80,
+        "pairs": 513,
+        "pairs_found": 126
+       }
+      }
+     ]
+    },
+    "6YJ4": {
+     "n_internal": 174,
+     "n_water": 275,
+     "placed": 2733,
+     "false": 2615,
+     "false_beside": 217,
+     "false_isolated": 2398,
+     "sets": {
+      "own waters": {
+       "1.0": {
+        "n": 174,
+        "comparable": 174,
+        "found": 113,
+        "pairs": 500,
+        "pairs_found": 219
+       },
+       "1.5": {
+        "n": 174,
+        "comparable": 174,
+        "found": 137,
+        "pairs": 500,
+        "pairs_found": 302
+       }
+      },
+      "random, beside a water": {
+       "1.0": {
+        "n": 641,
+        "comparable": 629,
+        "found": 80,
+        "pairs": 1722,
+        "pairs_found": 105
+       },
+       "1.5": {
+        "n": 641,
+        "comparable": 629,
+        "found": 261,
+        "pairs": 1722,
+        "pairs_found": 439
+       }
+      },
+      "random, isolated": {
+       "1.0": {
+        "n": 2000,
+        "comparable": 1920,
+        "found": 154,
+        "pairs": 4743,
+        "pairs_found": 214
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1920,
+        "found": 389,
+        "pairs": 4743,
+        "pairs_found": 614
+       }
+      },
+      "placed, on a water": {
+       "1.0": {
+        "n": 118,
+        "comparable": 118,
+        "found": 81,
+        "pairs": 337,
+        "pairs_found": 163
+       },
+       "1.5": {
+        "n": 118,
+        "comparable": 118,
+        "found": 96,
+        "pairs": 337,
+        "pairs_found": 210
+       }
+      },
+      "placed, beside a water": {
+       "1.0": {
+        "n": 217,
+        "comparable": 216,
+        "found": 71,
+        "pairs": 614,
+        "pairs_found": 101
+       },
+       "1.5": {
+        "n": 217,
+        "comparable": 216,
+        "found": 131,
+        "pairs": 614,
+        "pairs_found": 238
+       }
+      },
+      "placed, isolated": {
+       "1.0": {
+        "n": 2398,
+        "comparable": 2319,
+        "found": 723,
+        "pairs": 5930,
+        "pairs_found": 1235
+       },
+       "1.5": {
+        "n": 2398,
+        "comparable": 2319,
+        "found": 1021,
+        "pairs": 5930,
+        "pairs_found": 1879
+       }
+      }
+     },
+     "by_p": [
+      {
+       "lo": 0.0,
+       "hi": 0.05,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1921,
+        "found": 89,
+        "pairs": 4756,
+        "pairs_found": 120
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1921,
+        "found": 273,
+        "pairs": 4756,
+        "pairs_found": 431
+       }
+      },
+      {
+       "lo": 0.05,
+       "hi": 0.2,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1936,
+        "found": 268,
+        "pairs": 4869,
+        "pairs_found": 386
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1936,
+        "found": 633,
+        "pairs": 4869,
+        "pairs_found": 1024
+       }
+      },
+      {
+       "lo": 0.2,
+       "hi": 0.5,
+       "1.0": {
+        "n": 2000,
+        "comparable": 1936,
+        "found": 339,
+        "pairs": 4944,
+        "pairs_found": 504
+       },
+       "1.5": {
+        "n": 2000,
+        "comparable": 1936,
+        "found": 712,
+        "pairs": 4944,
+        "pairs_found": 1236
+       }
+      },
+      {
+       "lo": 0.5,
+       "hi": 0.9,
+       "1.0": {
+        "n": 673,
+        "comparable": 652,
+        "found": 89,
+        "pairs": 1589,
+        "pairs_found": 123
+       },
+       "1.5": {
+        "n": 673,
+        "comparable": 652,
+        "found": 157,
+        "pairs": 1589,
+        "pairs_found": 240
+       }
+      },
+      {
+       "lo": 0.9,
+       "hi": 0.99,
+       "1.0": {
+        "n": 638,
+        "comparable": 609,
+        "found": 172,
+        "pairs": 1529,
+        "pairs_found": 264
+       },
+       "1.5": {
+        "n": 638,
+        "comparable": 609,
+        "found": 261,
+        "pairs": 1529,
+        "pairs_found": 428
+       }
+      },
+      {
+       "lo": 0.99,
+       "hi": 0.999,
+       "1.0": {
+        "n": 685,
+        "comparable": 668,
+        "found": 262,
+        "pairs": 1723,
+        "pairs_found": 455
+       },
+       "1.5": {
+        "n": 685,
+        "comparable": 668,
+        "found": 351,
+        "pairs": 1723,
+        "pairs_found": 669
+       }
+      },
+      {
+       "lo": 0.999,
+       "hi": 1.0,
+       "1.0": {
+        "n": 402,
+        "comparable": 390,
+        "found": 200,
+        "pairs": 1089,
+        "pairs_found": 393
+       },
+       "1.5": {
+        "n": 402,
+        "comparable": 390,
+        "found": 252,
+        "pairs": 1089,
+        "pairs_found": 542
+       }
+      }
+     ]
+    }
+   },
+   "pairs": {
+    "8OM1>7O71": {
+     "own waters": {
+      "1.0": {
+       "n": 1545,
+       "comparable": 851,
+       "found": 292,
+       "pairs": 851,
+       "pairs_found": 292
+      },
+      "1.5": {
+       "n": 1545,
+       "comparable": 851,
+       "found": 385,
+       "pairs": 851,
+       "pairs_found": 385
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 782,
+       "found": 14,
+       "pairs": 782,
+       "pairs_found": 14
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 782,
+       "found": 28,
+       "pairs": 782,
+       "pairs_found": 28
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 774,
+       "comparable": 244,
+       "found": 11,
+       "pairs": 244,
+       "pairs_found": 11
+      },
+      "1.5": {
+       "n": 774,
+       "comparable": 244,
+       "found": 25,
+       "pairs": 244,
+       "pairs_found": 25
+      }
+     }
+    },
+    "8OM1>7R44": {
+     "own waters": {
+      "1.0": {
+       "n": 1545,
+       "comparable": 1431,
+       "found": 526,
+       "pairs": 1431,
+       "pairs_found": 526
+      },
+      "1.5": {
+       "n": 1545,
+       "comparable": 1431,
+       "found": 557,
+       "pairs": 1431,
+       "pairs_found": 557
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1722,
+       "found": 6,
+       "pairs": 1722,
+       "pairs_found": 6
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1722,
+       "found": 11,
+       "pairs": 1722,
+       "pairs_found": 11
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 774,
+       "comparable": 661,
+       "found": 22,
+       "pairs": 661,
+       "pairs_found": 22
+      },
+      "1.5": {
+       "n": 774,
+       "comparable": 661,
+       "found": 26,
+       "pairs": 661,
+       "pairs_found": 26
+      }
+     }
+    },
+    "8OM1>7ZMB": {
+     "own waters": {
+      "1.0": {
+       "n": 1545,
+       "comparable": 835,
+       "found": 281,
+       "pairs": 835,
+       "pairs_found": 281
+      },
+      "1.5": {
+       "n": 1545,
+       "comparable": 835,
+       "found": 386,
+       "pairs": 835,
+       "pairs_found": 386
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 811,
+       "found": 10,
+       "pairs": 811,
+       "pairs_found": 10
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 811,
+       "found": 32,
+       "pairs": 811,
+       "pairs_found": 32
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 774,
+       "comparable": 251,
+       "found": 15,
+       "pairs": 251,
+       "pairs_found": 15
+      },
+      "1.5": {
+       "n": 774,
+       "comparable": 251,
+       "found": 28,
+       "pairs": 251,
+       "pairs_found": 28
+      }
+     }
+    },
+    "8OM1>6YJ4": {
+     "own waters": {
+      "1.0": {
+       "n": 1545,
+       "comparable": 779,
+       "found": 47,
+       "pairs": 779,
+       "pairs_found": 47
+      },
+      "1.5": {
+       "n": 1545,
+       "comparable": 779,
+       "found": 71,
+       "pairs": 779,
+       "pairs_found": 71
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 693,
+       "found": 3,
+       "pairs": 693,
+       "pairs_found": 3
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 693,
+       "found": 6,
+       "pairs": 693,
+       "pairs_found": 6
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 774,
+       "comparable": 221,
+       "found": 1,
+       "pairs": 221,
+       "pairs_found": 1
+      },
+      "1.5": {
+       "n": 774,
+       "comparable": 221,
+       "found": 5,
+       "pairs": 221,
+       "pairs_found": 5
+      }
+     }
+    },
+    "7O71>8OM1": {
+     "own waters": {
+      "1.0": {
+       "n": 914,
+       "comparable": 526,
+       "found": 305,
+       "pairs": 526,
+       "pairs_found": 305
+      },
+      "1.5": {
+       "n": 914,
+       "comparable": 526,
+       "found": 390,
+       "pairs": 526,
+       "pairs_found": 390
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 794,
+       "found": 33,
+       "pairs": 794,
+       "pairs_found": 33
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 794,
+       "found": 99,
+       "pairs": 794,
+       "pairs_found": 99
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1506,
+       "comparable": 563,
+       "found": 106,
+       "pairs": 563,
+       "pairs_found": 106
+      },
+      "1.5": {
+       "n": 1506,
+       "comparable": 563,
+       "found": 190,
+       "pairs": 563,
+       "pairs_found": 190
+      }
+     }
+    },
+    "7O71>7R44": {
+     "own waters": {
+      "1.0": {
+       "n": 914,
+       "comparable": 541,
+       "found": 221,
+       "pairs": 541,
+       "pairs_found": 221
+      },
+      "1.5": {
+       "n": 914,
+       "comparable": 541,
+       "found": 265,
+       "pairs": 541,
+       "pairs_found": 265
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 787,
+       "found": 12,
+       "pairs": 787,
+       "pairs_found": 12
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 787,
+       "found": 30,
+       "pairs": 787,
+       "pairs_found": 30
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1506,
+       "comparable": 584,
+       "found": 44,
+       "pairs": 584,
+       "pairs_found": 44
+      },
+      "1.5": {
+       "n": 1506,
+       "comparable": 584,
+       "found": 63,
+       "pairs": 584,
+       "pairs_found": 63
+      }
+     }
+    },
+    "7O71>7ZMB": {
+     "own waters": {
+      "1.0": {
+       "n": 914,
+       "comparable": 682,
+       "found": 309,
+       "pairs": 682,
+       "pairs_found": 309
+      },
+      "1.5": {
+       "n": 914,
+       "comparable": 682,
+       "found": 385,
+       "pairs": 682,
+       "pairs_found": 385
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1261,
+       "found": 21,
+       "pairs": 1261,
+       "pairs_found": 21
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1261,
+       "found": 69,
+       "pairs": 1261,
+       "pairs_found": 69
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1506,
+       "comparable": 950,
+       "found": 94,
+       "pairs": 950,
+       "pairs_found": 94
+      },
+      "1.5": {
+       "n": 1506,
+       "comparable": 950,
+       "found": 180,
+       "pairs": 950,
+       "pairs_found": 180
+      }
+     }
+    },
+    "7O71>6YJ4": {
+     "own waters": {
+      "1.0": {
+       "n": 914,
+       "comparable": 858,
+       "found": 95,
+       "pairs": 858,
+       "pairs_found": 95
+      },
+      "1.5": {
+       "n": 914,
+       "comparable": 858,
+       "found": 118,
+       "pairs": 858,
+       "pairs_found": 118
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1764,
+       "found": 5,
+       "pairs": 1764,
+       "pairs_found": 5
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1764,
+       "found": 18,
+       "pairs": 1764,
+       "pairs_found": 18
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1506,
+       "comparable": 1347,
+       "found": 27,
+       "pairs": 1347,
+       "pairs_found": 27
+      },
+      "1.5": {
+       "n": 1506,
+       "comparable": 1347,
+       "found": 50,
+       "pairs": 1347,
+       "pairs_found": 50
+      }
+     }
+    },
+    "7R44>8OM1": {
+     "own waters": {
+      "1.0": {
+       "n": 535,
+       "comparable": 522,
+       "found": 473,
+       "pairs": 522,
+       "pairs_found": 473
+      },
+      "1.5": {
+       "n": 535,
+       "comparable": 522,
+       "found": 492,
+       "pairs": 522,
+       "pairs_found": 492
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1714,
+       "found": 104,
+       "pairs": 1714,
+       "pairs_found": 104
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1714,
+       "found": 279,
+       "pairs": 1714,
+       "pairs_found": 279
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1761,
+       "comparable": 1566,
+       "found": 444,
+       "pairs": 1566,
+       "pairs_found": 444
+      },
+      "1.5": {
+       "n": 1761,
+       "comparable": 1566,
+       "found": 673,
+       "pairs": 1566,
+       "pairs_found": 673
+      }
+     }
+    },
+    "7R44>7O71": {
+     "own waters": {
+      "1.0": {
+       "n": 535,
+       "comparable": 378,
+       "found": 205,
+       "pairs": 378,
+       "pairs_found": 205
+      },
+      "1.5": {
+       "n": 535,
+       "comparable": 378,
+       "found": 250,
+       "pairs": 378,
+       "pairs_found": 250
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 832,
+       "found": 20,
+       "pairs": 832,
+       "pairs_found": 20
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 832,
+       "found": 59,
+       "pairs": 832,
+       "pairs_found": 59
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1761,
+       "comparable": 711,
+       "found": 80,
+       "pairs": 711,
+       "pairs_found": 80
+      },
+      "1.5": {
+       "n": 1761,
+       "comparable": 711,
+       "found": 139,
+       "pairs": 711,
+       "pairs_found": 139
+      }
+     }
+    },
+    "7R44>7ZMB": {
+     "own waters": {
+      "1.0": {
+       "n": 535,
+       "comparable": 388,
+       "found": 196,
+       "pairs": 388,
+       "pairs_found": 196
+      },
+      "1.5": {
+       "n": 535,
+       "comparable": 388,
+       "found": 237,
+       "pairs": 388,
+       "pairs_found": 237
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 932,
+       "found": 28,
+       "pairs": 932,
+       "pairs_found": 28
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 932,
+       "found": 80,
+       "pairs": 932,
+       "pairs_found": 80
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1761,
+       "comparable": 795,
+       "found": 104,
+       "pairs": 795,
+       "pairs_found": 104
+      },
+      "1.5": {
+       "n": 1761,
+       "comparable": 795,
+       "found": 184,
+       "pairs": 795,
+       "pairs_found": 184
+      }
+     }
+    },
+    "7R44>6YJ4": {
+     "own waters": {
+      "1.0": {
+       "n": 535,
+       "comparable": 353,
+       "found": 32,
+       "pairs": 353,
+       "pairs_found": 32
+      },
+      "1.5": {
+       "n": 535,
+       "comparable": 353,
+       "found": 43,
+       "pairs": 353,
+       "pairs_found": 43
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 817,
+       "found": 8,
+       "pairs": 817,
+       "pairs_found": 8
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 817,
+       "found": 13,
+       "pairs": 817,
+       "pairs_found": 13
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1761,
+       "comparable": 691,
+       "found": 14,
+       "pairs": 691,
+       "pairs_found": 14
+      },
+      "1.5": {
+       "n": 1761,
+       "comparable": 691,
+       "found": 32,
+       "pairs": 691,
+       "pairs_found": 32
+      }
+     }
+    },
+    "7ZMB>8OM1": {
+     "own waters": {
+      "1.0": {
+       "n": 882,
+       "comparable": 533,
+       "found": 277,
+       "pairs": 533,
+       "pairs_found": 277
+      },
+      "1.5": {
+       "n": 882,
+       "comparable": 533,
+       "found": 375,
+       "pairs": 533,
+       "pairs_found": 375
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 721,
+       "found": 24,
+       "pairs": 721,
+       "pairs_found": 24
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 721,
+       "found": 84,
+       "pairs": 721,
+       "pairs_found": 84
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1393,
+       "comparable": 454,
+       "found": 116,
+       "pairs": 454,
+       "pairs_found": 116
+      },
+      "1.5": {
+       "n": 1393,
+       "comparable": 454,
+       "found": 172,
+       "pairs": 454,
+       "pairs_found": 172
+      }
+     }
+    },
+    "7ZMB>7O71": {
+     "own waters": {
+      "1.0": {
+       "n": 882,
+       "comparable": 701,
+       "found": 303,
+       "pairs": 701,
+       "pairs_found": 303
+      },
+      "1.5": {
+       "n": 882,
+       "comparable": 701,
+       "found": 366,
+       "pairs": 701,
+       "pairs_found": 366
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1215,
+       "found": 28,
+       "pairs": 1215,
+       "pairs_found": 28
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1215,
+       "found": 71,
+       "pairs": 1215,
+       "pairs_found": 71
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1393,
+       "comparable": 849,
+       "found": 85,
+       "pairs": 849,
+       "pairs_found": 85
+      },
+      "1.5": {
+       "n": 1393,
+       "comparable": 849,
+       "found": 141,
+       "pairs": 849,
+       "pairs_found": 141
+      }
+     }
+    },
+    "7ZMB>7R44": {
+     "own waters": {
+      "1.0": {
+       "n": 882,
+       "comparable": 541,
+       "found": 212,
+       "pairs": 541,
+       "pairs_found": 212
+      },
+      "1.5": {
+       "n": 882,
+       "comparable": 541,
+       "found": 246,
+       "pairs": 541,
+       "pairs_found": 246
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 873,
+       "found": 13,
+       "pairs": 873,
+       "pairs_found": 13
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 873,
+       "found": 26,
+       "pairs": 873,
+       "pairs_found": 26
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1393,
+       "comparable": 559,
+       "found": 49,
+       "pairs": 559,
+       "pairs_found": 49
+      },
+      "1.5": {
+       "n": 1393,
+       "comparable": 559,
+       "found": 75,
+       "pairs": 559,
+       "pairs_found": 75
+      }
+     }
+    },
+    "7ZMB>6YJ4": {
+     "own waters": {
+      "1.0": {
+       "n": 882,
+       "comparable": 665,
+       "found": 51,
+       "pairs": 665,
+       "pairs_found": 51
+      },
+      "1.5": {
+       "n": 882,
+       "comparable": 665,
+       "found": 67,
+       "pairs": 665,
+       "pairs_found": 67
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1182,
+       "found": 4,
+       "pairs": 1182,
+       "pairs_found": 4
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1182,
+       "found": 12,
+       "pairs": 1182,
+       "pairs_found": 12
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 1393,
+       "comparable": 820,
+       "found": 14,
+       "pairs": 820,
+       "pairs_found": 14
+      },
+      "1.5": {
+       "n": 1393,
+       "comparable": 820,
+       "found": 27,
+       "pairs": 820,
+       "pairs_found": 27
+      }
+     }
+    },
+    "6YJ4>8OM1": {
+     "own waters": {
+      "1.0": {
+       "n": 174,
+       "comparable": 95,
+       "found": 46,
+       "pairs": 95,
+       "pairs_found": 46
+      },
+      "1.5": {
+       "n": 174,
+       "comparable": 95,
+       "found": 72,
+       "pairs": 95,
+       "pairs_found": 72
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 778,
+       "found": 54,
+       "pairs": 778,
+       "pairs_found": 54
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 778,
+       "found": 162,
+       "pairs": 778,
+       "pairs_found": 162
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 2398,
+       "comparable": 1013,
+       "found": 286,
+       "pairs": 1013,
+       "pairs_found": 286
+      },
+      "1.5": {
+       "n": 2398,
+       "comparable": 1013,
+       "found": 473,
+       "pairs": 1013,
+       "pairs_found": 473
+      }
+     }
+    },
+    "6YJ4>7O71": {
+     "own waters": {
+      "1.0": {
+       "n": 174,
+       "comparable": 172,
+       "found": 88,
+       "pairs": 172,
+       "pairs_found": 88
+      },
+      "1.5": {
+       "n": 174,
+       "comparable": 172,
+       "found": 111,
+       "pairs": 172,
+       "pairs_found": 111
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1812,
+       "found": 77,
+       "pairs": 1812,
+       "pairs_found": 77
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1812,
+       "found": 215,
+       "pairs": 1812,
+       "pairs_found": 215
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 2398,
+       "comparable": 2219,
+       "found": 485,
+       "pairs": 2219,
+       "pairs_found": 485
+      },
+      "1.5": {
+       "n": 2398,
+       "comparable": 2219,
+       "found": 681,
+       "pairs": 2219,
+       "pairs_found": 681
+      }
+     }
+    },
+    "6YJ4>7R44": {
+     "own waters": {
+      "1.0": {
+       "n": 174,
+       "comparable": 100,
+       "found": 36,
+       "pairs": 100,
+       "pairs_found": 36
+      },
+      "1.5": {
+       "n": 174,
+       "comparable": 100,
+       "found": 43,
+       "pairs": 100,
+       "pairs_found": 43
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 864,
+       "found": 26,
+       "pairs": 864,
+       "pairs_found": 26
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 864,
+       "found": 85,
+       "pairs": 864,
+       "pairs_found": 85
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 2398,
+       "comparable": 1094,
+       "found": 175,
+       "pairs": 1094,
+       "pairs_found": 175
+      },
+      "1.5": {
+       "n": 2398,
+       "comparable": 1094,
+       "found": 261,
+       "pairs": 1094,
+       "pairs_found": 261
+      }
+     }
+    },
+    "6YJ4>7ZMB": {
+     "own waters": {
+      "1.0": {
+       "n": 174,
+       "comparable": 133,
+       "found": 49,
+       "pairs": 133,
+       "pairs_found": 49
+      },
+      "1.5": {
+       "n": 174,
+       "comparable": 133,
+       "found": 76,
+       "pairs": 133,
+       "pairs_found": 76
+      }
+     },
+     "random, isolated": {
+      "1.0": {
+       "n": 2000,
+       "comparable": 1289,
+       "found": 57,
+       "pairs": 1289,
+       "pairs_found": 57
+      },
+      "1.5": {
+       "n": 2000,
+       "comparable": 1289,
+       "found": 152,
+       "pairs": 1289,
+       "pairs_found": 152
+      }
+     },
+     "placed, isolated": {
+      "1.0": {
+       "n": 2398,
+       "comparable": 1604,
+       "found": 289,
+       "pairs": 1604,
+       "pairs_found": 289
+      },
+      "1.5": {
+       "n": 2398,
+       "comparable": 1604,
+       "found": 464,
+       "pairs": 1604,
+       "pairs_found": 464
+      }
+     }
+    }
+   },
+   "reference": {
+    "recovered_pct": 66.14814814814815,
+    "false_per_100": 253.82716049382717
+   },
+   "pooled": {
+    "own waters": {
+     "1.0": {
+      "n": 4050,
+      "comparable": 3838,
+      "found": 2161,
+      "pairs": 11084,
+      "pairs_found": 4044
+     },
+     "1.5": {
+      "n": 4050,
+      "comparable": 3838,
+      "found": 2496,
+      "pairs": 11084,
+      "pairs_found": 4935
+     }
+    },
+    "random, beside a water": {
+     "1.0": {
+      "n": 7852,
+      "comparable": 7338,
+      "found": 798,
+      "pairs": 20604,
+      "pairs_found": 1023
+     },
+     "1.5": {
+      "n": 7852,
+      "comparable": 7338,
+      "found": 2614,
+      "pairs": 20604,
+      "pairs_found": 4049
+     }
+    },
+    "random, isolated": {
+     "1.0": {
+      "n": 10000,
+      "comparable": 8981,
+      "found": 433,
+      "pairs": 21643,
+      "pairs_found": 547
+     },
+     "1.5": {
+      "n": 10000,
+      "comparable": 8981,
+      "found": 1117,
+      "pairs": 21643,
+      "pairs_found": 1531
+     }
+    },
+    "placed, on a water": {
+     "1.0": {
+      "n": 3043,
+      "comparable": 2890,
+      "found": 1743,
+      "pairs": 8343,
+      "pairs_found": 3219
+     },
+     "1.5": {
+      "n": 3043,
+      "comparable": 2890,
+      "found": 1998,
+      "pairs": 8343,
+      "pairs_found": 3966
+     }
+    },
+    "placed, beside a water": {
+     "1.0": {
+      "n": 2448,
+      "comparable": 2283,
+      "found": 556,
+      "pairs": 6435,
+      "pairs_found": 773
+     },
+     "1.5": {
+      "n": 2448,
+      "comparable": 2283,
+      "found": 1066,
+      "pairs": 6435,
+      "pairs_found": 1746
+     }
+    },
+    "placed, isolated": {
+     "1.0": {
+      "n": 7832,
+      "comparable": 7086,
+      "found": 1666,
+      "pairs": 17196,
+      "pairs_found": 2461
+     },
+     "1.5": {
+      "n": 7832,
+      "comparable": 7086,
+      "found": 2480,
+      "pairs": 17196,
+      "pairs_found": 3889
+     }
+    }
+   },
+   "by_p": [
+    {
+     "lo": 0.0,
+     "hi": 0.05,
+     "1.0": {
+      "n": 10000,
+      "comparable": 8953,
+      "found": 252,
+      "pairs": 21714,
+      "pairs_found": 302
+     },
+     "1.5": {
+      "n": 10000,
+      "comparable": 8953,
+      "found": 758,
+      "pairs": 21714,
+      "pairs_found": 1009
+     }
+    },
+    {
+     "lo": 0.05,
+     "hi": 0.2,
+     "1.0": {
+      "n": 8733,
+      "comparable": 7867,
+      "found": 769,
+      "pairs": 18931,
+      "pairs_found": 995
+     },
+     "1.5": {
+      "n": 8733,
+      "comparable": 7867,
+      "found": 1834,
+      "pairs": 18931,
+      "pairs_found": 2598
+     }
+    },
+    {
+     "lo": 0.2,
+     "hi": 0.5,
+     "1.0": {
+      "n": 7985,
+      "comparable": 7193,
+      "found": 930,
+      "pairs": 17514,
+      "pairs_found": 1197
+     },
+     "1.5": {
+      "n": 7985,
+      "comparable": 7193,
+      "found": 2035,
+      "pairs": 17514,
+      "pairs_found": 2979
+     }
+    },
+    {
+     "lo": 0.5,
+     "hi": 0.9,
+     "1.0": {
+      "n": 2444,
+      "comparable": 2200,
+      "found": 269,
+      "pairs": 5220,
+      "pairs_found": 336
+     },
+     "1.5": {
+      "n": 2444,
+      "comparable": 2200,
+      "found": 469,
+      "pairs": 5220,
+      "pairs_found": 634
+     }
+    },
+    {
+     "lo": 0.9,
+     "hi": 0.99,
+     "1.0": {
+      "n": 2237,
+      "comparable": 2017,
+      "found": 391,
+      "pairs": 4791,
+      "pairs_found": 539
+     },
+     "1.5": {
+      "n": 2237,
+      "comparable": 2017,
+      "found": 648,
+      "pairs": 4791,
+      "pairs_found": 945
+     }
+    },
+    {
+     "lo": 0.99,
+     "hi": 0.999,
+     "1.0": {
+      "n": 1998,
+      "comparable": 1816,
+      "found": 585,
+      "pairs": 4454,
+      "pairs_found": 887
+     },
+     "1.5": {
+      "n": 1998,
+      "comparable": 1816,
+      "found": 799,
+      "pairs": 4454,
+      "pairs_found": 1315
+     }
+    },
+    {
+     "lo": 0.999,
+     "hi": 1.0,
+     "1.0": {
+      "n": 1153,
+      "comparable": 1053,
+      "found": 421,
+      "pairs": 2731,
+      "pairs_found": 699
+     },
+     "1.5": {
+      "n": 1153,
+      "comparable": 1053,
+      "found": 564,
+      "pairs": 2731,
+      "pairs_found": 995
+     }
+    }
+   ],
+   "estimate": {
+    "1.0": {
+     "by_structure": {
+      "8OM1": 0.10551242981943848,
+      "7O71": 0.2220971588384213,
+      "7R44": 0.29086136752468655,
+      "7ZMB": 0.27379232005935006,
+      "6YJ4": 0.40681146385990025
+     },
+     "share": 0.2917873343054898,
+     "clean_pairs": {
+      "7R44>8OM1": {
+       "own": 90.61302681992338,
+       "placed": 28.35249042145594,
+       "random": 6.0676779463243875,
+       "share": 0.263584132918404
+      },
+      "6YJ4>7O71": {
+       "own": 51.16279069767442,
+       "placed": 21.85669220369536,
+       "random": 4.249448123620309,
+       "share": 0.375314209433734
+      }
+     },
+     "false_per_100": 253.82716049382717,
+     "isolated_per_100": 193.3827160493827,
+     "beside_per_100": 60.44444444444444,
+     "likely_real_per_100": 56.426627216804846,
+     "false_per_100_corrected": 197.4005332770223
+    },
+    "1.5": {
+     "by_structure": {
+      "8OM1": 0.14670570235848154,
+      "7O71": 0.27034574574095066,
+      "7R44": 0.38088375648246103,
+      "7ZMB": 0.2929666934201595,
+      "6YJ4": 0.40644880443332504
+     },
+     "share": 0.3286764605263465,
+     "clean_pairs": {
+      "7R44>8OM1": {
+       "own": 94.25287356321839,
+       "placed": 42.9757343550447,
+       "random": 16.277712952158694,
+       "share": 0.3423913614754294
+      },
+      "6YJ4>7O71": {
+       "own": 64.53488372093024,
+       "placed": 30.689499774673276,
+       "random": 11.86534216335541,
+       "share": 0.35740120484512955
+      }
+     },
+     "false_per_100": 253.82716049382717,
+     "isolated_per_100": 193.3827160493827,
+     "beside_per_100": 60.44444444444444,
+     "likely_real_per_100": 63.56034663808261,
+     "false_per_100_corrected": 190.26681385574454
+    }
+   }
+  }
+ }
+}
