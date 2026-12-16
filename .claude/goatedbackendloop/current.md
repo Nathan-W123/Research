@@ -1,32 +1,35 @@
 # Current task
-Task: T-04
-Status: done
-Request: Ranked water list for the five Complex I structures: every placed water with probability, confidence tier and evidence, as CSV and PDB (auto-picked next step, D-11).
+Task: T-05
+Status: building
+Request: Mined blocker negatives: retrain Model B with the points beside a crystal water that the model itself scores as water (auto-picked next step, D-13).
 ## Brief
-- Outcome: one CSV of all placed waters (structure, rank, tier, p, coordinates, nearest residue, evidence columns) and one PDB file of waters per structure that opens beside the deposited model; a short summary table by tier and by structure.
-- Approach: reuse the placement (followup.place), the cross-structure test (xstruct) and the density test (mapcheck) exactly as tallied in T-02 / T-03; no new model, no new threshold. Tiers are the four probability bands already reported.
-- Models: trained on X-ray proteins only, so the cross-structure evidence is independent of the training data.
-- Tradeoff: tiers come from probability alone; evidence is reported beside them, not folded into them.
+- Outcome: Model B (same 75 inputs, 4-2 network, 5 seeds) trained on a set where the near-miss negatives are chosen by the model's held-out mistakes instead of at random; compared with the reference pipeline on the same measure.
+- Cause split (existing outputs, why_missed.md): blocked sites are 6 / 17 / 39% of crystal waters with 0 / 1 / 2+ water neighbours on X-ray and 24 / 32 / 46% on Complex I. Of all placed waters, 19.5% sit 1-2.4 A from a crystal water (X-ray 1,205 of 6,180; Complex I 2,646 of 13,562). 17.6% (X-ray) and 25.1% (Complex I) of all near-miss candidate points score p >= 0.5.
+- Oracle (crystal-water knowledge, not a method; recovered %; false per 100):
+  - reference: 79.9; 70 · 63.4; 262 · 66.1; 254 (X-ray · CI held out · CI LOSO)
+  - only the placed blockers removed, one round: 88.5; 56 · 75.3; 245 · 77.1; 236
+  - all near-miss points removed (= placed blockers removed until none is left; median 3 rounds X-ray, 24 Complex I): 94.8; 43 · 93.0; 214 · 92.3; 209
+- Approach: two arms, same set size and water : non-water ratio as the reference set.
+  - blk: the placed blockers (held-out placement, 1.2-2.4 A from a crystal water) replace random near-miss negatives
+  - hi: near-miss negatives drawn only from near-miss points the held-out model scores p >= 0.5
+- Leak rule: a mined point comes from a model that saw neither its protein nor the test proteins of the model being trained. Miners: X-ray-only fold models (exist), Complex I held-out models (exist), and 10 new pair models (X-ray minus two folds) for the X-ray folds.
+- Tradeoff: nested mining costs 50 extra miner models and one training set per test fold; the 4-unit network may not be able to fit the mined points (the reference model already trains on random near-miss points and still scores 18% of them as water).
 - Success criteria:
-  1. per-structure counts equal the placed counts in results_map/mapcheck.json (13,562 in all)
-  2. the tier x evidence tally re-read from the files equals the support-by-probability table of T-03
-  3. the PDB files parse with an independent reader, hold the same coordinates as the CSV, and no two waters of a structure lie within 2.4 A
-  4. class and nearest-residue columns agree with an independent recomputation from the deposited PDB files
+  1. recovery within 1 A up and false per 100 not up against the reference, on X-ray folds f2-f4 (arm chosen on f0-f1), Complex I held out and Complex I LOSO; paired bootstrap over proteins for the difference
+  2. the same comparison at a matched false count (threshold moved), so a shifted threshold is not read as a gain
+  3. code asserts the leak rule for every mined point
+  4. mined sets: same size and ratio as the reference set, mined points 1.2-2.4 A from a crystal water, no duplicate of an existing training point
 ## Graph
-- N1 · build · scripts/waterlist.py run -> results_waters · after: none · done · handoff: complex1_waters.csv (13,562 rows), five <structure>_waters.pdb, waters.md/json; 2,958 own model, 2,775 new with evidence (1,487 in tier A or B), 2,646 beside, 5,183 new with no support; README section written
-- N2 · verify · waterlist.py check + independent subagent on the files · after: N1 · done · handoff: verdict "yes, with caveats". Criteria 1-4 exact for all five structures with the reviewer's own code; other-structure flag re-derived with its own superposition (98% agreement, two structures), density flag with its own map reading (93-94%). Findings confirmed and fixed: (1) evidence flags stated without chance levels -> chance table by tier, headline now the 975 tier A/B sites another structure models; (2) "near a density peak half the time" needed its qualifier; (3) PDB chain letters A-D collided with protein chains -> w-z, REMARK lines within 80 characters, grid-position note; (4) column notes, own_water for beside rows; (5) check tightened to every evidence class per structure and exact class agreement. Not re-reviewed after the fixes; check PASS. Not verified: loading in PyMOL / ChimeraX / Coot.
-- N3 · merge · README section, report document, commit, push · after: N2 · done · handoff: commit 8af2ed1; report document rev 35 (section "A ranked list of Complex I waters" with chart, lead paragraph, next step 5 reworded)
+- N1 · plan · cause split + oracle on existing scores · after: none · done · handoff: headroom +15 points X-ray, +30 Complex I; one mining round reaches about half of it
+- N2 · build · scripts/mine.py (mined sets, training, scoring, report) · after: N1 · running · handoff:
+- N3 · explore · pilot on Complex I held out, arms blk and hi (leak-free with existing miners) · after: N2 · pending · handoff:
+- N4 · build · pair miners + nested run for X-ray folds and Complex I LOSO · after: N3 · pending · handoff:
+- N5 · verify · self-checks + independent subagent · after: N4 · pending · handoff:
+- N6 · merge · README section, report document (after N5), records, push · after: N5 · pending · handoff:
 ## Progress
-- 2026-12-16 08:13 UTC · Q-05 auto-picked (no answer by 08:12)
-- 08:21 UTC · first build; check failed on two rounding artefacts (p printed to 5 decimals crossed a tier edge; numpy and C round 0.995 differently) -> p to 6 decimals, check compares occupancy with p directly
-- 08:24 UTC · rebuild, check PASS, README section, pushed as WIP (df266b2); independent check started 08:25
-- 08:33 UTC · independent check returned (9 min): 5 findings
-- 08:38 UTC · fixes, rebuild, check PASS, README rewritten and number-checked, pushed (8af2ed1); 08:39 report document rev 35
+- 2026-12-16 08:55 UTC · Q-06 auto-picked (no answer by 08:55)
+- 09:00 UTC · oracle run on existing scores (scratch script; goes into mine.py)
 ## Observations
-- The first write-up of the list dropped the chance levels that T-03 had just measured; the reviewer put them back (up to 39% of the flags are chance; density alone is weak below tier B).
-- Chain letters for a file meant to open beside a model must be checked against that model: A-D were all in use.
-- Report document held until the review returned: one write (L-10 applied).
-- The file check caught its own rounding assumptions before the files went out; writing the check beside the builder paid off again.
+- The summary carried over a wrong claim (existing X-ray fold models "never saw Complex I"); train.py shows they train on all five structures. The X-ray-only fold models from the T-01 strict check are the valid miners.
 ## Pending question
-- Q-06 · What's next after T-04? · options: (1) mined blocker negatives, retrain Model B (Recommended); (2) re-score earlier Complex I comparisons against the fuller reference; (3) half maps / other evidence for the 5,183 unsupported new waters; (4) done for now · recommended: 1 · deadline 08:55 UTC · wake-up trig_01HBLQ9ggLJjPTJKBQFrsjFC
 ## Handoff

@@ -85,3 +85,10 @@
 - Alternatives considered: a single combined confidence score (hides which evidence a water has); refined positions (the earlier refinement step is not part of the reference pipeline).
 - Source: assumption, unconfirmed
 - Revisit if: the user wants refined coordinates, a different tier scheme, or mmCIF output.
+
+### D-13 · Next task: mined blocker negatives, retraining Model B (2026-12-16)
+- Decision: T-05 retrains Model B with negatives picked from the model's own held-out mistakes: points beside a crystal water (1.2-2.4 A) that it scores as water. Every mined point comes from a model that saw neither that protein nor the test proteins.
+- Why: 20% of placed waters sit beside a crystal water and block its site; the current near-miss negatives are drawn at random, and 18-25% of near-miss points still score as water. An oracle that removes them lifts recovery 79.9 -> 94.8% (X-ray) and 63.4 -> 93.0% (Complex I held out).
+- Alternatives considered: re-scoring earlier Complex I comparisons against the fuller reference; further evidence for the unsupported new waters; stop.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user prefers another next step.
