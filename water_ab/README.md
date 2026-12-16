@@ -595,6 +595,53 @@ That is one untuned setting on X-ray proteins only, and about 2 points against t
 - One round of mining only. The 64-32 network was not run on the X-ray folds or leave-one-out, and the probe not on Complex I.
 - Not verified independently: the leave-one-out oracle rows, the repeated oracle on Complex I, and the changes made after the review.
 
+### Second stage: a classifier for the exact position
+
+**Short answer: it helps on every test set.** A second classifier says which of Model B's high-scoring points is on the water site, and the placement walks the points in that order. At the reference's false count, recovery rises by 3.9 points on X-ray proteins (the folds not used to choose), 6.2 on Complex I held out and 4.7 on Complex I leave-one-out, and all five structures gain in both Complex I tests. Model B, its training set and the 2.4 Å spacing are unchanged; no network is trained.
+
+**What it is** (`scripts/position.py`). The reference pipeline places a water at the point with the highest probability p, then at the next one at least 2.4 Å away. One placed water in five lands 1–2.4 Å beside a crystal water and blocks its site, and training Model B on those points does not help (previous section). The second stage is a gradient-boosting classifier that gives every p ≥ 0.5 point a score q for "within 1 Å of a crystal water". Placement is the same rule on the same points, in the order q × p instead of p.
+
+- **Inputs (97):** Model B's 75 inputs; Model B's score at the point (3); and 19 numbers that describe the search grid around the point within 1.0, 1.5 and 2.4 Å: how many grid points there are, their mean and highest probability, how many score p ≥ 0.5, the share that outscore the point, the distance to the score-weighted centre, and the Dowser energy relative to the lowest nearby.
+- **Training points:** the p ≥ 0.5 points of the training proteins, under a model that saw neither that protein nor the test proteins (the leak rule of the mined sets, same held-out models). Positives are points within 1 Å of a crystal water; negatives are every other p ≥ 0.5 point more than 1.2 Å from one. About 44,000 against 47,000 points.
+- **Complex I is not in its training set.** For both Complex I tests the second stage is trained on the 233 X-ray proteins only.
+
+**Chosen on X-ray folds f0–f1 only.** Twelve configurations were compared there: three input sets, two kinds of negatives, two exponents on q (grid in `results_position/position.md`). The grid inputs lift the held-out AUC for site against beside points from 0.75 to 0.80–0.81, and the gain from +2.8 to +4.2 points. The choice (all inputs, every other point as negative, exponent 1) was committed before any other partition was run.
+
+**Result.** Recovered %; false per 100 with every p ≥ 0.5 water kept; then the difference in recovery at the reference's false count (paired by protein, 95% interval from resampling proteins). The second stage never places more false waters than the reference, so no threshold had to be moved.
+
+| Test set | Internal crystal waters | Reference | Second stage | Difference at the reference's false count | Control: shuffled labels |
+|---|---|---|---|---|---|
+| X-ray folds f0–f1 (used to choose) | 1,515 | 80.3; 68 | 84.5; 63 | +4.2 (+2.4 to +5.8) | −7.5 (−10.0 to −5.2) |
+| X-ray folds f2–f4 | 2,322 | 79.5; 71 | 83.5; 67 | +3.9 (+2.3 to +5.5) | −6.8 (−8.8 to −5.0) |
+| Complex I held out | 4,050 | 63.4; 262 | 69.7; 260 | +6.2 (+5.5 to +7.1) | −5.0 (−7.8 to −2.9) |
+| Complex I leave-one-out | 4,050 | 66.1; 254 | 70.9; 248 | +4.7 (+4.1 to +5.3) | −5.8 (−7.3 to −4.3) |
+
+![Recovery against false waters for the reference order and the second stage](results_position/position_curves.png)
+
+- **The curve is higher along its whole length.** At half the reference's false count recovery is 72.7% → 79.7% (X-ray f2–f4), 48.4% → 58.1% (Complex I held out) and 52.5% → 59.1% (leave-one-out). The second stage reaches the reference's recovery with 35 false waters per 100 instead of 71 on X-ray proteins, 165 instead of 262 on Complex I held out and 176 instead of 254 on leave-one-out.
+- **Every Complex I structure gains:** held out +6.6 (8OM1), +5.0 (7O71), +7.5 (7R44), +5.7 (7ZMB), +8.6 (6YJ4); leave-one-out +5.4, +4.3, +3.7, +4.3, +5.7. On X-ray folds f2–f4, 68 proteins gain a water and 24 lose one.
+- **The control loses.** The same classifier fitted to shuffled labels costs 5–7.5 points: a q without information re-orders the points at random. With q = 1 the new code reproduces the reference (same totals on all three test sets).
+- **The site comes first more often.** Among crystal waters with a p ≥ 0.5 point on the site and another beside it, the on-site point is ranked first for 70.9% under p and 76.5% under q × p (X-ray f2–f4; 1,874 waters), 52.4% → 62.3% (Complex I held out; 3,707) and 58.1% → 64.7% (leave-one-out; 3,650). Placed waters beside a crystal water fall from 19.8% to 17.4%, 19.5% to 17.6% and 18.4% to 17.0%.
+- **Crowded sites gain most.** Recovery for crystal waters with 0 / 1 / 2+ other waters within 3.5 Å: 92.1 / 81.4 / 59.3% → 94.0 / 85.6 / 65.6% (X-ray f2–f4) and 71.5 / 65.4 / 52.1% → 78.0 / 71.1 / 58.8% (Complex I held out).
+- **It uses the shape of the score field.** Shuffling the scores within 1.0 Å lowers the held-out AUC by 0.105, those within 2.4 Å by 0.102, the 70 atom descriptors by 0.051, the energy field by 0.011; Model B's score at the point itself by 0.000. A network that scores one point at a time cannot see this.
+- **It holds against the fuller Complex I reference.** Tallied against the waters of all five structures (6,887 internal; `position.py fuller`), recovery goes from 55.4% to 60.5% at 133 → 131 false per 100 (held out) and from 57.6% to 61.3% at 128 → 124 (leave-one-out). Of the 2,837 waters that a model lacks and another structure has, 43.9% → 47.4% are found (held out).
+- **Complex I structures in the second stage's training set change nothing overall.** With the other four structures added (weighted equally with the X-ray proteins), leave-one-out is +4.7 again, with different structures ahead.
+
+For scale: deleting each placed blocker once with the crystal waters known (an oracle with every other score fixed, not a limit on what a model can reach) gives +8.6 points on X-ray proteins and +11.9 on Complex I held out.
+
+**Checked** (`position.py selfcheck`).
+- With q = 1 the new code places the same waters as the reference routine in 241 of 243 proteins (ties in the other two) and gives the same totals.
+- The 19 grid inputs agree with a brute-force version on 240 sampled points (largest difference 7e-14).
+- Leak rule for all 3,515 (test fold, training protein) pairs: no scoring model was trained on the protein it scores or on the fold's test proteins, and no training protein is a test protein.
+- The stored q of every test protein, placed again with a plain one-at-a-time greedy and tallied, gives the reported numbers.
+
+**Limits.**
+- One configuration out of twelve was chosen on f0–f1; the f2–f4 and Complex I numbers are the untuned ones. The gradient-boosting settings were not tuned.
+- Complex I intervals come from resampling five related structures.
+- q × p is an ordering score, not a probability; its calibration was not checked. The ranked water list in `results_waters/` still comes from the reference order.
+- The grid inputs are tied to the 0.5 Å search grid and to Model B's scores; another grid or model needs a new second stage.
+- Not yet verified independently.
+
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
 - **Unmodelled waters.** Some "false" waters are real waters missing from the model. On Complex I the count falls from 262 to 133 per 100 when the waters of all five structures are the reference (section above); for the X-ray proteins this was not measured. False-water counts are upper bounds.
@@ -670,6 +717,7 @@ python scripts/mapcheck.py plot
 python scripts/waterlist.py run                                        # -> results_waters/complex1_waters.csv, <structure>_waters.pdb, waters.md
 python scripts/waterlist.py check                                      # the files against results_map and the deposited models
 scripts/run_mine.sh                                                    # mined near-miss negatives: 50 miner + 205 retrained models, ~1 h -> results_mine/
+scripts/run_position.sh                                                # second stage for the exact position: no network training, ~10 min -> results_position/
 ```
 
 ## Methods

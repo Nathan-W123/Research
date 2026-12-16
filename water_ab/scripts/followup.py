@@ -129,12 +129,12 @@ def load_part(a, tag, arch, split, fold_names=None):
         if f["split"] != split or (fold_names and f["fold"] not in fold_names):
             continue
         d = np.load(os.path.join(a.cache, f"{tag}_{arch}_{split}_{f['fold']}.npz"))
-        off = np.concatenate([[0], np.cumsum(d["n"])])
+        off, m = np.concatenate([[0], np.cumsum(d["n"])]), d["m"]  # read once: every d["m"] decompresses the whole array again
         for i, pid in enumerate(d["pid"]):
             c = np.load(os.path.join(a.features, f"{pid}_candidates.npz"))
             out.append({"pid": str(pid), "fold": f["fold"], "xyz": c["xyz"].astype(np.float64),
                         "E": c["phys"][:, 0].astype(np.float64), "water": c["water_xyz"], "pos": c["pos_xyz"],
-                        "m": d["m"][:, off[i]:off[i + 1]]})
+                        "m": m[:, off[i]:off[i + 1]]})
     return out
 
 

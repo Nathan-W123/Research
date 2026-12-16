@@ -1,0 +1,14 @@
+{
+ "auc": 0.8043733758583322,
+ "n_points": 31879,
+ "fall_in_auc": {
+  "the 70 atom descriptors": 0.05145156262554109,
+  "the 5 physics inputs": 0.005933539046149505,
+  "Model B's own score": 0.00030263006507684763,
+  "scores within 1.0 A": 0.10503329212998316,
+  "scores within 1.5 A": 0.01859252452343001,
+  "scores within 2.4 A": 0.10232446783799838,
+  "distance to the score-weighted centre": 0.00045374661775285927,
+  "Dowser energy around the point": 0.011296839433135485
+ }
+}

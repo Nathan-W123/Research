@@ -19,13 +19,18 @@ Request: Second-stage position model: an on-site vs beside classifier that order
   5. control: the same classifier with shuffled labels, printed beside the gain (L-11)
 ## Graph
 - N1 · plan · brief from T-05's oracle and probe · after: none · done · handoff: this brief
-- N2 · build · scripts/position.py (inputs, probe training with the leak rule, placement, tune / run / control / selfcheck / report) · after: N1 · running · handoff:
-- N3 · explore · 12 configurations on X-ray folds f0-f1; choice frozen · after: N2 · pending · handoff:
-- N4 · build · frozen configuration on f2-f4, Complex I held out and leave-one-out; shuffled-label control · after: N3 · pending · handoff:
+- N2 · build · scripts/position.py (inputs, second-stage training with the leak rule, placement, tune / run / control / fuller / importance / selfcheck / report) · after: N1 · done · handoff: 97 inputs (75 + Model B's score + 19 numbers on the score and energy field around the point); gradient boosting as the T-05 probe; row 1 of the grid reproduces the T-05 probe (+2.77)
+- N3 · explore · 12 configurations on X-ray folds f0-f1; choice frozen · after: N2 · done · handoff: chosen = all inputs, every other p >= 0.5 point as negative, exponent 1: +4.16 (+2.4 to +5.8) on f0-f1, AUC site vs beside 0.80 (0.75 without the field inputs). Committed (abfa524) before the other partitions were run
+- N4 · build · frozen configuration on f2-f4, Complex I held out and leave-one-out; shuffled-label control · after: N3 · running · handoff: at the reference's false count: X-ray f2-f4 +3.9 (+2.3 to +5.5), Complex I held out +6.2 (+5.5 to +7.1, all five structures +5.0 to +8.6), leave-one-out +4.7 (+4.1 to +5.3, all five +3.7 to +5.7). Shuffled labels: -6.8 / -5.0 / -5.8. Fuller Complex I reference: 55.4; 133 -> 60.5; 131. selfcheck PASS. Rerun in progress to add recovery at lower false counts
 - N5 · verify · self-checks + independent subagent (brief also asks what the data show that the write-up does not, L-12) · after: N4 · pending · handoff:
 - N6 · merge · README section, report document (after N5), records, push · after: N5 · pending · handoff:
 ## Progress
 - 2026-12-16 10:54 UTC · Q-07 auto-picked (no answer by 10:54)
+- 11:01 UTC · position.py written, tune on f0-f1 done (1 min); 11:02 choice committed (abfa524)
+- 11:04 UTC · first full run killed for memory on Complex I; cause: the score loaders (mine.scores, followup.load_part) decompressed the whole score array once per protein and kept every copy (about 9 GB for the pair models); fixed to read once
+- 11:11 UTC · full run done: gains on every partition; 11:13 control; 11:16 selfcheck PASS; 11:17 importance and fuller tally; 11:20 rerun started to add recovery at lower false counts
 ## Observations
+- The memory bug in the score loaders was present through T-05 and explains its two memory kills; it was found only when a run failed alone. Measuring peak memory after the first kill would have found it a task earlier.
+- The pilot from the previous task's review (the probe) was the starting point here: a review asked what the data show beyond the question paid for itself within one task.
 ## Pending question
 ## Handoff

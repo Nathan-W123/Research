@@ -105,8 +105,8 @@ def scores(a, key):
     if key not in _SCORES:
         tag, split, fold = key
         d = np.load(os.path.join(a.cache, f"{tag}_{a.arch}_{split}_{fold}.npz"))
-        off = np.concatenate([[0], np.cumsum(d["n"])])
-        _SCORES[key] = {str(p): d["m"][:, off[i]:off[i + 1]] for i, p in enumerate(d["pid"])}
+        off, m = np.concatenate([[0], np.cumsum(d["n"])]), d["m"]  # read once: every d["m"] decompresses the whole array again
+        _SCORES[key] = {str(p): m[:, off[i]:off[i + 1]] for i, p in enumerate(d["pid"])}
     return _SCORES[key]
 
 

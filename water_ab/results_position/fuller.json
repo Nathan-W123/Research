@@ -1,0 +1,138 @@
+{
+ "Complex I, held out": {
+  "reference": {
+   "placed": 13562,
+   "false": 9189,
+   "rec": 3814,
+   "n_int": 6887,
+   "missing_internal": 2837,
+   "missing_recovered": 1245,
+   "recovered_pct": 55.379700885726734,
+   "false_per_100": 133.42529403223463,
+   "missing_recovered_pct": 43.88438491364117,
+   "by_structure": {
+    "8OM1": {
+     "recovered_pct": 59.13461538461539,
+     "false_per_100": 100.96153846153847
+    },
+    "7O71": {
+     "recovered_pct": 55.12915129151291,
+     "false_per_100": 145.68265682656826
+    },
+    "7R44": {
+     "recovered_pct": 59.067357512953365,
+     "false_per_100": 117.39452257586973
+    },
+    "7ZMB": {
+     "recovered_pct": 52.92181069958848,
+     "false_per_100": 156.21399176954733
+    },
+    "6YJ4": {
+     "recovered_pct": 49.30875576036866,
+     "false_per_100": 157.5268817204301
+    }
+   }
+  },
+  "second": {
+   "placed": 13718,
+   "false": 9002,
+   "rec": 4166,
+   "n_int": 6887,
+   "missing_internal": 2837,
+   "missing_recovered": 1344,
+   "recovered_pct": 60.49077972992595,
+   "false_per_100": 130.7100333962538,
+   "missing_recovered_pct": 47.373986605569264,
+   "by_structure": {
+    "8OM1": {
+     "recovered_pct": 65.32451923076923,
+     "false_per_100": 97.29567307692308
+    },
+    "7O71": {
+     "recovered_pct": 58.8929889298893,
+     "false_per_100": 145.31365313653137
+    },
+    "7R44": {
+     "recovered_pct": 63.50851221317543,
+     "false_per_100": 116.06217616580311
+    },
+    "7ZMB": {
+     "recovered_pct": 57.77777777777778,
+     "false_per_100": 151.76954732510288
+    },
+    "6YJ4": {
+     "recovered_pct": 55.376344086021504,
+     "false_per_100": 153.76344086021504
+    }
+   }
+  }
+ },
+ "Complex I, leave-one-out": {
+  "reference": {
+   "placed": 13323,
+   "false": 8847,
+   "rec": 3967,
+   "n_int": 6887,
+   "missing_internal": 2837,
+   "missing_recovered": 1288,
+   "recovered_pct": 57.60127776971105,
+   "false_per_100": 128.45941629156383,
+   "missing_recovered_pct": 45.400070497003874,
+   "by_structure": {
+    "8OM1": {
+     "recovered_pct": 61.05769230769231,
+     "false_per_100": 92.42788461538461
+    },
+    "7O71": {
+     "recovered_pct": 56.974169741697416,
+     "false_per_100": 138.96678966789668
+    },
+    "7R44": {
+     "recovered_pct": 59.80754996299038,
+     "false_per_100": 117.46854182087343
+    },
+    "7ZMB": {
+     "recovered_pct": 57.77777777777778,
+     "false_per_100": 152.67489711934155
+    },
+    "6YJ4": {
+     "recovered_pct": 51.382488479262676,
+     "false_per_100": 152.38095238095238
+    }
+   }
+  },
+  "second": {
+   "placed": 13292,
+   "false": 8552,
+   "rec": 4225,
+   "n_int": 6887,
+   "missing_internal": 2837,
+   "missing_recovered": 1355,
+   "recovered_pct": 61.34746624074343,
+   "false_per_100": 124.1759837374764,
+   "missing_recovered_pct": 47.76172012689461,
+   "by_structure": {
+    "8OM1": {
+     "recovered_pct": 66.16586538461539,
+     "false_per_100": 87.43990384615384
+    },
+    "7O71": {
+     "recovered_pct": 60.44280442804428,
+     "false_per_100": 135.12915129151293
+    },
+    "7R44": {
+     "recovered_pct": 62.47224278312361,
+     "false_per_100": 114.28571428571429
+    },
+    "7ZMB": {
+     "recovered_pct": 61.72839506172839,
+     "false_per_100": 149.1358024691358
+    },
+    "6YJ4": {
+     "recovered_pct": 54.60829493087557,
+     "false_per_100": 146.6973886328725
+    }
+   }
+  }
+ }
+}
