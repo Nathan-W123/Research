@@ -12,7 +12,7 @@
 ## Tasks
 - T-01 · neighbour-water inputs (Model C) + swap step, evaluated against the best pipeline · 2026-12-16 · done
 - T-02 · are Complex I false waters real: cross-structure comparison and fuller-reference tally · 2026-12-16 · done
-- T-03 · are the unconfirmed Complex I placed waters on cryo-EM density · 2026-12-16 · running
+- T-03 · Complex I placed waters checked against the cryo-EM maps: 23% of unconfirmed waters near a density peak (matched chance 9%), support rises with probability 29% -> 66% · 2026-12-16 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -59,3 +59,13 @@
 - T-03 --decided--> D-09 · 2026-12-16
 - C:mapcheck --depends-on--> C:xstruct · 2026-12-16
 - T-03 --touched--> C:mapcheck · 2026-12-16
+- T-03 --decided--> D-10 · 2026-12-16
+- D-10 --governs--> C:mapcheck · 2026-12-16
+- T-03 --taught--> L-08 · 2026-12-16
+- T-03 --taught--> L-09 · 2026-12-16
+- T-03 --taught--> L-10 · 2026-12-16
+- L-08 --applies-to--> C:mapcheck · 2026-12-16
+- L-09 --applies-to--> C:mapcheck · 2026-12-16
+- L-07 --applies-to--> C:mapcheck · 2026-12-16
+- C:report --depends-on--> C:mapcheck · 2026-12-16
+- T-03 --touched--> C:report · 2026-12-16

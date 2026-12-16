@@ -64,3 +64,10 @@
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user prefers another next step.
 
+
+### D-10 · Density-check settings (2026-12-16)
+- Decision: a density peak is a local maximum 2-5 A from modelled non-water atoms, above the empty-cavity level, found on a grid of 0.55 A or finer (coarser maps interpolated by cubic spline); height runs from 0 (empty cavity) to 1 (atoms within 8 A); "near a peak" = height >= 0.4 within 1 A, the height chosen on own waters vs random points only. Chance = random isolated cavity points re-weighted to the placed waters' distance to the nearest atom. Unmodelled peaks are not added to the reference.
+- Why: heights relative to each map make differently processed maps comparable; the finer grid removes the voxel-size dependence the independent check found (6YJ4 own waters 75% -> 88%); the matched chance level removes the bias from random points sitting closer to the protein (6.4% -> 9.2%); unmodelled peaks are confirmed in another structure only 5-9% of the time in three maps.
+- Alternatives considered: fixed sigma thresholds (not comparable across sharpened / composite / density-modified maps); unmatched chance (kept as the lower bracket); map value at the point itself (reviewer's variant: share 9%); peaks as extra reference waters (ratio falls through the denominator, 262 -> 102).
+- Source: assumption, unconfirmed
+- Revisit if: half maps or unsharpened maps become part of the analysis, or the 1 A radius is changed in the project's tally.

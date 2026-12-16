@@ -19,9 +19,17 @@ Sessions: 0 · Last consolidated: never
 - Adjustment: when a success criterion names a check, run it before the write-up; do not replace a check that costs minutes with reasoning about what it would show.
 - Scope: workflow
 - Status: provisional
-- Outcomes: +2026-12-16 helped (T-02: re-scoring against the fuller reference took minutes and overturned the draft conclusion)
+- Outcomes: +2026-12-16 helped (T-02: re-scoring against the fuller reference took minutes and overturned the draft conclusion) · +2026-12-16 helped (T-03: three reviewer findings confirmed by a 2-minute script before any code changed)
+### L-10 · Hold outward-facing write-ups until the independent check returns
+- Observation: the independent check changed the conclusion or its wording in all three tasks of this session. In T-02 the first write-up had to be corrected; in T-03 the report document was held until the check returned and needed one write.
+- Evidence: 2026-12-16 · water_ab tasks T-01, T-02, T-03: each independent check returned findings that changed headline wording (oracle label; denominator of the false ratio; two "floors" and the chance level).
+- Adjustment: on analysis tasks, commit work-in-progress results, but publish the shared report and state headline claims only after the independent check; budget one fix-and-rerun cycle after it.
+- Scope: workflow
+- Status: provisional
+- Outcomes:
 ## Retired
 ## Changelog
 - 2026-12-16 · created; stated preferences copied from the user's standing preferences
 - 2026-12-16 · added L-01 and L-05 (provisional) after task T-01
 - 2026-12-16 · L-01 and L-05 each gained one supporting outcome from task T-02 (same session, still provisional)
+- 2026-12-16 · added L-10 (provisional) after task T-03; L-05 gained an outcome

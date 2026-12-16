@@ -30,12 +30,29 @@
 - Adjustment: when labels are incomplete, build the fuller reference set first and run the standard tally against it; never patch one side of a ratio.
 - Scope: project
 - Status: provisional
+- Outcomes: +2026-12-16 helped (T-03: purity of the unmodelled density peaks was checked before use, so they were not adopted as a reference) · -2026-12-16 didn't help (T-03: the tally against them was still labelled a floor although it fell through its denominator)
+- Addendum: when the reference changes size, report the numerator and the denominator beside the ratio.
+
+### L-07 · Call an estimate a bound only when every input pushes the same way
+- Observation: "at most a quarter to a third" (T-02) and "at least 18%" (T-03) were both written from anchored estimates. In T-03 the yardstick bias was stated, but the chance level was biased the other way, so the "floor" was not a bound.
+- Evidence: 2026-12-16 · independent checks of T-02 and T-03; T-03 share 19% with unmatched chance, 16% with matched chance, 9-18% by peak height, 5-26% by match radius.
+- Adjustment: for every anchored estimate list each input (yardstick, chance level, thresholds) with the direction it pushes; write "at least" or "at most" only if all push the same way; otherwise call it an estimate and show the sensitivity table and an interval.
+- Scope: project
+- Status: under revision
+- Outcomes: -2026-12-16 didn't help as first written (T-03: yardstick bias stated, estimate still mislabelled a floor); adjustment rewritten above
+
+### L-08 · A chance level needs control points that sit where the tested points sit
+- Observation: random cavity points were used as chance for placed waters, but they lie closer to the protein (median 2.5-2.6 A against 2.7 A), where a density peak has less room. Chance was 6.4% unmatched and 9.2% matched.
+- Evidence: 2026-12-16 · independent check of T-03, confirmed with scratch confirm.py (8OM1: 1.9% near a peak at 2.4-2.6 A from the nearest atom, 14.6% at 3.0-3.6 A); fixed in scripts/mapcheck.py (matched_rate).
+- Adjustment: before using a random control set, compare it with the test set on the variables the test depends on; re-weight or resample to match, and report both levels.
+- Scope: project
+- Status: provisional
 - Outcomes:
 
-### L-07 · Say which way the yardstick is biased before calling an estimate a ceiling or a floor
-- Observation: "at most a quarter to a third of isolated false waters are real" was written from an estimate whose yardstick (the modelled waters) is the best-ordered subset, so the estimate is a floor.
-- Evidence: 2026-12-16 · independent check of T-02; own waters found elsewhere 80 / 57 / 45 / 42% by B-factor quartile.
-- Adjustment: for every anchored estimate, state the anchor's bias and the direction it pushes the estimate; show the split that demonstrates it.
+### L-09 · A detector that works on voxel neighbours must run on a common grid
+- Observation: the peak search (26-neighbour maxima) found fewer peaks in maps with coarse voxels: 6YJ4 own waters near a peak 75% as deposited (1.055 A), 88% on a grid twice as fine.
+- Evidence: 2026-12-16 · independent check of T-03, confirmed with scratch confirm.py; fixed by interpolating every map to 0.55 A or finer (refine in scripts/mapcheck.py), covered by the self-check.
+- Adjustment: resample inputs to a common resolution before any grid-neighbourhood operation, and include one resolution-sensitivity run before comparing rates across inputs.
 - Scope: project
 - Status: provisional
 - Outcomes:
