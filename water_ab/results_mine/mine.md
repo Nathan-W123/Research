@@ -31,9 +31,9 @@ Recovered = % of internal crystal waters with a placed water within 1 Å; false 
 
 Arm chosen on X-ray folds f0-f1: high-score near misses (-0.4 points there). No arm beats the reference on the folds used to choose, so none is adopted.
 
-### What perfectly learned blockers could give (oracle, not a method)
+### What removing the blockers would give (oracle, not a method)
 
-Reference model's own scores; placed waters 1-2.4 Å from a crystal water are removed using the crystal waters.
+Reference model's own scores, all other scores unchanged; placed waters 1-2.4 Å from a crystal water are removed using the crystal waters.
 Recovered % of internal crystal waters within 1 Å; false waters per 100 internal crystal waters.
 
 | | X-ray, 5-fold by protein | Complex I, trained on X-ray only | Complex I, leave-one-structure-out |
@@ -45,6 +45,8 @@ Recovered % of internal crystal waters within 1 Å; false waters per 100 interna
 | placed waters beside a crystal water | 1205 of 6180 (19.5%) | 2646 of 13562 (19.5%) | 2448 of 13323 (18.4%) |
 | … of them within 1.5 Å of it | 54% | 44% | 43% |
 | reference pipeline, recovered within 1.0 / 1.5 / 2.0 Å | 79.9% / 91.6% / 96.8% | 63.4% / 86.5% / 95.5% | 66.1% / 87.0% / 95.5% |
+| chance: random cavity points with a placed water within 1.5 / 2.0 Å | 23% / 33% | 38% / 55% | 37% / 54% |
+| … random points more than 3 Å from any crystal water | 9% / 13% | 29% / 43% | 29% / 43% |
 | rounds until none is left, median (max) per protein | 3 (18) | 24 (32) | 18 (23) |
 | near-miss points scoring p ≥ 0.5 | 17.6% | 25.1% | 21.3% |
 
@@ -59,6 +61,14 @@ The Complex I held-out models, scored on the X-ray proteins they were trained on
 | high-score near misses | 52% | 30% | 88% | 74.7% | 37 | 18.2% |
 | blockers + high-score near misses | 36% | 17% | 90% | 73.9% | 39 | 19.2% |
 
+Waters the reference recovers on these proteins and the retrained model loses, by what took the site:
+
+| Trained on | Lost | Another near-miss point, not mined | Site fell below p 0.5 | A mined blocker still wins | Other |
+|---|---|---|---|---|---|
+| placed blockers | 498 | 395 (79%) | 33 (7%) | 5 (1%) | 65 (13%) |
+| high-score near misses | 424 | 162 (38%) | 211 (50%) | 13 (3%) | 38 (9%) |
+| blockers + high-score near misses | 511 | 270 (53%) | 180 (35%) | 5 (1%) | 56 (11%) |
+
 ### Can the model fit the mined blockers? (64-32 network)
 
 The Complex I held-out models, scored on the X-ray proteins they were trained on. 904 mined blockers; 726 of them have a cavity point within 1 Å of the water they sit beside.
@@ -69,6 +79,13 @@ The Complex I held-out models, scored on the X-ray proteins they were trained on
 | placed blockers | 52% | 11% | 97% | 73.7% | 56 | 22.6% |
 | blockers + high-score near misses | 34% | 11% | 96% | 74.8% | 45 | 20.3% |
 
+Waters the reference recovers on these proteins and the retrained model loses, by what took the site:
+
+| Trained on | Lost | Another near-miss point, not mined | Site fell below p 0.5 | A mined blocker still wins | Other |
+|---|---|---|---|---|---|
+| placed blockers | 516 | 416 (81%) | 36 (7%) | 2 (0%) | 62 (12%) |
+| blockers + high-score near misses | 495 | 359 (73%) | 70 (14%) | 3 (1%) | 63 (13%) |
+
 ### Larger network (64-32), Complex I held out
 
 | Training negatives | Recovered | False per 100 | Recovered at the reference's false count | Difference (95% interval) |
@@ -76,3 +93,13 @@ The Complex I held-out models, scored on the X-ray proteins they were trained on
 | reference (random near misses) | 62.9% | 265 | | |
 | placed blockers | 61.2% | 238 | 62.7% | -0.2 (-2.6 to +1.0) |
 | blockers + high-score near misses | 59.0% | 216 | 62.2% | -0.7 (-2.4 to +0.1) |
+
+### Is the position in the inputs at all? (probe, X-ray folds only)
+
+A separate gradient-boosting classifier on the same 75 inputs, on-site (≤ 1 Å) against beside (1.2-2.4 Å) points among those a held-out model scores p ≥ 0.5. Held-out AUC 0.74-0.75 (chance 0.5). Placement ordered by probe × p instead of p; one untuned setting.
+
+| Test set | Reference: recovered; false per 100 | Probe order | Recovered at the reference's false count | Difference (95% interval) |
+|---|---|---|---|---|
+| X-ray folds f0-f1 | 80.3%; 68 | 83.4%; 71 | 83.1% | +2.8 (+0.6 to +4.7) |
+| X-ray folds f2-f4 | 79.5%; 71 | 81.8%; 74 | 81.6% | +2.1 (+0.3 to +3.9) |
+| X-ray, all five folds | 79.9%; 70 | 82.4%; 72 | 82.2% | +2.3 (+1.0 to +3.7) |

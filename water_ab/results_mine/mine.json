@@ -20190,6 +20190,12 @@
     "isolated": 1464,
     "near_miss_points": 287847,
     "near_miss_high": 50669,
+    "rnd": 949435,
+    "rnd_15": 222481,
+    "rnd_20": 312967,
+    "far": 643891,
+    "far_15": 56504,
+    "far_20": 82047,
     "rounds_median": 3.0,
     "rounds_max": 18
    },
@@ -20248,6 +20254,12 @@
     "isolated": 7958,
     "near_miss_points": 494609,
     "near_miss_high": 124205,
+    "rnd": 25000,
+    "rnd_15": 9401,
+    "rnd_20": 13710,
+    "far": 16943,
+    "far_15": 4971,
+    "far_20": 7326,
     "rounds_median": 24.0,
     "rounds_max": 32
    },
@@ -20306,6 +20318,12 @@
     "isolated": 7832,
     "near_miss_points": 494609,
     "near_miss_high": 105496,
+    "rnd": 25000,
+    "rnd_15": 9370,
+    "rnd_20": 13555,
+    "far": 16943,
+    "far_15": 4965,
+    "far_20": 7230,
     "rounds_median": 18.0,
     "rounds_max": 23
    },
@@ -20367,7 +20385,15 @@
     "water_sites_scored_water_pct": 98.17565806619756,
     "recovered_pct": 81.02684388845452,
     "false_per_100": 59.60385718008861,
-    "placed_beside_pct": 20.414454529885255
+    "placed_beside_pct": 20.414454529885255,
+    "site_score_mean": 0.9666326577186144,
+    "lost": {
+     "n": 0,
+     "neighbour": 0,
+     "site_low": 0,
+     "mined": 0,
+     "other": 0
+    }
    },
    "blk": {
     "blockers_scored_water_pct": 59.07079646017699,
@@ -20375,7 +20401,15 @@
     "water_sites_scored_water_pct": 97.28954912692207,
     "recovered_pct": 75.68412822517593,
     "false_per_100": 54.49569976544175,
-    "placed_beside_pct": 22.475266007093524
+    "placed_beside_pct": 22.475266007093524,
+    "site_score_mean": 0.9140967154990107,
+    "lost": {
+     "n": 498,
+     "neighbour": 395,
+     "site_low": 33,
+     "mined": 5,
+     "other": 65
+    }
    },
    "hi": {
     "blockers_scored_water_pct": 52.10176991150443,
@@ -20383,7 +20417,15 @@
     "water_sites_scored_water_pct": 87.72478498827209,
     "recovered_pct": 74.7198332030232,
     "false_per_100": 37.45113369820172,
-    "placed_beside_pct": 18.21897182189718
+    "placed_beside_pct": 18.21897182189718,
+    "site_score_mean": 0.864624057180333,
+    "lost": {
+     "n": 424,
+     "neighbour": 162,
+     "site_low": 211,
+     "mined": 13,
+     "other": 38
+    }
    },
    "both": {
     "blockers_scored_water_pct": 36.283185840707965,
@@ -20391,7 +20433,15 @@
     "water_sites_scored_water_pct": 89.80974719833203,
     "recovered_pct": 73.91191034662496,
     "false_per_100": 38.67604899661194,
-    "placed_beside_pct": 19.211716562567304
+    "placed_beside_pct": 19.211716562567304,
+    "site_score_mean": 0.8503265970847251,
+    "lost": {
+     "n": 511,
+     "neighbour": 270,
+     "site_low": 180,
+     "mined": 5,
+     "other": 56
+    }
    }
   }
  },
@@ -20407,7 +20457,15 @@
     "water_sites_scored_water_pct": 98.43627834245504,
     "recovered_pct": 79.82799061767005,
     "false_per_100": 63.79984362783424,
-    "placed_beside_pct": 20.66992088873927
+    "placed_beside_pct": 20.66992088873927,
+    "site_score_mean": 0.9676434956564267,
+    "lost": {
+     "n": 0,
+     "neighbour": 0,
+     "site_low": 0,
+     "mined": 0,
+     "other": 0
+    }
    },
    "blk": {
     "blockers_scored_water_pct": 51.991150442477874,
@@ -20415,7 +20473,15 @@
     "water_sites_scored_water_pct": 97.39379723742508,
     "recovered_pct": 73.67735209799322,
     "false_per_100": 55.92911128485796,
-    "placed_beside_pct": 22.604284103720406
+    "placed_beside_pct": 22.604284103720406,
+    "site_score_mean": 0.9194525133788526,
+    "lost": {
+     "n": 516,
+     "neighbour": 416,
+     "site_low": 36,
+     "mined": 2,
+     "other": 62
+    }
    },
    "both": {
     "blockers_scored_water_pct": 33.849557522123895,
@@ -20423,7 +20489,15 @@
     "water_sites_scored_water_pct": 96.01250977326036,
     "recovered_pct": 74.7719572582747,
     "false_per_100": 45.191555903049256,
-    "placed_beside_pct": 20.28838342810723
+    "placed_beside_pct": 20.28838342810723,
+    "site_score_mean": 0.8688477284348093,
+    "lost": {
+     "n": 495,
+     "neighbour": 359,
+     "site_low": 70,
+     "mined": 3,
+     "other": 63
+    }
    }
   }
  },
@@ -20480,6 +20554,141 @@
      "7R44": -3.925233644859813,
      "7ZMB": -0.45351473922902497,
      "6YJ4": -1.7241379310344827
+    }
+   }
+  }
+ },
+ "probe": {
+  "auc_by_fold": [
+   0.7440898841591097,
+   0.7479669403137743,
+   0.7412076478753754,
+   0.7548605631947682,
+   0.7479348180922232
+  ],
+  "train_points_by_fold": [
+   [
+    33834,
+    27526
+   ],
+   [
+    36752,
+    31448
+   ],
+   [
+    33604,
+    28182
+   ],
+   [
+    35745,
+    30620
+   ],
+   [
+    36855,
+    31915
+   ]
+  ],
+  "parts": {
+   "X-ray folds f0-f1": {
+    "reference": {
+     "recovered_pct": 80.33003300330033,
+     "false_per_100": 68.05280528052805
+    },
+    "probe": {
+     "recovered_pct": 83.36633663366337,
+     "false_per_100": 70.82508250825083,
+     "unmatched": {
+      "delta": 3.036303630363036,
+      "delta_ci95": [
+       0.8943978559695686,
+       5.000088090204369
+      ],
+      "proteins_up_down": [
+       36,
+       21
+      ]
+     },
+     "matched": {
+      "recovered_pct": 83.1023102310231,
+      "false_per_100": 68.05280528052805,
+      "delta": 2.772277227722772,
+      "delta_ci95": [
+       0.6427601551802831,
+       4.744885512556551
+      ],
+      "proteins_up_down": [
+       36,
+       21
+      ]
+     }
+    }
+   },
+   "X-ray folds f2-f4": {
+    "reference": {
+     "recovered_pct": 79.54349698535745,
+     "false_per_100": 70.54263565891473
+    },
+    "probe": {
+     "recovered_pct": 81.78294573643412,
+     "false_per_100": 73.5142118863049,
+     "unmatched": {
+      "delta": 2.239448751076658,
+      "delta_ci95": [
+       0.4008287562445097,
+       4.086306304630339
+      ],
+      "proteins_up_down": [
+       61,
+       34
+      ]
+     },
+     "matched": {
+      "recovered_pct": 81.61068044788975,
+      "false_per_100": 70.54263565891473,
+      "delta": 2.0671834625322996,
+      "delta_ci95": [
+       0.2664850336880086,
+       3.920643482884855
+      ],
+      "proteins_up_down": [
+       60,
+       35
+      ]
+     }
+    }
+   },
+   "X-ray, all five folds": {
+    "reference": {
+     "recovered_pct": 79.85405264529581,
+     "false_per_100": 69.55955173312483
+    },
+    "probe": {
+     "recovered_pct": 82.40813135261924,
+     "false_per_100": 72.45243679958301,
+     "unmatched": {
+      "delta": 2.5540787073234297,
+      "delta_ci95": [
+       1.1617009758709802,
+       3.9198219493991364
+      ],
+      "proteins_up_down": [
+       97,
+       55
+      ]
+     },
+     "matched": {
+      "recovered_pct": 82.19963513161323,
+      "false_per_100": 69.55955173312483,
+      "delta": 2.3455824863174355,
+      "delta_ci95": [
+       1.0014897220705934,
+       3.7292990014033465
+      ],
+      "proteins_up_down": [
+       96,
+       56
+      ]
+     }
     }
    }
   }

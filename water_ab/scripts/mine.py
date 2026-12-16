@@ -31,6 +31,7 @@ neither P nor F's test proteins.
   python3 scripts/mine.py train        # Model B (4-2, 5 seeds) on each -> data/runs_mine_<arm>/
   python3 scripts/mine.py fit          # do the retrained models fit the mined points on their own training proteins?
   python3 scripts/mine.py capacity     # the same test with the 64-32 network (Complex I held out)
+  python3 scripts/mine.py probe        # is the position in the inputs at all? on-site vs beside classifier (X-ray folds)
   python3 scripts/mine.py selfcheck    # sets re-read: size, ratio, distances, leak rule, mined points recomputed
   python3 scripts/mine.py report       # -> results_mine/   (needs followup.py score for each arm's runs; see README)
 """
@@ -268,15 +269,19 @@ def cmd_train(a):
 
 # ----------------------------------------------------------------------------- oracle
 def cmd_oracle(a):
-    """Upper bound from the reference model's own scores: placed waters beside a crystal water removed with
-    crystal-water knowledge (not a method). `one round` removes only the points placed now; `repeated` does that
-    until no placed water sits beside a crystal water; `all` removes every near-miss point."""
+    """An oracle on the reference model's own scores, all other scores held fixed (not a method, and not a bound
+    on what retraining can do): placed waters beside a crystal water removed with crystal-water knowledge.
+    `one round` removes only the points placed now; `repeated` does that until no placed water sits beside a
+    crystal water; `all` removes every near-miss point. Also the chance level of "a placed water within 2 A":
+    the same count for random cavity points."""
     os.makedirs(a.out, exist_ok=True)
     ns = SimpleNamespace(runs=a.base_runs, cache=a.cache, features=a.features)
     res = {}
     for split, label in SPLITS:
         rows = {k: [] for k in ("reference", "one round", "repeated", "all")}
-        st = {"placed": 0, "on": 0, "beside": 0, "beside_15": 0, "isolated": 0, "near_miss_points": 0, "near_miss_high": 0, "rounds": []}
+        st = {"placed": 0, "on": 0, "beside": 0, "beside_15": 0, "isolated": 0, "near_miss_points": 0, "near_miss_high": 0, "rounds": [],
+              "rnd": 0, "rnd_15": 0, "rnd_20": 0, "far": 0, "far_15": 0, "far_20": 0}
+        rng = np.random.default_rng(0)
         for c in load_part(ns, REF, a.arch, split):
             p = ens_p(c["m"])
             dw = cKDTree(c["water"]).query(c["xyz"])[0]
@@ -290,6 +295,13 @@ def cmd_oracle(a):
             st["beside_15"] += int(((dw[acc] > MATCH_R) & (dw[acc] <= 1.5)).sum())
             st["near_miss_points"] += int(sh.sum())
             st["near_miss_high"] += int((sh & (p >= 0.5)).sum())
+            idx = rng.choice(len(p), min(len(p), 5000), replace=False)  # chance: random cavity points near a placed water
+            dr = cKDTree(c["xyz"][acc]).query(c["xyz"][idx])[0] if len(acc) else np.full(len(idx), np.inf)
+            far = dw[idx] > 3.0
+            for k, m in (("rnd", np.ones(len(idx), bool)), ("far", far)):
+                st[k] += int(m.sum())
+                st[k + "_15"] += int((dr[m] <= 1.5).sum())
+                st[k + "_20"] += int((dr[m] <= 2.0).sum())
             q, cur, n = p.copy(), acc, 0
             while sh[cur].any():
                 q[cur[sh[cur]]] = 0
@@ -308,8 +320,8 @@ def cmd_oracle(a):
         st["rounds_median"], st["rounds_max"] = float(np.median(rounds)), int(max(rounds))
         res[split] = {"label": label, "stats": st, **{k: total(v) for k, v in rows.items()}}
     json.dump(res, open(os.path.join(a.out, "oracle.json"), "w"), indent=1)
-    L = ["### What perfectly learned blockers could give (oracle, not a method)\n",
-         "Reference model's own scores; placed waters 1-2.4 Å from a crystal water are removed using the crystal waters.",
+    L = ["### What removing the blockers would give (oracle, not a method)\n",
+         "Reference model's own scores, all other scores unchanged; placed waters 1-2.4 Å from a crystal water are removed using the crystal waters.",
          "Recovered % of internal crystal waters within 1 Å; false waters per 100 internal crystal waters.\n",
          "| | " + " | ".join(r["label"] for r in res.values()) + " |", "|---|" + "---|" * len(res)]
     for k, lab in (("reference", "reference pipeline"), ("one round", "placed blockers removed once"),
@@ -321,6 +333,10 @@ def cmd_oracle(a):
         f"{100 * r['stats']['beside_15'] / r['stats']['beside']:.0f}%" for r in res.values()) + " |")
     L.append("| reference pipeline, recovered within 1.0 / 1.5 / 2.0 Å | " + " | ".join(
         " / ".join(f"{100 * r['reference'][k] / r['reference']['n_pos']:.1f}%" for k in ("rec", "rec15", "rec20")) for r in res.values()) + " |")
+    L.append("| chance: random cavity points with a placed water within 1.5 / 2.0 Å | " + " | ".join(
+        f"{100 * r['stats']['rnd_15'] / r['stats']['rnd']:.0f}% / {100 * r['stats']['rnd_20'] / r['stats']['rnd']:.0f}%" for r in res.values()) + " |")
+    L.append("| … random points more than 3 Å from any crystal water | " + " | ".join(
+        f"{100 * r['stats']['far_15'] / r['stats']['far']:.0f}% / {100 * r['stats']['far_20'] / r['stats']['far']:.0f}%" for r in res.values()) + " |")
     L.append("| rounds until none is left, median (max) per protein | " + " | ".join(
         f"{r['stats']['rounds_median']:.0f} ({r['stats']['rounds_max']})" for r in res.values()) + " |")
     L.append("| near-miss points scoring p ≥ 0.5 | " + " | ".join(
@@ -336,7 +352,9 @@ def cmd_fit(a):
     os.makedirs(a.out, exist_ok=True)
     models = dict(x.split("=") for x in a.fit_runs)
     Wt = {k: [load_weights(r, "ci_out", "all", a.arch, s)[:3] for s in SEEDS] for k, r in models.items()}
-    st = {k: {"blk_hi": 0, "outranks": 0, "site_hi": 0, "rows": [], "beside": 0, "placed": 0} for k in models}
+    st = {k: {"blk_hi": 0, "outranks": 0, "site_hi": 0, "rows": [], "beside": 0, "placed": 0, "site_p": [],
+              "lost": 0, "lost_neighbour": 0, "lost_site_low": 0, "lost_mined": 0, "lost_other": 0} for k in models}
+    first = list(models)[0]  # the model the others are compared with
     n_blk = n_site = n_wat = 0
     for f in sorted(glob.glob(os.path.join(a.sets, "blk", "ci_out_all", "*_points.npz"))):
         d = np.load(f)
@@ -351,9 +369,14 @@ def cmd_fit(a):
         n_site += sum(len(x) > 0 for x in site)
         n_wat += sum(len(x) > 0 for x in own)
         cc = {"xyz": xyz, "water": wat, "pos": pos}
+        dw_c = cKDTree(wat).query(xyz)[0]
+        mined = np.zeros(len(xyz), bool)
+        mined[b] = True
+        rec0 = None
         for k in models:
             p = ens_p(np.stack([margin(Z, *w) for w in Wt[k]]))
             s_ = st[k]
+            s_["site_p"] += [float(p[x].max()) for x in own if len(x)]
             s_["blk_hi"] += int((p[b] >= 0.5).sum())
             s_["outranks"] += sum(int(p[b[i]] > p[x].max()) for i, x in enumerate(site) if len(x))
             s_["site_hi"] += sum(int(p[x].max() >= 0.5) for x in own if len(x))
@@ -362,14 +385,96 @@ def cmd_fit(a):
             dw = cKDTree(wat).query(xyz[acc])[0]
             s_["beside"] += int(((dw > MATCH_R) & (dw <= MIN_SEP)).sum())
             s_["placed"] += len(acc)
+            rec = cKDTree(xyz[acc]).query(pos)[0] <= MATCH_R if len(acc) and len(pos) else np.zeros(len(pos), bool)
+            if k == first:
+                rec0 = rec
+                continue
+            ta = cKDTree(xyz[acc]) if len(acc) else None
+            for i in np.flatnonzero(rec0 & ~rec):  # waters the first model recovers and this one loses: what took the site?
+                s_["lost"] += 1
+                good = own[i][p[own[i]] >= 0.5]
+                if len(good) == 0:
+                    s_["lost_site_low"] += 1
+                    continue
+                dd, jj = ta.query(xyz[good[np.argmax(p[good])]])
+                j = acc[jj]
+                s_["lost_mined" if dd <= MIN_SEP and mined[j] else "lost_neighbour" if dd <= MIN_SEP and MATCH_R < dw_c[j] <= MIN_SEP
+                   else "lost_other"] += 1
     res = {"arch": a.arch, "blockers": n_blk, "blockers_with_a_site": n_site, "water_sites": n_wat, "models": {}}
     for k, s_ in st.items():
         t = total(s_["rows"])
         res["models"][k] = {"blockers_scored_water_pct": 100 * s_["blk_hi"] / n_blk, "blocker_outranks_site_pct": 100 * s_["outranks"] / n_site,
                             "water_sites_scored_water_pct": 100 * s_["site_hi"] / n_wat, "recovered_pct": t["recovered_pct"],
-                            "false_per_100": t["false_per_100"], "placed_beside_pct": 100 * s_["beside"] / s_["placed"]}
+                            "false_per_100": t["false_per_100"], "placed_beside_pct": 100 * s_["beside"] / s_["placed"],
+                            "site_score_mean": float(np.mean(s_["site_p"])),
+                            "lost": {x[5:] if x != "lost" else "n": s_[x] for x in s_ if x.startswith("lost")}}
     json.dump(res, open(os.path.join(a.out, f"fit_{a.arch}.json"), "w"), indent=1)
     print(json.dumps(res, indent=1))
+
+
+# ----------------------------------------------------------------------------- is the position in the inputs at all?
+def cmd_probe(a):
+    """A separate classifier (gradient boosting, untuned) on the same 75 inputs, told to separate on-site points
+    (within 1 A of a crystal water) from beside points (1.2-2.4 A), among the points a held-out model scores
+    p >= 0.5. X-ray folds only. Leak rule as for the mined sets: the points of fold j that train the probe of test
+    fold k are chosen by the model trained on neither fold. Placement: the reference model's p >= 0.5 points,
+    ordered by probe x p instead of p; same spacing, same tally."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from sklearn.metrics import roc_auc_score
+    import wctx as W
+    from followup import greedy
+    os.makedirs(a.out, exist_ok=True)
+    folds = {f["fold"]: f for f in outer_folds(a) if f["split"] == "xray_cv"}
+    fo = fold_index(list(folds.values()))
+    P = {c["pid"]: c for c in load_part(SimpleNamespace(runs=a.base_runs, cache=a.cache, features=a.features), REF, a.arch, "xray_cv")}
+    Z, dw = {}, {}
+    for pid, c in P.items():
+        d = np.load(os.path.join(a.features, f"{pid}_candidates.npz"))
+        Z[pid] = inputs(d["X"], d["phys"], "B")
+        dw[pid] = cKDTree(c["water"]).query(c["xyz"])[0]
+    R, A, auc, n_train = [], [], [], []
+    for name, f in folds.items():
+        Xt, yt = [], []
+        for pid in f["train"]:
+            if pid in CI_IDS:
+                continue
+            key = miner_for("xray_cv", name, pid, fo)
+            check_leak(f, pid, key)
+            hi = ens_p(scores(a, key)[pid]) >= 0.5
+            on, be = hi & (dw[pid] <= MATCH_R), hi & (dw[pid] >= SHELL[0]) & (dw[pid] <= SHELL[1])
+            Xt += [Z[pid][on], Z[pid][be]]
+            yt += [np.ones(on.sum()), np.zeros(be.sum())]
+        yt = np.concatenate(yt)
+        n_train.append([int(yt.sum()), int((1 - yt).sum())])
+        m = HistGradientBoostingClassifier(max_iter=300, learning_rate=0.08, random_state=0).fit(np.concatenate(Xt), yt)
+        ys, qs = [], []
+        for pid in f["test"]:
+            c = P[pid]
+            p = ens_p(c["m"])
+            pool = np.flatnonzero(p >= 0.5)
+            s = np.zeros(len(p))
+            if len(pool):
+                q = m.predict_proba(Z[pid][pool])[:, 1]
+                s[pool] = q * p[pool]
+                lab = np.where(dw[pid][pool] <= MATCH_R, 1, np.where((dw[pid][pool] >= SHELL[0]) & (dw[pid][pool] <= SHELL[1]), 0, -1))
+                ys.append(lab[lab >= 0])
+                qs.append(q[lab >= 0])
+            acc = greedy(c["xyz"], pool[np.argsort(-s[pool], kind="stable")], MIN_SEP) if len(pool) else pool
+            A.append((c, acc, s[acc]))
+            a0 = place(c, p, nms=MIN_SEP)
+            R.append((c, a0, p[a0]))
+        auc.append(float(roc_auc_score(np.concatenate(ys), np.concatenate(qs))))
+        print(f"{name}: probe trained on {n_train[-1][0]} on-site and {n_train[-1][1]} beside points; held-out AUC {auc[-1]:.3f}", flush=True)
+    res = {"auc_by_fold": auc, "train_points_by_fold": n_train, "parts": {}}
+    for label, fs in (("X-ray folds f0-f1", ("f0", "f1")), ("X-ray folds f2-f4", ("f2", "f3", "f4")), ("X-ray, all five folds", None)):
+        r0, r = W.at(R, 0.5, fs), W.at(A, 0.0, fs)
+        t = W.t_at_false(W.curve(A, fs), r0["false_per_100"])
+        rm = W.at(A, t, fs)
+        res["parts"][label] = {"reference": {"recovered_pct": r0["recovered_pct"], "false_per_100": r0["false_per_100"]},
+                               "probe": {"recovered_pct": r["recovered_pct"], "false_per_100": r["false_per_100"], "unmatched": W.paired(A, 0.0, R, fs),
+                                         "matched": {"recovered_pct": rm["recovered_pct"], "false_per_100": rm["false_per_100"], **W.paired(A, t, R, fs)}}}
+    json.dump(res, open(os.path.join(a.out, "probe.json"), "w"), indent=1)
+    print(json.dumps(res["parts"], indent=1))
 
 
 # ----------------------------------------------------------------------------- self-check
@@ -518,7 +623,7 @@ def cmd_report(a):
     if tune:
         best = max(tune, key=lambda k: tune[k]["matched"]["delta"])
         res["chosen"] = {"arm": best, "delta_on_tune_folds": tune[best]["matched"]["delta"], "adopted": bool(tune[best]["matched"]["delta"] > 0)}
-    for name in ("oracle.json", f"fit_{a.arch}.json", "fit_h64-32.json", "capacity.json"):
+    for name in ("oracle.json", f"fit_{a.arch}.json", "fit_h64-32.json", "capacity.json", "probe.json"):
         if os.path.exists(os.path.join(a.out, name)):
             res[name.split(".")[0]] = json.load(open(os.path.join(a.out, name)))
     man = os.path.join(a.sets, "manifest.json")
@@ -583,6 +688,13 @@ def write_md(a, res):
         for k, v in f["models"].items():
             L.append(f"| {ARM_LABEL.get(k, k)} | {v['blockers_scored_water_pct']:.0f}% | {v['blocker_outranks_site_pct']:.0f}% | "
                      f"{v['water_sites_scored_water_pct']:.0f}% | {v['recovered_pct']:.1f}% | {v['false_per_100']:.0f} | {v['placed_beside_pct']:.1f}% |")
+        L += ["\nWaters the reference recovers on these proteins and the retrained model loses, by what took the site:\n",
+              "| Trained on | Lost | Another near-miss point, not mined | Site fell below p 0.5 | A mined blocker still wins | Other |", "|---|---|---|---|---|---|"]
+        for k, v in f["models"].items():
+            if v["lost"]["n"]:
+                o = v["lost"]
+                L.append(f"| {ARM_LABEL.get(k, k)} | {o['n']} | {o['neighbour']} ({100 * o['neighbour'] / o['n']:.0f}%) | {o['site_low']} ({100 * o['site_low'] / o['n']:.0f}%) | "
+                         f"{o['mined']} ({100 * o['mined'] / o['n']:.0f}%) | {o['other']} ({100 * o['other'] / o['n']:.0f}%) |")
     if "capacity" in res:
         L += ["\n### Larger network (64-32), Complex I held out\n",
               "| Training negatives | Recovered | False per 100 | Recovered at the reference's false count | Difference (95% interval) |", "|---|---|---|---|---|"]
@@ -590,6 +702,19 @@ def write_md(a, res):
             L.append(f"| {v['label']} | {v['recovered_pct']:.1f}% | {v['false_per_100']:.0f} | "
                      + (f"{v['matched']['recovered_pct']:.1f}% | {v['matched']['delta']:+.1f} ({v['matched']['delta_ci95'][0]:+.1f} to "
                         f"{v['matched']['delta_ci95'][1]:+.1f}) |" if "matched" in v else "| |"))
+    if "probe" in res:
+        pr = res["probe"]
+        L += ["\n### Is the position in the inputs at all? (probe, X-ray folds only)\n",
+              f"A separate gradient-boosting classifier on the same 75 inputs, on-site (≤ 1 Å) against beside (1.2-2.4 Å) points among those a held-out "
+              f"model scores p ≥ 0.5. Held-out AUC {min(pr['auc_by_fold']):.2f}-{max(pr['auc_by_fold']):.2f} (chance 0.5). "
+              "Placement ordered by probe × p instead of p; one untuned setting.\n",
+              "| Test set | Reference: recovered; false per 100 | Probe order | Recovered at the reference's false count | Difference (95% interval) |",
+              "|---|---|---|---|---|"]
+        for label, v in pr["parts"].items():
+            m = v["probe"]["matched"]
+            L.append(f"| {label} | {v['reference']['recovered_pct']:.1f}%; {v['reference']['false_per_100']:.0f} | "
+                     f"{v['probe']['recovered_pct']:.1f}%; {v['probe']['false_per_100']:.0f} | {m['recovered_pct']:.1f}% | "
+                     f"{m['delta']:+.1f} ({m['delta_ci95'][0]:+.1f} to {m['delta_ci95'][1]:+.1f}) |")
     open(os.path.join(a.out, "mine.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
 
@@ -625,7 +750,7 @@ def plot(a, res):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["oracle", "score-ci", "build", "train", "fit", "capacity", "selfcheck", "report"])
+    ap.add_argument("cmd", choices=["oracle", "score-ci", "build", "train", "fit", "capacity", "probe", "selfcheck", "report"])
     ap.add_argument("--features", default="data/features")
     ap.add_argument("--ref-features", default="data/features_shellhn")
     ap.add_argument("--ref-runs", default="data/runs_shellhn")
@@ -642,5 +767,5 @@ if __name__ == "__main__":
                     help="fit: name=runs dir of Complex I held-out models to compare on their training proteins")
     ap.add_argument("--out", default="results_mine")
     a = ap.parse_args()
-    {"oracle": cmd_oracle, "score-ci": cmd_score_ci, "build": cmd_build, "train": cmd_train, "fit": cmd_fit, "capacity": cmd_capacity,
+    {"oracle": cmd_oracle, "score-ci": cmd_score_ci, "build": cmd_build, "train": cmd_train, "fit": cmd_fit, "capacity": cmd_capacity, "probe": cmd_probe,
      "selfcheck": cmd_selfcheck, "report": cmd_report}[a.cmd](a)

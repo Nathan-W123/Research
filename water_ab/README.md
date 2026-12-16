@@ -528,7 +528,7 @@ By structure, number of waters:
 
 ### Mined near-miss negatives: training on the model's own blockers
 
-**Short answer: it does not help, so the reference pipeline stays.** A fifth of the placed waters sit 1–2.4 Å from a crystal water and block its site. Removing them with knowledge of the crystal waters would lift recovery from 79.9% to 94.8% on X-ray proteins and from 63.4% to 93.0% on Complex I. Retraining Model B with those points as negatives gets none of that: at the same false count recovery is 10 points lower on X-ray proteins, 2 lower on Complex I held out and 9 lower on leave-one-out. A milder version changes nothing on X-ray proteins and loses 1–3 points on Complex I.
+**Short answer: it does not help, so the reference pipeline stays.** A fifth of the placed waters sit 1–2.4 Å from a crystal water and block its site. Removing those once, using the crystal waters, would lift recovery from 79.9% to 88.5% on X-ray proteins and from 63.4% to 75.3% on Complex I; removing every replacement as well, to 94.8% and 93.0%. Retraining Model B with those points as negatives gets none of that: at the same false count recovery is 10 points lower on X-ray proteins, 2 lower on Complex I held out and 9 lower on leave-one-out. A milder version changes nothing on X-ray proteins and loses 1–3 points on Complex I. The check did turn up a lead: a second classifier, trained only to tell a site from the points beside it, adds about 2 points on X-ray proteins.
 
 **What was tried** (`scripts/mine.py`). The reference training set draws its near-miss negatives at random from the cavity points 1.2–2.4 Å from a crystal water. Here the model chooses them: a model that never saw the protein scores its cavity points, and the near-miss points it takes for water become the negatives.
 
@@ -539,7 +539,7 @@ By structure, number of waters:
 | Blockers + high-score | the placed blockers, the rest redrawn from the p ≥ 0.5 points |
 | Placed blockers, X-ray only | as the first, but Complex I structures keep their random near misses (X-ray folds only) |
 
-Set size and the water : non-water ratio are those of the reference set; same 75 inputs, 4-2 network, 5 seeds. The model that mines a protein was trained on neither that protein nor the test proteins of the model being trained (50 extra miner models, 190 retrained models; `scripts/run_mine.sh`).
+Set size and the water : non-water ratio are those of the reference set; same 75 inputs, 4-2 network, 5 seeds. The model that mines a protein was trained on neither that protein nor the test proteins of the model being trained (50 extra miner models, 190 retrained models; `scripts/run_mine.sh`). In X-ray proteins the placed blockers replace about half of the random near misses. In Complex I structures there are more blockers than near-miss negatives, so they replace 96–98% of the random near misses and 9–12% of the original random negatives as well.
 
 **Result.** Recovered %; false per 100 at p ≥ 0.5, then the difference in recovery at the reference's false count (threshold moved; paired by protein, 95% interval from resampling proteins):
 
@@ -553,11 +553,11 @@ Set size and the water : non-water ratio are those of the reference set; same 75
 
 ![Recovery against false waters for the reference and the three mined training sets](results_mine/mine_curves.png)
 
-- **No set is adopted.** The choice was to be made on X-ray folds f0–f1; the best there (high-score near misses) is −0.4 points (−2.2 to +1.4). The Complex I intervals rest on five structures; every structure is lower for every set except one (6YJ4, placed blockers, held out: +0.6).
+- **No set is adopted.** The choice was to be made on X-ray folds f0–f1; the best there (high-score near misses) is −0.4 points (−2.2 to +1.4). The Complex I intervals rest on five related structures; with the 4-2 network every structure is lower for every set except one (6YJ4, placed blockers, held out: +0.6).
 - **Fewer false waters at p ≥ 0.5 is a stricter threshold, not a gain.** High-score near misses place 169 false per 100 on Complex I held out instead of 262, but recovery falls to 52.4%; at 262 false it recovers 60.8% against 63.4%.
-- **Most of the damage comes from the blockers mined on Complex I.** With blockers from X-ray proteins only, the loss is about 2 points (X-ray folds −1.7, Complex I held out −2.1). With Complex I blockers added (about three quarters of the roughly 2,900 mined points in an X-ray fold's training set) it is 9–10. Complex I has twice as many blockers per water, and some of them may be real waters its model lacks: 22% of the placed waters beside a modelled water have a water at that spot in another structure, against 11% of random points beside a water.
+- **The damage grows with the Complex I blockers.** With blockers from X-ray proteins only the loss is about 2 points (X-ray folds −1.7, Complex I held out −2.1). With Complex I blockers added (about three quarters of the roughly 2,900 mined points in an X-ray fold's training set) it is 9–10. Two things change together and were not separated: the number of blockers (Complex I has twice as many per water), and the certainty of the label. A blocker is called wrong because a modelled water sits 1–2.4 Å away, and in a cryo-EM model that position may itself be off. Of the reference pipeline's placed waters 1–2.4 Å from a modelled water, 22% have a water within 1 Å in another structure, against 11% of random points beside a water.
 
-**Why it fails** (`mine.py oracle`, `mine.py fit`, `mine.py capacity`).
+**Why it fails** (`mine.py oracle`, `mine.py fit`, `mine.py capacity`). The oracle rows use the reference model's scores with everything else unchanged; they are not a limit on what retraining could reach.
 
 | | X-ray, 5 folds | Complex I held out | Complex I leave-one-out |
 |---|---|---|---|
@@ -567,16 +567,33 @@ Set size and the water : non-water ratio are those of the reference set; same 75
 | Rounds needed, median per protein | 3 | 24 | 18 |
 | Placed waters beside a crystal water | 19.5% | 19.5% | 18.4% |
 | … of them within 1.5 Å of it | 54% | 44% | 43% |
-| Reference, recovered within 1.0 / 1.5 / 2.0 Å | 79.9 / 91.6 / 96.8% | 63.4 / 86.5 / 95.5% | 66.1 / 87.0 / 95.5% |
+| Crystal waters with a placed water within 1.0 / 1.5 / 2.0 Å | 79.9 / 91.6 / 96.8% | 63.4 / 86.5 / 95.5% | 66.1 / 87.0 / 95.5% |
+| Chance: random cavity points with a placed water within 1.5 / 2.0 Å | 23 / 33% | 38 / 55% | 37 / 54% |
 
-- **A blocker is a small position error, not a wrong site.** The reference pipeline puts a water within 2 Å of 95–97% of the crystal waters; the 1 Å rule is where it loses them.
-- **Remove one blocker and a neighbour takes its place.** Even the oracle needs a median 3 rounds on X-ray proteins and 24 on Complex I.
-- **The model learns the mined points, but not relative to the sites.** On the proteins it was trained on, the model trained on blockers scores 59% of them as water (reference 94%), and a blocker outranks the site it blocks 14% of the time (47%). Yet recovery on those same proteins falls from 81.0% to 75.7%, and the share of placed waters beside a crystal water rises from 20.4% to 22.5%. The sites lose score along with the blockers.
-- **A larger network does not change this.** With the 64-32 network, Complex I held out: −0.2 points (−2.6 to +1.0) for placed blockers, −0.7 (−2.4 to +0.1) for blockers + high-score; on its own training proteins recovery falls from 79.8% to 73.7%.
+- **On X-ray proteins a blocker is more often a near miss in position than a wrong site.** 54% of them sit within 1.5 Å of the water, and the pipeline puts a water within 2 Å of 96.8% of the crystal waters, against 33% of random cavity points. On Complex I the same figure (95.5%) says less: 3.3 waters are placed per crystal water, so 55% of random cavity points have one within 2 Å, and 56% of the blockers are more than 1.5 Å from the water.
+- **Remove one blocker and a neighbour takes its place.** The oracle needs a median 3 rounds on X-ray proteins and 24 on Complex I before no blocker is left.
+- **The retrained model does the same.** On the proteins it was trained on, the model trained on placed blockers did learn them: it scores 59% of them as water (reference 94%), and a blocker outranks the site it blocks 14% of the time (47%). Yet it loses 498 waters there that the reference recovers. In 395 of them (79%) another near-miss point that was not mined takes the site; in 33 (7%) the site falls below p 0.5. Recovery on those proteins falls from 81.0% to 75.7%. What the model learns about a mined point does not carry to the points around it.
+- **With high-score near misses the sites lose score instead.** Of the 424 waters that model loses on its training proteins, 211 (50%) have their site below p 0.5.
+- **A larger network is no longer worse, and still not better.** 64-32 network, Complex I held out: −0.2 points (−2.6 to +1.0) for placed blockers, with 2 of 5 structures up, and −0.7 (−2.4 to +0.1) for blockers + high-score. On its own training proteins the pattern is the same (recovery 79.8% → 73.7%; 416 of 516 lost waters go to a near-miss point that was not mined). This was run for Complex I held out and two sets only, and these models stop after 4–11 epochs, so it does not show what a 64-32 network could fit.
 
-**What this means.** With these 75 inputs the model finds a water site to within about 2 Å but cannot tell the site from a point 1–2 Å beside it. Harder negatives do not add that information; they lower the score of the whole neighbourhood. Position needs a signal the inputs do not carry. For Complex I the cryo-EM map is the obvious one.
+**What this means.** Trained point by point with these labels, Model B does not separate a site from the points 1–2 Å beside it, and harder negatives do not teach it to. The inputs do hold some positional signal (`mine.py probe`, found by the independent review and reproduced here). A separate gradient-boosting classifier on the same 75 inputs, trained to tell on-site points (≤ 1 Å from a crystal water) from beside points (1.2–2.4 Å) among those a held-out model scores p ≥ 0.5, reaches a held-out AUC of 0.74–0.75 (chance 0.5). Ordering the reference model's p ≥ 0.5 points by probe × p instead of p:
 
-**Checked.** `mine.py selfcheck` re-reads every training set (size, water count and waters equal the reference set; no duplicate points; every mined point is a grid point 1.2–2.4 Å from a crystal water that its miner scores p ≥ 0.5), re-derives the leak rule from the folds files for all 2,375 (test fold, protein) pairs, and places the blockers again with a second routine (39,166 of 39,186 agree).
+| Test set | Reference | Probe order | Difference at the reference's false count |
+|---|---|---|---|
+| X-ray folds f0–f1 | 80.3; 68 | 83.4; 71 | +2.8 (+0.6 to +4.7) |
+| X-ray folds f2–f4 | 79.5; 71 | 81.8; 74 | +2.1 (+0.3 to +3.9) |
+
+That is one untuned setting on X-ray proteins only, and about 2 points against the 9–15 the oracle shows. It is a lead for a next step, not a result. For Complex I the cryo-EM map is the other candidate signal for position.
+
+**Checked.**
+- `mine.py selfcheck` re-reads every training set (size, water count and waters equal the reference set; no duplicate points) and re-derives the leak rule from the folds files for all 2,375 (test fold, protein) pairs. On a sample (4 X-ray proteins per fold and arm, and every Complex I structure) it also checks that each mined point is a grid point 1.2–2.4 Å from a crystal water that its miner scores p ≥ 0.5, and places the blockers again with a second routine (39,166 of 39,186 agree).
+- An independent review recomputed the result table with its own placement, tally, threshold matching and bootstrap (within 0.1 point), re-derived the leak rule from the raw files (including each of the 335 run files' stored input scaling, recomputed from the training list it claims), recomputed miner scores from the saved weights, and checked all 8,082 training-set files. It found no difference between reference and retrained models other than the negatives that could explain the result. Its caveats were about the explanations above, which now follow its findings: the two oracle figures kept apart, chance levels beside the 2 Å figures, what happens at the lost sites, the limits of the 64-32 check, and the probe.
+
+**Limits.**
+- Early stopping of a retrained model uses the mined version of the same validation proteins (best validation loss 0.34–0.41 against 0.23 for the reference), and 12 of 190 retrained runs reached the 150-epoch limit (reference: none).
+- Complex I intervals come from resampling five related structures and are not calibrated.
+- One round of mining only. The 64-32 network was not run on the X-ray folds or leave-one-out, and the probe not on Complex I.
+- Not verified independently: the leave-one-out oracle rows, the repeated oracle on Complex I, and the changes made after the review.
 
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.

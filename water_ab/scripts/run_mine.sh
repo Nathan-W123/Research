@@ -24,6 +24,7 @@ python3 scripts/followup.py score --runs data/runs_s64 --tag s64 --archs h64-32
 for arm in blk both; do python3 scripts/followup.py score --runs data/runs_mine64_$arm --tag m64$arm --archs h64-32; done
 python3 scripts/mine.py fit --arch h64-32 --fit-runs reference=data/runs_s64 blk=data/runs_mine64_blk both=data/runs_mine64_both
 python3 scripts/mine.py capacity --arms blk both
+python3 scripts/mine.py probe
 python3 scripts/mine.py selfcheck
 python3 scripts/mine.py selfcheck --arms blkx --splits xray_cv
 python3 scripts/mine.py report
