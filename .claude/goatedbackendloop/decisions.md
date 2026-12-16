@@ -100,3 +100,10 @@
 - Source: assumption, unconfirmed
 - Revisit if: a position model changes which near-miss points matter, or the user wants further mining rounds.
 
+### D-15 · Next task: second-stage position model (2026-12-16)
+- Decision: T-06 builds a second classifier that tells a water site from the points beside it and uses it to order the reference model's placements. Design choices are picked on X-ray folds f0-f1 only, then frozen and run once on f2-f4, Complex I held out and Complex I leave-one-out.
+- Why: the only positive lead from T-05 (untuned probe: AUC 0.74-0.75, +2.1 points on X-ray f2-f4 at the same false count); 19.5% of placed waters sit beside a crystal water, and removing them with perfect knowledge would lift recovery 79.9 -> 94.8% (X-ray) and 63.4 -> 93.0% (Complex I held out).
+- Alternatives considered: re-scoring earlier Complex I comparisons against the fuller reference (backlog 2); further evidence for the unsupported new waters (backlog 3); stop.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user prefers another next step.
+
