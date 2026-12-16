@@ -135,3 +135,10 @@
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user prefers another next step.
 
+
+### D-20 · Water sites: how waters of the five structures are grouped, and what agreement means (2026-12-16)
+- Decision: a site is a group of waters (placed waters of the second-stage list and deposited waters) linked at 1 A after a local C-alpha carry; links are added shortest first and a link that would put two placed, or two deposited, waters of one structure into a site is skipped. "Recovered" keeps its meaning (a placed water of the same structure within 1 A); a site's "placed + deposited" does not imply it, and the site table gives the distance. Agreement between lists is reported as a second reading by the same model, not as independent evidence; it is used to rank inside tiers A and B. Counts of agreeing sites are stated beside the same count for random-order lists.
+- Why: pilot before building: 98% of links hold both ways, plain linking chains 83 groups (3.6% of waters). New sites placed in 2+ structures: 1,126 against 1,068-1,097 for random-order lists, so the count alone is what the first stage gives. At equal score and equal local water density a water that another list also places is +12.9 points more often on the own deposited model and +8.4 points more often on a density peak.
+- Alternatives considered: mutual-nearest links only (69 chained groups instead of 83, same problem); 0.75 A links (14 chained groups, 14% more groups, splits real sites); plain connected groups (a site could hold two waters of one structure); agreement counted through the sites for the within-tier test (rejected: an own deposited water can be the link).
+- Source: assumption, unconfirmed
+- Revisit if: the user wants another radius or grouping rule, only cavity waters in the table, or the site table built from another list; the list changes (D-18).
