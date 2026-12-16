@@ -12,28 +12,28 @@ Sessions: 0 · Last consolidated: never
 - Adjustment: before building a fix for a failure rate, first (1) split the failures by cause from existing outputs, (2) where the fix feeds the model new information, run the cheapest oracle version of that information, and (3) where the fix is retraining, run the smallest pilot and check on the training data itself that the model can do what the oracle assumes. An oracle shows headroom, not that the model can reach it. Put all three in the brief.
 - Scope: workflow
 - Status: provisional
-- Outcomes: +2026-12-16 helped (T-02 measured where Complex I false waters come from before any further model change: about half is a reference gap) · ±2026-12-16 mixed (T-05: the oracle promised +9 to +30 points and retraining lost 2 to 10; a 15-minute pilot and a 2-minute fit check on the training proteins showed it before the 30-minute full run, but neither was in the brief; step 3 added)
+- Outcomes: +2026-12-16 helped (T-02 measured where Complex I false waters come from before any further model change: about half is a reference gap) · ±2026-12-16 mixed (T-05: the oracle promised +9 to +30 points and retraining lost 2 to 10; a 15-minute pilot and a 2-minute fit check on the training proteins showed it before the 30-minute full run, but neither was in the brief; step 3 added) · +2026-12-16 helped (T-06: cause, oracle and pilot were in the brief; the pilot's +2 to +3 points on X-ray predicted the size of the result, +3.9)
 ### L-05 · Run the cheap check instead of arguing it is not needed
 - Observation: a planned strict check was first skipped with an argument that it could only favour the new model; an independent reviewer showed the argument was unsound. Running it took 5 minutes and settled the point.
 - Evidence: 2026-12-16 · water_ab task T-01: strict Complex I held-out re-run (30 models) gave -1.0 / -1.1 against -1.1 / +0.1 in the main run.
 - Adjustment: when a success criterion names a check, run it before the write-up; do not replace a check that costs minutes with reasoning about what it would show.
 - Scope: workflow
 - Status: provisional
-- Outcomes: +2026-12-16 helped (T-02: re-scoring against the fuller reference took minutes and overturned the draft conclusion) · +2026-12-16 helped (T-03: three reviewer findings confirmed by a 2-minute script before any code changed) · +2026-12-16 helped (T-05: eight reviewer findings confirmed by one scratch script before the write-up changed)
+- Outcomes: +2026-12-16 helped (T-02: re-scoring against the fuller reference took minutes and overturned the draft conclusion) · +2026-12-16 helped (T-03: three reviewer findings confirmed by a 2-minute script before any code changed) · +2026-12-16 helped (T-05: eight reviewer findings confirmed by one scratch script before the write-up changed) · +2026-12-16 helped (T-06: nine reviewer findings confirmed by one 5-minute run, `position.py extra`, before the write-up changed)
 ### L-10 · Hold outward-facing write-ups until the independent check returns
 - Observation: the independent check changed the conclusion or its wording in all three tasks of this session. In T-02 the first write-up had to be corrected; in T-03 the report document was held until the check returned and needed one write.
 - Evidence: 2026-12-16 · water_ab tasks T-01, T-02, T-03: each independent check returned findings that changed headline wording (oracle label; denominator of the false ratio; two "floors" and the chance level).
 - Adjustment: on analysis tasks, commit work-in-progress results, but publish the shared report and state headline claims only after the independent check; budget one fix-and-rerun cycle after it.
 - Scope: workflow
 - Status: provisional
-- Outcomes: +2026-12-16 helped (T-04: the report document was written once, after the review's five findings were fixed) · +2026-12-16 helped (T-05: the report document was written once, after eight findings on the explanations were fixed)
+- Outcomes: +2026-12-16 helped (T-04: the report document was written once, after the review's five findings were fixed) · +2026-12-16 helped (T-05: the report document was written once, after eight findings on the explanations were fixed) · +2026-12-16 helped (T-06: the report document was written once, after the review changed the headline from 'helps on every test set' to 'clearest on Complex I' and replaced the intervals with refit ranges)
 ### L-12 · Check the draft against the project's lessons before it goes to review
 - Observation: three lessons already on file were read at the start of the task and still missed in the first draft: an oracle called an upper bound, two oracle figures under one claim, and a count without its chance level. The independent review caught all three. It also found a positive lead (a second classifier for position) that no check of mine was looking for.
 - Evidence: 2026-12-16 · water_ab task T-05: review findings 1, 5 and 6 repeat project lessons L-04, L-07 and L-11; the probe (+2 points) came from the reviewer.
-- Adjustment: before handing a write-up to the reviewer, go through the project's lessons one by one against the draft and fix what they name. In the reviewer's brief, also ask what the data show that the write-up does not say.
+- Adjustment: before handing a write-up to the reviewer, go through the project's lessons one by one against the draft and fix what they name. For each headline number also ask: was this partition used before, how much does a refit move it, and does the table measure the thing the sentence claims. In the reviewer's brief, also ask what the data show that the write-up does not say.
 - Scope: workflow
 - Status: provisional
-- Outcomes:
+- Outcomes: ±2026-12-16 mixed (T-06: the lessons check added the chance level before review, and asking what the data show beyond the write-up returned the waters lost, the radius dependence and the unchanged far false waters; but the draft still overclaimed in three places the project lessons did not name: a test partition already used by the pilot, single-fit intervals, an importance table read as placement gain)
 ## Retired
 ## Changelog
 - 2026-12-16 · created; stated preferences copied from the user's standing preferences
@@ -42,3 +42,4 @@ Sessions: 0 · Last consolidated: never
 - 2026-12-16 · added L-10 (provisional) after task T-03; L-05 gained an outcome
 - 2026-12-16 · L-10 gained one supporting outcome from task T-04 (same session, still provisional)
 - 2026-12-16 · after task T-05: L-01 extended (pilot and training-data check beside the oracle); added L-12 (provisional); L-05 and L-10 each gained an outcome
+- 2026-12-16 · after task T-06: L-12 extended (three questions per headline number); L-01, L-05, L-10 and L-12 each gained an outcome (same session, still provisional)

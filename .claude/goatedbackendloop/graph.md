@@ -10,6 +10,7 @@
 - C:mapcheck · samples the deposited cryo-EM maps at placed waters and anchor points · water_ab/scripts/mapcheck.py
 - C:waterlist · writes the placed waters of each Complex I structure with tier and evidence · water_ab/scripts/waterlist.py, water_ab/results_waters
 - C:mine · mined near-miss training sets (held-out miners, leak rule), retraining, oracle, fit check, position probe, report · water_ab/scripts/mine.py, run_mine.sh, water_ab/results_mine
+- C:position · second-stage classifier for the exact position (site against the other high-scoring points), placement in the order q x p, controls, refit seeds, report · water_ab/scripts/position.py, run_position.sh, water_ab/results_position
 - C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results*
 ## Tasks
 - T-01 · neighbour-water inputs (Model C) + swap step, evaluated against the best pipeline · 2026-12-16 · done
@@ -17,7 +18,7 @@
 - T-03 · Complex I placed waters checked against the cryo-EM maps: 23% of unconfirmed waters near a density peak (matched chance 9%), support rises with probability 29% -> 66% · 2026-12-16 · done
 - T-04 · ranked water list for the five Complex I structures (probability, tier, evidence; CSV + PDB): 975 tier A/B new sites that another structure models · 2026-12-16 · done
 - T-05 · mined near-miss negatives, Model B retrained: no gain (-10 points X-ray, -2 to -9 Complex I for placed blockers); position probe +2 points on X-ray as a lead · 2026-12-16 · done
-- T-06 · second-stage position model (site vs beside classifier ordering the placements) · 2026-12-16 · running
+- T-06 · second-stage position model ordering the placements: +3.9 points on X-ray f2-f4, +6.2 / +4.7 on Complex I at the reference's false count; far false waters unchanged · 2026-12-16 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -100,3 +101,19 @@
 - L-13 --applies-to--> C:mine · 2026-12-16
 - L-04 --applies-to--> C:mine · 2026-12-16
 - T-06 --decided--> D-15 · 2026-12-16
+- C:position --depends-on--> C:mine · 2026-12-16
+- C:position --depends-on--> C:placement · 2026-12-16
+- C:position --depends-on--> C:xstruct · 2026-12-16
+- T-06 --touched--> C:position · 2026-12-16
+- T-06 --fixed--> C:mine · 2026-12-16
+- T-06 --fixed--> C:placement · 2026-12-16
+- C:report --depends-on--> C:position · 2026-12-16
+- T-06 --touched--> C:report · 2026-12-16
+- T-06 --decided--> D-16 · 2026-12-16
+- D-16 --governs--> C:position · 2026-12-16
+- T-06 --taught--> L-14 · 2026-12-16
+- T-06 --taught--> L-15 · 2026-12-16
+- L-14 --applies-to--> C:position · 2026-12-16
+- L-15 --applies-to--> C:position · 2026-12-16
+- L-13 --applies-to--> C:position · 2026-12-16
+- L-03 --applies-to--> C:position · 2026-12-16

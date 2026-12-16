@@ -1,12 +1,13 @@
 # Project lessons
+Last consolidated: 2026-12-16 (after T-06, file past 80 lines: one outcome recorded under both L-04 and L-07 kept under L-04 only; no duplicate lessons, none validated yet to compress)
 
 ### L-02 · Heavy analyses one at a time
 - Observation: the report was killed (exit 137) while a second analysis ran beside it.
 - Evidence: 2026-12-16 03:30 UTC · `wctx.py report` and `wctx.py bound` together exceeded the shared 15 GB limit; alone each finishes.
-- Adjustment: run report / bound / scoring jobs one after another; free per-split caches inside long reports.
+- Adjustment: run report / bound / scoring jobs one after another; free per-split caches inside long reports. After a memory kill, measure the step's peak memory alone before treating it as load.
 - Scope: project
 - Status: provisional
-- Outcomes: +2026-12-16 helped (report re-run alone finished in 9 min; strict-check training, bound and report then run one after another with no failure)
+- Outcomes: +2026-12-16 helped (report re-run alone finished in 9 min; strict-check training, bound and report then run one after another with no failure) · -2026-12-16 incomplete (T-05's two memory kills were worked around as load; T-06 found the cause, a score loader that kept one decompressed copy of the whole array per protein, about 9 GB. Adjustment extended: after a memory kill, measure the step's peak memory alone before working around it)
 
 ### L-03 · A setting chosen on the tuning folds looks about 1 point better there than elsewhere
 - Observation: the swap step gained +1.8 points on X-ray folds f0-f1 (where its setting was chosen) and +1.0 on f2-f4.
@@ -14,7 +15,7 @@
 - Adjustment: quote the untuned folds (and Complex I) as the result; quote the tuning-fold number only as the selection record.
 - Scope: project
 - Status: provisional
-- Outcomes:
+- Outcomes: +2026-12-16 helped (T-06: chosen on f0-f1 +4.2, elsewhere +3.9; the choice was committed before the other partitions were run) · -2026-12-16 gap (T-06: f2-f4 had already been scored by the T-05 probe, so they were not untouched for the idea; see L-14)
 
 ### L-04 · One name, one measure; an oracle is not an upper bound
 - Observation: the write-up used "gain" for two different measures in two tables and called a model fed the true answer an "upper bound on the approach".
@@ -39,7 +40,7 @@
 - Adjustment: for every anchored estimate list each input (yardstick, chance level, thresholds) with the direction it pushes; write "at least" or "at most" only if all push the same way; otherwise call it an estimate and show the sensitivity table and an interval.
 - Scope: project
 - Status: under revision
-- Outcomes: -2026-12-16 didn't help as first written (T-03: yardstick bias stated, estimate still mislabelled a floor); adjustment rewritten above · -2026-12-16 not applied to the first draft (T-05: an oracle with the other scores held fixed was called an upper bound on retraining; see L-12 for the checklist that should catch this)
+- Outcomes: -2026-12-16 didn't help as first written (T-03: yardstick bias stated, estimate still mislabelled a floor); adjustment rewritten above
 
 ### L-08 · A chance level needs control points that sit where the tested points sit
 - Observation: random cavity points were used as chance for placed waters, but they lie closer to the protein (median 2.5-2.6 A against 2.7 A), where a density peak has less room. Chance was 6.4% unmatched and 9.2% matched.
@@ -63,12 +64,28 @@
 - Adjustment: when a column or a count rests on a test, print the test's chance rate beside it in the same table, and lead with the class that stands furthest above chance.
 - Scope: project
 - Status: provisional
-- Outcomes: -2026-12-16 not applied to the first draft (T-05: "a placed water within 2 A of 95-97% of crystal waters" was written without chance, which is 33% on X-ray and 55% on Complex I; fixed after the review, and the claim now holds for X-ray only)
+- Outcomes: -2026-12-16 not applied to the first draft (T-05: "a placed water within 2 A of 95-97% of crystal waters" was written without chance, which is 33% on X-ray and 55% on Complex I; fixed after the review, and the claim now holds for X-ray only) · +2026-12-16 helped (T-06: the site-first rate was given with its random-order level before review; the reviewer asked only for the mean of several random orders)
 
 ### L-13 · Points beside a positive cannot be taught as negatives one at a time
 - Observation: retraining on the model's own blockers (placed waters 1-2.4 A from a crystal water) lowered those points but lost recovery: a neighbouring near-miss point that was not mined took the site (79% of 498 lost waters), or the site itself fell below 0.5 (50% of 424 for high-score near misses). An oracle that deletes the blockers with all other scores fixed had shown +9 to +12 points.
 - Evidence: 2026-12-16 · T-05: results_mine/mine.md, fit_h4.json, oracle.md; position probe (probe.json) +2.1 to +2.8 points on X-ray folds.
 - Adjustment: do not spend further training runs on harder near-miss negatives for the point classifier. Treat position as its own problem (second-stage model on the candidates, or the map on Complex I), and judge any such step first on the training proteins: does the site outrank its neighbours afterwards.
+- Scope: project
+- Status: provisional
+- Outcomes: +2026-12-16 helped (T-06: position treated as its own problem; a second-stage classifier on the candidates adds +3.9 on X-ray f2-f4, +6.2 / +4.7 on Complex I at the reference's false count)
+
+### L-14 · A pilot scored on the test folds spends them
+- Observation: the T-05 probe was scored on X-ray folds f2-f4 (+2.1) and that number was the reason T-06 was started. T-06 then reported +3.9 on f2-f4 as the untouched result; the review pointed out that only the step from the probe (+1.9, +0.2 to +3.5) is new there. Complex I had not been scored and is the clean test.
+- Evidence: 2026-12-16 · T-06 review finding 1, confirmed with `position.py extra` (row "probe"); decisions.md D-15 cites the f2-f4 number.
+- Adjustment: score pilots and probes on the tuning folds only. If a pilot has already been scored on a test partition, say so in the brief and report the step from the pilot on that partition, not the step from the reference.
+- Scope: project
+- Status: provisional
+- Outcomes:
+
+### L-15 · Every trained stage gets refit seeds, not only the networks
+- Observation: the second stage (gradient boosting with early stopping) was fitted once. The interval from resampling five related structures was +5.5 to +7.1; five refits give +5.5 to +7.0 for the total but move single structures by 1 to 5 points, and leave-one-out by ±1. The networks had five seeds from the start; the new stage did not.
+- Evidence: 2026-12-16 · T-06 review finding 3, confirmed with `position.py extra` (results_position/extra.json, "seeds").
+- Adjustment: for any fitted stage with randomness (subsampling, early-stopping split, initialisation), refit with at least five seeds as part of the main run and print the range beside the resampling interval. With five or fewer test units, lead with the refit range.
 - Scope: project
 - Status: provisional
 - Outcomes:

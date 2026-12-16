@@ -107,3 +107,9 @@
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user prefers another next step.
 
+### D-16 · Second-stage position model: design, and how far it is adopted (2026-12-16)
+- Decision: the second stage is a gradient-boosting classifier (97 inputs: Model B's 75, its score, 19 numbers on the score and energy field within 2.4 A) trained on p >= 0.5 points of held-out-scored training proteins, label "within 1 A of a crystal water", every other p >= 0.5 point beyond 1.2 A as negative; placement order q x p. For Complex I it is trained on the X-ray proteins only. It is reported as an improvement over the reference order; the ranked water list (results_waters) and earlier comparisons still use the reference order until the list is regenerated.
+- Why: at the reference's false count +3.9 on X-ray f2-f4 (refits +3.7 to +4.5), +6.2 on Complex I held out (+5.5 to +7.0), +4.7 leave-one-out (+3.8 to +5.7); all five structures gain in every refit; permuted q costs 10 to 15 points. Chosen among 12 configurations on X-ray folds f0-f1 and committed (abfa524) before the other partitions were run.
+- Alternatives considered: beside points only as negatives (+3.6 on f0-f1 with the grid inputs); exponent 2 on q (+4.0); 75 inputs only (+3.0 X-ray, +3.0 / +1.5 Complex I); adding the other four Complex I structures to its training (leave-one-out +4.7 again); radii off the 0.5 A lattice (review: +4.3 / +6.7 / +5.0, inside the refit range; not changed after the test results were known).
+- Source: assumption, unconfirmed
+- Revisit if: the user wants the reference order kept, the search grid or Model B changes (the grid inputs depend on both), or a refit ensemble is adopted.
