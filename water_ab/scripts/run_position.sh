@@ -3,7 +3,7 @@
 # around it re-orders the reference model's p >= 0.5 points. No network is trained here.
 # Needs the reference pipeline's scores (data/followup/shellhn_*), the X-ray-only fold models' scores (s1x_*, from
 # scripts/run_wctx_strict.sh) and the pair models' scores (s2x_*, from scripts/run_mine.sh).
-# About 16 minutes on 4 cores. Run the steps one after another: together they exceed 15 GB.
+# About 20 minutes on 4 cores. Run the steps one after another: together they exceed 15 GB.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,6 +12,7 @@ python3 scripts/position.py run               # the chosen one on every partitio
 python3 scripts/position.py run --shuffle     # control: shuffled training labels -> results_position/control.json
 python3 scripts/position.py selfcheck
 python3 scripts/position.py importance        # which inputs the second stage uses (X-ray folds f0-f1)
+python3 scripts/position.py ensemble          # q averaged over five refits, stored for scripts/waterlist2.py (~4 min)
 python3 scripts/position.py fuller            # Complex I against the waters of all five structures
 python3 scripts/position.py extra             # inputs left out, 5 refit seeds, position vs ranking, waters gained and lost, other radii (~6 min)
 python3 scripts/position.py report            # results_position/position.md, position_curves.png

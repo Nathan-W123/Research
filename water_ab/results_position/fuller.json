@@ -65,6 +65,39 @@
      "false_per_100": 153.76344086021504
     }
    }
+  },
+  "mean_q": {
+   "placed": 13781,
+   "false": 8964,
+   "rec": 4253,
+   "n_int": 6887,
+   "missing_internal": 2837,
+   "missing_recovered": 1371,
+   "recovered_pct": 61.75402933062291,
+   "false_per_100": 130.15826920284593,
+   "missing_recovered_pct": 48.32569615791329,
+   "by_structure": {
+    "8OM1": {
+     "recovered_pct": 66.22596153846153,
+     "false_per_100": 97.89663461538461
+    },
+    "7O71": {
+     "recovered_pct": 60.95940959409594,
+     "false_per_100": 144.20664206642067
+    },
+    "7R44": {
+     "recovered_pct": 64.32272390821613,
+     "false_per_100": 114.21169504071058
+    },
+    "7ZMB": {
+     "recovered_pct": 59.50617283950617,
+     "false_per_100": 151.19341563786008
+    },
+    "6YJ4": {
+     "recovered_pct": 56.29800307219662,
+     "false_per_100": 153.68663594470047
+    }
+   }
   }
  },
  "Complex I, leave-one-out": {
@@ -131,6 +164,39 @@
     "6YJ4": {
      "recovered_pct": 54.60829493087557,
      "false_per_100": 146.6973886328725
+    }
+   }
+  },
+  "mean_q": {
+   "placed": 13282,
+   "false": 8485,
+   "rec": 4279,
+   "n_int": 6887,
+   "missing_internal": 2837,
+   "missing_recovered": 1387,
+   "recovered_pct": 62.131552199796715,
+   "false_per_100": 123.2031363438362,
+   "missing_recovered_pct": 48.88967218893197,
+   "by_structure": {
+    "8OM1": {
+     "recovered_pct": 67.3076923076923,
+     "false_per_100": 86.95913461538461
+    },
+    "7O71": {
+     "recovered_pct": 61.18081180811808,
+     "false_per_100": 134.31734317343174
+    },
+    "7R44": {
+     "recovered_pct": 63.21243523316062,
+     "false_per_100": 113.32346410066617
+    },
+    "7ZMB": {
+     "recovered_pct": 60.65843621399177,
+     "false_per_100": 148.88888888888889
+    },
+    "6YJ4": {
+     "recovered_pct": 56.75883256528418,
+     "false_per_100": 144.23963133640552
     }
    }
   }

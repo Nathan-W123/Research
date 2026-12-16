@@ -1,0 +1,620 @@
+{
+ "settings": {
+  "tag": "shellhn",
+  "arch": "h4",
+  "split": "ci_out",
+  "label": "trained on X-ray proteins only",
+  "H_MIN": 0.4,
+  "score_cutoffs": {
+   "A": 0.7829365593051278,
+   "B": 0.5806425683189431,
+   "C": 0.26176208116733335
+  },
+  "tier_sizes_reference_list": {
+   "A": 3648,
+   "B": 2953,
+   "C": 3525,
+   "D": 3436
+  },
+  "refits": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ },
+ "chance_other_structure_pct": 4.33,
+ "structures": {
+  "8OM1": {
+   "placed": 2888,
+   "placed_reference": 2825,
+   "modelled_internal": 1545,
+   "modelled_all": 2945
+  },
+  "7O71": {
+   "placed": 2873,
+   "placed_reference": 2806,
+   "modelled_internal": 914,
+   "modelled_all": 1616
+  },
+  "7R44": {
+   "placed": 2546,
+   "placed_reference": 2515,
+   "modelled_internal": 535,
+   "modelled_all": 905
+  },
+  "7ZMB": {
+   "placed": 2651,
+   "placed_reference": 2630,
+   "modelled_internal": 882,
+   "modelled_all": 1593
+  },
+  "6YJ4": {
+   "placed": 2823,
+   "placed_reference": 2786,
+   "modelled_internal": 174,
+   "modelled_all": 275
+  }
+ },
+ "tally_deposited": {
+  "reference order": {
+   "placed": 13562,
+   "recovered_pct": 63.4320987654321,
+   "false_per_100": 261.82716049382714,
+   "n_internal": 4050
+  },
+  "second-stage order": {
+   "placed": 13781,
+   "recovered_pct": 71.1604938271605,
+   "false_per_100": 259.4567901234568,
+   "n_internal": 4050
+  }
+ },
+ "by_structure_tally": {
+  "reference order": {
+   "8OM1": {
+    "placed": 2825,
+    "false": 1719,
+    "rec": 949,
+    "n_pos": 1545,
+    "near": 739,
+    "rec15": 1322,
+    "rec20": 1464
+   },
+   "7O71": {
+    "placed": 2806,
+    "false": 2135,
+    "rec": 606,
+    "n_pos": 914,
+    "near": 406,
+    "rec15": 784,
+    "rec20": 867
+   },
+   "7R44": {
+    "placed": 2515,
+    "false": 2032,
+    "rec": 405,
+    "n_pos": 535,
+    "near": 185,
+    "rec15": 503,
+    "rec20": 527
+   },
+   "7ZMB": {
+    "placed": 2630,
+    "false": 2053,
+    "rec": 512,
+    "n_pos": 882,
+    "near": 512,
+    "rec15": 744,
+    "rec20": 837
+   },
+   "6YJ4": {
+    "placed": 2786,
+    "false": 2665,
+    "rec": 97,
+    "n_pos": 174,
+    "near": 144,
+    "rec15": 152,
+    "rec20": 173
+   }
+  },
+  "second-stage order": {
+   "8OM1": {
+    "placed": 2888,
+    "false": 1673,
+    "rec": 1064,
+    "n_pos": 1545,
+    "near": 648,
+    "rec15": 1369,
+    "rec20": 1475
+   },
+   "7O71": {
+    "placed": 2873,
+    "false": 2131,
+    "rec": 672,
+    "n_pos": 914,
+    "near": 349,
+    "rec15": 818,
+    "rec20": 877
+   },
+   "7R44": {
+    "placed": 2546,
+    "false": 2013,
+    "rec": 450,
+    "n_pos": 535,
+    "near": 146,
+    "rec15": 515,
+    "rec20": 533
+   },
+   "7ZMB": {
+    "placed": 2651,
+    "false": 2001,
+    "rec": 585,
+    "n_pos": 882,
+    "near": 460,
+    "rec15": 774,
+    "rec20": 837
+   },
+   "6YJ4": {
+    "placed": 2823,
+    "false": 2690,
+    "rec": 111,
+    "n_pos": 174,
+    "near": 126,
+    "rec15": 155,
+    "rec20": 173
+   }
+  }
+ },
+ "by_tier": {
+  "reference order": {
+   "A": {
+    "n": 3648,
+    "own model": 1373,
+    "new: other structure + density peak": 295,
+    "new: other structure": 265,
+    "new: density peak": 256,
+    "beside a modelled water": 636,
+    "new: no support": 823,
+    "beside_supported": 205,
+    "new": 1639,
+    "new_other": 560,
+    "new_peak": 551,
+    "chance_matched": 6.631476160210249,
+    "new_no_other": 1079,
+    "new_no_other_peak": 256,
+    "new_flagged": 816
+   },
+   "B": {
+    "n": 2953,
+    "own model": 713,
+    "new: other structure + density peak": 195,
+    "new: other structure": 220,
+    "new: density peak": 256,
+    "beside a modelled water": 579,
+    "new: no support": 990,
+    "beside_supported": 150,
+    "new": 1661,
+    "new_other": 415,
+    "new_peak": 451,
+    "chance_matched": 7.785443201597243,
+    "new_no_other": 1246,
+    "new_no_other_peak": 256,
+    "new_flagged": 671
+   },
+   "C": {
+    "n": 3525,
+    "own model": 587,
+    "new: other structure + density peak": 141,
+    "new: other structure": 271,
+    "new: density peak": 295,
+    "beside a modelled water": 766,
+    "new: no support": 1465,
+    "beside_supported": 140,
+    "new": 2172,
+    "new_other": 412,
+    "new_peak": 436,
+    "chance_matched": 9.576545963259193,
+    "new_no_other": 1760,
+    "new_no_other_peak": 295,
+    "new_flagged": 707
+   },
+   "D": {
+    "n": 3436,
+    "own model": 285,
+    "new: other structure + density peak": 67,
+    "new: other structure": 188,
+    "new: density peak": 326,
+    "beside a modelled water": 665,
+    "new: no support": 1905,
+    "beside_supported": 117,
+    "new": 2486,
+    "new_other": 255,
+    "new_peak": 393,
+    "chance_matched": 11.637462908237135,
+    "new_no_other": 2231,
+    "new_no_other_peak": 326,
+    "new_flagged": 581
+   },
+   "All": {
+    "n": 13562,
+    "own model": 2958,
+    "new: other structure + density peak": 698,
+    "new: other structure": 944,
+    "new: density peak": 1133,
+    "beside a modelled water": 2646,
+    "new: no support": 5183,
+    "beside_supported": 612,
+    "new": 7958,
+    "new_other": 1642,
+    "new_peak": 1831,
+    "chance_matched": 9.239959940501898,
+    "new_no_other": 6316,
+    "new_no_other_peak": 1133,
+    "new_flagged": 2775
+   }
+  },
+  "second-stage order": {
+   "A": {
+    "n": 3648,
+    "own model": 1625,
+    "new: other structure + density peak": 355,
+    "new: other structure": 291,
+    "new: density peak": 261,
+    "beside a modelled water": 389,
+    "new: no support": 727,
+    "beside_supported": 145,
+    "new": 1634,
+    "new_other": 646,
+    "new_peak": 616,
+    "chance_matched": 6.944830048605928,
+    "new_no_other": 988,
+    "new_no_other_peak": 261,
+    "new_flagged": 907
+   },
+   "B": {
+    "n": 2953,
+    "own model": 798,
+    "new: other structure + density peak": 204,
+    "new: other structure": 249,
+    "new: density peak": 284,
+    "beside a modelled water": 530,
+    "new: no support": 888,
+    "beside_supported": 164,
+    "new": 1625,
+    "new_other": 453,
+    "new_peak": 488,
+    "chance_matched": 8.287204338274927,
+    "new_no_other": 1172,
+    "new_no_other_peak": 284,
+    "new_flagged": 737
+   },
+   "C": {
+    "n": 3525,
+    "own model": 605,
+    "new: other structure + density peak": 158,
+    "new: other structure": 279,
+    "new: density peak": 309,
+    "beside a modelled water": 748,
+    "new: no support": 1426,
+    "beside_supported": 157,
+    "new": 2172,
+    "new_other": 437,
+    "new_peak": 467,
+    "chance_matched": 9.34447698912652,
+    "new_no_other": 1735,
+    "new_no_other_peak": 309,
+    "new_flagged": 746
+   },
+   "D": {
+    "n": 3655,
+    "own model": 245,
+    "new: other structure + density peak": 57,
+    "new: other structure": 176,
+    "new: density peak": 352,
+    "beside a modelled water": 704,
+    "new: no support": 2121,
+    "beside_supported": 93,
+    "new": 2706,
+    "new_other": 233,
+    "new_peak": 409,
+    "chance_matched": 11.869526681691916,
+    "new_no_other": 2473,
+    "new_no_other_peak": 352,
+    "new_flagged": 585
+   },
+   "All": {
+    "n": 13781,
+    "own model": 3273,
+    "new: other structure + density peak": 774,
+    "new: other structure": 995,
+    "new: density peak": 1206,
+    "beside a modelled water": 2371,
+    "new: no support": 5162,
+    "beside_supported": 559,
+    "new": 8137,
+    "new_other": 1769,
+    "new_peak": 1980,
+    "chance_matched": 9.491176424992007,
+    "new_no_other": 6368,
+    "new_no_other_peak": 1206,
+    "new_flagged": 2975
+   }
+  }
+ },
+ "by_structure": {
+  "reference order": {
+   "8OM1": {
+    "n": 2825,
+    "own model": 1106,
+    "new: other structure + density peak": 14,
+    "new: other structure": 28,
+    "new: density peak": 115,
+    "beside a modelled water": 908,
+    "new: no support": 654,
+    "beside_supported": 134,
+    "other_AB": 20,
+    "other_AB_peak": 8
+   },
+   "7O71": {
+    "n": 2806,
+    "own model": 671,
+    "new: other structure + density peak": 87,
+    "new: other structure": 114,
+    "new: density peak": 369,
+    "beside a modelled water": 567,
+    "new: no support": 998,
+    "beside_supported": 148,
+    "other_AB": 109,
+    "other_AB_peak": 60
+   },
+   "7R44": {
+    "n": 2515,
+    "own model": 483,
+    "new: other structure + density peak": 220,
+    "new: other structure": 292,
+    "new: density peak": 242,
+    "beside a modelled water": 269,
+    "new: no support": 1009,
+    "beside_supported": 89,
+    "other_AB": 305,
+    "other_AB_peak": 158
+   },
+   "7ZMB": {
+    "n": 2630,
+    "own model": 577,
+    "new: other structure + density peak": 35,
+    "new: other structure": 129,
+    "new: density peak": 135,
+    "beside a modelled water": 695,
+    "new: no support": 1059,
+    "beside_supported": 171,
+    "other_AB": 99,
+    "other_AB_peak": 24
+   },
+   "6YJ4": {
+    "n": 2786,
+    "own model": 121,
+    "new: other structure + density peak": 342,
+    "new: other structure": 381,
+    "new: density peak": 272,
+    "beside a modelled water": 207,
+    "new: no support": 1463,
+    "beside_supported": 70,
+    "other_AB": 442,
+    "other_AB_peak": 240
+   }
+  },
+  "second-stage order": {
+   "8OM1": {
+    "n": 2888,
+    "own model": 1215,
+    "new: other structure + density peak": 13,
+    "new: other structure": 34,
+    "new: density peak": 123,
+    "beside a modelled water": 829,
+    "new: no support": 674,
+    "beside_supported": 128,
+    "other_AB": 27,
+    "other_AB_peak": 8
+   },
+   "7O71": {
+    "n": 2873,
+    "own model": 742,
+    "new: other structure + density peak": 97,
+    "new: other structure": 118,
+    "new: density peak": 383,
+    "beside a modelled water": 503,
+    "new: no support": 1030,
+    "beside_supported": 135,
+    "other_AB": 113,
+    "other_AB_peak": 62
+   },
+   "7R44": {
+    "n": 2546,
+    "own model": 533,
+    "new: other structure + density peak": 239,
+    "new: other structure": 306,
+    "new: density peak": 257,
+    "beside a modelled water": 242,
+    "new: no support": 969,
+    "beside_supported": 83,
+    "other_AB": 338,
+    "other_AB_peak": 172
+   },
+   "7ZMB": {
+    "n": 2651,
+    "own model": 650,
+    "new: other structure + density peak": 41,
+    "new: other structure": 144,
+    "new: density peak": 138,
+    "beside a modelled water": 606,
+    "new: no support": 1072,
+    "beside_supported": 148,
+    "other_AB": 121,
+    "other_AB_peak": 32
+   },
+   "6YJ4": {
+    "n": 2823,
+    "own model": 133,
+    "new: other structure + density peak": 384,
+    "new: other structure": 393,
+    "new: density peak": 305,
+    "beside a modelled water": 191,
+    "new: no support": 1417,
+    "beside_supported": 65,
+    "other_AB": 500,
+    "other_AB_peak": 285
+   }
+  }
+ },
+ "median_dist_own": {
+  "reference order": 0.58,
+  "second-stage order": 0.56
+ },
+ "xray_reading": {
+  "p": {
+   "placed": [
+    1683,
+    1779,
+    1394,
+    1324
+   ],
+   "on_a_crystal_water_pct": [
+    85.26440879382056,
+    68.97133220910624,
+    41.60688665710187,
+    20.317220543806645
+   ],
+   "all_pct": 56.81229773462783
+  },
+  "stage2": {
+   "placed": [
+    2745,
+    1187,
+    1058,
+    1217
+   ],
+   "on_a_crystal_water_pct": [
+    88.12386156648452,
+    59.393428812131425,
+    41.11531190926276,
+    11.750205423171733
+   ],
+   "all_pct": 59.64233929434509
+  }
+ },
+ "stability": {
+  "A": {
+   "n": 3648,
+   "same_point_pct": [
+    75.21929824561404,
+    75.57565789473684,
+    76.78179824561404,
+    76.01425438596492,
+    75.21929824561404
+   ],
+   "within_1A_pct": [
+    98.76644736842105,
+    98.6842105263158,
+    98.6842105263158,
+    99.01315789473684,
+    98.82127192982456
+   ],
+   "other_five": {
+    "same_point_pct": 81.77083333333333,
+    "within_1A_pct": 99.34210526315789
+   }
+  },
+  "B": {
+   "n": 2953,
+   "same_point_pct": [
+    70.57229935658653,
+    72.09617338300033,
+    72.0623095157467,
+    70.87707416186929,
+    71.11412123264476
+   ],
+   "within_1A_pct": [
+    95.93633592956316,
+    96.54588554012868,
+    96.24111073484592,
+    95.90247206230951,
+    95.76701659329495
+   ],
+   "other_five": {
+    "same_point_pct": 77.81916694886556,
+    "within_1A_pct": 97.01997968167964
+   }
+  },
+  "C": {
+   "n": 3525,
+   "same_point_pct": [
+    66.41134751773049,
+    64.42553191489361,
+    64.19858156028369,
+    66.12765957446808,
+    63.659574468085104
+   ],
+   "within_1A_pct": [
+    89.98581560283688,
+    89.81560283687944,
+    90.2127659574468,
+    91.09219858156028,
+    89.07801418439716
+   ],
+   "other_five": {
+    "same_point_pct": 71.23404255319149,
+    "within_1A_pct": 91.97163120567376
+   }
+  },
+  "D": {
+   "n": 3655,
+   "same_point_pct": [
+    55.81395348837209,
+    57.264021887824896,
+    57.674418604651166,
+    57.59233926128591,
+    55.70451436388509
+   ],
+   "within_1A_pct": [
+    75.95075239398085,
+    75.48563611491107,
+    76.60738714090287,
+    76.1969904240766,
+    75.48563611491107
+   ],
+   "other_five": {
+    "same_point_pct": 62.982216142270865,
+    "within_1A_pct": 80.82079343365253
+   }
+  },
+  "All": {
+   "n": 13781,
+   "same_point_pct": [
+    66.82388796168638,
+    67.12139902764676,
+    67.48421740076917,
+    67.49873013569407,
+    66.20709672737827
+   ],
+   "within_1A_pct": [
+    89.86285465495973,
+    89.80480371526014,
+    90.13859661853276,
+    90.26921123285683,
+    89.48552354691242
+   ],
+   "other_five": {
+    "same_point_pct": 73.24577316595312,
+    "within_1A_pct": 92.04702126115666
+   }
+  }
+ },
+ "overlap_with_reference_list": {
+  "same_point": 4273,
+  "within_1A": 10658,
+  "n": 13781
+ }
+}

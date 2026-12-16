@@ -145,3 +145,21 @@ Other match radii (recovery and 'false' both judged at the radius; recovered %, 
 | Complex I, leave-one-out | 49.7 → 52.6 (+2.9) | 66.1 → 70.9 (+4.7) | 87.0 → 88.6 (+1.6) | 95.5 → 95.5 (+0.1) |
 
 Control: the real q permuted among a protein's p ≥ 0.5 points (3 draws), difference at the reference's false count: X-ray folds f0-f1 (used to choose) −14.7 to −11.2; X-ray folds f2-f4 −14.0 to −11.4; X-ray, all five folds −13.6 to −11.4; Complex I, held out −11.0 to −10.3; Complex I, leave-one-out −11.6 to −11.4.
+
+#### q averaged over 5 refits (`position.py ensemble`; the order used for the water list in results_waters_stage2)
+
+The number of refits and the plain mean were fixed before the run. Recovered %; false per 100 with every p ≥ 0.5 water placed; difference at the reference's false count.
+
+| Test set | Reference | Mean of the refits | Difference (95% interval, proteins resampled) | The single refits | Placed points shared with a single refit, % |
+|---|---|---|---|---|---|
+| X-ray folds f0-f1 (used to choose) | 80.3; 68 | 85.5; 63 | +5.1 (+3.4 to +6.9) | +3.8 to +5.0 | 75–77 |
+| X-ray folds f2-f4 | 79.5; 71 | 84.1; 67 | +4.6 (+2.9 to +6.1) | +3.7 to +4.5 | 73–75 |
+| X-ray, all five folds | 79.9; 70 | 84.6; 65 | +4.8 (+3.6 to +6.0) | +3.7 to +4.5 | 74–76 |
+| Complex I, held out | 63.4; 262 | 71.2; 259 | +7.7 (+7.4 to +8.3) | +5.5 to +7.0 | 66–67 |
+| Complex I, leave-one-out | 66.1; 254 | 71.4; 247 | +5.3 (+4.1 to +6.4) | +3.8 to +5.7 | 68–69 |
+
+By structure: Complex I, held out: 8OM1 +7.4, 7O71 +7.2, 7R44 +8.4, 7ZMB +8.3, 6YJ4 +8.0; Complex I, leave-one-out: 8OM1 +6.5, 7O71 +4.3, 7R44 +4.9, 7ZMB +3.7, 6YJ4 +8.6.
+
+The same average from five other refits (seeds 5–9), Complex I, held out: 71.0; 260, difference +7.6. 73% of the first average's placed points are placed again, 92% within 1 Å.
+
+Against the waters of all five structures: Complex I, held out: reference 55.4; 133 → mean of the refits 61.8; 130, waters missing from the model found 43.9% → 48.3%; Complex I, leave-one-out: reference 57.6; 128 → mean of the refits 62.1; 123, waters missing from the model found 45.4% → 48.9%.

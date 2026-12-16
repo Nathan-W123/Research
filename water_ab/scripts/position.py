@@ -25,6 +25,8 @@ applies the frozen choice once to every partition.
   importance fall in held-out AUC when a group of inputs is shuffled (X-ray folds f0-f1) -> <out>/importance.json
   extra      ablations, refits with other seeds, position against ranking, waters gained and lost, other match
              radii, permuted-q control -> <out>/extra.json
+  ensemble   q averaged over five refits of the second stage, stored for the water list (waterlist2.py); the
+             averaged order beside the single fits -> <out>/ensemble.json
   selfcheck  the code path with q = 1 against the reference; field inputs against a brute-force version; leak rule;
              stored second-stage scores re-placed and re-tallied
   report     <out>/position.md and <out>/position_curves.png
@@ -349,6 +351,10 @@ def cmd_fuller(a):
     for split, label in (("ci_out", "Complex I, held out"), ("ci_loso", "Complex I, leave-one-out")):
         t, S = res["parts"][label]["second"]["matched"]["t"], stored(a, f"position_{split}")
         rows = {"reference": {}, "second": {}}
+        ens = os.path.exists(os.path.join(a.out, "ensemble.json")) and os.path.exists(os.path.join(a.store, f"ens_{split}.npz"))
+        if ens:  # the order averaged over five refits (`ensemble`), at its own matched threshold
+            t_m, S_m = json.load(open(os.path.join(a.out, "ensemble.json")))["parts"][label]["mean_q"]["matched"]["t"], stored(a, f"ens_{split}")
+            rows["mean_q"] = {}
         for c in load_part(ns(a), REF, a.arch, split):
             pid = c["pid"]
             if pid not in extra:
@@ -357,7 +363,11 @@ def cmd_fuller(a):
             ref_all, ref_int = np.vstack([c["water"], add]), np.vstack([c["pos"], add[internal]])
             p = ens_p(c["m"])
             _, acc, sc = placed(c, p, *S[pid], cfg["exponent"])
-            for k, xa in (("reference", c["xyz"][reference(c, p)[1]]), ("second", c["xyz"][acc[sc >= t]])):
+            sets = [("reference", c["xyz"][reference(c, p)[1]]), ("second", c["xyz"][acc[sc >= t]])]
+            if ens:
+                _, acc_m, sc_m = placed(c, p, *S_m[pid], cfg["exponent"])
+                sets.append(("mean_q", c["xyz"][acc_m[sc_m >= t_m]]))
+            for k, xa in sets:
                 rows[k][pid] = XS.tally_ref(xa, ref_all, ref_int)
                 rows[k][pid]["missing_internal"] = int(internal.sum())  # waters this model lacks and another structure has
                 rows[k][pid]["missing_recovered"] = int((cKDTree(xa).query(add[internal])[0] <= MATCH_R).sum()) if internal.any() else 0
@@ -370,7 +380,9 @@ def cmd_fuller(a):
         r0, r1 = out[label]["reference"], out[label]["second"]
         print(f"{label}, waters of all five structures as the reference ({r0['n_int']:,} internal): reference {r0['recovered_pct']:.1f}; {r0['false_per_100']:.0f} · "
               f"second stage {r1['recovered_pct']:.1f}; {r1['false_per_100']:.0f} · waters missing from the model that are found: "
-              f"{r0['missing_recovered_pct']:.1f}% -> {r1['missing_recovered_pct']:.1f}% of {r0['missing_internal']:,}", flush=True)
+              f"{r0['missing_recovered_pct']:.1f}% -> {r1['missing_recovered_pct']:.1f}% of {r0['missing_internal']:,}" +
+              (f" · mean of five refits {out[label]['mean_q']['recovered_pct']:.1f}; {out[label]['mean_q']['false_per_100']:.0f}, missing found "
+               f"{out[label]['mean_q']['missing_recovered_pct']:.1f}%" if ens else ""), flush=True)
     json.dump(out, open(os.path.join(a.out, "fuller.json"), "w"), indent=1)
 
 
@@ -544,6 +556,91 @@ def cmd_extra(a):
 
 
 # ----------------------------------------------------------------------------- self-check
+# ----------------------------------------------------------------------------- average of several refits
+ENS_SPLITS = ("xray_cv", "ci_out", "ci_loso")
+SEEDS3 = (5, 6, 7, 8, 9)  # a second, disjoint set of refits (Complex I held out only): how far the averaged order depends on the fits
+
+
+def ensemble_split(a, split, cfg, folds, fo, seeds=SEEDS2):
+    """every test protein of a split with q from each refit: [(c, p, pool, q[seed, point])]"""
+    F = {f["fold"]: f for f in folds if f["split"] == split}
+    out = []
+    for c in load_part(ns(a), REF, a.arch, split):
+        rows = train_rows(a, F[c["fold"]], fo)
+        qs, pool = [], None
+        for seed in seeds:
+            model, _ = fit(a, rows, cfg["inputs"], cfg["negatives"], False, seed)
+            pool, q, _ = apply(a, c, split, model, cfg["inputs"])
+            qs.append(q)
+        out.append((c, ens_p(c["m"]), pool, np.array(qs)))
+    return out
+
+
+def stored_seeds(a, name):
+    """per-refit scores written by `ensemble`: protein -> (indices of its p >= 0.5 points, q[seed, point])"""
+    d = np.load(os.path.join(a.store, f"{name}.npz"))
+    off, pl, qq = np.concatenate([[0], np.cumsum(d["n"])]), d["pool"], d["qs"].astype(np.float64)
+    return {str(pid): (pl[off[i]:off[i + 1]], qq[:, off[i]:off[i + 1]]) for i, pid in enumerate(d["pid"])}
+
+
+def cmd_ensemble(a):
+    """The second stage refitted with the seeds of `extra` and averaged: q = plain mean over the refits. The number of
+    refits and the mean were fixed before this was run. Stores the mean and the single q of every test protein."""
+    cfg = json.load(open(os.path.join(a.out, "chosen.json")))["chosen"]
+    folds, fo = xfolds(a)
+    res = {"seeds": list(SEEDS2), "parts": {}}
+    for split in ENS_SPLITS:
+        E = ensemble_split(a, split, cfg, folds, fo)
+        R = [reference(c, p) for c, p, _, _ in E]
+        A = [placed(c, p, pool, qs.mean(0), cfg["exponent"]) for c, p, pool, qs in E]
+        S = [[placed(c, p, pool, qs[k], cfg["exponent"]) for c, p, pool, qs in E] for k in range(len(SEEDS2))]
+        pids = [c["pid"] for c, _, _, _ in E]
+        os.makedirs(a.store, exist_ok=True)
+        np.savez_compressed(os.path.join(a.store, f"ens_{split}.npz"), pid=np.array(pids), n=np.array([len(pool) for _, _, pool, _ in E]),
+                            pool=np.concatenate([pool for _, _, pool, _ in E]), q=np.concatenate([qs.mean(0) for _, _, _, qs in E]).astype(np.float32),
+                            qs=np.concatenate([qs for _, _, _, qs in E], axis=1).astype(np.float32))
+        for sp, fs, label in PARTS:
+            if sp != split:
+                continue
+            m = summary(A, R, fs)
+            single = [summary(Sk, R, fs)["second"] for Sk in S]
+            # the same waters in every single-fit placement? share of the averaged order's placed points that a single fit also places
+            same = []
+            for Sk in S:
+                n = k = 0
+                for (c, acc, _), (_, acc_k, _) in zip(A, Sk):
+                    if fs is None or c["fold"] in fs:
+                        n += len(acc)
+                        k += len(np.intersect1d(acc, acc_k))
+                same.append(100.0 * k / max(n, 1))
+            res["parts"][label] = {"n_internal": m["n_internal"], "reference": m["reference"], "mean_q": m["second"],
+                                   "at_half_false": m["at_half_false"], "false_at_reference_recovery": m["false_at_reference_recovery"],
+                                   "single_fits": {"delta": [x["matched"]["delta"] for x in single], "recovered_pct": [x["recovered_pct"] for x in single],
+                                                   "false_per_100": [x["false_per_100"] for x in single], "same_points_pct": same}}
+            d = [x["matched"]["delta"] for x in single]
+            print(f"{label}: reference {m['reference']['recovered_pct']:.1f}; {m['reference']['false_per_100']:.0f} · mean of {len(SEEDS2)} refits "
+                  f"{m['second']['recovered_pct']:.1f}; {m['second']['false_per_100']:.0f} · matched {m['second']['matched']['delta']:+.2f} "
+                  f"({m['second']['matched']['delta_ci95'][0]:+.1f}, {m['second']['matched']['delta_ci95'][1]:+.1f}) · single fits "
+                  f"{min(d):+.2f} to {max(d):+.2f} · same points as a single fit {min(same):.1f}-{max(same):.1f}%", flush=True)
+        if split == "ci_out":  # the same average from five other refits
+            E2 = ensemble_split(a, split, cfg, folds, fo, SEEDS3)
+            A2 = [placed(c, p, pool, qs.mean(0), cfg["exponent"]) for c, p, pool, qs in E2]
+            np.savez_compressed(os.path.join(a.store, f"ens2_{split}.npz"), pid=np.array(pids), n=np.array([len(pool) for _, _, pool, _ in E2]),
+                                pool=np.concatenate([pool for _, _, pool, _ in E2]), q=np.concatenate([qs.mean(0) for _, _, _, qs in E2]).astype(np.float32))
+            n = same = near = 0
+            for (c, acc, _), (_, acc2, _) in zip(A, A2):
+                n += len(acc)
+                same += len(np.intersect1d(acc, acc2))
+                near += int((cKDTree(c["xyz"][acc2]).query(c["xyz"][acc])[0] <= MATCH_R).sum())
+            m2 = summary(A2, R, None)
+            res["second_set"] = {"seeds": list(SEEDS3), "label": "Complex I, held out", "mean_q": m2["second"],
+                                 "same_points_pct": 100.0 * same / n, "within_1A_pct": 100.0 * near / n}
+            print(f"Complex I, held out, mean of five other refits: {m2['second']['recovered_pct']:.1f}; {m2['second']['false_per_100']:.0f} · matched "
+                  f"{m2['second']['matched']['delta']:+.2f} · placed points shared with the first average {100.0 * same / n:.1f}% (within 1 A {100.0 * near / n:.1f}%)", flush=True)
+    json.dump(res, open(os.path.join(a.out, "ensemble.json"), "w"), indent=1)
+    print("wrote", os.path.join(a.out, "ensemble.json"))
+
+
 def cmd_selfcheck(a):
     folds, fo = xfolds(a)
     cfg = json.load(open(os.path.join(a.out, "chosen.json")))["chosen"]
@@ -741,6 +838,27 @@ def cmd_report(a):
             L.append(f"| {label} | " + " | ".join(f"{v['reference']:.1f} → {v['second']:.1f} ({f1(v['second'] - v['reference'])})" for v in (ex["radius"][label][str(r)] for r in RADII_M)) + " |")
         L += ["", "Control: the real q permuted among a protein's p ≥ 0.5 points (3 draws), difference at the reference's false count: " +
               "; ".join(f"{label} {rng_(ex['permuted'][label])}" for label in main) + "."]
+    if os.path.exists(os.path.join(a.out, "ensemble.json")):
+        en = json.load(open(os.path.join(a.out, "ensemble.json")))
+        fu = json.load(open(os.path.join(a.out, "fuller.json")))
+        L += ["", f"#### q averaged over {len(en['seeds'])} refits (`position.py ensemble`; the order used for the water list in results_waters_stage2)", "",
+              "The number of refits and the plain mean were fixed before the run. Recovered %; false per 100 with every p ≥ 0.5 water placed; difference at the reference's false count.", "",
+              "| Test set | Reference | Mean of the refits | Difference (95% interval, proteins resampled) | The single refits | Placed points shared with a single refit, % |", "|---|---|---|---|---|---|"]
+        for label, v in en["parts"].items():
+            m, sf = v["mean_q"], v["single_fits"]
+            L.append(f"| {label} | {v['reference']['recovered_pct']:.1f}; {v['reference']['false_per_100']:.0f} | {m['recovered_pct']:.1f}; {m['false_per_100']:.0f} | "
+                     f"{f1(m['matched']['delta'])} ({f1(m['matched']['delta_ci95'][0])} to {f1(m['matched']['delta_ci95'][1])}) | {f1(min(sf['delta']))} to {f1(max(sf['delta']))} | "
+                     f"{min(sf['same_points_pct']):.0f}–{max(sf['same_points_pct']):.0f} |")
+        by = {label: v["mean_q"]["matched"].get("delta_by_protein") for label, v in en["parts"].items()}
+        L += ["", "By structure: " + "; ".join(f"{label}: " + ", ".join(f"{p} {f1(d)}" for p, d in b.items()) for label, b in by.items() if b) + "."]
+        if "second_set" in en:
+            s2 = en["second_set"]
+            L += ["", f"The same average from five other refits (seeds {s2['seeds'][0]}–{s2['seeds'][-1]}), {s2['label']}: {s2['mean_q']['recovered_pct']:.1f}; {s2['mean_q']['false_per_100']:.0f}, "
+                  f"difference {f1(s2['mean_q']['matched']['delta'])}. {s2['same_points_pct']:.0f}% of the first average's placed points are placed again, {s2['within_1A_pct']:.0f}% within 1 Å."]
+        if all("mean_q" in fu[k] for k in fu):
+            L += ["", "Against the waters of all five structures: " + "; ".join(
+                f"{k}: reference {v['reference']['recovered_pct']:.1f}; {v['reference']['false_per_100']:.0f} → mean of the refits {v['mean_q']['recovered_pct']:.1f}; {v['mean_q']['false_per_100']:.0f}, "
+                f"waters missing from the model found {v['reference']['missing_recovered_pct']:.1f}% → {v['mean_q']['missing_recovered_pct']:.1f}%" for k, v in fu.items()) + "."]
     open(os.path.join(a.out, "position.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
     import matplotlib
@@ -769,7 +887,7 @@ def cmd_report(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["tune", "run", "fuller", "importance", "extra", "selfcheck", "report"])
+    ap.add_argument("cmd", choices=["tune", "run", "fuller", "importance", "extra", "ensemble", "selfcheck", "report"])
     ap.add_argument("--ci-dir", default="../../wang-py/dowsernn/test_data", help="fuller: folder with the 5 Complex I PDB files")
     ap.add_argument("--features", default="data/features")
     ap.add_argument("--ref-runs", default="data/runs_shellhn")
@@ -780,4 +898,4 @@ if __name__ == "__main__":
     ap.add_argument("--shuffle", action="store_true", help="run: control with shuffled training labels")
     ap.add_argument("--out", default="results_position")
     a = ap.parse_args()
-    {"tune": cmd_tune, "run": cmd_run, "fuller": cmd_fuller, "importance": cmd_importance, "extra": cmd_extra, "selfcheck": cmd_selfcheck, "report": cmd_report}[a.cmd](a)
+    {"tune": cmd_tune, "run": cmd_run, "fuller": cmd_fuller, "importance": cmd_importance, "extra": cmd_extra, "ensemble": cmd_ensemble, "selfcheck": cmd_selfcheck, "report": cmd_report}[a.cmd](a)
