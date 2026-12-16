@@ -16,6 +16,7 @@ import csv
 import json
 import os
 import sys
+import textwrap
 from types import SimpleNamespace
 
 import numpy as np
@@ -30,7 +31,8 @@ from followup import MIN_SEP, ens_p, load_part, place  # noqa: E402
 from train import CI_IDS  # noqa: E402
 
 TIERS = [("A", 0.999, 1.01), ("B", 0.99, 0.999), ("C", 0.9, 0.99), ("D", 0.5, 0.9)]  # the probability bands of xstruct.P_BINS
-R_POLAR = 3.5  # N and O atoms within this distance are counted as possible hydrogen-bond partners
+CHAIN = {"A": "w", "B": "x", "C": "y", "D": "z"}  # chain letter of each tier in the PDB files: letters none of the five deposited models uses
+R_POLAR = 3.5  # N and O atoms of the model (waters not counted) within this distance: possible hydrogen-bond partners
 # B-factor column of the PDB files: one code per evidence class
 B_CODE = {"own model": 0.0, "new: other structure + density peak": 10.0, "new: other structure": 20.0, "new: density peak": 30.0,
           "beside a modelled water": 40.0, "new: no support": 50.0}
@@ -67,6 +69,9 @@ def cmd_run(a):
         cand = np.load(os.path.join(a.features, f"{pid}_candidates.npz"))
         xyz, water = cand["xyz"].astype(np.float64), cand["water_xyz"].astype(np.float64)
         s = C.read_structure(os.path.join(a.ci_dir, f"{pid}.pdb"))
+        clash = {ln[21] for ln in s["lines"]} & set(CHAIN.values())
+        if clash:
+            raise ValueError(f"{pid}: the deposited model already uses chain {sorted(clash)}")
         hl = [ln for ln, w in zip(s["lines"], s["is_water"]) if not w]      # non-water atoms, in the order of X.S[pid]["heavy"]
         wl = [ln for ln, w in zip(s["lines"], s["water_O"]) if w]           # water oxygens
         polar = np.isin(s["el"][~s["is_water"]], ["N", "O"])
@@ -88,7 +93,7 @@ def cmd_run(a):
             rows.append({"structure": pid, "rank": rank, "tier": tier_of(pa[i]), "p": f"{pa[i]:.6f}",
                          "x": f"{xa[i, 0]:.3f}", "y": f"{xa[i, 1]:.3f}", "z": f"{xa[i, 2]:.3f}",
                          "evidence": evidence(ka[i], others[i], h[i] >= h_min), "dist_own_water": f"{dw[i]:.2f}",
-                         "own_water": label(wl[iw[i]]) if dwf[i] <= MATCH_R else "", "other_structures": others[i],
+                         "own_water": label(wl[iw[i]]) if dwf[i] <= MIN_SEP else "", "other_structures": others[i],
                          "density_peak": int(h[i] >= h_min), "peak_height": f"{h[i]:.2f}" if h[i] >= 0 else "",
                          "nearest_residue": label(hl[ia[i]]), "dist_nearest_atom": f"{da[i]:.2f}", "n_polar_3.5": npol[i]})
         write_pdb(os.path.join(a.out, f"{pid}_waters.pdb"), pid, [r for r in rows if r["structure"] == pid], a)
@@ -104,14 +109,15 @@ def cmd_run(a):
 
 
 def write_pdb(path, pid, rows, a):
-    L = [f"REMARK   Waters placed in {pid} by the DowserPy water-site network (models {XS.SPLITS[a.split]}).",
-         "REMARK   Opens beside the deposited model: same coordinate frame.",
-         "REMARK   Chain = confidence tier: " + ", ".join(f"{n} p {lo:g}-{min(hi, 1):g}" for n, lo, hi in TIERS) + ".",
-         "REMARK   Residue number = rank by probability within the structure. Occupancy = probability.",
-         "REMARK   B-factor = evidence: " + "; ".join(f"{v:.0f} {k}" for k, v in B_CODE.items()) + "."]
+    notes = [f"Waters placed in {pid} by the DowserPy water-site network (models {XS.SPLITS[a.split]}). Same coordinate frame as the deposited model.",
+             "Positions are points of the 0.5 A search grid, not refined coordinates.",
+             "Chain = confidence tier: " + ", ".join(f"{CHAIN[n]} = tier {n} (p {lo:g}-{min(hi, 1):g})" for n, lo, hi in TIERS) + ". These letters are unused in the deposited model.",
+             "Residue number = rank by probability within the structure. Occupancy = probability to two decimals; use the rank to order waters within a tier.",
+             "B-factor = evidence: " + "; ".join(f"{v:.0f} {k}" for k, v in B_CODE.items()) + "."]
+    L = ["REMARK   " + ln for note in notes for ln in textwrap.wrap(note, 70)]
     for n, r in enumerate(rows, 1):
         L.append("HETATM%5d  O   HOH %s%4d    %8.3f%8.3f%8.3f%6.2f%6.2f           O" % (
-            n, r["tier"], r["rank"], float(r["x"]), float(r["y"]), float(r["z"]), min(float(r["p"]), 1.0), B_CODE[r["evidence"]]))
+            n, CHAIN[r["tier"]], r["rank"], float(r["x"]), float(r["y"]), float(r["z"]), min(float(r["p"]), 1.0), B_CODE[r["evidence"]]))
     L.append("END")
     open(path, "w").write("\n".join(L) + "\n")
 
@@ -123,34 +129,70 @@ def tally(rows):
 
 
 def write_md(a, rows, out):
+    mc = json.load(open(os.path.join(a.map_results, "mapcheck.json")))
+    B, F = mc["splits"][a.split]["by_structure"], mc["fixed"]
+    ids = list(out["structures"])
+    ev = ["own model", "new: other structure + density peak", "new: other structure", "new: density peak", "beside a modelled water", "new: no support"]
     L = ["### Ranked water list for the five Complex I structures", "",
          f"Reference pipeline (Model B, near-miss + hard negatives, 4-2 network, 5-seed ensemble, p ≥ 0.5, 2.4 Å spacing), models {out['settings']['label']}. "
          "`complex1_waters.csv` holds every placed water; `<structure>_waters.pdb` holds the same waters in the frame of the deposited model "
-         "(chain = tier, residue number = rank, occupancy = probability, B-factor = evidence code).", "",
+         "(chain = tier, residue number = rank, occupancy = probability, B-factor = evidence code). Positions are points of the 0.5 Å search grid.", "",
          "Evidence: own model = a modelled water of the same structure within 1 Å; beside = one 1–2.4 Å away; new = none within 2.4 Å, "
-         "supported by a modelled water within 1 Å in another structure, by a density peak within 1 Å in the own map, by both, or by nothing.", "",
-         "By tier, % of the tier's waters:", "",
+         "with a modelled water within 1 Å in another structure, a density peak within 1 Å in the own map, both, or neither.", "",
+         "**1. By tier, % of the tier's waters:**", "",
          "| Tier | p | placed | own model | new: other structure + density | new: other structure | new: density peak | beside a modelled water | new: no support |",
          "|---|---|---|---|---|---|---|---|---|"]
-    ev = ["own model", "new: other structure + density peak", "new: other structure", "new: density peak", "beside a modelled water", "new: no support"]
     line = lambda name, band, t: (f"| {name} | {band} | {t['n']} | " + " | ".join(f"{100 * t[e] / t['n']:.0f}" for e in ev) + " |")  # noqa: E731
     for name, lo, hi in TIERS:
         L.append(line(name, f"{lo:g}–{min(hi, 1):g}", tally([r for r in rows if r["tier"] == name])))
     L.append(line("All", "≥ 0.5", tally(rows)))
-    L += ["", "By structure, number of waters:", "",
-          "| Structure | modelled waters (internal) | placed | own model | new, with evidence | of those in tier A or B | beside a modelled water | new: no support |", "|---|---|---|---|---|---|---|---|"]
-    new_ev = ev[1:4]
-    for pid in out["structures"]:
-        rr = [r for r in rows if r["structure"] == pid]
+    # the two flags of the new waters beside their chance levels (results_map: random isolated cavity points)
+    er = MC.add(*[F[p]["evidence, random isolated"] for p in ids])
+    c_other = 100.0 * (er["elsewhere_only"] + er["both"]) / er["n"]
+    bp = {name: d for (lo, hi), d in zip(XS.P_BINS, MC.by_p_pooled(B, ids)) for name, tlo, _ in TIERS if abs(lo - tlo) < 1e-9}
+    new = [r for r in rows if r["evidence"].startswith("new")]
+    L += ["", "**2. New waters: how often each flag appears, beside its chance level, %.** Chance for another structure = random cavity points with no modelled water within 2.4 Å; "
+          "chance for a density peak = such points re-weighted to the placed waters' distance from the protein (results_map).", "",
+          "| Tier | new waters | water in another structure | chance | density peak | matched chance | density peak where no other structure has a water |", "|---|---|---|---|---|---|---|"]
+    exp_o = exp_d = 0.0
+    for name, lo, hi in TIERS:
+        nt = [r for r in new if r["tier"] == name]
+        no = [r for r in nt if not r["other_structures"]]
+        exp_o, exp_d = exp_o + len(nt) * c_other / 100, exp_d + len(nt) * bp[name]["chance_matched"] / 100
+        L.append(f"| {name} | {len(nt)} | {100 * sum(bool(r['other_structures']) for r in nt) / len(nt):.1f} | {c_other:.1f} | "
+                 f"{100 * sum(int(r['density_peak']) for r in nt) / len(nt):.1f} | {bp[name]['chance_matched']:.1f} | {100 * sum(int(r['density_peak']) for r in no) / len(no):.1f} |")
+    n_o, n_d = sum(bool(r["other_structures"]) for r in new), sum(int(r["density_peak"]) for r in new)
+    flagged = sum(bool(r["other_structures"]) or int(r["density_peak"]) for r in new)
+    L += [f"| All | {len(new)} | {100 * n_o / len(new):.1f} | {c_other:.1f} | {100 * n_d / len(new):.1f} | {100 * exp_d / len(new):.1f} | "
+          f"{100 * sum(int(r['density_peak']) and not r['other_structures'] for r in new) / sum(not r['other_structures'] for r in new):.1f} |", "",
+          f"Expected by chance among the {len(new)} new waters: about {exp_o:.0f} other-structure flags ({n_o} seen) and {exp_d:.0f} density flags ({n_d} seen). "
+          f"So at most about {exp_o + exp_d:.0f} of the {flagged} flagged waters ({100 * (exp_o + exp_d) / flagged:.0f}%) are what random cavity points would score. "
+          "A water in another structure is the stronger flag; a density peak alone is weak below tier B.", "",
+          "**3. By structure, number of waters:**", "",
+          "| Structure | modelled waters (internal) | placed | own model | new: water in another structure | of those in tier A or B | ... and with a density peak | new: density peak only | beside a modelled water | new: no support |",
+          "|---|---|---|---|---|---|---|---|---|---|"]
+    oth = ev[1:3]
+
+    def srow(name, rr, mod_all, mod_int):
         t = tally(rr)
-        s = out["structures"][pid]
-        L.append(f"| {pid} | {s['modelled_all']} ({s['modelled_internal']}) | {t['n']} | {t['own model']} | {sum(t[e] for e in new_ev)} | "
-                 f"{sum(r['evidence'] in new_ev and r['tier'] in 'AB' for r in rr)} | {t['beside a modelled water']} | {t['new: no support']} |")
+        ab = [r for r in rr if r["evidence"] in oth and r["tier"] in "AB"]
+        return (f"| {name} | {mod_all} ({mod_int}) | {t['n']} | {t['own model']} | {sum(t[e] for e in oth)} | {len(ab)} | {sum(r['evidence'] == ev[1] for r in ab)} | "
+                f"{t['new: density peak']} | {t['beside a modelled water']} | {t['new: no support']} |")
+    for pid in ids:
+        st = out["structures"][pid]
+        L.append(srow(pid, [r for r in rows if r["structure"] == pid], st["modelled_all"], st["modelled_internal"]))
+    L.append(srow("All", rows, sum(st["modelled_all"] for st in out["structures"].values()), sum(st["modelled_internal"] for st in out["structures"].values())))
     t = tally(rows)
-    L += [f"| All | {sum(s['modelled_all'] for s in out['structures'].values())} ({sum(s['modelled_internal'] for s in out['structures'].values())}) | {t['n']} | {t['own model']} | "
-          f"{sum(t[e] for e in new_ev)} | {sum(r['evidence'] in new_ev and r['tier'] in 'AB' for r in rows)} | {t['beside a modelled water']} | {t['new: no support']} |", "",
-          f"{t['beside_supported']} of the waters beside a modelled water also have a water in another structure or a density peak; "
-          "results_map counts those as supported, this list keeps them apart as likely displaced copies.", ""]
+    own = np.array([float(r["dist_own_water"]) for r in rows if r["evidence"] == "own model"])
+    L += ["", f"{t['beside_supported']} of the waters beside a modelled water also have a water in another structure or a density peak; "
+          "results_map counts those as supported, this list keeps them apart as likely displaced copies.", "",
+          "Column notes:", "",
+          f"- `x y z`: a point of the 0.5 Å search grid, not a refined position. Placed waters on a modelled water lie a median {np.median(own):.2f} Å from it.",
+          "- `tier` is set from the unrounded probability; `p` is printed to 6 decimals.",
+          "- `own_water`: the modelled water of the same structure within 2.4 Å (own model and beside rows).",
+          "- `density_peak` is the flag (height ≥ " + f"{out['settings']['H_MIN']:g}" + "). `peak_height` is the highest peak within 1 Å, also when it is below the threshold; 0 = empty cavity, 1 = local protein density, not capped at 1.",
+          "- `n_polar_3.5`: N and O atoms of the model within 3.5 Å; waters are not counted.",
+          "- `nearest_residue` can be a lipid, detergent or cofactor.", ""]
     path = os.path.join(a.out, "waters.md")
     open(path, "w").write("\n".join(L))
     print("\n".join(L))
@@ -183,6 +225,14 @@ def cmd_check(a):
         good &= got == ref and abs(ref and B[CI_IDS[0]]["support_by_p"][i]["lo"] - lo) < 1e-9
         detail.append(f"{name} {got['n']}: {got['own']} / {got['other']} / {got['neither']}")
     say("tier x evidence tally equals the support-by-probability table of results_map", good, "; ".join(detail))
+    good = True
+    for pid in CI_IDS:  # every evidence class, per structure
+        t, e, sets = tally(by[pid]), B[pid]["evidence"], B[pid]["sets"]
+        good &= (t["own model"] == sets["placed, on a water"]["n"] and t["beside a modelled water"] == e["beside"]["n"] and
+                 t["new: other structure + density peak"] == e["isolated"]["both"] and t["new: other structure"] == e["isolated"]["elsewhere_only"] and
+                 t["new: density peak"] == e["isolated"]["peak_only"] and t["new: no support"] == e["isolated"]["neither"] and
+                 t["beside_supported"] == e["beside"]["n"] - e["beside"]["neither"])
+    say("the six evidence classes equal results_map in every structure", good)
     for pid in CI_IDS:
         rr = by[pid]
         x = np.array([[float(r["x"]), float(r["y"]), float(r["z"])] for r in rr])
@@ -190,7 +240,9 @@ def cmd_check(a):
         # the PDB file of waters: same atoms, same coordinates, tier and rank in place
         st = gemmi.read_structure(os.path.join(a.out, f"{pid}_waters.pdb"))
         at = [(ch.name, res.seqid.num, res.name, atom) for ch in st[0] for res in ch for atom in res]
-        key = {(r["tier"], int(r["rank"])): i for i, r in enumerate(rr)}
+        key = {(CHAIN[r["tier"]], int(r["rank"])): i for i, r in enumerate(rr)}
+        lines = open(os.path.join(a.out, f"{pid}_waters.pdb")).read().splitlines()
+        fmt = all(len(ln) <= 80 for ln in lines) and not ({ln[21] for ln in open(os.path.join(a.ci_dir, f"{pid}.pdb")) if ln.startswith(("ATOM  ", "HETATM"))} & set(CHAIN.values()))
         same = len(at) == len(rr) and all(nm == "HOH" and np.abs(np.array(atom.pos.tolist()) - x[key[(ch, num)]]).max() < 1e-3 and
                                           abs(atom.occ - min(p[key[(ch, num)]], 1.0)) < 0.00501 and
                                           abs(atom.b_iso - B_CODE[rr[key[(ch, num)]]["evidence"]]) < 1e-6 for ch, num, nm, atom in at)
@@ -219,8 +271,8 @@ def cmd_check(a):
         da, ia = cKDTree(np.array(prot)).query(x)
         near = np.mean([r["nearest_residue"] == lab[i] for r, i in zip(rr, ia)])
         dist = np.abs(da - np.array([float(r["dist_nearest_atom"]) for r in rr])).max()
-        say(f"{pid}: {len(rr)} waters", same and apart and ranked and agree > 0.995 and near > 0.99 and dist < 0.02,
-            f"PDB file matches the CSV {same}; none within {MIN_SEP} Å {apart}; ranked by p with the right tier {ranked}; "
+        say(f"{pid}: {len(rr)} waters", same and fmt and apart and ranked and agree == 1.0 and near > 0.999 and dist < 0.02,
+            f"PDB file matches the CSV {same}; lines of 80 characters or fewer and chain letters unused in the deposited model {fmt}; none within {MIN_SEP} Å {apart}; ranked by p with the right tier {ranked}; "
             f"class agrees with the deposited waters read by gemmi {100 * agree:.1f}%; nearest residue agrees {100 * near:.1f}% (distance within {dist:.3f} Å)")
     print("PASS" if ok else "FAIL")
     sys.exit(0 if ok else 1)
