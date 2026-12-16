@@ -32,4 +32,5 @@ Request: Check whether Complex I "false" waters are real by comparing each struc
 - An estimate anchored on the modelled waters is a floor: modelled waters are the best ordered (found elsewhere 80 / 57 / 45 / 42% by B-factor quartile) (-> L-07).
 - The pipeline places 2,515-2,825 waters in every structure while the models hold 275-2,945; the false ratio per structure tracks the model's water count.
 ## Pending question
+- Q-04 · What's next after T-02? · options: 1 check the unconfirmed Complex I placed waters against the cryo-EM maps (Recommended); 2 mined blocker negatives (retrain Model B); 3 re-score earlier Complex I comparisons against the fuller reference; 4 done for now · recommended: 1 · deadline 2026-12-16 05:45 UTC · wake-up trig_01Aqb4P3wQuHFWThMfnb9SX1
 ## Handoff
