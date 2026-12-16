@@ -394,6 +394,77 @@ Limits:
 - **Added waters are internal by an approximation.** A carried water counts as internal when a cavity grid point lies within 0.45 Å, which agrees with the stored label for 92–96% of a structure's own waters.
 - **Checked independently.** A fresh review re-implemented the fit for two pairs (rates within 2 points), reproduced every table from the results file, and found the first write-up's conclusion too pessimistic: it had corrected the false count but kept the deposited waters as the denominator. Section 1 is the fix.
 
+### Do the Complex I placed waters sit on cryo-EM density?
+
+**Short answer: about one in five does.** Of the placed waters with no modelled water within 2.4 Å, 21% sit on a density peak of the structure's own cryo-EM map. Random cavity points score 6% and modelled waters 94%. Counting every kind of evidence, 46% of all placed waters are supported and 54% are not.
+
+`scripts/mapcheck.py` reads each structure's deposited EMDB map and finds density peaks: local maxima at least 2 Å from every modelled non-water atom. Peak height is measured on the map's own scale, from 0 (empty cavity) to 1 (the modelled atoms within 8 Å). A point is on a peak when one of height ≥ 0.4 lies within 1 Å. That height is the one that best separates modelled waters from random cavity points; the placed waters play no part in choosing it. Placed waters come from models trained on X-ray proteins only.
+
+| Point set (all five structures) | points | on a density peak, % |
+|---|---|---|
+| Own internal waters (built into this map) | 4,050 | 94.5 |
+| Waters of the related structure that this model lacks | 1,497 | 43.4 |
+| Placed, on a modelled water | 2,958 | 88.3 |
+| Placed, beside a modelled water (1–2.4 Å): false | 2,646 | 3.7 |
+| Placed, isolated: false | 7,958 | 20.6 |
+| Random cavity points, isolated | 10,000 | 5.8 |
+
+| Structure (deposited map) | own waters | related structure's waters missing here | placed, isolated | random, isolated |
+|---|---|---|---|---|
+| 8OM1 (sharpened) | 95.2 | too few (27) | 15.9 | 3.4 |
+| 7O71 (post-processed) | 95.4 | too few (47) | 29.1 | 11.9 |
+| 7ZMB (density-modified) | 93.9 | none | 9.9 | 3.4 |
+| 7R44 (composite of 3 focused maps) | 97.9 | 37.2 | 24.8 | 5.5 |
+| 6YJ4 (post-processed) | 75.3 | 49.2 | 19.7 | 4.7 |
+
+![density check](results_map/mapcheck.png)
+
+- **The test has power.** Modelled waters are on a peak 16 times as often as random cavity points.
+- **A real water often leaves no peak.** Waters modelled in the related structure but missing here are on a peak 43% of the time, so a missing peak does not rule a water out.
+- **At least 18% of the isolated false waters behave like modelled waters** (7–21% by structure). This is a floor, because the modelled waters were built into these maps. Measured against the related structure's missing waters instead, the share is 61% in 7R44 and 34% in 6YJ4; that yardstick can err in either direction.
+- **The two tests agree.** Isolated false waters found in another structure are on a peak 37% of the time, the others 16%.
+- **The model's probability tracks the evidence.** Isolated points are on a peak 3% of the time below p = 0.05, 14% at 0.5–0.9 and 30% above 0.999.
+
+The cross-structure check and the density check together, for the false placed waters (%):
+
+| False placed waters | number | another structure only | density peak only | both | neither |
+|---|---|---|---|---|---|
+| Beside a modelled water | 2,646 | 19.0 | 2.6 | 1.1 | 77.3 |
+| Isolated | 7,958 | 12.9 | 12.9 | 7.7 | 66.4 |
+| Random cavity points, isolated (chance) | 10,000 | 3.4 | 4.8 | 0.9 | 90.8 |
+
+All 13,562 placed waters, by model probability (%):
+
+| p | placed waters | on a modelled water of the own structure | another structure or a density peak | neither |
+|---|---|---|---|---|
+| 0.5–0.9 | 3,436 | 8 | 19 | 72 |
+| 0.9–0.99 | 3,525 | 17 | 23 | 60 |
+| 0.99–0.999 | 2,953 | 24 | 26 | 49 |
+| 0.999–1 | 3,648 | 38 | 28 | 35 |
+| All | 13,562 | 22 | 24 | 54 |
+
+**Density peaks the models lack are a clean reference only where the model is sparse.** Peaks of height ≥ 0.4 with no modelled water within 2.4 Å, internal:
+
+| Structure | modelled internal waters | unmodelled peaks | found as a water in another structure, %: peaks / own waters / random | placed by the pipeline, %: peaks / own waters / random |
+|---|---|---|---|---|
+| 8OM1 | 1,545 | 382 | 6 / 43 / 1 | 27 / 61 / 6 |
+| 7O71 | 914 | 1,690 | 9 / 52 / 3 | 20 / 66 / 8 |
+| 7ZMB | 882 | 554 | 8 / 48 / 3 | 20 / 58 / 9 |
+| 7R44 | 535 | 720 | 43 / 90 / 7 | 54 / 76 / 10 |
+| 6YJ4 | 174 | 960 | 46 / 65 / 8 | 43 / 56 / 11 |
+
+- **In 7R44 and 6YJ4 the unmodelled peaks are often waters**, and the pipeline places 54% and 43% of them.
+- **In the other three maps few are confirmed elsewhere** (6–9%), so the peaks are not added to the reference.
+- **Counting every unmodelled peak as a water gives a floor for the false count**: 109 per 100 internal waters, and 90 with the other structures' waters added (262 against the deposited waters).
+
+With leave-one-structure-out models the answer is the same (21% of isolated false waters on a peak; 52% of placed waters unsupported).
+
+Limits:
+
+- **A peak is not proof of a water, and no peak is not proof of absence.** Peaks can be ions, lipid or noise; waters with high B-factors are not resolved at 2.4–2.75 Å.
+- **The five maps were processed differently.** Heights are relative to each map, but noise still differs: random points score 3% to 12%.
+- **Deposited maps only.** Half maps and unsharpened maps were not used.
+
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
 - **Unmodelled waters.** Some "false" waters are real waters missing from the model. On Complex I the count falls from 262 to 133 per 100 when the waters of all five structures are the reference (section above); for the X-ray proteins this was not measured. False-water counts are upper bounds.
@@ -462,6 +533,10 @@ python scripts/xstruct.py selfcheck                                    # fit, al
 python scripts/xstruct.py run                                          # -> results_xstruct/xstruct.md, xstruct.json
 python scripts/xstruct.py plot
 python scripts/xstruct.py thresholds
+python scripts/mapcheck.py fetch                                       # the five EMDB maps -> data/maps (3.5 GB)
+python scripts/mapcheck.py selfcheck                                   # map reader, map-model registration, peak finder
+python scripts/mapcheck.py run                                         # -> results_map/mapcheck.md, mapcheck.json
+python scripts/mapcheck.py plot
 ```
 
 ## Methods

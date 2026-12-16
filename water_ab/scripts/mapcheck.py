@@ -219,11 +219,9 @@ def crosstab(m, fe, h):
 
 
 def known_missing(f):
-    """the known-missing set used as a yardstick: from the related structure when it gives 100 waters, else from all four"""
-    for name in ("known-missing, related", "known-missing, all"):
-        if f[name]["n"] >= 100:
-            return f[name]
-    return None
+    """the known-missing set used as a yardstick: waters of the related structure (the other mammal, or the same
+    species), when there are at least 100. Waters of the more distant structures often do not exist here."""
+    return f["known-missing, related"] if f["known-missing, related"]["n"] >= 100 else None
 
 
 def cmd_run(a):
@@ -249,7 +247,7 @@ def cmd_run(a):
             hr = d.best(cd["xyz"][idx], True)
             f[f"random, {name}"] = counts(hr)
             if name == "isolated":  # chance level of the two tests together
-                rnd_iso[pid] = (hr, found_elsewhere(X.found(pid, cd["xyz"][idx])))
+                rnd_iso[pid] = (hr, found_elsewhere(X.found(pid, cd["xyz"][idx])), cd["xyz"][idx])
         extra[pid] = {"related": XS.added_waters(X, pid, cd, [XS.RELATED[pid]] if pid in XS.RELATED else []),
                       "all": XS.added_waters(X, pid, cd, XS.SOURCES[pid])}
         for name, (xw, internal) in extra[pid].items():
@@ -265,8 +263,11 @@ def cmd_run(a):
     print("own waters minus random points on a peak, by height:", {k: round(v, 1) for k, v in sep.items()}, "-> height", H_MIN, flush=True)
     for pid in CI_IDS:
         mapw[pid] = D[pid].map_waters(cand[pid]["water"], cand[pid]["xyz"], H_MIN)
-        fix[pid]["map waters"] = {"all": int(len(mapw[pid][0])), "internal": int(mapw[pid][1].sum())}
-        hr, fe = rnd_iso[pid]
+        mw, mi = mapw[pid]
+        fix[pid]["map waters"] = {"all": int(len(mw)), "internal": int(mi.sum()),
+                                  "found_elsewhere": int(found_elsewhere(X.found(pid, mw[mi])).sum()) if mi.any() else 0}
+        fix[pid]["own found elsewhere"] = int(found_elsewhere(X.found(pid, cand[pid]["pos"])).sum())
+        hr, fe, _ = rnd_iso[pid]
         fix[pid]["evidence, random isolated"] = crosstab(np.ones(len(hr), bool), fe, hr)
     out["fixed"] = fix
     for split in a.splits:
@@ -286,6 +287,12 @@ def cmd_run(a):
             # the two tests together, for the false waters: a modelled water in another structure, a density peak here
             fe = found_elsewhere(X.found(pid, xa))
             row["evidence"] = {name: crosstab(m, fe, h) for name, m in (("beside", ka == 1), ("isolated", ka == 2))}
+            # every placed water by model probability: on a modelled water of its own structure, else supported by
+            # another structure's water or a density peak, else by neither
+            sup = fe | (h >= H_MIN)
+            row["support_by_p"] = [{"lo": lo, "hi": min(hi, 1.0), "n": int(m.sum()), "own": int((m & (ka == 0)).sum()),
+                                    "other": int((m & (ka > 0) & sup).sum()), "neither": int((m & (ka > 0) & ~sup).sum())}
+                                   for lo, hi in XS.P_BINS if lo >= 0.5 for m in [(pa >= lo) & (pa < hi)]]
             # isolated points by model probability: unplaced below 0.5, placed above
             rng = np.random.default_rng(zlib.crc32((pid + split).encode()))
             k = XS.klass(cd["dw"])
@@ -307,6 +314,7 @@ def cmd_run(a):
             far = cKDTree(mw).query(xw)[0] > MIN_SEP if len(mw) and len(xw) else np.ones(len(xw), bool)
             row["refs"]["map+all"] = XS.tally_ref(xa, np.vstack([cd["water"], mw, xw[far]]), np.vstack([cd["pos"], mw[mi], xw[far & xi]]))
             row["map_waters_recovered"] = int((cKDTree(xa).query(mw[mi])[0] <= MATCH_R).sum()) if mi.any() else 0
+            row["random_isolated_placed"] = int((cKDTree(xa).query(rnd_iso[pid][2])[0] <= MATCH_R).sum())  # chance of lying within 1 A of a placed water
             res["by_structure"][pid] = row
             print(split, pid, "placed", len(acc), "isolated false on a peak", f"{pct(row['sets']['placed, isolated']):.1f}%", flush=True)
         n_pos = sum(t["n_pos"] for t in tl)
@@ -371,16 +379,17 @@ def write_md(a, out):
             L.append(f"| {label} | {d['n']} | {pct(d):.1f} | " + " | ".join(f"{pct(d, t):.1f}" for t in H_GRID if t != H_MIN) + " |")
         L += ["", "By structure, on a peak, % (points):", "",
               "| Structure | own waters | known-missing, related | known-missing, all four | placed, isolated | random, isolated | "
-              "isolated false waters that behave like own waters | ... like known-missing waters |", "|---|---|---|---|---|---|---|---|"]
+"isolated false waters that behave like own waters | ... like the related structure's waters that this model lacks |", "|---|---|---|---|---|---|---|---|"]
         e = est[f"{H_MIN:g}"]
         cell = lambda d: f"{pct(d):.1f} ({d['n']})" if d["n"] else "–"  # noqa: E731
         sh = lambda v: "–" if np.isnan(v) else f"{100 * v:.0f}%"  # noqa: E731
         for p in ids:
             L.append(f"| {p} | {cell(F[p]['own waters'])} | {cell(F[p]['known-missing, related'])} | {cell(F[p]['known-missing, all'])} | "
                      f"{cell(B[p]['sets']['placed, isolated'])} | {cell(F[p]['random, isolated'])} | {sh(e['by_structure'][p]['own'])} | {sh(e['by_structure'][p]['known'])} |")
-        L += ["", f"Weighted by each structure's isolated false waters: {sh(e['own'])} of them behave like the structure's own waters, "
-              f"{sh(e['known'])} like waters known to be missing from it (from the related structure where it gives 100 waters, else from all four). By peak height: " +
-              "; ".join(f"≥ {t:g}: {sh(est[f'{t:g}']['own'])} and {sh(est[f'{t:g}']['known'])}" for t in H_GRID) + ".", "",
+        L += ["", f"Weighted by each structure's isolated false waters, {sh(e['own'])} of them behave like the structure's own waters (by peak height: " +
+              "; ".join(f"≥ {t:g}: {sh(est[f'{t:g}']['own'])}" for t in H_GRID) + "). This is a floor: the own waters were built into this map, so nearly all of them are on a peak. "
+              "The last column uses the waters of the related structure that this model lacks as the yardstick (two structures have 100 or more); "
+              "it is an estimate, not a bound: some of those waters may not exist here, and they are well-ordered waters.", "",
               "Isolated points by model probability (unplaced below 0.5, placed above), on a peak:", "",
               "| p | " + " | ".join(f"{lo:g}–{min(hi, 1):g}" for lo, hi in XS.P_BINS) + " |", "|---|" + "---|" * len(XS.P_BINS)]
         bp = [add(*[{k: v for k, v in B[p]["by_p"][i].items() if k not in ("lo", "hi")} for p in ids]) for i in range(len(XS.P_BINS))]
@@ -399,19 +408,27 @@ def write_md(a, out):
         on = sum(B[p]["sets"]["placed, on a water"]["n"] for p in ids)
         L += ["", f"Of all {placed} placed waters: {100 * on / placed:.0f}% lie on a modelled water of their own structure, "
               f"{100 * (ev['elsewhere_only'] + ev['both'] + ev['peak_only']) / placed:.0f}% are supported by another structure or a density peak, "
-              f"{100 * ev['neither'] / placed:.0f}% by neither.", "",
-              f"**3. Tally against a fuller reference.** Map waters = density peaks of height ≥ {H_MIN:g} with no modelled water within 2.4 Å, 2.4 Å apart.", "",
-              "| Reference | internal reference waters | recovered, % | false per 100 internal reference waters | placed waters that are false, % |", "|---|---|---|---|---|"]
-        for key, label in (("deposited", "the structure's deposited waters"), ("map", "+ map waters"), ("map+all", "+ map waters + waters of all four other structures")):
-            r = add(*[{k: v for k, v in B[p]["refs"][key].items()} for p in ids])
-            L.append(f"| {label} | {r['n_int']} | {100 * r['rec'] / r['n_int']:.1f} | {100 * r['false'] / r['n_int']:.0f} | {100 * r['false'] / r['placed']:.0f} |")
-        L += ["", "By structure:", "", "| Structure | modelled waters, internal | map waters, internal | of them placed by the pipeline, % | false per 100: deposited | + map waters | + map waters + all four |",
-              "|---|---|---|---|---|---|---|"]
+              f"{100 * ev['neither'] / placed:.0f}% by neither. By model probability:", "",
+              "| p | placed waters | on a modelled water of the own structure, % | another structure or a density peak, % | neither, % |", "|---|---|---|---|---|"] + [
+              f"| {s['lo']:g}–{s['hi']:g} | {s['n']} | {100 * s['own'] / s['n']:.0f} | {100 * s['other'] / s['n']:.0f} | {100 * s['neither'] / s['n']:.0f} |"
+              for s in [add(*[{k: v for k, v in B[p]["support_by_p"][i].items() if k not in ("lo", "hi")} for p in ids]) | {"lo": B[ids[0]]["support_by_p"][i]["lo"],
+                        "hi": B[ids[0]]["support_by_p"][i]["hi"]} for i in range(len(B[ids[0]]["support_by_p"]))]] + ["",
+              f"**3. Density peaks the model lacks** (height ≥ {H_MIN:g}, no modelled water within 2.4 Å, 2.4 Å apart, internal). Are they waters? "
+              "Two checks, each beside the same rate for the structure's own waters and for random cavity points:", "",
+              "| Structure | modelled internal waters | unmodelled peaks | found as a water in another structure, %: peaks / own waters / random | "
+              "placed by the pipeline, %: peaks / own waters / random |", "|---|---|---|---|---|"]
         for p in ids:
-            r, mw = B[p]["refs"], F[p]["map waters"]["internal"]
-            L.append(f"| {p} | {B[p]['n_internal']} | {mw} | {100 * B[p]['map_waters_recovered'] / mw if mw else float('nan'):.1f} | " +
-                     " | ".join(f"{100 * r[k]['false'] / r[k]['n_int']:.0f}" for k in ("deposited", "map", "map+all")) + " |")
-        L.append("")
+            mw, r = F[p]["map waters"], B[p]["refs"]["deposited"]
+            er = F[p]["evidence, random isolated"]
+            L.append(f"| {p} | {B[p]['n_internal']} | {mw['internal']} | {100 * mw['found_elsewhere'] / mw['internal']:.0f} / {100 * F[p]['own found elsewhere'] / B[p]['n_internal']:.0f} / "
+                     f"{100 * (er['elsewhere_only'] + er['both']) / er['n']:.0f} | {100 * B[p]['map_waters_recovered'] / mw['internal']:.0f} / {100 * r['rec'] / r['n_int']:.0f} / "
+                     f"{100 * B[p]['random_isolated_placed'] / er['n']:.0f} |")
+        tot = {k: add(*[B[p]["refs"][k] for p in ids]) for k in ("deposited", "map", "map+all")}
+        L += ["", "Only where the model is sparse (7R44, 6YJ4) are the unmodelled peaks mostly waters, so the peaks are not used as a reference. "
+              f"Counting every one of them as a water gives a floor for the false count: {100 * tot['map']['false'] / tot['map']['n_int']:.0f} per 100 internal reference waters "
+              f"({100 * tot['map+all']['false'] / tot['map+all']['n_int']:.0f} with the waters of the other four structures added; "
+              f"{100 * tot['deposited']['false'] / tot['deposited']['n_int']:.0f} against the deposited waters). By structure: " +
+              "; ".join(f"{p} {100 * B[p]['refs']['map']['false'] / B[p]['refs']['map']['n_int']:.0f}" for p in ids) + ".", ""]
     path = os.path.join(a.out, "mapcheck.md")
     open(path, "w").write("\n".join(L))
     print("\n".join(L))
@@ -516,9 +533,9 @@ def cmd_plot(a):
     ids, pooled, est = summary(out, split)
     F, B = out["fixed"], out["splits"][split]["by_structure"]
     order = sorted(ids, key=lambda p: -len(np.load(os.path.join(a.features, f"{p}_candidates.npz"))["water_xyz"]))
-    fig, ax = plt.subplots(1, 2, figsize=(12.5, 4.6), gridspec_kw={"width_ratios": [1.25, 1]})
+    fig, ax = plt.subplots(1, 2, figsize=(12.5, 4.4), gridspec_kw={"width_ratios": [1.25, 1]})
     series = [("own waters", lambda p: F[p]["own waters"], "#9a9a9a", "o", "own modelled waters"),
-              ("known", lambda p: F[p]["known-missing, all"], "#d98b1f", "D", "waters known to be missing (from other structures)"),
+              ("known", lambda p: F[p]["known-missing, all"], "#d98b1f", "D", "waters of the other structures that this model lacks"),
               ("placed", lambda p: B[p]["sets"]["placed, isolated"], "#1f6fd9", "o", "placed, no modelled water within 2.4 Å"),
               ("random", lambda p: F[p]["random, isolated"], "#444444", "x", "random cavity points")]
     for i, p in enumerate(order):
@@ -532,18 +549,16 @@ def cmd_plot(a):
     ax[0].set_xlim(-2, 102)
     ax[0].set_ylim(-0.6, len(order) - 0.4)
     ax[0].set_xlabel(f"on a density peak (height ≥ {H_MIN:g}) within 1 Å, %")
-    ax[0].legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, 1.24), ncol=2, frameon=False)
+    ax[0].legend(fontsize=8, loc="lower center", bbox_to_anchor=(0.45, 1.0), ncol=2, frameon=False)
     bp = [add(*[{k: v for k, v in B[p]["by_p"][i].items() if k not in ("lo", "hi")} for p in ids]) for i in range(len(XS.P_BINS))]
     x = np.arange(len(bp))
     cols = ["#b5b5b5" if lo < 0.5 else "#1f6fd9" for lo, _ in XS.P_BINS]
     ax[1].bar(x, [pct(d) for d in bp], color=cols, width=0.7)
     for xi, d in zip(x, bp):
         ax[1].text(xi, pct(d) + 1.2, f"{pct(d):.0f}", ha="center", fontsize=9)
-    own, known = pct(pooled["own waters"]), pct(pooled["known-missing, all"])
+    own = pct(pooled["own waters"])
     ax[1].axhline(own, color="#9a9a9a", lw=1, ls="--")
     ax[1].text(len(bp) - 0.5, own - 2, f"own modelled waters {own:.0f}%", ha="right", va="top", fontsize=8.5, color="#666666")
-    ax[1].axhline(known, color="#d98b1f", lw=1, ls="--")
-    ax[1].text(-0.4, known + 1.5, f"waters known to be missing {known:.0f}%", ha="left", va="bottom", fontsize=8.5, color="#a8690f")
     ax[1].set_xticks(x, [f"{lo:g}–{min(hi, 1):g}" for lo, hi in XS.P_BINS], fontsize=8)
     ax[1].set_xlabel("model probability of a point with no modelled water within 2.4 Å\n(grey: not placed, blue: placed as a water)")
     ax[1].set_ylabel("on a density peak, %")
@@ -551,7 +566,7 @@ def cmd_plot(a):
     fi = pct(pooled["placed, isolated"])
     fig.suptitle(f"Complex I: {fi:.0f}% of the placed waters with no modelled water nearby sit on a cryo-EM density peak "
                  f"(random points {pct(pooled['random, isolated']):.0f}%, modelled waters {own:.0f}%)", x=0.01, ha="left", fontsize=11)
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
     fig.savefig(os.path.join(a.out, "mapcheck.png"), dpi=170)
     print("wrote", os.path.join(a.out, "mapcheck.png"))
 
