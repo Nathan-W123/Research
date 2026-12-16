@@ -3,7 +3,7 @@
 # around it re-orders the reference model's p >= 0.5 points. No network is trained here.
 # Needs the reference pipeline's scores (data/followup/shellhn_*), the X-ray-only fold models' scores (s1x_*, from
 # scripts/run_wctx_strict.sh) and the pair models' scores (s2x_*, from scripts/run_mine.sh).
-# About 20 minutes on 4 cores. Run the steps one after another: together they exceed 15 GB.
+# About 25 minutes on 4 cores. Run the steps one after another: together they exceed 15 GB.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

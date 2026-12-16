@@ -148,18 +148,26 @@ Control: the real q permuted among a protein's p ≥ 0.5 points (3 draws), diffe
 
 #### q averaged over 5 refits (`position.py ensemble`; the order used for the water list in results_waters_stage2)
 
-The number of refits and the plain mean were fixed before the run. Recovered %; false per 100 with every p ≥ 0.5 water placed; difference at the reference's false count.
+The number of refits and the plain mean were fixed before the run. Recovered %; false per 100 with every p ≥ 0.5 water placed; difference at the reference's false count. The interval comes from resampling the test proteins (five structures on Complex I); the spread between fits is in the next columns. Added after review: five other refits (seeds 5–9), as single fits and as a second average.
 
-| Test set | Reference | Mean of the refits | Difference (95% interval, proteins resampled) | The single refits | Placed points shared with a single refit, % |
-|---|---|---|---|---|---|
-| X-ray folds f0-f1 (used to choose) | 80.3; 68 | 85.5; 63 | +5.1 (+3.4 to +6.9) | +3.8 to +5.0 | 75–77 |
-| X-ray folds f2-f4 | 79.5; 71 | 84.1; 67 | +4.6 (+2.9 to +6.1) | +3.7 to +4.5 | 73–75 |
-| X-ray, all five folds | 79.9; 70 | 84.6; 65 | +4.8 (+3.6 to +6.0) | +3.7 to +4.5 | 74–76 |
-| Complex I, held out | 63.4; 262 | 71.2; 259 | +7.7 (+7.4 to +8.3) | +5.5 to +7.0 | 66–67 |
-| Complex I, leave-one-out | 66.1; 254 | 71.4; 247 | +5.3 (+4.1 to +6.4) | +3.8 to +5.7 | 68–69 |
+| Test set | Reference | Mean of the refits | Difference (95% interval, proteins resampled) | Ten single refits | Mean of five other refits | Points shared by two single refits, % | ... by the two averages, % |
+|---|---|---|---|---|---|---|---|
+| X-ray folds f0-f1 (used to choose) | 80.3; 68 | 85.5; 63 | +5.1 (+3.4 to +6.9) | +3.8 to +5.0 | 85.0; 64, +4.7 | 64–66 | 82 |
+| X-ray folds f2-f4 | 79.5; 71 | 84.1; 67 | +4.6 (+2.9 to +6.1) | +3.7 to +4.5 | 84.1; 66, +4.6 | 61–63 | 80 |
+| X-ray, all five folds | 79.9; 70 | 84.6; 65 | +4.8 (+3.6 to +6.0) | +3.7 to +4.5 | 84.5; 65, +4.6 | 63–64 | 81 |
+| Complex I, held out | 63.4; 262 | 71.2; 259 | +7.7 (+7.4 to +8.3) | +5.5 to +7.0 | 71.0; 260, +7.6 | 53–54 | 73 |
+| Complex I, leave-one-out | 66.1; 254 | 71.4; 247 | +5.3 (+4.1 to +6.4) | +3.8 to +5.7 | 71.3; 248, +5.1 | 55–57 | 76 |
 
 By structure: Complex I, held out: 8OM1 +7.4, 7O71 +7.2, 7R44 +8.4, 7ZMB +8.3, 6YJ4 +8.0; Complex I, leave-one-out: 8OM1 +6.5, 7O71 +4.3, 7R44 +4.9, 7ZMB +3.7, 6YJ4 +8.6.
 
-The same average from five other refits (seeds 5–9), Complex I, held out: 71.0; 260, difference +7.6. 73% of the first average's placed points are placed again, 92% within 1 Å.
+Difference at the reference's false count by the number of refits averaged (mean over every subset of the first 5; in brackets the lowest and highest subset), in points with two decimals:
 
-Against the waters of all five structures: Complex I, held out: reference 55.4; 133 → mean of the refits 61.8; 130, waters missing from the model found 43.9% → 48.3%; Complex I, leave-one-out: reference 57.6; 128 → mean of the refits 62.1; 123, waters missing from the model found 45.4% → 48.9%.
+| Test set | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| X-ray folds f0-f1 (used to choose) | +4.28 (+3.76 to +4.95) | +4.45 (+3.89 to +4.82) | +4.52 (+4.09 to +4.95) | +4.59 (+4.36 to +4.88) | +5.15 |
+| X-ray folds f2-f4 | +4.09 (+3.70 to +4.52) | +4.28 (+3.79 to +4.65) | +4.47 (+4.09 to +4.91) | +4.46 (+4.05 to +4.69) | +4.57 |
+| X-ray, all five folds | +4.16 (+3.73 to +4.48) | +4.35 (+4.01 to +4.61) | +4.49 (+4.25 to +4.72) | +4.51 (+4.22 to +4.69) | +4.80 |
+| Complex I, held out | +6.36 (+5.48 to +7.04) | +6.80 (+6.12 to +7.31) | +7.15 (+6.72 to +7.65) | +7.31 (+7.19 to +7.60) | +7.73 |
+| Complex I, leave-one-out | +4.82 (+3.80 to +5.65) | +5.01 (+4.62 to +5.41) | +5.15 (+4.91 to +5.46) | +5.25 (+4.96 to +5.56) | +5.26 |
+
+Against the waters of all five structures: Complex I, held out: reference 55.4; 133 → mean of the refits 61.8; 130 (single refits 60.3 to 61.2), waters missing from the model found 43.9% → 48.3% (single refits 47.3 to 48.6%); Complex I, leave-one-out: reference 57.6; 128 → mean of the refits 62.1; 123 (single refits 60.8 to 62.1), waters missing from the model found 45.4% → 48.9% (single refits 47.7 to 48.4%).

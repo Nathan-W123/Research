@@ -40,6 +40,9 @@ from train import CI_IDS  # noqa: E402
 CHAIN, B_CODE, EV = WL.CHAIN, WL.B_CODE, list(WL.B_CODE)
 FIELDS = WL.FIELDS[:4] + ["q", "score"] + WL.FIELDS[4:]
 OTHER = EV[1:3]  # the two classes of new waters that another structure models
+N_RANDOM = 3  # random-order lists: the same p >= 0.5 points and spacing rule, walked in a random order
+RANK_EDGES = [1000, 3000, 5000, 8000, 11000, 13000]  # pooled rank bins for "where in the list did it change"
+LATE = ("f2", "f3", "f4")  # X-ray folds not used to choose the second stage
 
 
 def ns(a):
@@ -54,7 +57,9 @@ class Site:
         self.c, self.X = c, X
         cand = np.load(os.path.join(a.features, f"{pid}_candidates.npz"))
         self.xyz, self.water = cand["xyz"].astype(np.float64), cand["water_xyz"].astype(np.float64)
-        self.n_internal, self.n_water = int(len(cand["pos_xyz"])), int(len(self.water))
+        self.pos = cand["pos_xyz"].astype(np.float64)
+        self.n_internal, self.n_water = int(len(self.pos)), int(len(self.water))
+        self.p = ens_p(c["m"])
         s = C.read_structure(os.path.join(a.ci_dir, f"{pid}.pdb"))
         clash = {ln[21] for ln in s["lines"]} & set(CHAIN.values())
         if clash:
@@ -131,7 +136,7 @@ def build(a, order, sites=None):
     for S in sites.values():
         c = S.c
         S.h_min = h_min
-        p = ens_p(c["m"])
+        p = S.p
         if order == "p":
             acc = place(c, p, nms=MIN_SEP)
             score, q = p[acc].astype(np.float64), np.ones(len(acc))
@@ -145,8 +150,9 @@ def build(a, order, sites=None):
     return sites, rows, tl, h_min
 
 
-def by_tier(sites, rows):
-    """evidence tally and flag rates of the new waters per tier, with both chance levels"""
+def by_tier(sites, rows, chance_pid=None):
+    """evidence tally and flag rates of the new waters per tier, with both chance levels. chance_pid: other-structure
+    rate of random isolated cavity points per structure; it runs from 1.5 to 7.7%, so it is weighted to where the new waters are."""
     out = {}
     for name in list("ABCD") + ["All"]:
         rr = [r for r in rows if name == "All" or r["tier"] == name]
@@ -157,71 +163,109 @@ def by_tier(sites, rows):
         out[name] = {**WL.tally(rr), "new": len(new), "new_other": sum(bool(r["other_structures"]) for r in new),
                      "new_peak": sum(int(r["density_peak"]) for r in new), "chance_matched": sum(c * n for c, n in ch if c is not None) / n_ch if n_ch else None,
                      "new_no_other": len(no), "new_no_other_peak": sum(int(r["density_peak"]) for r in no),
-                     "new_flagged": sum(bool(r["other_structures"]) or int(r["density_peak"]) for r in new)}
+                     "new_flagged": sum(bool(r["other_structures"]) or int(r["density_peak"]) for r in new),
+                     "chance_other_weighted": sum(chance_pid[r["structure"]] for r in new) / max(len(new), 1) if chance_pid else None}
+    return out
+
+
+def pooled(rows):
+    return sorted(rows, key=lambda r: -r["_score"])  # stable: ties keep the structure order
+
+
+def rank_bins(rows):
+    rr = pooled(rows)
+    return [{"from": lo + 1, "to": min(hi, len(rr)), **WL.tally(rr[lo:hi])} for lo, hi in zip([0] + RANK_EDGES, RANK_EDGES + [len(rr)]) if lo < len(rr)]
+
+
+def random_lists(sites, h_min):
+    """The same p >= 0.5 points and the same 2.4 A rule, walked in a random order. This is what the first stage gives
+    before any ordering: the level an order has to beat, for the flags and for 'the same water is placed again'."""
+    out = []
+    for j in range(N_RANDOM):
+        rows, tl, pts = [], {}, {}
+        for pid, S in sites.items():
+            pool = np.flatnonzero(S.p >= 0.5)
+            acc = greedy(S.c["xyz"], pool[np.random.default_rng(zlib.crc32(f"{pid}random{j}".encode())).permutation(len(pool))], MIN_SEP)
+            rows += S.rows(acc, -np.arange(len(acc), dtype=float), S.p, np.ones(len(acc)), h_min)
+            tl[pid], pts[pid] = tally(S.c, acc), acc
+        new = [r for r in rows if r["evidence"].startswith("new")]
+        out.append({"tally": total(tl), "evidence": WL.tally(rows), "new": len(new), "new_other": sum(bool(r["other_structures"]) for r in new),
+                    "new_peak": sum(int(r["density_peak"]) for r in new), "points": pts})
+        print("random order", j, "placed", len(rows), flush=True)
+    return out
+
+
+def shared(sites, rows, others):
+    """others: name -> {structure: placed points of another list}. Share of this list's waters, per tier, that sit on a
+    point of the other list, and that have one within 1 A."""
+    out = {}
+    for name, pts_o in others.items():
+        same, near, n = ({t: 0 for t in "ABCD"} for _ in range(3))
+        for pid, S in sites.items():
+            rr = [r for r in rows if r["structure"] == pid]
+            pts, tr = np.array([r["_point"] for r in rr]), np.array([r["tier"] for r in rr])
+            hit, d = np.isin(pts, pts_o[pid]), cKDTree(S.xyz[pts_o[pid]]).query(S.xyz[pts])[0]
+            for t in "ABCD":
+                n[t] += int((tr == t).sum())
+                same[t] += int(hit[tr == t].sum())
+                near[t] += int((d[tr == t] <= MATCH_R).sum())
+        tot = sum(n.values())
+        out[name] = {**{t: {"n": n[t], "same_point_pct": 100.0 * same[t] / max(n[t], 1), "within_1A_pct": 100.0 * near[t] / max(n[t], 1)} for t in "ABCD"},
+                     "All": {"n": tot, "same_point_pct": 100.0 * sum(same.values()) / tot, "within_1A_pct": 100.0 * sum(near.values()) / tot}}
+    return out
+
+
+def gained_lost(sites, ref, rows):
+    """internal modelled waters recovered by one list and not the other"""
+    out = {}
+    for pid, S in sites.items():
+        a, b = (cKDTree(S.xyz[[r["_point"] for r in rr if r["structure"] == pid]]).query(S.pos)[0] <= MATCH_R for rr in (ref, rows))
+        out[pid] = {"gained": int((b & ~a).sum()), "lost": int((a & ~b).sum()), "both": int((a & b).sum())}
+    out["All"] = {k: sum(v[k] for v in out.values()) for k in ("gained", "lost", "both")}
     return out
 
 
 def xray_reading(a, cut):
-    """the bands on the X-ray folds, where the crystal waters are near complete: % of placed waters within 1 A of one.
-    Reference order by probability band; second-stage order by the score cut-offs of the Complex I list."""
+    """The bands on the X-ray folds, where the crystal waters are near complete: % of placed waters within 1 A of one.
+    Reference order by probability band. Second-stage order two ways: by rank bands of the score that hold as many
+    waters as the probability bands hold on the same proteins (equal size, the fair comparison), and by the score
+    cut-offs of the Complex I list (what a score value means on X-ray proteins). All folds, and folds f2-f4 alone."""
     ens = PO.stored(SimpleNamespace(store=a.store), "ens_xray_cv")
-    n = {o: np.zeros(4) for o in ("p", "stage2")}
-    k = {o: np.zeros(4) for o in ("p", "stage2")}
+    P = {"p": [], "stage2": []}
     for c in load_part(ns(a), a.tag, a.arch, "xray_cv"):
         p = ens_p(c["m"])
         tree = cKDTree(c["water"])
         acc = place(c, p, nms=MIN_SEP)
-        pool, qm = ens[c["pid"]]
-        acc2, s2, _ = second_order(c, p, pool, qm)
-        for o, pts, tiers in (("p", acc, ["ABCD".index(WL.tier_of(v)) for v in p[acc]]), ("stage2", acc2, ["ABCD".index(tier_of(v, cut)) for v in s2])):
+        acc2, s2, _ = second_order(c, p, *ens[c["pid"]])
+        for o, pts, sc in (("p", acc, p[acc]), ("stage2", acc2, s2)):
             if len(pts):
-                hit = tree.query(c["xyz"][pts])[0] <= MATCH_R
-                np.add.at(n[o], tiers, 1)
-                np.add.at(k[o], tiers, hit)
-    return {o: {"placed": [int(v) for v in n[o]], "on_a_crystal_water_pct": [100.0 * float(x) / max(float(y), 1) for x, y in zip(k[o], n[o])],
-                "all_pct": 100.0 * float(k[o].sum()) / float(n[o].sum())} for o in n}
+                P[o].append(np.c_[sc, tree.query(c["xyz"][pts])[0] <= MATCH_R, np.full(len(pts), c["fold"] in LATE)])
+    P = {o: np.vstack(v) for o, v in P.items()}
+    share = lambda hit, band: {"placed": [int((band == i).sum()) for i in range(4)],  # noqa: E731
+                               "on_a_crystal_water_pct": [100.0 * float(hit[band == i].mean()) if (band == i).any() else None for i in range(4)],
+                               "all_pct": 100.0 * float(hit.mean())}
+    out = {}
+    for name, late in (("all folds", False), ("folds f2-f4", True)):
+        ref, st = (v[v[:, 2] == 1] if late else v for v in (P["p"], P["stage2"]))
+        b_ref = np.array(["ABCD".index(WL.tier_of(v)) for v in ref[:, 0]])
+        st = st[np.argsort(-st[:, 0], kind="stable")]
+        edges = np.cumsum([int((b_ref == i).sum()) for i in range(3)])
+        out[name] = {"p": share(ref[:, 1], b_ref), "stage2_equal_size": share(st[:, 1], np.searchsorted(edges, np.arange(len(st)), side="right")),
+                     "stage2_cutoffs": share(st[:, 1], np.array(["ABCD".index(tier_of(v, cut)) for v in st[:, 0]]))}
+    return out
 
 
-def stability(a, sites, rows):
-    """share of the list's waters that each single refit also places: at the same grid point, and within 1 A"""
-    per = PO.stored_seeds(SimpleNamespace(store=a.store), f"ens_{a.split}")
-    n_seed = next(iter(per.values()))[1].shape[0]
-    same = {t: np.zeros(n_seed) for t in "ABCD"}
-    near = {t: np.zeros(n_seed) for t in "ABCD"}
-    n = {t: 0 for t in "ABCD"}
-    for pid, S in sites.items():
-        rr = [r for r in rows if r["structure"] == pid]
-        pts, tr = np.array([r["_point"] for r in rr]), np.array([r["tier"] for r in rr])
-        pool, qs = per[pid]
-        p = ens_p(S.c["m"])
-        for t in "ABCD":
-            n[t] += int((tr == t).sum())
-        for j in range(n_seed):
-            acc_j = second_order(S.c, p, pool, qs[j])[0]
-            d = cKDTree(S.xyz[acc_j]).query(S.xyz[pts])[0]
-            for t in "ABCD":
-                same[t][j] += int(np.isin(pts[tr == t], acc_j).sum())
-                near[t][j] += int((d[tr == t] <= MATCH_R).sum())
-    tot = sum(n.values())
-    out = {t: {"n": n[t], "same_point_pct": [100.0 * v / max(n[t], 1) for v in same[t]], "within_1A_pct": [100.0 * v / max(n[t], 1) for v in near[t]]} for t in "ABCD"}
-    out["All"] = {"n": tot, "same_point_pct": [100.0 * sum(same[t][j] for t in "ABCD") / tot for j in range(n_seed)],
-                  "within_1A_pct": [100.0 * sum(near[t][j] for t in "ABCD") / tot for j in range(n_seed)]}
-    # the same list built from five other refits (position.py ensemble, second set)
-    if os.path.exists(os.path.join(a.store, f"ens2_{a.split}.npz")):
-        other = PO.stored(SimpleNamespace(store=a.store), f"ens2_{a.split}")
-        s2 = {t: 0 for t in "ABCD"}
-        n2 = {t: 0 for t in "ABCD"}
-        for pid, S in sites.items():
-            rr = [r for r in rows if r["structure"] == pid]
-            pts, tr = np.array([r["_point"] for r in rr]), np.array([r["tier"] for r in rr])
-            acc_o = second_order(S.c, ens_p(S.c["m"]), *other[pid])[0]
-            d = cKDTree(S.xyz[acc_o]).query(S.xyz[pts])[0]
-            for t in "ABCD":
-                s2[t] += int(np.isin(pts[tr == t], acc_o).sum())
-                n2[t] += int((d[tr == t] <= MATCH_R).sum())
-        for t in "ABCD":
-            out[t]["other_five"] = {"same_point_pct": 100.0 * s2[t] / max(n[t], 1), "within_1A_pct": 100.0 * n2[t] / max(n[t], 1)}
-        out["All"]["other_five"] = {"same_point_pct": 100.0 * sum(s2.values()) / tot, "within_1A_pct": 100.0 * sum(n2.values()) / tot}
+def other_lists(a, sites, ref, rnd):
+    """the lists this one is compared with: point indices per structure"""
+    st = SimpleNamespace(store=a.store)
+    per, per2, mean2 = PO.stored_seeds(st, f"ens_{a.split}"), PO.stored_seeds(st, f"ens2_{a.split}"), PO.stored(st, f"ens2_{a.split}")
+    out = {"reference-order list": {pid: np.array([r["_point"] for r in ref if r["structure"] == pid]) for pid in sites},
+           "average of five other refits": {pid: second_order(S.c, S.p, *mean2[pid])[0] for pid, S in sites.items()}}
+    for name, src in (("refit in the average", per), ("independent single refit", per2)):
+        for j in range(next(iter(src.values()))[1].shape[0]):
+            out[f"{name} {j}"] = {pid: second_order(S.c, S.p, src[pid][0], src[pid][1][j])[0] for pid, S in sites.items()}
+    for j, r in enumerate(rnd):
+        out[f"random order {j}"] = r["points"]
     return out
 
 
@@ -249,28 +293,31 @@ def cmd_run(a):
         w.writerows(rows)
     mc = json.load(open(os.path.join(a.map_results, "mapcheck.json")))
     er = MC.add(*[mc["fixed"][p]["evidence, random isolated"] for p in sites])
+    ch = {p: 100.0 * (e["elsewhere_only"] + e["both"]) / e["n"] for p, e in ((p, mc["fixed"][p]["evidence, random isolated"]) for p in sites)}
+    rnd = random_lists(sites, h_min)
+    ens = PO.stored(SimpleNamespace(store=a.store), f"ens_{a.split}")
+    tl_q = {pid: tally(S.c, second_order(S.c, np.ones(len(S.p)), *ens[pid])[0]) for pid, S in sites.items()}  # the order q alone
+    pr, pn = pooled(ref), pooled(rows)
+    both = (("reference order", ref), ("second-stage order", rows))
     out = {"settings": {"tag": a.tag, "arch": a.arch, "split": a.split, "label": XS.SPLITS[a.split], "H_MIN": h_min, "score_cutoffs": dict(zip("ABC", cut)),
                         "tier_sizes_reference_list": dict(zip("ABCD", sizes)), "refits": json.load(open(os.path.join(a.position_results, "ensemble.json")))["seeds"]},
-           "chance_other_structure_pct": 100.0 * (er["elsewhere_only"] + er["both"]) / er["n"],
+           "chance_other_structure_pct": 100.0 * (er["elsewhere_only"] + er["both"]) / er["n"], "chance_other_structure_by_structure_pct": ch,
            "structures": {pid: {"placed": sum(r["structure"] == pid for r in rows), "placed_reference": sum(r["structure"] == pid for r in ref),
                                 "modelled_internal": S.n_internal, "modelled_all": S.n_water} for pid, S in sites.items()},
-           "tally_deposited": {"reference order": total(tl_ref), "second-stage order": total(tl)},
+           "tally_deposited": {"reference order": total(tl_ref), "second-stage order": total(tl), "order q alone": total(tl_q)},
            "by_structure_tally": {"reference order": tl_ref, "second-stage order": tl},
-           "by_tier": {"reference order": by_tier(sites, ref), "second-stage order": by_tier(sites, rows)},
+           "by_tier": {"reference order": by_tier(sites, ref, ch), "second-stage order": by_tier(sites, rows, ch)},
+           # tier D of the new list holds more waters than tier D of the reference list: its first part of equal size, and the rest
+           "tier_D_equal_size": WL.tally(pn[sum(sizes[:3]):sum(sizes)]), "beyond_reference_size": WL.tally(pn[sum(sizes):]),
+           "rank_bins": {"reference order": rank_bins(ref), "second-stage order": rank_bins(rows)},
            "by_structure": {o: {pid: {**WL.tally([r for r in rr if r["structure"] == pid]),
                                       "other_AB": sum(r["structure"] == pid and r["evidence"] in OTHER and r["tier"] in "AB" for r in rr),
-                                      "other_AB_peak": sum(r["structure"] == pid and r["evidence"] == EV[1] and r["tier"] in "AB" for r in rr)} for pid in sites}
-                            for o, rr in (("reference order", ref), ("second-stage order", rows))},
-           "median_dist_own": {o: float(np.median([float(r["dist_own_water"]) for r in rr if r["evidence"] == "own model"])) for o, rr in (("reference order", ref), ("second-stage order", rows))},
-           "xray_reading": xray_reading(a, cut), "stability": stability(a, sites, rows)}
-    # how the two lists overlap: a new-list water at a reference-list point, or within 1 A of one
-    same = near = 0
-    for pid, S in sites.items():
-        pr = np.array([r["_point"] for r in ref if r["structure"] == pid])
-        pn = np.array([r["_point"] for r in rows if r["structure"] == pid])
-        same += int(np.isin(pn, pr).sum())
-        near += int((cKDTree(S.xyz[pr]).query(S.xyz[pn])[0] <= MATCH_R).sum())
-    out["overlap_with_reference_list"] = {"same_point": same, "within_1A": near, "n": len(rows)}
+                                      "other_AB_peak": sum(r["structure"] == pid and r["evidence"] == EV[1] and r["tier"] in "AB" for r in rr),
+                                      "tier_A": WL.tally([r for r in rr if r["structure"] == pid and r["tier"] == "A"])} for pid in sites} for o, rr in both},
+           "median_dist_own": {o: float(np.median([float(r["dist_own_water"]) for r in rr if r["evidence"] == "own model"])) for o, rr in both},
+           "gained_lost": gained_lost(sites, ref, rows),
+           "random_order": [{k: v for k, v in r.items() if k != "points"} for r in rnd],
+           "xray_reading": xray_reading(a, cut), "shared": shared(sites, rows, other_lists(a, sites, ref, rnd))}
     json.dump(out, open(os.path.join(a.out, "waters.json"), "w"), indent=1)
     write_md(a, out)
 
@@ -295,13 +342,25 @@ def write_pdb(path, pid, rows, a, cut):
 def write_md(a, out):
     R, N = "reference order", "second-stage order"
     T, cut, sz = out["by_tier"], out["settings"]["score_cutoffs"], out["settings"]["tier_sizes_reference_list"]
-    td, c_other = out["tally_deposited"], out["chance_other_structure_pct"]
-    ids = list(out["structures"])
+    td, ids, B = out["tally_deposited"], list(out["structures"]), out["by_structure"]
+    rnd, sh, gl = out["random_order"], out["shared"], out["gained_lost"]
     band = {"A": f"≥ {cut['A']:.4f}", "B": f"{cut['B']:.4f}–{cut['A']:.4f}", "C": f"{cut['C']:.4f}–{cut['B']:.4f}", "D": f"< {cut['C']:.4f}", "All": "all"}
     pband = {"A": "0.999–1", "B": "0.99–0.999", "C": "0.9–0.99", "D": "0.5–0.9", "All": "≥ 0.5"}
     oth = lambda t: t[EV[1]] + t[EV[2]]  # noqa: E731
+    new_of = lambda t: t[EV[1]] + t[EV[2]] + t[EV[3]] + t[EV[5]]  # noqa: E731
     pc = lambda x, n: f"{100 * x / max(n, 1):.0f}"  # noqa: E731
-    ov, st, xr = out["overlap_with_reference_list"], out["stability"], out["xray_reading"]
+    f1 = lambda x, n: f"{100 * x / max(n, 1):.1f}"  # noqa: E731
+    mean = lambda v: sum(v) / len(v)  # noqa: E731
+
+    def rng(v, d=1):
+        return f"{min(v):.{d}f}–{max(v):.{d}f}" if f"{min(v):.{d}f}" != f"{max(v):.{d}f}" else f"{min(v):.{d}f}"
+
+    def over(prefix, t, k):  # range over the lists whose name starts with prefix
+        return rng([v[t][k] for name, v in sh.items() if name.startswith(prefix)])
+
+    rt, re = [r["tally"] for r in rnd], [r["evidence"] for r in rnd]
+    ro, rp = [100 * r["new_other"] / r["new"] for r in rnd], [100 * r["new_peak"] / r["new"] for r in rnd]
+    n_ind = sum(name.startswith("independent single refit") for name in sh)
     L = ["### Ranked water list for the five Complex I structures, second-stage order", "",
          f"Same models as the reference-order list in `results_waters` (Model B, near-miss + hard negatives, 4-2 network, 5-seed ensemble, p ≥ 0.5, 2.4 Å spacing, models {out['settings']['label']}). "
          f"The p ≥ 0.5 points are walked in the order q × p, where q is the second stage of `position.py` averaged over {len(out['settings']['refits'])} refits. "
@@ -311,43 +370,67 @@ def write_md(a, out):
          f"holds in the reference-order list ({sz['A']}, {sz['B']}, {sz['C']}; the rest are tier D). No modelled water of Complex I is used to set them.", "",
          "Evidence: own model = a modelled water of the same structure within 1 Å; beside = one 1–2.4 Å away; new = none within 2.4 Å, "
          "with a modelled water within 1 Å in another structure, a density peak within 1 Å in the own map, both, or neither.", "",
-         "**1. The two lists, number of waters:**", "",
-         "| | Reference order (p) | Second-stage order (q × p) |", "|---|---|---|",
-         f"| placed | {T[R]['All']['n']} | {T[N]['All']['n']} |",
-         f"| internal modelled waters recovered ({td[R]['n_internal']}), % | {td[R]['recovered_pct']:.1f} | {td[N]['recovered_pct']:.1f} |",
-         f"| placed with no modelled water within 1 Å, per 100 internal modelled waters | {td[R]['false_per_100']:.0f} | {td[N]['false_per_100']:.0f} |",
-         f"| own model | {T[R]['All']['own model']} | {T[N]['All']['own model']} |",
-         f"| beside a modelled water | {T[R]['All'][EV[4]]} | {T[N]['All'][EV[4]]} |",
-         f"| new (no modelled water within 2.4 Å) | {T[R]['All']['new']} | {T[N]['All']['new']} |",
-         f"| new: water in another structure | {T[R]['All']['new_other']} | {T[N]['All']['new_other']} |",
-         f"| ... of those in tier A or B | {sum(oth(T[R][t]) for t in 'AB')} | {sum(oth(T[N][t]) for t in 'AB')} |",
-         f"| new: density peak only | {T[R]['All'][EV[3]]} | {T[N]['All'][EV[3]]} |",
-         f"| new: no support | {T[R]['All'][EV[5]]} | {T[N]['All'][EV[5]]} |", "",
-         f"{ov['same_point']} of the {ov['n']} waters of the new list ({100 * ov['same_point'] / ov['n']:.0f}%) sit on a grid point the reference-order list also places; "
-         f"{ov['within_1A']} ({100 * ov['within_1A'] / ov['n']:.0f}%) lie within 1 Å of one.", "",
-         "**2. By tier, % of the tier's waters (reference order → second-stage order, tiers of equal size):**", "",
+         f"Random order = the same p ≥ 0.5 points and the same 2.4 Å rule, walked in a random order ({len(rnd)} draws). It is what the first stage gives before any ordering, "
+         "so it is the level an order has to beat.", "",
+         "**1. The lists, number of waters:**", "",
+         f"| | Random order (mean of {len(rnd)} draws) | Reference order (p) | Second-stage order (q × p) |", "|---|---|---|---|",
+         f"| placed | {mean([r['placed'] for r in rt]):.0f} | {T[R]['All']['n']} | {T[N]['All']['n']} |",
+         f"| internal modelled waters recovered ({td[R]['n_internal']}), % | {rng([r['recovered_pct'] for r in rt])} | {td[R]['recovered_pct']:.1f} | {td[N]['recovered_pct']:.1f} |",
+         f"| placed with no modelled water within 1 Å, per 100 internal modelled waters | {rng([r['false_per_100'] for r in rt], 0)} | {td[R]['false_per_100']:.0f} | {td[N]['false_per_100']:.0f} |",
+         f"| own model | {mean([e['own model'] for e in re]):.0f} | {T[R]['All']['own model']} | {T[N]['All']['own model']} |",
+         f"| beside a modelled water | {mean([e[EV[4]] for e in re]):.0f} | {T[R]['All'][EV[4]]} | {T[N]['All'][EV[4]]} |",
+         f"| new (no modelled water within 2.4 Å) | {mean([r['new'] for r in rnd]):.0f} | {T[R]['All']['new']} | {T[N]['All']['new']} |",
+         f"| new: water in another structure | {mean([r['new_other'] for r in rnd]):.0f} | {T[R]['All']['new_other']} | {T[N]['All']['new_other']} |",
+         f"| ... of those in tier A or B | | {sum(oth(T[R][t]) for t in 'AB')} | {sum(oth(T[N][t]) for t in 'AB')} |",
+         f"| new: density peak only | {mean([e[EV[3]] for e in re]):.0f} | {T[R]['All'][EV[3]]} | {T[N]['All'][EV[3]]} |",
+         f"| new: no support | {mean([e[EV[5]] for e in re]):.0f} | {T[R]['All'][EV[5]]} | {T[N]['All'][EV[5]]} |", "",
+         f"- The order q alone, without p: {td['order q alone']['recovered_pct']:.1f}% recovered; {td['order q alone']['false_per_100']:.0f} per 100.",
+         f"- Recovered by the second-stage order and not by the reference order: {gl['All']['gained']} internal modelled waters. The other way: {gl['All']['lost']} "
+         f"({100 * gl['All']['lost'] / (gl['All']['lost'] + gl['All']['both']):.0f}% of those the reference order recovers).",
+         f"- {sh['reference-order list']['All']['same_point_pct']:.0f}% of the waters of the new list sit on a grid point the reference-order list also places and "
+         f"{sh['reference-order list']['All']['within_1A_pct']:.0f}% lie within 1 Å of one. A random order shares {over('random order', 'All', 'same_point_pct')}% and {over('random order', 'All', 'within_1A_pct')}% (table 6).", "",
+         "**2. By tier, % of the tier's waters (reference order → second-stage order; tiers A to C hold the same number of waters in both lists):**", "",
          "| Tier | score | p band of the reference list | placed | own model | new: water in another structure | new: density peak only | beside a modelled water | new: no support |", "|---|---|---|---|---|---|---|---|---|"]
-    for t in list("ABCD") + ["All"]:
-        r, n = T[R][t], T[N][t]
-        L.append(f"| {t} | {band[t]} | {pband[t]} | {r['n']} → {n['n']} | {pc(r['own model'], r['n'])} → {pc(n['own model'], n['n'])} | {pc(oth(r), r['n'])} → {pc(oth(n), n['n'])} | "
-                 f"{pc(r[EV[3]], r['n'])} → {pc(n[EV[3]], n['n'])} | {pc(r[EV[4]], r['n'])} → {pc(n[EV[4]], n['n'])} | {pc(r[EV[5]], r['n'])} → {pc(n[EV[5]], n['n'])} |")
-    L += ["", "**3. New waters of the second-stage list: how often each flag appears, beside its chance level, %.** Chance for another structure = random cavity points with no modelled water within 2.4 Å; "
-          "chance for a density peak = such points re-weighted to these waters' distance from the protein (as results_map). In brackets: the reference-order list.", "",
+    line = lambda name, sc, pb, r, n: (f"| {name} | {sc} | {pb} | {r['n']} → {n['n']} | {pc(r['own model'], r['n'])} → {pc(n['own model'], n['n'])} | {pc(oth(r), r['n'])} → {pc(oth(n), n['n'])} | "  # noqa: E731
+                                       f"{pc(r[EV[3]], r['n'])} → {pc(n[EV[3]], n['n'])} | {pc(r[EV[4]], r['n'])} → {pc(n[EV[4]], n['n'])} | {pc(r[EV[5]], r['n'])} → {pc(n[EV[5]], n['n'])} |")
+    for t in "ABCD":
+        L.append(line(t, band[t], pband[t], T[R][t], T[N][t]))
+    de, dx = out["tier_D_equal_size"], out["beyond_reference_size"]
+    L += [line(f"D, its first {de['n']}", "", pband["D"], T[R]["D"], de), line("All", band["All"], pband["All"], T[R]["All"], T[N]["All"]), "",
+          f"Tier D of the new list holds {T[N]['D']['n'] - T[R]['D']['n']} more waters than tier D of the reference-order list; the row below it compares equal numbers. "
+          f"The {dx['n']} waters of the new list beyond the size of the reference-order list: {pc(dx['own model'], dx['n'])}% own model, {pc(dx[EV[5]], dx['n'])}% without support.", "",
+          "By rank, the waters of the five structures pooled and sorted by p (reference order) or by score (second-stage order), %:", "",
+          "| Pooled rank | own model | new: no support |", "|---|---|---|"]
+    for r, n in zip(out["rank_bins"][R], out["rank_bins"][N]):
+        last = r["to"] != n["to"]
+        L.append(f"| {r['from']}–{'end' if last else r['to']}" + (f" ({r['n']} → {n['n']} waters)" if last else "") +
+                 f" | {pc(r['own model'], r['n'])} → {pc(n['own model'], n['n'])} | {pc(r[EV[5]], r['n'])} → {pc(n[EV[5]], n['n'])} |")
+    chs = out["chance_other_structure_by_structure_pct"]
+    L += ["", "**3. New waters of the second-stage list: how often each flag appears, %.** In brackets: the reference-order list. Chance = random cavity points with no modelled water within 2.4 Å. "
+          f"For another structure it is weighted to the structures the tier's new waters sit in (it runs from {min(chs.values()):.1f}% in {min(chs, key=chs.get)} to {max(chs.values()):.1f}% in {max(chs, key=chs.get)}; "
+          f"{out['chance_other_structure_pct']:.1f}% with the structures weighted equally). For a density peak it is re-weighted to these waters' distance from the protein (as results_map).", "",
           "| Tier | new waters | water in another structure | chance | density peak | matched chance | density peak where no other structure has a water |", "|---|---|---|---|---|---|---|"]
-    f1 = lambda x, n: f"{100 * x / max(n, 1):.1f}"  # noqa: E731
     for t in list("ABCD") + ["All"]:
         r, n = T[R][t], T[N][t]
-        L.append(f"| {t} | {n['new']} ({r['new']}) | {f1(n['new_other'], n['new'])} ({f1(r['new_other'], r['new'])}) | {c_other:.1f} | {f1(n['new_peak'], n['new'])} ({f1(r['new_peak'], r['new'])}) | "
-                 f"{n['chance_matched']:.1f} ({r['chance_matched']:.1f}) | {f1(n['new_no_other_peak'], n['new_no_other'])} ({f1(r['new_no_other_peak'], r['new_no_other'])}) |")
+        L.append(f"| {t} | {n['new']} ({r['new']}) | {f1(n['new_other'], n['new'])} ({f1(r['new_other'], r['new'])}) | {n['chance_other_weighted']:.1f} ({r['chance_other_weighted']:.1f}) | "
+                 f"{f1(n['new_peak'], n['new'])} ({f1(r['new_peak'], r['new'])}) | {n['chance_matched']:.1f} ({r['chance_matched']:.1f}) | "
+                 f"{f1(n['new_no_other_peak'], n['new_no_other'])} ({f1(r['new_no_other_peak'], r['new_no_other'])}) |")
+    L.append(f"| Random order | {mean([r['new'] for r in rnd]):.0f} | {rng(ro)} | | {rng(rp)} | | |")
     na = T[N]["All"]
-    exp_o = na["new"] * c_other / 100
+    exp_o = sum(T[N][t]["new"] * T[N][t]["chance_other_weighted"] / 100 for t in "ABCD")
     exp_d = sum(T[N][t]["new"] * T[N][t]["chance_matched"] / 100 for t in "ABCD")
-    L += ["", f"Expected by chance among the {na['new']} new waters: about {exp_o:.0f} other-structure flags ({na['new_other']} seen) and {exp_d:.0f} density flags ({na['new_peak']} seen). "
-          f"So at most about {exp_o + exp_d:.0f} of the {na['new_flagged']} flagged waters ({100 * (exp_o + exp_d) / na['new_flagged']:.0f}%) are what random cavity points would score.", "",
+    exp_ab = sum(T[N][t]["new"] * T[N][t]["chance_other_weighted"] / 100 for t in "AB")
+    above = lambda t: (100 * T[N][t]["new_other"] / T[N][t]["new"] - mean(ro), 100 * T[N][t]["new_peak"] / T[N][t]["new"] - mean(rp))  # noqa: E731
+    L += ["", f"- Against random cavity points: about {exp_o:.0f} other-structure flags are expected by chance among the {na['new']} new waters ({na['new_other']} seen) and {exp_d:.0f} density flags "
+          f"({na['new_peak']} seen). So at most about {exp_o + exp_d:.0f} of the {na['new_flagged']} flagged waters ({100 * (exp_o + exp_d) / na['new_flagged']:.0f}%) are what random cavity points would score.",
+          f"- Against a random order of the first stage's points ({rng(ro)}% and {rng(rp)}%), in points, other structure / density peak: "
+          + "; ".join(f"{t} {above(t)[0]:+.0f} / {above(t)[1]:+.0f}" for t in list("ABCD") + ["All"]) +
+          ". A tier at or below zero is no better supported than an unranked water of the first stage. The order sorts the supported new waters to the top; it does not add many.",
+          f"- Of the {sum(oth(T[N][t]) for t in 'AB')} tier A or B waters with a water in another structure, about {exp_ab:.0f} are expected from random cavity points. "
+          "A site that two structures lack and a third models is listed once in each of the two.", "",
           "**4. By structure, number of waters (second-stage order; in brackets the reference order):**", "",
           "| Structure | modelled waters (internal) | placed | own model | new: water in another structure | of those in tier A or B | ... and with a density peak | new: density peak only | beside a modelled water | new: no support |",
           "|---|---|---|---|---|---|---|---|---|---|"]
-    B = out["by_structure"]
     both = lambda f: f"{f(N)} ({f(R)})"  # noqa: E731
     for pid in ids + ["All"]:
         g = lambda o, k: sum(B[o][p][k] for p in ids) if pid == "All" else B[o][pid][k]  # noqa: E731
@@ -357,22 +440,36 @@ def write_md(a, out):
             lambda o: g(o, "n"), lambda o: g(o, "own model"), lambda o: g(o, EV[1]) + g(o, EV[2]), lambda o: g(o, "other_AB"), lambda o: g(o, "other_AB_peak"),
             lambda o: g(o, EV[3]), lambda o: g(o, EV[4]), lambda o: g(o, EV[5]))) + " |")
     tl = out["by_structure_tally"]
-    L += ["", "Internal modelled waters recovered, % (reference order → second-stage order): " +
-          "; ".join(f"{p} {100 * tl[R][p]['rec'] / tl[R][p]['n_pos']:.1f} → {100 * tl[N][p]['rec'] / tl[N][p]['n_pos']:.1f}" for p in ids) + ".", "",
-          "**5. What a tier means where the crystal waters are near complete.** The same bands on the 233 X-ray proteins (each scored by models that did not see it): % of placed waters within 1 Å of a crystal water.", "",
-          "| Tier | reference order, p band: placed | on a crystal water, % | second-stage order, score band: placed | on a crystal water, % |", "|---|---|---|---|---|"]
+    L += ["", "Reference order → second-stage order:", "",
+          "| Structure | internal modelled waters recovered, % | recovered by the new list only | by the reference-order list only | placed with no modelled water within 1 Å | tier A waters | tier A: own model, % | tier A new waters: water in another structure, % |",
+          "|---|---|---|---|---|---|---|---|"]
+    for p in ids:
+        ar, an = B[R][p]["tier_A"], B[N][p]["tier_A"]
+        L.append(f"| {p} | {100 * tl[R][p]['rec'] / tl[R][p]['n_pos']:.1f} → {100 * tl[N][p]['rec'] / tl[N][p]['n_pos']:.1f} | {gl[p]['gained']} | {gl[p]['lost']} | {tl[R][p]['false']} → {tl[N][p]['false']} | "
+                 f"{ar['n']} → {an['n']} | {pc(ar['own model'], ar['n'])} → {pc(an['own model'], an['n'])} | {pc(oth(ar), new_of(ar))} → {pc(oth(an), new_of(an))} |")
+    xr, xa = out["xray_reading"]["folds f2-f4"], out["xray_reading"]["all folds"]
+    L += ["", "**5. What a tier means where the crystal waters are near complete.** X-ray folds f2–f4 (not used to choose the second stage; each protein scored by models that did not see it): "
+          "% of placed waters within 1 Å of a crystal water. The second-stage bands are rank bands of the score that hold as many waters as the probability bands hold on the same proteins.", "",
+          "| Tier | waters | reference order (probability band): on a crystal water, % | second-stage order (rank band of equal size): on a crystal water, % |", "|---|---|---|---|"]
     for i, t in enumerate("ABCD"):
-        L.append(f"| {t} | {xr['p']['placed'][i]} | {xr['p']['on_a_crystal_water_pct'][i]:.1f} | {xr['stage2']['placed'][i]} | {xr['stage2']['on_a_crystal_water_pct'][i]:.1f} |")
-    L += [f"| All | {sum(xr['p']['placed'])} | {xr['p']['all_pct']:.1f} | {sum(xr['stage2']['placed'])} | {xr['stage2']['all_pct']:.1f} |", "",
-          "Complex I has more false waters than the X-ray proteins at every score, so these shares are a reading of the bands, not the share to expect on Complex I.", "",
-          f"**6. How much the list depends on the fit.** Share of the list's waters that a single refit of the second stage also places (range over the {len(st['All']['same_point_pct'])} refits), %:", "",
-          "| Tier | waters | single refit: at the same grid point | single refit: within 1 Å | average of five other refits: at the same grid point | ... within 1 Å |", "|---|---|---|---|---|---|"]
+        L.append(f"| {t} | {xr['p']['placed'][i]} | {xr['p']['on_a_crystal_water_pct'][i]:.1f} | {xr['stage2_equal_size']['on_a_crystal_water_pct'][i]:.1f} |")
+    cu, nA = xr["stage2_cutoffs"], T[N]["A"]["n"] / T[N]["All"]["n"]
+    L += [f"| All | {sum(xr['p']['placed'])} → {sum(xr['stage2_equal_size']['placed'])} | {xr['p']['all_pct']:.1f} | {xr['stage2_equal_size']['all_pct']:.1f} |", "",
+          f"- All five folds (f0–f1 were used to choose the second stage): " + "; ".join(f"{t} {xa['p']['on_a_crystal_water_pct'][i]:.1f} → {xa['stage2_equal_size']['on_a_crystal_water_pct'][i]:.1f}" for i, t in enumerate("ABCD")) + ".",
+          f"- A score value does not mean the same on the two sets. The tier A cut-off of the Complex I list ({cut['A']:.4f}) takes in {100 * cu['placed'][0] / sum(cu['placed']):.0f}% of the placed waters "
+          f"of these X-ray proteins ({cu['on_a_crystal_water_pct'][0]:.1f}% of them on a crystal water) and {100 * nA:.0f}% on Complex I.",
+          "- Complex I has more false waters than the X-ray proteins at every score, so these shares are a reading of the bands, not the share to expect on Complex I.", "",
+          "**6. How much the list depends on the fit.** Share of the list's waters that another list also places, at the same grid point and within 1 Å, %. "
+          f"Independent single refit = one of {n_ind} refits that are not part of the average (range). Random order: range of {len(rnd)} draws.", "",
+          "| Tier | waters | independent single refit: same point | within 1 Å | average of five other refits: same point | within 1 Å | reference-order list: same point | within 1 Å | random order: same point | within 1 Å |",
+          "|---|---|---|---|---|---|---|---|---|---|"]
     for t in list("ABCD") + ["All"]:
-        s = st[t]
-        o = s.get("other_five")
-        L.append(f"| {t} | {s['n']} | {min(s['same_point_pct']):.1f}–{max(s['same_point_pct']):.1f} | {min(s['within_1A_pct']):.1f}–{max(s['within_1A_pct']):.1f} | " +
-                 (f"{o['same_point_pct']:.1f} | {o['within_1A_pct']:.1f} |" if o else "| |"))
-    L += ["", "Column notes:", "",
+        o5, rl = sh["average of five other refits"][t], sh["reference-order list"][t]
+        L.append(f"| {t} | {o5['n']} | {over('independent single refit', t, 'same_point_pct')} | {over('independent single refit', t, 'within_1A_pct')} | {o5['same_point_pct']:.1f} | {o5['within_1A_pct']:.1f} | "
+                 f"{rl['same_point_pct']:.1f} | {rl['within_1A_pct']:.1f} | {over('random order', t, 'same_point_pct')} | {over('random order', t, 'within_1A_pct')} |")
+    L += ["", f"The five refits inside the average each share {over('refit in the average', 'All', 'same_point_pct')}% of the grid points ({over('refit in the average', 'All', 'within_1A_pct')}% within 1 Å); "
+          "they are part of the average, so that is not an independent comparison.", "",
+          "Column notes:", "",
           f"- `x y z`: a point of the 0.5 Å search grid, not a refined position. Placed waters on a modelled water lie a median {out['median_dist_own'][N]:.2f} Å from it "
           f"({out['median_dist_own'][R]:.2f} Å in the reference-order list).",
           "- `p`: Model B's probability at the point; `q`: the second stage's score for 'within 1 Å of a crystal water', mean of the refits; `score` = q × p. `tier` is set from the unrounded score.",
@@ -414,11 +511,15 @@ def cmd_check(a):
     by = {pid: [r for r in rows if r["structure"] == pid] for pid in CI_IDS}
     ens = PO.stored(SimpleNamespace(store=a.store), f"ens_{a.split}")
     per = PO.stored_seeds(SimpleNamespace(store=a.store), f"ens_{a.split}")
-    say("stored mean q equals the mean of the stored refits", all(np.abs(per[p][1].mean(0) - ens[p][1]).max() < 1e-6 for p in CI_IDS),
-        f"{next(iter(per.values()))[1].shape[0]} refits")
+    one = PO.stored(SimpleNamespace(store=a.store), f"position_{a.split}")
+    d0 = max(float(np.abs(per[p][1][0] - one[p][1]).max()) if np.array_equal(per[p][0], one[p][0]) else 9.0 for p in CI_IDS)
+    say("refit 0 of the average is the single fit stored by `position.py run`", d0 < 1e-6, f"largest difference in q {d0:.1e}")
     sizes = [sum(r["tier"] == t for r in ref) for t in "ABCD"]
     got = [sum(r["tier"] == t for r in rows) for t in "ABCD"]
-    say("tier sizes of the new list follow the reference list", all(abs(g - s) <= 2 for g, s in zip(got[:3], sizes[:3])), f"reference {sizes}, new {got}")
+    by_score = np.sort(np.array([float(r["score"]) for r in rows]))[::-1]
+    recut = [float(by_score[n - 1]) for n in np.cumsum(sizes)[:3]]
+    say("tiers A to C hold as many waters as in the reference list, and the cut-offs in waters.json are the CSV's scores at those ranks",
+        got[:3] == sizes[:3] and max(abs(x - y) for x, y in zip(recut, cut)) < 1e-6, f"reference {sizes}, new {got}, cut-offs {', '.join(f'{v:.4f}' for v in recut)}")
     rec = fal = npos = 0
     for pid in CI_IDS:
         S, rr = sites[pid], by[pid]
@@ -436,8 +537,12 @@ def cmd_check(a):
                 pts.append(pool[i])
                 taken.append(s[i])
                 blocked[tree.query_ball_point(S.xyz[pool[i]], MIN_SEP)] = True
-        replaced = len(pts) == len(rr) and np.abs(np.sort(S.xyz[pts], axis=0) - np.sort(x, axis=0)).max() < 1e-3 and \
-            np.abs(np.sort(taken)[::-1] - sc).max() < 1e-6
+        # every row against the placement: its coordinates are a grid point that was placed, and p, q and score are that point's
+        at, q_at = dict(zip((int(j) for j in pts), taken)), dict(zip((int(j) for j in pool), qm))
+        dg, ig = cKDTree(S.xyz).query(x)
+        replaced = len(pts) == len(rr) == len(set(ig.tolist())) and dg.max() < 1e-3 and all(
+            int(i) in at and abs(at[int(i)] - float(r["score"])) < 1e-6 and abs(float(p[i]) - float(r["p"])) < 1e-6 and abs(q_at[int(i)] - float(r["q"])) < 1e-6
+            for i, r in zip(ig, rr))
         # tally on the deposited waters, from the coordinates in the file
         cand = np.load(os.path.join(a.features, f"{pid}_candidates.npz"))
         pos, wat = cand["pos_xyz"].astype(np.float64), cand["water_xyz"].astype(np.float64)
@@ -478,7 +583,7 @@ def cmd_check(a):
         near = np.mean([r["nearest_residue"] == lab[i] for r, i in zip(rr, ia)])
         dist = np.abs(da - np.array([float(r["dist_nearest_atom"]) for r in rr])).max()
         say(f"{pid}: {len(rr)} waters", replaced and pdb and fmt and apart and ranked and agree == 1.0 and near > 0.999 and dist < 0.02,
-            f"same waters as a one-at-a-time placement on the stored scores {bool(replaced)}; PDB file matches the CSV {pdb}; lines of 80 characters or fewer and chain letters unused {fmt}; "
+            f"same waters as a one-at-a-time placement on the stored scores, each row carrying its own point's p, q and score {bool(replaced)}; PDB file matches the CSV {pdb}; lines of 80 characters or fewer and chain letters unused {fmt}; "
             f"none within {MIN_SEP} Å {apart}; ranked by score, tier and q × p consistent {bool(ranked)}; class agrees with the deposited waters read by gemmi {100 * agree:.1f}%; "
             f"nearest residue agrees {100 * near:.1f}% (distance within {dist:.3f} Å)")
     e = json.load(open(os.path.join(a.position_results, "ensemble.json")))["parts"]["Complex I, held out"]["mean_q"]

@@ -521,6 +521,7 @@ By structure, number of waters:
 - **A water in another structure is the stronger flag.** 21% of new waters have one, against 4% of random cavity points, and the rate rises from 10% in tier D to 34% in tier A.
 - **A density peak alone is weak evidence.** Where no other structure has a water, 18% of new waters are near a peak against 9% by chance, and in tier D the rate (15%) barely exceeds chance (12%).
 - **Up to 39% of the flags are chance.** Random cavity points would give about 345 other-structure flags (1,642 seen) and 735 density flags (1,831 seen), so at most about 1,080 of the 2,775 flagged new waters.
+- **Added with the second-stage list (below): two stricter chance levels.** Weighted to the structures the new waters sit in, the other-structure chance is 5.1% instead of 4.3% (about 405 flags expected, so up to 41%). The same p ≥ 0.5 points placed in a random order give 17% and 19% for the two flags; tier C is 1 to 2 points above that and tier D is below it.
 - **"No support" is not "wrong".** A water that the related structure models but this one lacks is near a density peak here only 50% of the time.
 - **Positions are points of the 0.5 Å search grid, not refined coordinates.** Placed waters on a modelled water lie a median 0.58 Å from it.
 - **The evidence is independent of the training data.** The models were trained on X-ray proteins only and never saw a Complex I structure.
@@ -683,24 +684,39 @@ For scale: deleting each placed blocker once with the crystal waters known (an o
 
 ### Water list in the second-stage order
 
-**`results_waters_stage2/` is the Complex I water list placed in the order q × p, with q averaged over five refits of the second stage.** It recovers 71.2% of the internal modelled waters against 63.4% for the reference-order list, at 259 against 262 placed waters without a modelled water per 100. Models (X-ray proteins only), candidate points, 2.4 Å spacing and evidence tests are those of `results_waters/`, which is kept for comparison.
+**`results_waters_stage2/` is the Complex I water list placed in the order q × p, with q averaged over five refits of the second stage.** It recovers 71.2% of the internal modelled waters against 63.4% for the reference-order list, at 259 against 262 placed waters without a modelled water per 100. The gain is in the top 5,000 ranks; the bottom of the list gets weaker. Models (X-ray proteins only), candidate points, 2.4 Å spacing and evidence tests are those of `results_waters/`, which is kept for comparison.
 
-The files have the same layout, with two more columns: `q` and `score` = q × p. The score ranks the waters and fills the occupancy column of the PDB files; it is not a probability. Tiers are bands of the score that hold as many waters as the probability bands of the reference-order list (3,648, 2,953 and 3,525; the rest are tier D), so the two lists can be compared tier by tier. No Complex I water is used to set the cut-offs (0.7829, 0.5806, 0.2618).
+The files have the same layout, with two more columns: `q` and `score` = q × p. The score ranks the waters and fills the occupancy column of the PDB files; it is not a probability. Tiers are bands of the score that hold as many waters as the probability bands of the reference-order list (3,648, 2,953 and 3,525; the rest are tier D). No Complex I water is used to set the cut-offs (0.7829, 0.5806, 0.2618).
 
-| Number of waters | Reference order (p) | Second-stage order (q × p) |
-|---|---|---|
-| placed | 13,562 | 13,781 |
-| internal modelled waters recovered (of 4,050), % | 63.4 | 71.2 |
-| placed with no modelled water within 1 Å, per 100 internal modelled waters | 262 | 259 |
-| own model (a modelled water within 1 Å) | 2,958 | 3,273 |
-| beside a modelled water (1–2.4 Å) | 2,646 | 2,371 |
-| new: water in another structure | 1,642 | 1,769 |
-| ... of those in tier A or B | 975 | 1,099 |
-| ... and with a density peak | 490 | 559 |
-| new: density peak only | 1,133 | 1,206 |
-| new: no support | 5,183 | 5,162 |
+Random order = the same p ≥ 0.5 points and the same 2.4 Å rule, walked in a random order (3 draws). It is what the first stage gives before any ordering, so it is the level an order has to beat.
 
-By tier, % of the tier's waters, reference order → second-stage order:
+| Number of waters | Random order (mean of 3) | Reference order (p) | Second-stage order (q × p) |
+|---|---|---|---|
+| placed | 13,539 | 13,562 | 13,781 |
+| internal modelled waters recovered (of 4,050), % | 48.9–49.2 | 63.4 | 71.2 |
+| placed with no modelled water within 1 Å, per 100 internal modelled waters | 279 | 262 | 259 |
+| own model (a modelled water within 1 Å) | 2,247 | 2,958 | 3,273 |
+| beside a modelled water (1–2.4 Å) | 3,433 | 2,646 | 2,371 |
+| new: water in another structure | 1,354 | 1,642 | 1,769 |
+| ... of those in tier A or B | | 975 | 1,099 |
+| new: density peak only | 1,027 | 1,133 | 1,206 |
+| new: no support | 5,478 | 5,183 | 5,162 |
+
+- **The order p adds 14 points over a random order and the second stage 8 more.** The order q alone, without p, gives 70.4% at 261.
+- **Waters are lost as well as gained.** 603 modelled waters are recovered by the new list only and 290 by the reference-order list only (11% of those it recovers).
+
+**Averaging the refits** (`position.py ensemble`; difference in recovery at the reference's false count, points):
+
+| Test set | one refit: mean of five (range of ten) | five refits averaged | five other refits averaged |
+|---|---|---|---|
+| Complex I, held out | +6.4 (+5.5 to +7.0) | +7.7 | +7.6 |
+| Complex I, leave-one-out | +4.8 (+3.8 to +5.7) | +5.3 | +5.1 |
+| X-ray folds f2–f4 | +4.1 (+3.7 to +4.5) | +4.6 | +4.6 |
+
+- **Averaging adds 1.2 to 1.4 points on Complex I held out, where both averages are above all ten single refits.** Leave-one-out and on X-ray proteins it adds 0.3 to 0.5 and the averages are inside or at the top of the single-refit range.
+- **Its clearer effect is reproducibility.** On Complex I held out two single refits place 53–54% of their waters on the same grid points; two averages of five place 73%.
+
+**By tier**, % of the tier's waters, reference order → second-stage order:
 
 | Tier | score | placed | own model | new: water in another structure | new: density peak only | beside a modelled water | new: no support |
 |---|---|---|---|---|---|---|---|
@@ -708,30 +724,101 @@ By tier, % of the tier's waters, reference order → second-stage order:
 | B | 0.5806–0.7829 | 2,953 → 2,953 | 24 → 27 | 14 → 15 | 9 → 10 | 20 → 18 | 34 → 30 |
 | C | 0.2618–0.5806 | 3,525 → 3,525 | 17 → 17 | 12 → 12 | 8 → 9 | 22 → 21 | 42 → 40 |
 | D | < 0.2618 | 3,436 → 3,655 | 8 → 7 | 7 → 6 | 9 → 10 | 19 → 19 | 55 → 58 |
+| D, its first 3,436 | | 3,436 → 3,436 | 8 → 7 | 7 → 7 | 9 → 10 | 19 → 20 | 55 → 57 |
 | All | | 13,562 → 13,781 | 22 → 24 | 12 → 13 | 8 → 9 | 20 → 17 | 38 → 37 |
 
-- **Averaging the refits adds to the gain** (`position.py ensemble`). At the reference's false count the averaged order gains 7.7 points on Complex I held out, where the five single refits gain 5.5 to 7.0; every structure gains 7.2 to 8.4. Five other refits averaged the same way give +7.6. Leave-one-out: +5.3 (single refits +3.8 to +5.7); X-ray folds f2–f4: +4.6 (+3.7 to +4.5).
-- **The score sorts better than the probability.** Tier A holds 45% own-model waters against 38%, and 11% waters beside a modelled water against 17%. Tier D gets weaker (58% without support against 55%), as it should when the order improves.
-- **The flags of the new waters stand further above chance at the top.** In tier A, 39.5% of new waters have a water in another structure (34.2% before; chance 4.3%) and 37.7% a density peak (33.6% before; matched chance 6.9%). In tier D the density flag (15.1%) is still close to chance (11.9%).
-- **Strongest new candidates:** 1,099 tier A or B sites where another Complex I structure models a water (975 before); 559 of them also have a density peak (490).
-- **Against the waters of all five structures** (`position.py fuller`) recovery goes from 55.4% to 61.8% at 133 → 130 false per 100. Of the 2,837 waters that a model lacks and another structure has, 43.9% → 48.3% are found.
-- **How far the list depends on the fit.** An average of five other refits places a water within 1 Å of 99.3% of the tier A waters (81.8% at the same grid point), 97.0% of tier B, 92.0% of tier C and 80.8% of tier D. A single refit reaches 98.7–99.0% for tier A and 75.5–76.6% for tier D.
-- **Against the reference-order list:** 31% of the waters sit on a grid point that list also places and 77% lie within 1 Å of one.
-- **What a tier means where the reference is near complete.** On the 233 X-ray proteins the tier A score band holds 2,745 placed waters, 88.1% of them on a crystal water; the probability band of the reference order holds 1,683 at 85.3%. Over all tiers 59.6% against 56.8%. Complex I has more false waters at every score, so these are a reading of the bands, not the share to expect there.
+By pooled rank (the waters of the five structures sorted by p, or by score), %:
 
-Examples. The site next to Asp556 of chain G in 6YJ4 (no water in that model, one in 8OM1, 7O71 and 7R44, density peak 0.53) was rank 4 and is now rank 1 (q = 0.99). In 8OM1 the reference order placed a water 1.18 Å from HOH653 of chain D, in tier C at rank 1,951; the second-stage order places one 0.28 Å from it, in tier A at rank 335.
+| Pooled rank | own model | new: no support |
+|---|---|---|
+| 1–1,000 | 44 → 58 | 16 → 12 |
+| 1,001–3,000 | 36 → 41 | 23 → 22 |
+| 3,001–5,000 | 27 → 32 | 31 → 26 |
+| 5,001–8,000 | 21 → 22 | 37 → 36 |
+| 8,001–11,000 | 14 → 15 | 46 → 44 |
+| 11,001–13,000 | 8 → 6 | 57 → 56 |
+| 13,001–end (562 → 781 waters) | 7 → 3 | 58 → 73 |
+
+- **The score sorts better than the probability in the top 5,000.** The first 1,000 waters are 58% own model against 44%. Tier A holds 11% waters beside a modelled water against 17%.
+- **From rank 5,000 to 11,000 nothing changes, and below that the list is weaker.** The last 781 waters are 73% without support. Tier D has more waters without support in every structure.
+
+**The two flags of the new waters**, %, second-stage list (reference-order list in brackets):
+
+| Tier | new waters | water in another structure | chance | density peak | matched chance |
+|---|---|---|---|---|---|
+| A | 1,634 (1,639) | 39.5 (34.2) | 5.3 | 37.7 (33.6) | 6.9 |
+| B | 1,625 (1,661) | 27.9 (25.0) | 5.2 | 30.0 (27.2) | 8.3 |
+| C | 2,172 (2,172) | 20.1 (19.0) | 5.1 | 21.5 (20.1) | 9.3 |
+| D | 2,706 (2,486) | 8.6 (10.3) | 4.7 | 15.1 (15.8) | 11.9 |
+| All | 8,137 (7,958) | 21.7 (20.6) | 5.1 | 24.3 (23.0) | 9.5 |
+| Random order | 7,859 | 17.1–17.4 | | 19.3–19.5 | |
+
+Chance = random cavity points with no modelled water within 2.4 Å. For another structure it runs from 1.4% in 8OM1 to 7.7% in 6YJ4, so it is weighted here to the structures the new waters sit in (4.3% with the structures weighted equally, as in the previous list's table).
+
+- **Tiers A and B hold the supported new waters.** Against a random order of the first stage's points they are 22 and 11 points higher for the other-structure flag, and 18 and 11 for a density peak.
+- **Tier C is barely above an unranked water of the first stage (+3, +2) and tier D is below it (−9, −4).** That is 4,878 of the 8,137 new waters.
+- **Over all tiers the list is 5 points above a random order.** The second-stage order sorts the supported new waters to the top; it does not add many.
+- **Strongest new candidates:** 1,099 tier A or B waters where another Complex I structure models a water (975 before); 559 of them also have a density peak (490). About 172 of the 1,099 are expected from random cavity points. 838 are in 6YJ4 and 7R44, and a site that two structures lack is listed in both.
+- **Up to 40% of the flags are what random cavity points would score:** about 412 other-structure and 772 density flags of the 2,975 flagged new waters.
+
+**By structure**, reference order → second-stage order:
+
+| Structure | internal modelled waters recovered, % | recovered by the new list only | by the reference-order list only | placed with no modelled water within 1 Å | tier A: own model, % | tier A new waters: water in another structure, % |
+|---|---|---|---|---|---|---|
+| 8OM1 | 61.4 → 68.9 | 239 | 124 | 1,719 → 1,673 | 61 → 70 | 9 → 14 |
+| 7O71 | 66.3 → 73.5 | 126 | 60 | 2,135 → 2,131 | 44 → 53 | 20 → 24 |
+| 7R44 | 75.7 → 84.1 | 71 | 26 | 2,032 → 2,013 | 36 → 44 | 45 → 52 |
+| 7ZMB | 58.0 → 66.3 | 136 | 63 | 2,053 → 2,001 | 35 → 42 | 22 → 24 |
+| 6YJ4 | 55.7 → 63.8 | 31 | 17 | 2,665 → 2,690 | 9 → 10 | 45 → 52 |
+
+- **A tier does not mean the same in every structure.** Tier A is 70% own model in 8OM1 and 10% in 6YJ4, which models few waters.
+- **6YJ4 is the one structure whose false count rises** (2,665 → 2,690).
+
+**Against the waters of all five structures** (`position.py fuller`) recovery goes from 55.4% to 61.8% at 133 → 130 false per 100 (single refits 60.3 to 61.2%). Of the 2,837 waters that a model lacks and another structure has, 43.9% → 48.3% are found (single refits 47.3 to 48.6%). That is +4.4 points, against +7.7 on the deposited waters.
+
+**How far the list depends on the fit.** Share of the list's waters that another list places within 1 Å, %:
+
+| Tier | waters | a single refit outside the average (range of 5) | average of five other refits | reference-order list | random order |
+|---|---|---|---|---|---|
+| A | 3,648 | 98.1–98.8 | 99.3 | 95.3 | 60.7–61.1 |
+| B | 2,953 | 95.1–95.9 | 97.0 | 86.1 | 53.7–55.4 |
+| C | 3,525 | 87.1–89.0 | 92.0 | 72.3 | 49.0–50.6 |
+| D | 3,655 | 73.0–74.0 | 80.8 | 57.2 | 47.9–48.6 |
+| All | 13,781 | 88.2–89.0 | 92.0 | 77.3 | 52.9–53.5 |
+
+- **Tier A and B waters are placed again by another fit; a quarter of tier D is not.**
+- **Tier D of the new list is barely closer to the reference-order list (57%) than a random placement is (48%).**
+- On the same grid point: 60–62% for a single refit, 73% for the other average, 31% for the reference-order list, 12% for a random order.
+
+**What a tier means where the reference is near complete.** X-ray folds f2–f4, % of placed waters within 1 Å of a crystal water, in rank bands of equal size:
+
+| Tier | waters | reference order (probability band) | second-stage order (rank band of the same size) |
+|---|---|---|---|
+| A | 1,006 | 83.9 | 92.0 |
+| B | 1,097 | 68.8 | 72.5 |
+| C | 858 | 41.4 | 47.2 |
+| D | 798 | 20.9 | 13.1 |
+| All | 3,759 → 3,786 | 56.4 | 59.0 |
+
+- A score value does not mean the same on the two sets: the tier A cut-off of the Complex I list takes in 43% of the placed waters on these X-ray proteins and 26% on Complex I.
+- Complex I has more false waters at every score, so these are a reading of the bands, not the share to expect there.
+
+Examples. The site next to Asp556 of chain G in 6YJ4 (no water in that model, one in 8OM1, 7O71 and 7R44, density peak 0.53) was rank 4 and is now rank 1 (q = 0.99). In 8OM1 the reference order placed two waters beside HOH653 of chain D, 1.54 Å (rank 366) and 1.18 Å (rank 1,951) from it; the second-stage order places one water 0.28 Å from it, at rank 335.
 
 **Checked** (`waterlist2.py check`).
 - With the order p the new code reproduces `results_waters/complex1_waters.csv` row for row (13,562 rows, 16 columns) and the matched chance levels of `results_map` exactly, so the evidence columns come from the reviewed code path.
-- A plain one-at-a-time placement on the stored scores gives the same waters in every structure; the tally from the coordinates in the file equals the averaged order's numbers in `results_position/ensemble.json`.
+- Every row of the new list carries the p, q and score of its own grid point, and the waters are those of a plain one-at-a-time placement on the stored scores. A copy of the list with scores and coordinates swapped between waters fails this check; it passed the first version of the check, which the review caught.
+- The tally from the coordinates in the file equals the averaged order's numbers in `results_position/ensemble.json`. Refit 0 of the average is the single fit of the previous section.
 - PDB files against the CSV, unused chain letters, 2.4 Å spacing, rank and tier; classes and nearest residues against the deposited models read by gemmi.
+- An independent review recomputed the list, every table and the refits with its own code and found no wrong number and no leak. It asked for the random-order level, the refits outside the average, the equal-size comparisons, the weighted chance and the second average, which are now in and were rerun here.
 
 **Limits.**
-- The decision to average refits was taken after the single-fit results on the same structures were known (the fit-to-fit spread found by the review). The number of refits and the plain mean were fixed before the averaged order was run, and nothing was chosen on its result.
+- The decision to average refits was taken after the single-fit results on the same structures were known. The number of refits and the plain mean were fixed before the averaged order was run, and nothing was chosen on its result.
 - The score is not a probability and the tiers are rank bands. A calibrated probability for Complex I would need a complete reference.
-- Positions are points of the 0.5 Å search grid. The evidence columns carry the caveats of the reference-order list: up to 38% of the flags are what random cavity points would score, and "no support" is not "wrong".
+- Tiers C and D give no more support to a new water than the first stage alone does. Use tiers A and B for new sites.
+- Positions are points of the 0.5 Å search grid. "No support" is not "wrong" (previous list).
+- The other-structure and density flags were not re-derived for this list; they come from the code reviewed for the previous list.
 - X-ray folds f2–f4 were not an untouched test of the second stage (previous section).
-- Not yet reviewed independently.
 
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
@@ -808,7 +895,7 @@ python scripts/mapcheck.py plot
 python scripts/waterlist.py run                                        # -> results_waters/complex1_waters.csv, <structure>_waters.pdb, waters.md
 python scripts/waterlist.py check                                      # the files against results_map and the deposited models
 scripts/run_mine.sh                                                    # mined near-miss negatives: 50 miner + 205 retrained models, ~1 h -> results_mine/
-scripts/run_position.sh                                                # second stage for the exact position: no network training, ~20 min -> results_position/
+scripts/run_position.sh                                                # second stage for the exact position: no network training, ~25 min -> results_position/
 python scripts/waterlist2.py run                                       # water list in the second-stage order -> results_waters_stage2/ (needs run_position.sh, results_map and the maps)
 python scripts/waterlist2.py check                                     # reference order through the new code against results_waters; new files against scores and deposited models
 ```
