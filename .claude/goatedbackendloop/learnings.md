@@ -26,10 +26,11 @@ Sessions: 0 · Last consolidated: never
 - Adjustment: on analysis tasks, commit work-in-progress results, but publish the shared report and state headline claims only after the independent check; budget one fix-and-rerun cycle after it.
 - Scope: workflow
 - Status: provisional
-- Outcomes:
+- Outcomes: +2026-12-16 helped (T-04: the report document was written once, after the review's five findings were fixed)
 ## Retired
 ## Changelog
 - 2026-12-16 · created; stated preferences copied from the user's standing preferences
 - 2026-12-16 · added L-01 and L-05 (provisional) after task T-01
 - 2026-12-16 · L-01 and L-05 each gained one supporting outcome from task T-02 (same session, still provisional)
 - 2026-12-16 · added L-10 (provisional) after task T-03; L-05 gained an outcome
+- 2026-12-16 · L-10 gained one supporting outcome from task T-04 (same session, still provisional)

@@ -14,7 +14,7 @@
 - T-01 · neighbour-water inputs (Model C) + swap step, evaluated against the best pipeline · 2026-12-16 · done
 - T-02 · are Complex I false waters real: cross-structure comparison and fuller-reference tally · 2026-12-16 · done
 - T-03 · Complex I placed waters checked against the cryo-EM maps: 23% of unconfirmed waters near a density peak (matched chance 9%), support rises with probability 29% -> 66% · 2026-12-16 · done
-- T-04 · ranked water list for the five Complex I structures (probability, tier, evidence; CSV + PDB) · 2026-12-16 · running
+- T-04 · ranked water list for the five Complex I structures (probability, tier, evidence; CSV + PDB): 975 tier A/B new sites that another structure models · 2026-12-16 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -75,3 +75,9 @@
 - C:waterlist --depends-on--> C:mapcheck · 2026-12-16
 - C:waterlist --depends-on--> C:xstruct · 2026-12-16
 - T-04 --touched--> C:waterlist · 2026-12-16
+- T-04 --decided--> D-12 · 2026-12-16
+- D-12 --governs--> C:waterlist · 2026-12-16
+- T-04 --taught--> L-11 · 2026-12-16
+- L-11 --applies-to--> C:waterlist · 2026-12-16
+- C:report --depends-on--> C:waterlist · 2026-12-16
+- T-04 --touched--> C:report · 2026-12-16

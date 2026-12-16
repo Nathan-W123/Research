@@ -78,3 +78,10 @@
 - Alternatives considered: mined blocker negatives; re-scoring earlier Complex I comparisons; leave-one-structure-out list (kept as a command-line option, not committed).
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user prefers another next step, or wants the leave-one-structure-out list.
+
+### D-12 · Water-list format (2026-12-16)
+- Decision: tiers are the four probability bands of T-03 (A >= 0.999, B 0.99-0.999, C 0.9-0.99, D 0.5-0.9); evidence is reported beside the tier, not folded into it; PDB files use chain letters w-z (unused in all five deposited models), residue number = rank, occupancy = probability, B-factor = evidence code; positions stay on the 0.5 A search grid.
+- Why: keeps the list identical to what T-02 / T-03 tallied, so every number can be checked against results_map; a separate object with unused chain letters cannot be confused with a protein chain.
+- Alternatives considered: a single combined confidence score (hides which evidence a water has); refined positions (the earlier refinement step is not part of the reference pipeline).
+- Source: assumption, unconfirmed
+- Revisit if: the user wants refined coordinates, a different tier scheme, or mmCIF output.

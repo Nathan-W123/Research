@@ -56,3 +56,11 @@
 - Scope: project
 - Status: provisional
 - Outcomes:
+
+### L-11 · A deliverable built on a measurement carries that measurement's chance level
+- Observation: the water list's first write-up called 2,775 waters "backed by another structure or by density" without the chance levels measured one task earlier; up to 39% of those flags are what random cavity points score, and a density peak alone is close to chance in the lowest tier.
+- Evidence: 2026-12-16 · independent check of T-04 (finding 1), confirmed from results_waters/complex1_waters.csv and results_map/mapcheck.json; fixed in waterlist.py (table 2 of waters.md).
+- Adjustment: when a column or a count rests on a test, print the test's chance rate beside it in the same table, and lead with the class that stands furthest above chance.
+- Scope: project
+- Status: provisional
+- Outcomes:
