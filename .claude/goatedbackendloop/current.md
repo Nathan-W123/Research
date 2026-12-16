@@ -32,7 +32,7 @@ Request: Give Model B neighbouring-water information (sequential placement), ret
 - 03:12 UTC · all 220 models trained; 03:15 all variants scored; 03:14 Q-02 auto-picked (D-05)
 - 03:30 UTC · swap step, Model C swap step, why-missed and upper-bound diagnostics done; final report running
 - 03:45 UTC · independent check back; strict Complex I check trained and scored (30 models); oracle breakdown moved to the same measure as the main table
-- 04:10 UTC · final report regenerated; 04:40 README, report document, records updated; committed and pushed
+- 04:10 UTC · final report regenerated; 04:18 README, report document, records updated; committed and pushed (6e43f93)
 ## Observations
 - 03:45 UTC independent check: numbers all reproduced (largest difference 0.05 points); faults were in wording: two measures under one name, an 'upper bound' that was an oracle for one model, tuning folds inside a headline column, an unsound 'can only favour Model C' claim. Running the skipped strict check took 5 minutes and replaced the argument with a result.
 - 03:22 UTC upper bound (true neighbouring waters as input): gain +7.4 / +7.4 / +8.0; own placed waters as input: about +1 X-ray, 0 Complex I.
@@ -46,4 +46,10 @@ Request: Give Model B neighbouring-water information (sequential placement), ret
 - With first-pass (placed) context, waters and near-miss points have almost the same inputs (X-ray n_hb 0.56 vs 0.53); with crystal context they differ (hb_fit 0.55 vs 0.24). Position signal depends on how accurately neighbours are placed.
 - Gap negatives matter: with crystal context 80% of them have a water at H-bond distance, by construction.
 ## Pending question
+- Q-03 · asked 2026-12-16 04:20 UTC · What's next?
+  1. (Recommended) Check whether Complex I "false" waters are real: compare each structure's false waters with the modelled waters of the other four Complex I structures
+  2. Retrain Model B with mined blocker negatives
+  3. 64-32 network for Model C and the swap step
+  4. Done for now
+- Recommended pick: 1 · deadline 04:35 UTC · wake-up trig_011RBYCcnmnFPXPqZmrdwLsQ
 ## Handoff
