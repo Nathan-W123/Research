@@ -92,3 +92,11 @@
 - Alternatives considered: re-scoring earlier Complex I comparisons against the fuller reference; further evidence for the unsupported new waters; stop.
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user prefers another next step.
+
+### D-14 · Mined near-miss negatives are not adopted; the reference pipeline stays (2026-12-16)
+- Decision: keep the reference training set (random near-miss + hard negatives, tag shellhn). Mined sets were compared in three arms (placed blockers, high-score near misses, both) plus placed blockers mined on X-ray proteins only; the arm was to be chosen on X-ray folds f0-f1 and judged on f2-f4 and Complex I at the reference's false count. The best arm on f0-f1 is -0.4 points, so none is adopted.
+- Why: at the same false count every arm is level or lower: placed blockers -9.6 (X-ray f2-f4) / -2.1 (Complex I held out) / -8.6 (leave-one-out); high-score +0.8 (-0.7 to +2.4) / -2.6 / -1.1. On its own training proteins the retrained model loses 498 waters, 79% of them to a near-miss point that was not mined.
+- Alternatives considered: several rounds of mining (the oracle needs a median 3 rounds on X-ray, 24 on Complex I; one round already loses); 64-32 network (Complex I held out only: -0.2, not better); a separate on-site vs beside classifier (probe: +2 points on X-ray, untuned, not run on Complex I; kept as backlog 1).
+- Source: assumption, unconfirmed
+- Revisit if: a position model changes which near-miss points matter, or the user wants further mining rounds.
+

@@ -9,13 +9,14 @@
 - C:xstruct · carries points between Complex I structures by local superposition; fuller water reference, support by modelled waters elsewhere, threshold tally · water_ab/scripts/xstruct.py
 - C:mapcheck · samples the deposited cryo-EM maps at placed waters and anchor points · water_ab/scripts/mapcheck.py
 - C:waterlist · writes the placed waters of each Complex I structure with tier and evidence · water_ab/scripts/waterlist.py, water_ab/results_waters
+- C:mine · mined near-miss training sets (held-out miners, leak rule), retraining, oracle, fit check, position probe, report · water_ab/scripts/mine.py, run_mine.sh, water_ab/results_mine
 - C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results*
 ## Tasks
 - T-01 · neighbour-water inputs (Model C) + swap step, evaluated against the best pipeline · 2026-12-16 · done
 - T-02 · are Complex I false waters real: cross-structure comparison and fuller-reference tally · 2026-12-16 · done
 - T-03 · Complex I placed waters checked against the cryo-EM maps: 23% of unconfirmed waters near a density peak (matched chance 9%), support rises with probability 29% -> 66% · 2026-12-16 · done
 - T-04 · ranked water list for the five Complex I structures (probability, tier, evidence; CSV + PDB): 975 tier A/B new sites that another structure models · 2026-12-16 · done
-- T-05 · mined blocker negatives, Model B retrained · 2026-12-16 · running
+- T-05 · mined near-miss negatives, Model B retrained: no gain (-10 points X-ray, -2 to -9 Complex I for placed blockers); position probe +2 points on X-ray as a lead · 2026-12-16 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -83,3 +84,17 @@
 - C:report --depends-on--> C:waterlist · 2026-12-16
 - T-04 --touched--> C:report · 2026-12-16
 - T-05 --decided--> D-13 · 2026-12-16
+- C:mine --depends-on--> C:train · 2026-12-16
+- C:mine --depends-on--> C:placement · 2026-12-16
+- C:mine --depends-on--> C:negatives · 2026-12-16
+- T-05 --touched--> C:mine · 2026-12-16
+- T-05 --touched--> C:train · 2026-12-16
+- C:report --depends-on--> C:mine · 2026-12-16
+- T-05 --touched--> C:report · 2026-12-16
+- T-05 --decided--> D-14 · 2026-12-16
+- D-14 --governs--> C:negatives · 2026-12-16
+- D-14 --governs--> C:mine · 2026-12-16
+- T-05 --taught--> L-12 · 2026-12-16
+- T-05 --taught--> L-13 · 2026-12-16
+- L-13 --applies-to--> C:mine · 2026-12-16
+- L-04 --applies-to--> C:mine · 2026-12-16

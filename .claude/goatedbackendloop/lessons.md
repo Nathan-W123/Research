@@ -19,10 +19,10 @@
 ### L-04 · One name, one measure; an oracle is not an upper bound
 - Observation: the write-up used "gain" for two different measures in two tables and called a model fed the true answer an "upper bound on the approach".
 - Evidence: 2026-12-16 · independent check of T-01 (findings D1, D6); fixed by reporting every table on the same measure and renaming the row "oracle" with its training caveat.
-- Adjustment: define the comparison measure once in wctx.py and use it in every table; label any run that sees held-out truth as an oracle for that model, and say what it was trained on.
+- Adjustment: define the comparison measure once in wctx.py and use it in every table; label any run that sees held-out truth as an oracle for that model, and say what it was trained on. Two oracles never share one sentence or one claim: give each its own row and say what it holds fixed.
 - Scope: project
 - Status: provisional
-- Outcomes:
+- Outcomes: -2026-12-16 not applied to the first draft (T-05: the short answer mixed "removed once" 88.5% with "removed until none is left" 94.8%, and a docstring called the oracle an upper bound; the review caught both; adjustment extended above)
 
 ### L-06 · Correct a rate against one fuller reference, numerator and denominator together
 - Observation: the first write-up of the cross-structure check removed "false" waters that another structure confirms but still divided by the deposited waters, giving 207 false per 100 where the consistent tally gives 133.
@@ -39,7 +39,7 @@
 - Adjustment: for every anchored estimate list each input (yardstick, chance level, thresholds) with the direction it pushes; write "at least" or "at most" only if all push the same way; otherwise call it an estimate and show the sensitivity table and an interval.
 - Scope: project
 - Status: under revision
-- Outcomes: -2026-12-16 didn't help as first written (T-03: yardstick bias stated, estimate still mislabelled a floor); adjustment rewritten above
+- Outcomes: -2026-12-16 didn't help as first written (T-03: yardstick bias stated, estimate still mislabelled a floor); adjustment rewritten above · -2026-12-16 not applied to the first draft (T-05: an oracle with the other scores held fixed was called an upper bound on retraining; see L-12 for the checklist that should catch this)
 
 ### L-08 · A chance level needs control points that sit where the tested points sit
 - Observation: random cavity points were used as chance for placed waters, but they lie closer to the protein (median 2.5-2.6 A against 2.7 A), where a density peak has less room. Chance was 6.4% unmatched and 9.2% matched.
@@ -61,6 +61,14 @@
 - Observation: the water list's first write-up called 2,775 waters "backed by another structure or by density" without the chance levels measured one task earlier; up to 39% of those flags are what random cavity points score, and a density peak alone is close to chance in the lowest tier.
 - Evidence: 2026-12-16 · independent check of T-04 (finding 1), confirmed from results_waters/complex1_waters.csv and results_map/mapcheck.json; fixed in waterlist.py (table 2 of waters.md).
 - Adjustment: when a column or a count rests on a test, print the test's chance rate beside it in the same table, and lead with the class that stands furthest above chance.
+- Scope: project
+- Status: provisional
+- Outcomes: -2026-12-16 not applied to the first draft (T-05: "a placed water within 2 A of 95-97% of crystal waters" was written without chance, which is 33% on X-ray and 55% on Complex I; fixed after the review, and the claim now holds for X-ray only)
+
+### L-13 · Points beside a positive cannot be taught as negatives one at a time
+- Observation: retraining on the model's own blockers (placed waters 1-2.4 A from a crystal water) lowered those points but lost recovery: a neighbouring near-miss point that was not mined took the site (79% of 498 lost waters), or the site itself fell below 0.5 (50% of 424 for high-score near misses). An oracle that deletes the blockers with all other scores fixed had shown +9 to +12 points.
+- Evidence: 2026-12-16 · T-05: results_mine/mine.md, fit_h4.json, oracle.md; position probe (probe.json) +2.1 to +2.8 points on X-ray folds.
+- Adjustment: do not spend further training runs on harder near-miss negatives for the point classifier. Treat position as its own problem (second-stage model on the candidates, or the map on Complex I), and judge any such step first on the training proteins: does the site outrank its neighbours afterwards.
 - Scope: project
 - Status: provisional
 - Outcomes:
