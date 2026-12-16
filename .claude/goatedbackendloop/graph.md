@@ -1,0 +1,41 @@
+# goatedbackendloop context graph
+## Components
+- C:features · descriptors + physics per point and per candidate · water_ab/scripts/common.py, build_features.py
+- C:negatives · hard / near-miss negative sampling · water_ab/scripts/build_hardneg.py
+- C:train · Keras training by protein split, 5 seeds · water_ab/scripts/train.py
+- C:placement · scoring cache, greedy placement, tally, sweep, compare · water_ab/scripts/followup.py, evaluate.py
+- C:wctx · neighbour-water inputs (Model C), two-pass / one-at-a-time placement, diagnostics, report · water_ab/scripts/wctx.py
+- C:swap · swap step in placement (one placed water replaced by two) · water_ab/scripts/joint.py
+- C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results*
+## Tasks
+- T-01 · neighbour-water inputs (Model C) + swap step, evaluated against the best pipeline · 2026-12-16 · done
+## Edges
+- C:train --depends-on--> C:features · 2026-12-16
+- C:placement --depends-on--> C:train · 2026-12-16
+- C:wctx --depends-on--> C:placement · 2026-12-16
+- C:wctx --depends-on--> C:negatives · 2026-12-16
+- C:wctx --depends-on--> C:swap · 2026-12-16
+- C:report --depends-on--> C:wctx · 2026-12-16
+- T-01 --touched--> C:wctx · 2026-12-16
+- T-01 --touched--> C:swap · 2026-12-16
+- T-01 --touched--> C:negatives · 2026-12-16
+- T-01 --touched--> C:train · 2026-12-16
+- T-01 --touched--> C:report · 2026-12-16
+- T-01 --decided--> D-01 · 2026-12-16
+- T-01 --decided--> D-02 · 2026-12-16
+- T-01 --decided--> D-03 · 2026-12-16
+- T-01 --decided--> D-04 · 2026-12-16
+- T-01 --decided--> D-05 · 2026-12-16
+- D-01 --governs--> C:wctx · 2026-12-16
+- D-02 --governs--> C:negatives · 2026-12-16
+- D-03 --governs--> C:wctx · 2026-12-16
+- D-04 --governs--> C:train · 2026-12-16
+- D-05 --governs--> C:swap · 2026-12-16
+- T-01 --taught--> L-01 · 2026-12-16
+- T-01 --taught--> L-02 · 2026-12-16
+- T-01 --taught--> L-03 · 2026-12-16
+- L-02 --applies-to--> C:wctx · 2026-12-16
+- L-03 --applies-to--> C:swap · 2026-12-16
+- T-01 --taught--> L-04 · 2026-12-16
+- L-04 --applies-to--> C:report · 2026-12-16
+- T-01 --taught--> L-05 · 2026-12-16

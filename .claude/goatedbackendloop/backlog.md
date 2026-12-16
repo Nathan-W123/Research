@@ -1,0 +1,8 @@
+# Backlog
+| # | Pri | Item | Evidence | Confirmed / possible | Effort | Benefit | Status |
+|---|---|---|---|---|---|---|---|
+| 1 | P2 | Check whether Complex I "false" waters are real: compare each structure's false waters with the crystal waters of the other four Complex I structures after superposition | upper_bound.md: false waters in the context cost 6-7 points on Complex I; 2.6 false per crystal water | possible | 1-2 h | tells whether the Complex I false count is a model fault or a labelling gap; decides every later step | open |
+| 2 | P2 | Mined blocker negatives: retrain Model B with the placed waters that block a crystal-water site (1-2.4 A from it) as negatives, mined from held-out placements | why_missed.md: 39-46% of waters with 2+ neighbours are blocked; current hard negatives are energy-placed, not model-mined | possible | ~1 h (nested mining models to avoid leakage) | attacks missing neighbours, the largest loss on X-ray (+7.3 -> +3.1 with only the found neighbours) | open |
+| 3 | P3 | 64-32 network for Model C and the swap step | only the 4-2 network was trained in T-01 | possible | ~1 h | completeness; earlier A/B found 4-2 best on placement | open |
+| 4 | P3 | Dowser energy recomputed with placed waters present | D-01 alternative; upper bound shows geometric inputs already carry +7 points with true neighbours | possible | 3-4 h pilot | low until placed neighbours are accurate | open |
+| 5 | P3 | Nested first-pass models for the X-ray folds and Complex I leave-one-out (strict check for those two splits) | T-01: strict check done only for Complex I held out, where it agreed with the main run | possible | ~1.5 h (about 450 models) | only needed if a Model C variant is adopted | open |

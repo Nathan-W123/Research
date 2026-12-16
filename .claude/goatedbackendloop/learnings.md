@@ -1,0 +1,26 @@
+# goatedbackendloop learning reference
+Sessions: 0 · Last consolidated: never
+## Stated preferences
+- Keep explanations short and concise; give all relevant data as simply as possible · scope: all projects · stated 2026-12-15
+- Use tables and graphs when applicable; avoid flowcharts, seating charts and org charts · scope: all projects · stated 2026-12-15
+- When coding, run only the tests the change affects, not the entire suite · scope: all projects · stated 2026-12-15
+## Workflow lessons
+
+### L-01 · Measure where the failures come from, and the upper bound, before building the fix
+- Observation: a model change (neighbour-water inputs) was designed and trained before checking why items were missed. The later breakdown showed misses were placement conflicts, and an upper-bound run showed the idea was worth +7 points with perfect inputs but +1 with real ones.
+- Evidence: 2026-12-16 · water_ab task T-01: why_missed.md and upper_bound.md were produced after 220 models had been trained; both took under 3 minutes.
+- Adjustment: before building a fix for a failure rate, first (1) split the failures by cause from existing outputs and (2) where the fix feeds the model new information, run the cheapest oracle version of that information. Put both in the brief.
+- Scope: workflow
+- Status: provisional
+- Outcomes:
+### L-05 · Run the cheap check instead of arguing it is not needed
+- Observation: a planned strict check was first skipped with an argument that it could only favour the new model; an independent reviewer showed the argument was unsound. Running it took 5 minutes and settled the point.
+- Evidence: 2026-12-16 · water_ab task T-01: strict Complex I held-out re-run (30 models) gave -1.0 / -1.1 against -1.1 / +0.1 in the main run.
+- Adjustment: when a success criterion names a check, run it before the write-up; do not replace a check that costs minutes with reasoning about what it would show.
+- Scope: workflow
+- Status: provisional
+- Outcomes:
+## Retired
+## Changelog
+- 2026-12-16 · created; stated preferences copied from the user's standing preferences
+- 2026-12-16 · added L-01 and L-05 (provisional) after task T-01

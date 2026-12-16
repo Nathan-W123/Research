@@ -255,6 +255,83 @@ The fourth column raises the threshold until the 2.4 Å placement makes as many 
 
 **What is left.** With 2.4 Å spacing, waters with 2+ water neighbours are still recovered only 51–60% of the time. That part needs a model that knows about neighbouring waters when it scores a point.
 
+### Neighbouring waters as an input, and a swap step in placement
+
+**Short answer: no change to the best pipeline.** With the *true* neighbouring waters as an input, recovery at the same false-water count is 7–8 points higher on every split, but that is an oracle, not a method. With the waters the model places itself, the new input adds about 1 point on X-ray proteins and nothing on Complex I. A swap step in placement adds about 1 more point on X-ray proteins and nothing on Complex I.
+
+**Model C** = Model B's 75 inputs + 5 numbers about waters already placed at least 2.4 Å away: how many sit 2.4–3.2 Å away, how many 3.2–4.5 Å away, how well the distances fit a hydrogen bond (plain and weighted by each water's probability), and the distance to the nearest one (`scripts/wctx.py`). The control is Model B retrained on the same points, seeds and splits, so only the inputs differ. Both train on the near-miss + hard set with 15% of each X-ray protein's negatives moved to points 2.4–3.0 Å from a crystal water; without those, "a water at hydrogen-bond distance" would mark waters by construction.
+
+Points of recovery gained over the best pipeline when the threshold is moved to give the same number of false waters (4-2 network, 5-seed ensemble, 2.4 Å spacing):
+
+| Pipeline | X-ray, all folds (95% interval) | X-ray, folds f2–f4 | Complex I held out | Complex I leave-one-out | Recovered with 2+ water neighbours, % |
+|---|---|---|---|---|---|
+| Best so far (reference): recovered; false/100 | 79.9%; 70 | 79.5%; 71 | 63.4%; 262 | 66.1%; 254 | 59 / 52 / 54 |
+| Model B retrained (control) | +0.1 (−0.6 to +0.7) | +0.4 | +0.6 | −0.3 | 60 / 52 / 54 |
+| Model C, two-pass | +0.8 (−0.2 to +1.7) | +1.0 | −1.1 | −0.5 | 62 / 50 / 55 |
+| Model C, two-pass, repeated once | +1.1 (+0.1 to +2.0) | +1.6 | +0.1 | −0.3 | 63 / 53 / 56 |
+| Model C, one water at a time | +1.1 (+0.1 to +2.0) | +1.1 | −0.2 | +0.7 | 63 / 52 / 55 |
+| Model C trained on crystal-water context, two-pass | +0.6 (−0.5 to +1.7) | +0.6 | −2.8 | −2.0 | 64 / 51 / 54 |
+| Model B + swap step | +1.3 (+0.7 to +1.9) | +1.0 | −0.7 | +0.2 | 62 / 52 / 55 |
+| Model C, two-pass + swap step | +1.5 (+0.5 to +2.5) | +1.8 | −1.5 | −0.5 | 64 / 51 / 55 |
+| Model C, two-pass, repeated once + swap step | +1.8 (+0.8 to +2.7) | +2.2 | −0.3 | 0.0 | 65 / 53 / 56 |
+| Model C, two-pass + swap step scored by Model C | +1.7 (+0.6 to +2.7) | +1.9 | −1.5 | −0.5 | 64 / 51 / 55 |
+| Oracle: true neighbouring waters as input (not a method) | +7.3 (+5.8 to +8.8) | +7.5 | +6.9 | +7.5 | 79 / 68 / 69 |
+
+How to read it:
+
+- Two-pass: Model B places waters, Model C re-scores every point with those waters as input, waters are placed again. One at a time: Model C places the best point, updates the inputs of the points around it, and repeats. The last column is X-ray / Complex I held out / Complex I leave-one-out.
+- The swap step's one setting was chosen on X-ray folds f0–f1, so f2–f4 is the clean X-ray column for the swap rows.
+- The X-ray interval resamples the 233 proteins with the threshold fixed and one set of trained models, so it is on the narrow side; a lower end of +0.1 is not a clear gain. The spread between separately trained 5-seed ensembles was not measured. The control row is the yardstick: two equivalent trainings differ by up to 0.6 points.
+- Complex I has five structures, so no interval is given (per-structure values are in `results_wctx/wctx.md`).
+- The rows were not chosen in advance. +1.8 is the best of ten variants, and which Model C scores get the swap step was decided with all folds visible.
+
+![neighbouring waters](results_wctx/wctx_gain.png)
+
+Against the three criteria set before the runs:
+
+| Criterion | Result |
+|---|---|
+| 1. Waters with 2+ water neighbours are recovered more often on all three splits | X-ray: 59% → 62–65%. Complex I: within ±2 points (4–22 waters of 1,249), the size of the control's own change. Not shown on Complex I. |
+| 2. Recovery at equal false count beats the reference beyond noise on every split | Not met. X-ray +1 to +2 points; Complex I none. |
+| 3. A strict re-run on Complex I held out agrees | Agrees: two-pass −1.0 (main run −1.1), repeated once −1.1 (main +0.1). No gain either way. |
+
+The strict re-run trains Model C with context waters from first-pass models that never saw Complex I. In the main runs the first-pass models that place the *training* proteins' context waters were trained with the test proteins present, on every split. Test labels can then reach Model C only through waters placed on other proteins, but a fully nested run (about 475 more models) was done only for Complex I held out.
+
+**1. Why waters are still missed** (`wctx.py missed`; best pipeline, % of internal crystal waters with 0 / 1 / 2+ other crystal waters within 3.5 Å):
+
+| | X-ray | Complex I held out | Complex I leave-one-out |
+|---|---|---|---|
+| Recovered | 91.7 / 82.0 / 59.5 | 71.5 / 65.4 / 52.1 | 75.0 / 67.9 / 54.3 |
+| Missed: no point within 1 Å scores p ≥ 0.5 | 1.9 / 1.0 / 1.6 | 4.0 / 2.8 / 1.9 | 3.4 / 3.2 / 6.1 |
+| Missed: the site scores p ≥ 0.5 but a placed water within 2.4 Å blocks it | 6.4 / 16.9 / 38.9 | 24.4 / 31.7 / 46.0 | 21.6 / 28.9 / 39.6 |
+| … blocker sits on another crystal water | 0.0 / 2.1 / 6.6 | 0.0 / 1.7 / 4.1 | 0.0 / 1.7 / 5.7 |
+| … blocker has two crystal waters within 2 Å and none within 1 Å (it sits between two) | 0.1 / 7.1 / 14.8 | 0.0 / 4.0 / 12.0 | 0.1 / 4.6 / 10.3 |
+| … blocker is displaced from this water, or false | 6.4 / 7.7 / 17.5 | 24.4 / 26.0 / 29.9 | 21.6 / 22.6 / 23.6 |
+
+The network scores 96–99% of water sites as water (94–99% within each group). What fails is the choice of which point to place: a higher-scoring point nearby is placed first and blocks the site.
+
+**2. Swap step** (`scripts/joint.py`, no retraining). After the usual placement, a placed water is replaced by two points it alone was blocking when p_a + p_b − p_placed > 0.98; it may also move to a better point it alone was blocking, and anything left unblocked is placed. The setting was chosen on X-ray folds f0–f1 before the other folds and Complex I were scored (`results_wctx/swap_tune.md`): +1.8 points there, +1.0 on f2–f4, −0.7 and +0.2 on Complex I. Without the setting the step splits single waters in two: on folds f0–f1 at p ≥ 0.5, false waters rise from 68 to 92 per 100 for +0.4 points of recovery. Scoring the two new waters with Model C, each seeing the other, gives the same result as the plain step on the same scores (+1.7 against +1.5 on X-ray, −1.5 and −0.5 on Complex I for both).
+
+**3. What separates the oracle from the method** (`wctx.py bound`). Model C trained on crystal-water context, given crystal waters with one fault of the first-pass placement at a time; same measure as the first table:
+
+| Neighbouring waters given to the model | X-ray | Complex I held out | Complex I leave-one-out |
+|---|---|---|---|
+| All internal crystal waters, exact positions (oracle) | +7.3 | +6.9 | +7.5 |
+| Only the crystal waters the first pass found, exact positions | +3.1 | +3.1 | +3.1 |
+| The same waters, where the first pass placed them | +2.0 | +1.3 | +2.8 |
+| All internal crystal waters + the first pass's false waters | +4.5 | 0.0 | +1.5 |
+| Everything the first pass placed (two-pass) | +0.6 | −2.8 | −2.0 |
+
+- **Missing neighbours cost about 4 points on every split** (7 → 3.1): the waters that are missed are the ones whose neighbours are also missed.
+- **False waters cost 3 points on X-ray proteins and 6–7 on Complex I** (6.9 → 0.0, 7.5 → 1.5), where the first pass places 2.6 false waters per crystal water.
+- **Position error of the placed neighbours costs 0–2 points.**
+
+This model was trained only on exact crystal-water context and never saw a wrong neighbour, so part of these losses is that mismatch. The fair test of the method is the models trained on placed waters (rows 3–5 of the first table).
+
+**What this means.** With these five inputs and the 4-2 network, neighbour information taken from the model's own placements does not change the result on Complex I. The oracle shows the information itself is valuable. What degrades it most is the waters the first pass misses and, on Complex I, the 2.6 "false" waters it places per crystal water. Whether those are wrong, or real waters missing from the cryo-EM models, is the open question (see Caveats).
+
+Not run: the 64-32 network, and nested first-pass models for the X-ray folds and Complex I leave-one-out.
+
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
 - **Unmodelled waters.** Many "false" waters may be real waters that are missing from the model, especially in 2.4–2.7 Å cryo-EM maps. False-water counts are upper bounds.
@@ -303,6 +380,17 @@ python scripts/followup.py score --runs data/runs --tag base
 python scripts/followup.py compare                                     # -> results_followup/nearmiss.*, spacing_curves.png
 python scripts/followup.py neighbours                                  # -> results_followup/neighbours.*
 python scripts/evaluate.py --nms 2.4 --out results_nms24               # original A/B placement at 2.4 Å spacing
+```
+
+Neighbouring waters as an input, and the swap step (needs `data/runs_shellhn` and its scores from the block above):
+
+```bash
+python scripts/build_hardneg.py --dst data/features_gap --frac 0.33 --shell-frac 0.33 --gap-frac 0.15
+python scripts/wctx.py build                                           # point sets with the 5 extra inputs -> data/wctx/
+scripts/run_wctx_train.sh "h4"                                         # control + 3 Model C variants, 220 models, ~40 min
+scripts/run_wctx_strict.sh                                             # strict check on Complex I held out, 30 models, ~5 min
+scripts/run_wctx_eval.sh                                               # scores, diagnostics, report -> results_wctx/, ~20 min
+python scripts/wctx.py selfcheck                                       # inputs, one-at-a-time placement, both swap steps
 ```
 
 ## Methods
