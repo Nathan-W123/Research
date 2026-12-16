@@ -31,6 +31,8 @@ Request: One table of water sites across the five Complex I structures: each sit
 - 2026-12-16 16:23 UTC · sites.py rewritten and run: 11,134 sites, same grouping; numbers match the review's (4,646; 715; 556; 1,087; 81; 13,126)
 - 2026-12-16 16:30 UTC · wider check failed on the real files (line 13: 3,407 against 3,408); distances now written so the file gives the same answer as the coordinates; rerun passes 16 lines, 28 of 28 broken copies
 - 2026-12-16 16:52 UTC · two more broken copies (a changed list, a changed tally) for the three check lines that nothing had set off; README section rewritten; records updated
+- 2026-12-16 17:13 UTC · final check: 16 lines pass, 30 of 30 broken copies caught, every line set off at least once; pushed (db8d573)
+- 2026-12-16 17:16 UTC · report document: section with chart, lead paragraph and next-steps item (rev 46); wrap-up given; Q-10 asked
 ## Observations
 - Pilot before building (L-01) took 3 minutes and settled the linking rule with numbers instead of a guess: chaining is rare (3.6% of waters), so a simple constrained rule is enough.
 - The self-check failed on the real table (6 cases): the test of 'own model in the list but not in the site' assumed the conflict was always with the own structure; the links were legitimately skipped for a conflict in a third structure. Test corrected, table unchanged. A check with teeth also finds wrong expectations (L-16).
@@ -42,4 +44,5 @@ Request: One table of water sites across the five Complex I structures: each sit
 - The self-check proved the files but not the numbers quoted from the control runs, the report file or the stored inputs; once those were inside, the check found a real rounding defect on its first run (L-16 extended).
 - A formatter rewrites scripts/sites.py after each write, so the Write tool refuses a second write without a fresh read; small edits by string replacement work.
 ## Pending question
+- Q-10 · What's next after the water-site table? · options: 1 candidate files for a molecular viewer: the 715 new sites placed in two or more structures as one PDB per structure and a table, with a load test (Recommended); 2 water wires: sites on the hydrogen-bond network, new sites that bridge gaps in the membrane arm; 3 split the 1,087 known waters still missed by 1-2.4 A by cause; 4 done for now · recommended: 1 · deadline 2026-12-16 17:32 UTC · wake-up trig_016rc6QQm2iQw5VzRJndTX18
 ## Handoff
