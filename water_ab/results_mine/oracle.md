@@ -10,5 +10,7 @@ Recovered % of internal crystal waters within 1 Å; false waters per 100 interna
 | placed blockers removed until none is left | 94.8%; 43 | 93.0%; 214 | 92.3%; 209 |
 | every near-miss point removed | 94.8%; 43 | 93.0%; 214 | 92.3%; 209 |
 | placed waters beside a crystal water | 1205 of 6180 (19.5%) | 2646 of 13562 (19.5%) | 2448 of 13323 (18.4%) |
+| … of them within 1.5 Å of it | 54% | 44% | 43% |
+| reference pipeline, recovered within 1.0 / 1.5 / 2.0 Å | 79.9% / 91.6% / 96.8% | 63.4% / 86.5% / 95.5% | 66.1% / 87.0% / 95.5% |
 | rounds until none is left, median (max) per protein | 3 (18) | 24 (32) | 18 (23) |
 | near-miss points scoring p ≥ 0.5 | 17.6% | 25.1% | 21.3% |

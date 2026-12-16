@@ -1,0 +1,32 @@
+{
+ "arch": "h64-32",
+ "blockers": 904,
+ "blockers_with_a_site": 726,
+ "water_sites": 3837,
+ "models": {
+  "reference": {
+   "blockers_scored_water_pct": 93.14159292035399,
+   "blocker_outranks_site_pct": 35.12396694214876,
+   "water_sites_scored_water_pct": 98.43627834245504,
+   "recovered_pct": 79.82799061767005,
+   "false_per_100": 63.79984362783424,
+   "placed_beside_pct": 20.66992088873927
+  },
+  "blk": {
+   "blockers_scored_water_pct": 51.991150442477874,
+   "blocker_outranks_site_pct": 10.606060606060606,
+   "water_sites_scored_water_pct": 97.39379723742508,
+   "recovered_pct": 73.67735209799322,
+   "false_per_100": 55.92911128485796,
+   "placed_beside_pct": 22.604284103720406
+  },
+  "both": {
+   "blockers_scored_water_pct": 33.849557522123895,
+   "blocker_outranks_site_pct": 10.881542699724518,
+   "water_sites_scored_water_pct": 96.01250977326036,
+   "recovered_pct": 74.7719572582747,
+   "false_per_100": 45.191555903049256,
+   "placed_beside_pct": 20.28838342810723
+  }
+ }
+}

@@ -276,7 +276,7 @@ def cmd_oracle(a):
     res = {}
     for split, label in SPLITS:
         rows = {k: [] for k in ("reference", "one round", "repeated", "all")}
-        st = {"placed": 0, "on": 0, "beside": 0, "isolated": 0, "near_miss_points": 0, "near_miss_high": 0, "rounds": []}
+        st = {"placed": 0, "on": 0, "beside": 0, "beside_15": 0, "isolated": 0, "near_miss_points": 0, "near_miss_high": 0, "rounds": []}
         for c in load_part(ns, REF, a.arch, split):
             p = ens_p(c["m"])
             dw = cKDTree(c["water"]).query(c["xyz"])[0]
@@ -287,6 +287,7 @@ def cmd_oracle(a):
             st["on"] += int((dw[acc] <= MATCH_R).sum())
             st["beside"] += int(sh[acc].sum())
             st["isolated"] += int((dw[acc] > MIN_SEP).sum())
+            st["beside_15"] += int(((dw[acc] > MATCH_R) & (dw[acc] <= 1.5)).sum())
             st["near_miss_points"] += int(sh.sum())
             st["near_miss_high"] += int((sh & (p >= 0.5)).sum())
             q, cur, n = p.copy(), acc, 0
@@ -316,6 +317,10 @@ def cmd_oracle(a):
         L.append(f"| {lab} | " + " | ".join(f"{r[k]['recovered_pct']:.1f}%; {r[k]['false_per_100']:.0f}" for r in res.values()) + " |")
     L.append("| placed waters beside a crystal water | " + " | ".join(
         f"{r['stats']['beside']} of {r['stats']['placed']} ({100 * r['stats']['beside'] / r['stats']['placed']:.1f}%)" for r in res.values()) + " |")
+    L.append("| … of them within 1.5 Å of it | " + " | ".join(
+        f"{100 * r['stats']['beside_15'] / r['stats']['beside']:.0f}%" for r in res.values()) + " |")
+    L.append("| reference pipeline, recovered within 1.0 / 1.5 / 2.0 Å | " + " | ".join(
+        " / ".join(f"{100 * r['reference'][k] / r['reference']['n_pos']:.1f}%" for k in ("rec", "rec15", "rec20")) for r in res.values()) + " |")
     L.append("| rounds until none is left, median (max) per protein | " + " | ".join(
         f"{r['stats']['rounds_median']:.0f} ({r['stats']['rounds_max']})" for r in res.values()) + " |")
     L.append("| near-miss points scoring p ≥ 0.5 | " + " | ".join(
@@ -371,8 +376,8 @@ def cmd_fit(a):
 def cmd_selfcheck(a):
     from followup import greedy
     man = json.load(open(os.path.join(a.sets, "manifest.json")))
-    folds = outer_folds(a)
-    fo = fold_index(folds)
+    fo = fold_index(outer_folds(a))
+    folds = [f for f in outer_folds(a) if f["split"] in a.splits]
     n_use = n_set = n_mined = n_re = n_diff = 0
     # 1. leak rule, from the folds files written beside the miners and from what each miner's run files hold
     for tag, runs in MINER_RUNS.items():
