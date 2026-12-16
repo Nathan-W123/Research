@@ -8,11 +8,13 @@
 - C:swap · swap step in placement (one placed water replaced by two) · water_ab/scripts/joint.py
 - C:xstruct · carries points between Complex I structures by local superposition; fuller water reference, support by modelled waters elsewhere, threshold tally · water_ab/scripts/xstruct.py
 - C:mapcheck · samples the deposited cryo-EM maps at placed waters and anchor points · water_ab/scripts/mapcheck.py
+- C:waterlist · writes the placed waters of each Complex I structure with tier and evidence · water_ab/scripts/waterlist.py, water_ab/results_waters
 - C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results*
 ## Tasks
 - T-01 · neighbour-water inputs (Model C) + swap step, evaluated against the best pipeline · 2026-12-16 · done
 - T-02 · are Complex I false waters real: cross-structure comparison and fuller-reference tally · 2026-12-16 · done
 - T-03 · Complex I placed waters checked against the cryo-EM maps: 23% of unconfirmed waters near a density peak (matched chance 9%), support rises with probability 29% -> 66% · 2026-12-16 · done
+- T-04 · ranked water list for the five Complex I structures (probability, tier, evidence; CSV + PDB) · 2026-12-16 · running
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -69,3 +71,7 @@
 - L-07 --applies-to--> C:mapcheck · 2026-12-16
 - C:report --depends-on--> C:mapcheck · 2026-12-16
 - T-03 --touched--> C:report · 2026-12-16
+- T-04 --decided--> D-11 · 2026-12-16
+- C:waterlist --depends-on--> C:mapcheck · 2026-12-16
+- C:waterlist --depends-on--> C:xstruct · 2026-12-16
+- T-04 --touched--> C:waterlist · 2026-12-16

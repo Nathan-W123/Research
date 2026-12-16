@@ -1,0 +1,58 @@
+{
+ "settings": {
+  "tag": "shellhn",
+  "arch": "h4",
+  "split": "ci_out",
+  "label": "trained on X-ray proteins only",
+  "H_MIN": 0.4,
+  "tiers": [
+   [
+    "A",
+    0.999,
+    1.01
+   ],
+   [
+    "B",
+    0.99,
+    0.999
+   ],
+   [
+    "C",
+    0.9,
+    0.99
+   ],
+   [
+    "D",
+    0.5,
+    0.9
+   ]
+  ]
+ },
+ "structures": {
+  "8OM1": {
+   "placed": 2825,
+   "modelled_internal": 1545,
+   "modelled_all": 2945
+  },
+  "7O71": {
+   "placed": 2806,
+   "modelled_internal": 914,
+   "modelled_all": 1616
+  },
+  "7R44": {
+   "placed": 2515,
+   "modelled_internal": 535,
+   "modelled_all": 905
+  },
+  "7ZMB": {
+   "placed": 2630,
+   "modelled_internal": 882,
+   "modelled_all": 1593
+  },
+  "6YJ4": {
+   "placed": 2786,
+   "modelled_internal": 174,
+   "modelled_all": 275
+  }
+ }
+}

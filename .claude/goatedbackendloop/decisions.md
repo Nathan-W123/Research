@@ -71,3 +71,10 @@
 - Alternatives considered: fixed sigma thresholds (not comparable across sharpened / composite / density-modified maps); unmatched chance (kept as the lower bracket); map value at the point itself (reviewer's variant: share 9%); peaks as extra reference waters (ratio falls through the denominator, 262 -> 102).
 - Source: assumption, unconfirmed
 - Revisit if: half maps or unsharpened maps become part of the analysis, or the 1 A radius is changed in the project's tally.
+
+### D-11 · Next task: ranked water list for the five Complex I structures (2026-12-16)
+- Decision: T-04 writes every placed water of the reference pipeline with its probability, a confidence tier and its evidence, as one CSV and one PDB file per structure. The list uses the models trained on X-ray proteins only.
+- Why: T-03 showed the probability works as a confidence score (support 29% -> 66%), but the results existed only as tallies. X-ray-only models keep the cross-structure evidence independent of the training data; leave-one-structure-out models were trained on the other four structures' waters (recovery 66.1% against 63.4%, a small gain for a circular evidence column).
+- Alternatives considered: mined blocker negatives; re-scoring earlier Complex I comparisons; leave-one-structure-out list (kept as a command-line option, not committed).
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user prefers another next step, or wants the leave-one-structure-out list.

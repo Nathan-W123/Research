@@ -473,6 +473,46 @@ Limits:
 - **Deposited maps only.** Half maps and unsharpened maps were not used, so noise peaks cannot be told from signal.
 - **Checked independently.** A fresh review re-implemented the map reader and peak finder for all five structures (headline rates within 1.5 points, on the deposited grids) and found the first write-up overstated three things: two "floors" that were not bounds, a chance level that was too low, and rates that depended on the map's voxel size. The matched chance level, the finer grid and the wording above are the fixes.
 
+### Ranked water list for the five Complex I structures
+
+**`results_waters/` lists every water the pipeline places in the five Complex I structures, with a confidence tier and its evidence.** Of the 13,562 placed waters, 2,775 are new sites backed by another structure or by density, and 1,487 of those are in the two top tiers.
+
+| File | Content |
+|---|---|
+| `complex1_waters.csv` | One row per water: structure, rank, tier, probability, coordinates, evidence, the modelled water it matches, the structures with a water at that site, density peak height, nearest residue |
+| `<structure>_waters.pdb` | The same waters in the frame of the deposited model. Chain = tier, residue number = rank, occupancy = probability, B-factor = evidence code |
+
+B-factor codes: 0 own model; 10 new, other structure + density peak; 20 new, other structure; 30 new, density peak; 40 beside a modelled water; 50 new, no support.
+
+Example: 6YJ4 rank 4 (tier A, p = 1.00) lies 2.6 Å from Asp556 of chain G. The 6YJ4 model has no water within 18 Å, but 8OM1, 7O71 and 7R44 each model a water at that site, and the 6YJ4 map has a density peak of height 0.53 there.
+
+By tier, % of the tier's waters:
+
+| Tier | p | placed | own model | new: other structure + density | new: other structure | new: density peak | beside a modelled water | new: no support |
+|---|---|---|---|---|---|---|---|---|
+| A | 0.999–1 | 3,648 | 38 | 8 | 7 | 7 | 17 | 23 |
+| B | 0.99–0.999 | 2,953 | 24 | 7 | 7 | 9 | 20 | 34 |
+| C | 0.9–0.99 | 3,525 | 17 | 4 | 8 | 8 | 22 | 42 |
+| D | 0.5–0.9 | 3,436 | 8 | 2 | 5 | 9 | 19 | 55 |
+| All | ≥ 0.5 | 13,562 | 22 | 5 | 7 | 8 | 20 | 38 |
+
+By structure, number of waters:
+
+| Structure | modelled waters (internal) | placed | own model | new, with evidence | of those in tier A or B | beside a modelled water | new: no support |
+|---|---|---|---|---|---|---|---|
+| 8OM1 | 2,945 (1,545) | 2,825 | 1,106 | 157 | 62 | 908 | 654 |
+| 7O71 | 1,616 (914) | 2,806 | 671 | 570 | 258 | 567 | 998 |
+| 7R44 | 905 (535) | 2,515 | 483 | 754 | 433 | 269 | 1,009 |
+| 7ZMB | 1,593 (882) | 2,630 | 577 | 299 | 162 | 695 | 1,059 |
+| 6YJ4 | 275 (174) | 2,786 | 121 | 995 | 572 | 207 | 1,463 |
+| All | 7,334 (4,050) | 13,562 | 2,958 | 2,775 | 1,487 | 2,646 | 5,183 |
+
+- **Own model** = a modelled water of the same structure within 1 Å. **Beside** = one 1–2.4 Å away, most likely a displaced copy. **New** = none within 2.4 Å.
+- **Start with tier A and B waters that are new with evidence.** They are the best candidates for waters the deposited models lack; the sparse models (6YJ4, 7R44) have the most.
+- **"No support" is not "wrong".** A real water is found in another structure or near a density peak only about half the time each.
+- **The evidence is independent of the training data.** The models were trained on X-ray proteins only and never saw a Complex I structure.
+- **Checked** with `waterlist.py check`: counts and the tier-by-evidence tally equal the density-check results, each PDB file equals the CSV, and class and nearest residue were re-derived from the deposited files with a second reader (gemmi).
+
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
 - **Unmodelled waters.** Some "false" waters are real waters missing from the model. On Complex I the count falls from 262 to 133 per 100 when the waters of all five structures are the reference (section above); for the X-ray proteins this was not measured. False-water counts are upper bounds.
@@ -545,6 +585,8 @@ python scripts/mapcheck.py fetch                                       # the fiv
 python scripts/mapcheck.py selfcheck                                   # map reader, map-model registration, peak finder
 python scripts/mapcheck.py run                                         # -> results_map/mapcheck.md, mapcheck.json (first run interpolates four maps: 6 min, 3 GB beside the maps)
 python scripts/mapcheck.py plot
+python scripts/waterlist.py run                                        # -> results_waters/complex1_waters.csv, <structure>_waters.pdb, waters.md
+python scripts/waterlist.py check                                      # the files against results_map and the deposited models
 ```
 
 ## Methods
