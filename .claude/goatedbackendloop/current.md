@@ -44,4 +44,9 @@ Request: Mined blocker negatives: retrain Model B with the points beside a cryst
 - The review found a result I had not looked for (the position probe). The brief asked only whether mined negatives help, so nothing in my own checks would have surfaced it.
 - Holding the report document until the review returned meant one write (L-10).
 ## Pending question
+- Q-07 · What next after T-05? · asked 2026-12-16 10:38 UTC · deadline 10:54 UTC · wake-up trig_012A9qfKHEP2togbq1Zgpduk
+  1. (Recommended) Second-stage position model: on-site vs beside classifier used to order placements; tune on X-ray folds f0-f1, test on f2-f4 and Complex I (backlog 1)
+  2. Re-score the earlier Complex I comparisons against the fuller reference (backlog 2)
+  3. Further evidence for the 5,183 unsupported new waters: half maps where deposited (backlog 3)
+  4. Done for now
 ## Handoff
