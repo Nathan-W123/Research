@@ -25,5 +25,6 @@ data/runs_wPx/
 data/maps/
 data/runs_s2x/
 data/mine/
-data/runs_mine_*/
+data/runs_mine*/
+data/runs_s64/
 data/*.log
