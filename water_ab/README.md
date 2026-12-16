@@ -597,50 +597,89 @@ That is one untuned setting on X-ray proteins only, and about 2 points against t
 
 ### Second stage: a classifier for the exact position
 
-**Short answer: it helps on every test set.** A second classifier says which of Model B's high-scoring points is on the water site, and the placement walks the points in that order. At the reference's false count, recovery rises by 3.9 points on X-ray proteins (the folds not used to choose), 6.2 on Complex I held out and 4.7 on Complex I leave-one-out, and all five structures gain in both Complex I tests. Model B, its training set and the 2.4 Å spacing are unchanged; no network is trained.
+**Short answer: it helps, most clearly on Complex I.** A second classifier says which of Model B's high-scoring points is on the water site, and the placement walks the points in that order. At the reference's false count, recovery rises by 6.2 points on Complex I held out and 4.7 on Complex I leave-one-out (5.5 to 7.0 and 3.8 to 5.7 over five refits), and all five structures gain in every refit. On X-ray proteins it rises by 3.9 points (3.7 to 4.5 over refits), of which about 3 need nothing beyond Model B's 75 inputs. The gain comes from waters that the reference placed 1–2 Å beside a site and that now land on it; the false waters far from any crystal water are untouched. Model B, its training set and the 2.4 Å spacing are unchanged; no network is trained.
 
 **What it is** (`scripts/position.py`). The reference pipeline places a water at the point with the highest probability p, then at the next one at least 2.4 Å away. One placed water in five lands 1–2.4 Å beside a crystal water and blocks its site, and training Model B on those points does not help (previous section). The second stage is a gradient-boosting classifier that gives every p ≥ 0.5 point a score q for "within 1 Å of a crystal water". Placement is the same rule on the same points, in the order q × p instead of p.
 
 - **Inputs (97):** Model B's 75 inputs; Model B's score at the point (3); and 19 numbers that describe the search grid around the point within 1.0, 1.5 and 2.4 Å: how many grid points there are, their mean and highest probability, how many score p ≥ 0.5, the share that outscore the point, the distance to the score-weighted centre, and the Dowser energy relative to the lowest nearby.
-- **Training points:** the p ≥ 0.5 points of the training proteins, under a model that saw neither that protein nor the test proteins (the leak rule of the mined sets, same held-out models). Positives are points within 1 Å of a crystal water; negatives are every other p ≥ 0.5 point more than 1.2 Å from one. About 44,000 against 47,000 points.
+- **Training points:** the p ≥ 0.5 points of the training proteins, under a model that saw neither that protein nor the test proteins (the leak rule of the mined sets, same held-out models). Positives are points within 1 Å of a crystal water; negatives are every other p ≥ 0.5 point more than 1.2 Å from one. 33,604–36,855 positives against 34,913–41,657 negatives in the X-ray folds; 44,029 against 47,292 for Complex I.
 - **Complex I is not in its training set.** For both Complex I tests the second stage is trained on the 233 X-ray proteins only.
 
-**Chosen on X-ray folds f0–f1 only.** Twelve configurations were compared there: three input sets, two kinds of negatives, two exponents on q (grid in `results_position/position.md`). The grid inputs lift the held-out AUC for site against beside points from 0.75 to 0.80–0.81, and the gain from +2.8 to +4.2 points. The choice (all inputs, every other point as negative, exponent 1) was committed before any other partition was run.
+**Chosen on X-ray folds f0–f1 only.** Twelve configurations were compared there: three input sets, two kinds of negatives, two exponents on q (grid in `results_position/position.md`). With Model B's 75 inputs, taking every other point as a negative instead of only the points beside a site moves the gain from +2.8 to +3.6; adding the grid inputs moves it from +3.6 to +4.2 and the held-out AUC for site against beside points from 0.74 to 0.80. The top rows are within noise of each other. The choice (all inputs, every other point as negative, exponent 1) was committed before any other partition was run.
 
-**Result.** Recovered %; false per 100 with every p ≥ 0.5 water kept; then the difference in recovery at the reference's false count (paired by protein, 95% interval from resampling proteins). The second stage never places more false waters than the reference, so no threshold had to be moved.
+**What was already known.** The first row of that grid is the probe of the previous section, which had already been scored on X-ray folds f2–f4 (+2.1) before this task started. So f2–f4 were not untouched for this idea; what is new there is the step from the probe to the chosen configuration, +1.9 (+0.2 to +3.5). Complex I had not been scored for it in any form.
 
-| Test set | Internal crystal waters | Reference | Second stage | Difference at the reference's false count | Control: shuffled labels |
+**Result.** Recovered %; false per 100 with every p ≥ 0.5 water kept; then the difference in recovery at the reference's false count (paired by protein, 95% interval from resampling proteins), and the range of that difference when the second stage is refitted with five seeds. The second stage never places more false waters than the reference, so no threshold had to be moved.
+
+| Test set | Internal crystal waters | Reference | Second stage | Difference at the reference's false count | Range over 5 refits |
 |---|---|---|---|---|---|
-| X-ray folds f0–f1 (used to choose) | 1,515 | 80.3; 68 | 84.5; 63 | +4.2 (+2.4 to +5.8) | −7.5 (−10.0 to −5.2) |
-| X-ray folds f2–f4 | 2,322 | 79.5; 71 | 83.5; 67 | +3.9 (+2.3 to +5.5) | −6.8 (−8.8 to −5.0) |
-| Complex I held out | 4,050 | 63.4; 262 | 69.7; 260 | +6.2 (+5.5 to +7.1) | −5.0 (−7.8 to −2.9) |
-| Complex I leave-one-out | 4,050 | 66.1; 254 | 70.9; 248 | +4.7 (+4.1 to +5.3) | −5.8 (−7.3 to −4.3) |
+| X-ray folds f0–f1 (used to choose) | 1,515 | 80.3; 68 | 84.5; 63 | +4.2 (+2.4 to +5.8) | +3.8 to +5.0 |
+| X-ray folds f2–f4 | 2,322 | 79.5; 71 | 83.5; 67 | +3.9 (+2.3 to +5.5) | +3.7 to +4.5 |
+| Complex I held out | 4,050 | 63.4; 262 | 69.7; 260 | +6.2 | +5.5 to +7.0 |
+| Complex I leave-one-out | 4,050 | 66.1; 254 | 70.9; 248 | +4.7 | +3.8 to +5.7 |
+
+For Complex I the refit range is the honest spread: resampling five related structures gives narrower intervals (+5.5 to +7.1 and +4.1 to +5.3) that leave out the fit-to-fit noise. By structure, over the five refits:
+
+| Test set | 8OM1 | 7O71 | 7R44 | 7ZMB | 6YJ4 |
+|---|---|---|---|---|---|
+| Complex I held out | +4.9 to +7.0 | +4.8 to +6.5 | +6.9 to +7.9 | +5.7 to +8.4 | +3.4 to +8.6 |
+| Complex I leave-one-out | +4.7 to +6.8 | +2.3 to +4.8 | +3.7 to +6.2 | +2.9 to +5.1 | +4.0 to +6.9 |
 
 ![Recovery against false waters for the reference order and the second stage](results_position/position_curves.png)
 
-- **The curve is higher along its whole length.** At half the reference's false count recovery is 72.7% → 79.7% (X-ray f2–f4), 48.4% → 58.1% (Complex I held out) and 52.5% → 59.1% (leave-one-out). The second stage reaches the reference's recovery with 35 false waters per 100 instead of 71 on X-ray proteins, 165 instead of 262 on Complex I held out and 176 instead of 254 on leave-one-out.
-- **Every Complex I structure gains:** held out +6.6 (8OM1), +5.0 (7O71), +7.5 (7R44), +5.7 (7ZMB), +8.6 (6YJ4); leave-one-out +5.4, +4.3, +3.7, +4.3, +5.7. On X-ray folds f2–f4, 68 proteins gain a water and 24 lose one.
-- **The control loses.** The same classifier fitted to shuffled labels costs 5–7.5 points: a q without information re-orders the points at random. With q = 1 the new code reproduces the reference (same totals on all three test sets).
-- **The site comes first more often.** Among crystal waters with a p ≥ 0.5 point on the site and another beside it, the on-site point is ranked first for 70.9% under p and 76.5% under q × p (X-ray f2–f4; 1,874 waters; a random order gives 49.3%), 52.4% → 62.3% (Complex I held out; 3,707 waters; random 37.1%) and 58.1% → 64.7% (leave-one-out; 3,650 waters; random 40.3%). Placed waters beside a crystal water fall from 19.8% to 17.4%, 19.5% to 17.6% and 18.4% to 17.0%.
-- **Crowded sites gain most.** Recovery for crystal waters with 0 / 1 / 2+ other waters within 3.5 Å: 92.1 / 81.4 / 59.3% → 94.0 / 85.6 / 65.6% (X-ray f2–f4) and 71.5 / 65.4 / 52.1% → 78.0 / 71.1 / 58.8% (Complex I held out).
-- **It uses the shape of the score field.** Shuffling the scores within 1.0 Å lowers the held-out AUC by 0.105, those within 2.4 Å by 0.102, the 70 atom descriptors by 0.051, the energy field by 0.011; Model B's score at the point itself by 0.000. A network that scores one point at a time cannot see this.
-- **It holds against the fuller Complex I reference.** Tallied against the waters of all five structures (6,887 internal; `position.py fuller`), recovery goes from 55.4% to 60.5% at 133 → 131 false per 100 (held out) and from 57.6% to 61.3% at 128 → 124 (leave-one-out). Of the 2,837 waters that a model lacks and another structure has, 43.9% → 47.4% are found (held out).
+**Which inputs carry the gain** (`position.py extra`; difference at the reference's false count with inputs left out, same negatives):
+
+| Test set | All 97 inputs (chosen) | Model B's 75 inputs only | Score and grid inputs only (22) | Without the 70 atom descriptors (27) | Earlier probe (75 inputs, beside negatives) |
+|---|---|---|---|---|---|
+| X-ray folds f2–f4 | +3.9 | +3.0 | +1.9 | +2.3 | +2.1 |
+| Complex I held out | +6.2 | +3.0 | +4.0 | +5.0 | +2.7 |
+| Complex I leave-one-out | +4.7 | +1.5 | +3.8 | +3.4 | +0.6 |
+
+- **On X-ray proteins most of the gain needs no grid inputs:** +3.0 of +3.9; the grid inputs add +0.9 (−0.5 to +2.3), which is within noise.
+- **On Complex I the grid inputs double it:** +3.0 → +6.2 held out (+3.2; +2.6 to +5.2) and +1.5 → +4.7 leave-one-out (+3.2; +2.1 to +4.5). The pattern of Model B's scores around a point carries over to the cryo-EM structures better than the atom descriptors do.
+- Shuffling one input group at a time lowers the held-out AUC (site against beside, f0–f1, 0.804) by 0.105 for the scores within 1.0 Å, 0.102 for those within 2.4 Å, 0.051 for the 70 atom descriptors and 0.000 for Model B's score at the point. That table measures the classifier, not the placement; the table above measures the placement.
+
+**Where the gain is.**
+
+- **Waters land on the site instead of 1–2 Å beside it.** Judged at other match radii, the gain is +3.7 / +3.9 / +1.7 / +0.7 points at 0.75 / 1.0 / 1.5 / 2.0 Å (X-ray f2–f4), +4.6 / +6.2 / +2.6 / +0.4 (Complex I held out) and +2.9 / +4.7 / +1.6 / +0.1 (leave-one-out). Placed waters beside a crystal water fall from 19.8% to 17.4%, 19.5% to 17.6% and 18.4% to 17.0%.
+- **False waters far from any crystal water do not change:** 23.8% → 23.8% of placed waters on X-ray f2–f4, 58.7% → 59.0% on Complex I held out, 58.8% → 58.7% on leave-one-out.
+- **Waters are lost as well as gained:** 208 gained and 117 lost on X-ray f2–f4 (6% of the waters the reference recovers; 47 of 139 proteins unchanged), 585 and 332 on Complex I held out (13%), 514 and 323 on leave-one-out (12%).
+- **The site comes first more often.** Among crystal waters with a p ≥ 0.5 point on the site and another beside it, the on-site point is ranked first for 70.9% under p and 76.5% under q × p (X-ray f2–f4; 1,874 waters; a random order gives 50.4%), 52.4% → 62.3% (Complex I held out; 3,707 waters; random 36.4%) and 58.1% → 64.7% (leave-one-out; 3,650 waters; random 39.4%).
+- **Crowded sites gain most on X-ray proteins only.** Recovery for crystal waters with 0 / 1 / 2+ other waters within 3.5 Å: 92.1 / 81.4 / 59.3% → 94.0 / 85.6 / 65.6% (X-ray f2–f4). On Complex I the gain is about the same in each group: 71.5 / 65.4 / 52.1% → 78.0 / 71.1 / 58.8% (held out).
+- **Along the curve, part of the gain is ranking.** Recovery at half the reference's false count:
+
+| Test set | Reference | Reference's waters, ranked by q × p | Second stage's waters, ranked by p | Second stage |
+|---|---|---|---|---|
+| X-ray folds f2–f4 | 72.7 | 74.7 | 76.9 | 79.7 |
+| Complex I held out | 48.4 | 52.7 | 55.0 | 58.1 |
+| Complex I leave-one-out | 52.5 | 54.9 | 56.2 | 59.1 |
+
+  The second stage reaches the reference's recovery with 35 false waters per 100 instead of 71 on X-ray f2–f4, 165 instead of 262 on Complex I held out and 176 instead of 254 on leave-one-out. As a confidence score for the reference's own placed waters, q × p separates on-site from false better than p: AUC 0.85 against 0.78 (X-ray f2–f4), 0.75 against 0.69 (Complex I held out), 0.74 against 0.70 (leave-one-out).
+- **Against the fuller Complex I reference the gain is smaller.** Tallied against the waters of all five structures (6,887 internal; `position.py fuller`), recovery goes from 55.4% to 60.5% at 133 → 131 false per 100 (held out) and from 57.6% to 61.3% at 128 → 124 (leave-one-out). Of the 2,837 waters that a model lacks and another structure has, 43.9% → 47.4% and 45.4% → 47.8% are found: +3.5 and +2.4 points, against +6.2 and +4.7 on the deposited waters.
 - **Complex I structures in the second stage's training set change nothing overall.** With the other four structures added (weighted equally with the X-ray proteins), leave-one-out is +4.7 again, with different structures ahead.
 
 For scale: deleting each placed blocker once with the crystal waters known (an oracle with every other score fixed, not a limit on what a model can reach) gives +8.6 points on X-ray proteins and +11.9 on Complex I held out.
 
-**Checked** (`position.py selfcheck`).
-- With q = 1 the new code places the same waters as the reference routine in 241 of 243 proteins (ties in the other two) and gives the same totals.
-- The 19 grid inputs agree with a brute-force version on 240 sampled points (largest difference 7e-14).
-- Leak rule for all 3,515 (test fold, training protein) pairs: no scoring model was trained on the protein it scores or on the fold's test proteins, and no training protein is a test protein.
-- The stored q of every test protein, placed again with a plain one-at-a-time greedy and tallied, gives the reported numbers.
+**Controls.**
+- The real q permuted among a protein's p ≥ 0.5 points costs 11 to 15 points on X-ray proteins and 10 to 12 on Complex I: the order matters, and a wrong one is much worse than p alone.
+- The same classifier fitted to shuffled labels costs 5 to 7.5 points. This control is narrow: its q is nearly constant, so it mostly re-orders points whose p is almost tied.
+- With q = 1 the new code reproduces the reference (same totals on all three test sets; same placed waters in 241 of 243 proteins, ties in the other two).
+
+**Checked.**
+- `position.py selfcheck`: the q = 1 comparison above; the 19 grid inputs agree with a brute-force version on 240 sampled points (largest difference 7e-14); the leak rule holds for all 3,515 (test fold, training protein) pairs; the stored q of every test protein, placed again with a plain one-at-a-time greedy and tallied, gives the reported numbers.
+- An independent review recomputed every table with its own code (its refit matches the stored q to 3e-8 on 813,533 points), re-derived the leak rule from the raw run files and found no leak, and confirmed from file times that the choice was frozen before the other partitions were run. Its findings are the reason for the refit ranges, the input table, the gained/lost counts and the first three limits below; each was confirmed with `position.py extra` before the text was changed.
+- From the review only, not rerun here: over eight refits Complex I held out is +5.5 to +7.0 and leave-one-out +3.8 to +5.7; q alone as the order gives +3.0 / +6.2 / +4.3 (X-ray f2–f4 / held out / leave-one-out); a 0.75 Å label gives the same gain and a 1.5 Å label loses it on X-ray proteins (−0.9) and most of it on Complex I (+3.3 / +1.1); none of 15 untrained orderings built from the same grid numbers gains more than 0.8 points.
 
 **Limits.**
-- One configuration out of twelve was chosen on f0–f1; the f2–f4 and Complex I numbers are the untuned ones. The gradient-boosting settings were not tuned.
-- Complex I intervals come from resampling five related structures.
+- X-ray folds f2–f4 are not an untouched test of this idea (see "What was already known"); Complex I is.
+- One fit is reported. Refitting moves the Complex I totals by about ±1 point and single structures by 1 to 5 points; no structure loses in any refit.
+- The secondary analyses (curve, site first, inputs, radii, gained and lost, fuller reference) were written after the main result was known, and the `run` step was executed more than once (first stopped for memory, then again after output-only additions). The model, its settings and the configuration did not change after the choice was committed.
+- Grid points at exactly 1.0 and 1.5 Å fall inside or outside a shell by floating-point rounding. A refit with those shells made unambiguous gives +4.3 / +6.7 / +5.0 (review), inside the refit range.
+- One configuration out of twelve was chosen on f0–f1; the gradient-boosting settings were not tuned.
+- It does nothing for the false waters far from any crystal water, which are most of the false waters on Complex I.
 - q × p is an ordering score, not a probability; its calibration was not checked. The ranked water list in `results_waters/` still comes from the reference order.
 - The grid inputs are tied to the 0.5 Å search grid and to Model B's scores; another grid or model needs a new second stage.
-- Not yet verified independently.
+- The changes made after the review have not been reviewed again.
 
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
@@ -717,7 +756,7 @@ python scripts/mapcheck.py plot
 python scripts/waterlist.py run                                        # -> results_waters/complex1_waters.csv, <structure>_waters.pdb, waters.md
 python scripts/waterlist.py check                                      # the files against results_map and the deposited models
 scripts/run_mine.sh                                                    # mined near-miss negatives: 50 miner + 205 retrained models, ~1 h -> results_mine/
-scripts/run_position.sh                                                # second stage for the exact position: no network training, ~10 min -> results_position/
+scripts/run_position.sh                                                # second stage for the exact position: no network training, ~16 min -> results_position/
 ```
 
 ## Methods

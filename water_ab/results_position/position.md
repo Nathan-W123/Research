@@ -37,13 +37,13 @@ Further up the curve:
 
 Does the site now come first? Internal crystal waters with a p ≥ 0.5 point on the site and another beside it: how often the best on-site point is ranked above the best beside point.
 
-| Test set | Waters with both | Site first, random order (chance) | Site first, order p | Site first, order q × p |
+| Test set | Waters with both | Site first, random order (chance, mean of 20) | Site first, order p | Site first, order q × p |
 |---|---|---|---|---|
-| X-ray folds f0-f1 (used to choose) | 1,215 | 53.1% | 73.3% | 78.9% |
-| X-ray folds f2-f4 | 1,874 | 49.3% | 70.9% | 76.5% |
-| X-ray, all five folds | 3,089 | 51.3% | 71.8% | 77.4% |
-| Complex I, held out | 3,707 | 37.1% | 52.4% | 62.3% |
-| Complex I, leave-one-out | 3,650 | 40.3% | 58.1% | 64.7% |
+| X-ray folds f0-f1 (used to choose) | 1,215 | 51.6% | 73.3% | 78.9% |
+| X-ray folds f2-f4 | 1,874 | 50.4% | 70.9% | 76.5% |
+| X-ray, all five folds | 3,089 | 51.1% | 71.8% | 77.4% |
+| Complex I, held out | 3,707 | 36.4% | 52.4% | 62.3% |
+| Complex I, leave-one-out | 3,650 | 39.4% | 58.1% | 64.7% |
 
 Complex I by structure (difference in recovery at the reference's false count, points):
 
@@ -91,3 +91,57 @@ What the second stage uses: fall in held-out AUC (site against beside, X-ray fol
 | the 5 physics inputs | 0.006 |
 | distance to the score-weighted centre | 0.000 |
 | Model B's own score | 0.000 |
+
+#### Further checks (`position.py extra`; added after the independent review, with the test results known)
+
+Refits with 5 seeds of the gradient boosting (the seed picks the 10% of rows held out for early stopping; seed 0 is the reported run). Difference at the reference's false count:
+
+| Test set | Seed 0 | Range over the seeds | 8OM1 | 7O71 | 7R44 | 7ZMB | 6YJ4 |
+|---|---|---|---|---|---|---|---|
+| X-ray folds f0-f1 (used to choose) | +4.2 | +3.8 to +5.0 |  |  |  |  |  |
+| X-ray folds f2-f4 | +3.9 | +3.7 to +4.5 |  |  |  |  |  |
+| X-ray, all five folds | +4.0 | +3.7 to +4.5 |  |  |  |  |  |
+| Complex I, held out | +6.2 | +5.5 to +7.0 | +4.9 to +7.0 | +4.8 to +6.5 | +6.9 to +7.9 | +5.7 to +8.4 | +3.4 to +8.6 |
+| Complex I, leave-one-out | +4.7 | +3.8 to +5.7 | +4.7 to +6.8 | +2.3 to +4.8 | +3.7 to +6.2 | +2.9 to +5.1 | +4.0 to +6.9 |
+
+Inputs left out (same negatives, exponent 1), and the earlier probe. Difference at the reference's false count; in brackets the chosen configuration minus this one, paired, 95% interval:
+
+| Test set | the mine.py probe: 75 inputs, beside points as negatives | 75 inputs only (no score or grid inputs) | Model B's score and the grid inputs only | without the 70 atom descriptors |
+|---|---|---|---|---|
+| X-ray folds f0-f1 (used to choose) | +2.8 [+1.4, −0.6 to +3.6] | +3.6 [+0.6, −1.3 to +2.5] | +3.0 [+1.1, −0.4 to +2.7] | +3.4 [+0.7, −0.9 to +2.4] |
+| X-ray folds f2-f4 | +2.1 [+1.9, +0.2 to +3.5] | +3.0 [+0.9, −0.5 to +2.3] | +1.9 [+2.0, +0.6 to +3.4] | +2.3 [+1.6, +0.0 to +3.2] |
+| X-ray, all five folds | +2.3 [+1.7, +0.4 to +3.0] | +3.2 [+0.8, −0.3 to +1.9] | +2.4 [+1.6, +0.6 to +2.7] | +2.8 [+1.3, +0.1 to +2.4] |
+| Complex I, held out | +2.7 [+3.5, +2.5 to +6.5] | +3.0 [+3.2, +2.6 to +5.2] | +4.0 [+2.2, +0.9 to +3.6] | +5.0 [+1.3, +0.1 to +2.5] |
+| Complex I, leave-one-out | +0.6 [+4.1, +3.0 to +5.1] | +1.5 [+3.2, +2.1 to +4.5] | +3.8 [+0.9, −0.9 to +3.2] | +3.4 [+1.4, +0.1 to +2.1] |
+
+Position against ranking. Recovery at half the reference's false count, and the AUC of each score for 'this placed water of the reference is on a crystal water':
+
+| Test set | Reference | Reference positions, ranked by q × p | Second-stage positions, ranked by p | Second stage | AUC of p | AUC of q × p |
+|---|---|---|---|---|---|---|
+| X-ray folds f0-f1 (used to choose) | 74.0 | 75.7 | 79.1 | 81.4 | 0.80 | 0.85 |
+| X-ray folds f2-f4 | 72.7 | 74.7 | 76.9 | 79.7 | 0.78 | 0.85 |
+| X-ray, all five folds | 73.3 | 75.1 | 77.7 | 80.3 | 0.79 | 0.85 |
+| Complex I, held out | 48.4 | 52.7 | 55.0 | 58.1 | 0.69 | 0.75 |
+| Complex I, leave-one-out | 52.5 | 54.9 | 56.2 | 59.1 | 0.70 | 0.74 |
+
+Crystal waters gained and lost against the reference (second stage at the reference's false count), and placed waters more than 2.4 Å from every crystal water:
+
+| Test set | Gained | Lost | Lost, % of the waters the reference recovers | Proteins unchanged | Far placed waters, % of placed, reference → second stage |
+|---|---|---|---|---|---|
+| X-ray folds f0-f1 (used to choose) | 126 | 63 | 5.2 | 36 of 94 | 23.5 → 23.6 |
+| X-ray folds f2-f4 | 208 | 117 | 6.3 | 47 of 139 | 23.8 → 23.8 |
+| X-ray, all five folds | 334 | 180 | 5.9 | 83 of 233 | 23.7 → 23.7 |
+| Complex I, held out | 585 | 332 | 12.9 | 0 of 5 | 58.7 → 59.0 |
+| Complex I, leave-one-out | 514 | 323 | 12.1 | 0 of 5 | 58.8 → 58.7 |
+
+Other match radii (recovery and 'false' both judged at the radius; recovered %, reference → second stage at the reference's false count):
+
+| Test set | 0.75 Å | 1 Å | 1.5 Å | 2 Å |
+|---|---|---|---|---|
+| X-ray folds f0-f1 (used to choose) | 68.5 → 74.8 (+6.3) | 80.3 → 84.5 (+4.2) | 91.4 → 92.6 (+1.3) | 96.8 → 97.0 (+0.1) |
+| X-ray folds f2-f4 | 69.1 → 72.8 (+3.7) | 79.5 → 83.5 (+3.9) | 91.8 → 93.5 (+1.7) | 96.8 → 97.5 (+0.7) |
+| X-ray, all five folds | 68.9 → 73.6 (+4.7) | 79.9 → 83.9 (+4.0) | 91.6 → 93.1 (+1.5) | 96.8 → 97.3 (+0.5) |
+| Complex I, held out | 47.5 → 52.1 (+4.6) | 63.4 → 69.7 (+6.2) | 86.5 → 89.2 (+2.6) | 95.5 → 96.0 (+0.4) |
+| Complex I, leave-one-out | 49.7 → 52.6 (+2.9) | 66.1 → 70.9 (+4.7) | 87.0 → 88.6 (+1.6) | 95.5 → 95.5 (+0.1) |
+
+Control: the real q permuted among a protein's p ≥ 0.5 points (3 draws), difference at the reference's false count: X-ray folds f0-f1 (used to choose) −14.7 to −11.2; X-ray folds f2-f4 −14.0 to −11.4; X-ray, all five folds −13.6 to −11.4; Complex I, held out −11.0 to −10.3; Complex I, leave-one-out −11.6 to −11.4.

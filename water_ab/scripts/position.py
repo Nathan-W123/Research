@@ -23,6 +23,8 @@ applies the frozen choice once to every partition.
              (--shuffle: the same with shuffled training labels -> <out>/control.json)
   fuller     Complex I tallied against the waters of all five structures (xstruct.py) -> <out>/fuller.json
   importance fall in held-out AUC when a group of inputs is shuffled (X-ray folds f0-f1) -> <out>/importance.json
+  extra      ablations, refits with other seeds, position against ranking, waters gained and lost, other match
+             radii, permuted-q control -> <out>/extra.json
   selfcheck  the code path with q = 1 against the reference; field inputs against a brute-force version; leak rule;
              stored second-stage scores re-placed and re-tallied
   report     <out>/position.md and <out>/position_curves.png
@@ -48,13 +50,18 @@ from train import CI_IDS, inputs  # noqa: E402
 REF, SHELL = M.REF, M.SHELL
 RADII = (1.0, 1.5, 2.4)  # neighbourhoods of the field inputs
 N_X, N_OWN, N_FIELD = 75, 3, 5 * len(RADII) + 4
-FSETS = {"x": ("the 75 inputs of Model B", N_X), "xs": ("+ Model B's own score", N_X + N_OWN),
-         "xf": ("+ the score and energy field around the point", N_X + N_OWN + N_FIELD)}
+FSETS = {"x": ("the 75 inputs of Model B", list(range(N_X))), "xs": ("+ Model B's own score", list(range(N_X + N_OWN))),
+         "xf": ("+ the score and energy field around the point", list(range(N_X + N_OWN + N_FIELD))),
+         # ablations only (not in the grid)
+         "f": ("Model B's score and the grid inputs only (22)", list(range(N_X, N_X + N_OWN + N_FIELD))),
+         "pf": ("without the 70 atom descriptors (27)", list(range(70, N_X + N_OWN + N_FIELD)))}
+GRID_FSETS = ("x", "xs", "xf")
 TARGETS = {"beside": "site against the points beside one", "rest": "site against every other point"}
 EXPONENTS = (1.0, 2.0)
-GRID = [(fs, tg, e) for fs in FSETS for tg in TARGETS for e in EXPONENTS]
+GRID = [(fs, tg, e) for fs in GRID_FSETS for tg in TARGETS for e in EXPONENTS]
 TUNE = ("f0", "f1")
-HGB = dict(max_iter=300, learning_rate=0.08, random_state=0)  # as the probe in mine.py; not tuned
+HGB = dict(max_iter=300, learning_rate=0.08)  # as the probe in mine.py; not tuned. random_state 0 unless a seed is given:
+# with more than 10,000 rows sklearn holds 10% out for early stopping, and the seed picks that 10%
 PARTS = [("xray_cv", TUNE, "X-ray folds f0-f1 (used to choose)"), ("xray_cv", ("f2", "f3", "f4"), "X-ray folds f2-f4"),
          ("xray_cv", None, "X-ray, all five folds"), ("ci_out", None, "Complex I, held out"),
          ("ci_loso", None, "Complex I, leave-one-out")]
@@ -143,14 +150,14 @@ def train_rows(a, f, fo, ci_train=False):
 _MODELS = {}
 
 
-def fit(a, rows, fset, target, shuffle=False):
+def fit(a, rows, fset, target, shuffle=False, seed=0):
     """gradient boosting: on-site points against beside points (target beside) or against every other pool point
     (target rest). With Complex I rows present, the two groups of proteins get the same total weight."""
     from sklearn.ensemble import HistGradientBoostingClassifier
-    sig = (tuple(rows), fset, target, shuffle)
+    sig = (tuple(rows), fset, target, shuffle, seed)
     if sig not in _MODELS:
         R = [pool_rows(a, pid, key) for pid, key in rows]
-        X = np.vstack([r["X"] for r in R])[:, :FSETS[fset][1]]
+        X = np.vstack([r["X"] for r in R])[:, FSETS[fset][1]]
         lab = np.concatenate([r["lab"] for r in R])
         ci = np.concatenate([np.full(len(r["lab"]), pid in CI_IDS) for (pid, _), r in zip(rows, R)])
         use = (lab == 1) | (lab == 0) | ((lab == 2) & (target == "rest"))
@@ -160,14 +167,14 @@ def fit(a, rows, fset, target, shuffle=False):
         w = None
         if ci[use].any() and not ci[use].all():
             w = np.where(ci[use], 0.5 / ci[use].sum(), 0.5 / (~ci[use]).sum()) * use.sum()
-        _MODELS[sig] = (HistGradientBoostingClassifier(**HGB).fit(X[use], y, sample_weight=w), [int(y.sum()), int((1 - y).sum())])
+        _MODELS[sig] = (HistGradientBoostingClassifier(random_state=seed, **HGB).fit(X[use], y, sample_weight=w), [int(y.sum()), int((1 - y).sum())])
     return _MODELS[sig]
 
 
 def apply(a, c, split, model, fset):
     """q for the test protein's own p >= 0.5 points (scores of the reference model for this split and fold)"""
     r = pool_rows(a, c["pid"], (REF, split, c["fold"]), m=c["m"])
-    q = model.predict_proba(r["X"][:, :FSETS[fset][1]])[:, 1] if len(r["pool"]) else np.zeros(0)
+    q = model.predict_proba(r["X"][:, FSETS[fset][1]])[:, 1] if len(r["pool"]) else np.zeros(0)
     return r["pool"], q, r["lab"]
 
 
@@ -247,7 +254,7 @@ def cmd_tune(a):
     P = {c["pid"]: ens_p(c["m"]) for c in C}
     R = [reference(c, P[c["pid"]]) for c in C]
     rows, t0 = [], time.time()
-    for fset in FSETS:
+    for fset in GRID_FSETS:
         for target in TARGETS:
             Q, labs, qs = {}, [], []
             for name in TUNE:
@@ -275,13 +282,13 @@ def cmd_tune(a):
 
 
 # ----------------------------------------------------------------------------- run
-def run_split(a, split, cfg, folds, fo, ci_train=False, shuffle=False, store=None):
+def run_split(a, split, cfg, folds, fo, ci_train=False, shuffle=False, store=None, seed=0):
     A, R, labs, qs, n_train, saved = [], [], {}, {}, {}, {}
     F = {f["fold"]: f for f in folds if f["split"] == split}
     for c in load_part(ns(a), REF, a.arch, split):
         f = F[c["fold"]]
         assert c["pid"] in f["test"]
-        model, n = fit(a, train_rows(a, f, fo, ci_train), cfg["inputs"], cfg["negatives"], shuffle)
+        model, n = fit(a, train_rows(a, f, fo, ci_train), cfg["inputs"], cfg["negatives"], shuffle, seed)
         n_train[c["fold"]] = n
         p = ens_p(c["m"])
         pool, q, lab = apply(a, c, split, model, cfg["inputs"])
@@ -385,7 +392,8 @@ def cmd_importance(a):
     for name in TUNE:
         model, _ = fit(a, train_rows(a, F[name], fo), cfg["inputs"], cfg["negatives"])
         R = [pool_rows(a, c["pid"], (REF, "xray_cv", name), m=c["m"]) for c in load_part(ns(a), REF, a.arch, "xray_cv", (name,))]
-        X, lab = np.vstack([r["X"] for r in R])[:, :FSETS[cfg["inputs"]][1]], np.concatenate([r["lab"] for r in R])
+        assert cfg["inputs"] in GRID_FSETS  # leading columns, so GROUPS index the matrix directly
+        X, lab = np.vstack([r["X"] for r in R])[:, FSETS[cfg["inputs"]][1]], np.concatenate([r["lab"] for r in R])
         X, lab = X[(lab == 0) | (lab == 1)], lab[(lab == 0) | (lab == 1)]
         y.append(lab)
         Q["none"].append(model.predict_proba(X)[:, 1])
@@ -407,6 +415,132 @@ def cmd_importance(a):
             out["fall_in_auc"][g] = float(np.mean([base - roc_auc_score(y, np.concatenate([q[k] for q in Q[g]])) for k in range(5)]))
     json.dump(out, open(os.path.join(a.out, "importance.json"), "w"), indent=1)
     print(json.dumps(out, indent=1))
+
+
+# ----------------------------------------------------------------------------- further checks (added after the independent review)
+ALT = {"probe": ("the mine.py probe: 75 inputs, beside points as negatives", {"inputs": "x", "negatives": "beside", "exponent": 1.0}),
+       "nofield": ("75 inputs only (no score or grid inputs)", {"inputs": "x", "negatives": "rest", "exponent": 1.0}),
+       "fieldonly": ("Model B's score and the grid inputs only", {"inputs": "f", "negatives": "rest", "exponent": 1.0}),
+       "noatoms": ("without the 70 atom descriptors", {"inputs": "pf", "negatives": "rest", "exponent": 1.0})}
+SEEDS2 = (0, 1, 2, 3, 4)
+RADII_M = (0.75, 1.0, 1.5, 2.0)
+
+
+def rec_at(cv, f):
+    """recovery at the threshold where the false count reaches f"""
+    return float(cv["recovered_pct"][max(np.searchsorted(cv["false_per_100"], f, side="right") - 1, 0)])
+
+
+def matched_t(A, R, fs):
+    return W.t_at_false(W.curve(A, fs), W.at(R, 0.5, fs)["false_per_100"])
+
+
+def paired2(A, ta, B, tb, fs=None, n_boot=2000):
+    """recovery of A (threshold ta) minus recovery of B (threshold tb), protein by protein, with a 95% interval"""
+    rows = [(tally(c, acc[sc >= ta]), tally(c2, acc2[sc2 >= tb])) for (c, acc, sc), (c2, acc2, sc2) in zip(A, B) if fs is None or c["fold"] in fs]
+    d, n = np.array([x["rec"] - y["rec"] for x, y in rows], float), np.array([x["n_pos"] for x, _ in rows], float)
+    k = np.random.default_rng(0).integers(0, len(d), (n_boot, len(d)))
+    b = 100 * d[k].sum(1) / np.maximum(n[k].sum(1), 1)
+    return {"delta": float(100 * d.sum() / n.sum()), "delta_ci95": [float(np.percentile(b, 2.5)), float(np.percentile(b, 97.5))]}
+
+
+def by_radius(A, R, fs, r):
+    """the comparison with recovery and 'false' both judged at radius r instead of 1 A: reference at p >= 0.5, second
+    stage at the threshold where its false count reaches the reference's"""
+    def rows(P):
+        out = []
+        for c, acc, sc in P:
+            if fs is not None and c["fold"] not in fs:
+                continue
+            xa = c["xyz"][acc]
+            fl = cKDTree(c["water"]).query(xa)[0] > r if len(acc) else np.zeros(0, bool)
+            d, i = cKDTree(xa).query(c["pos"]) if len(acc) and len(c["pos"]) else (np.zeros(0), np.zeros(0, int))
+            out.append((sc, fl, sc[i[d <= r]] if len(d) else np.zeros(0), len(c["pos"])))
+        return out
+    ra, rr = rows(A), rows(R)
+    n_pos = sum(x[3] for x in rr)
+    f0 = sum(int(x[1].sum()) for x in rr)
+    sc, fl = np.concatenate([x[0] for x in ra]), np.concatenate([x[1] for x in ra])
+    o = np.argsort(-sc, kind="stable")
+    k = np.searchsorted(np.cumsum(fl[o]), f0, side="right") - 1
+    t = float(sc[o][max(k, 0)])
+    return {"reference": 100.0 * sum(len(x[2]) for x in rr) / n_pos, "second": 100.0 * sum(int((x[2] >= t).sum()) for x in ra) / n_pos}
+
+
+def cmd_extra(a):
+    """Checks asked for by the independent review, all on the frozen configuration:
+    ablation   the same second stage with input groups left out, and the earlier probe, on every partition
+    seeds      the gradient boosting refitted with 5 seeds (the seed picks the 10% held out for early stopping)
+    decompose  position against ranking: reference positions ranked by q x p, second-stage positions ranked by p
+    waters     crystal waters gained and lost; placed waters far from every crystal water
+    radius     the comparison at other match radii
+    permuted   control: the real q permuted among a protein's p >= 0.5 points"""
+    from sklearn.metrics import roc_auc_score
+    cfg = json.load(open(os.path.join(a.out, "chosen.json")))["chosen"]
+    folds, fo = xfolds(a)
+    out = {k: {} for k in ("ablation", "seeds", "decompose", "waters", "radius", "permuted")}
+    for split in ("xray_cv", "ci_out", "ci_loso"):
+        A0, R, _, _ = run_split(a, split, cfg, folds, fo)
+        alt = {k: run_split(a, split, c, folds, fo)[0] for k, (_, c) in ALT.items()}
+        sd = {k: (A0 if k == 0 else run_split(a, split, cfg, folds, fo, seed=k)[0]) for k in SEEDS2}
+        S = stored(a, f"position_{split}")
+        Rq, Ap, perm = [], [], {k: [] for k in range(3)}
+        rng = np.random.default_rng(0)
+        for (c, acc, sc), (_, acc0, p0) in zip(A0, R):
+            p = ens_p(c["m"])
+            pool, q = S[c["pid"]]
+            full = np.zeros(len(p))
+            full[pool] = q ** cfg["exponent"] * p[pool]
+            Rq.append((c, acc0, full[acc0]))  # the reference's waters, ranked by q x p
+            Ap.append((c, acc, p[acc].astype(np.float64)))  # the second stage's waters, ranked by p
+            for k in perm:
+                perm[k].append(placed(c, p, pool, rng.permutation(q), cfg["exponent"]))
+        for sp, fs, label in PARTS:
+            if sp != split:
+                continue
+            r0, t0 = W.at(R, 0.5, fs), matched_t(A0, R, fs)
+            out["ablation"][label] = {}
+            for k, A in alt.items():
+                t = matched_t(A, R, fs)
+                out["ablation"][label][k] = {**{x: W.paired(A, t, R, fs)[x] for x in ("delta", "delta_ci95")}, "chosen_minus_this": paired2(A0, t0, A, t, fs)}
+            ds = {k: W.paired(A, matched_t(A, R, fs), R, fs) for k, A in sd.items()}
+            out["seeds"][label] = {"delta": [ds[k]["delta"] for k in SEEDS2]}
+            if "delta_by_protein" in ds[0]:
+                out["seeds"][label]["by_structure"] = {pid: [ds[k]["delta_by_protein"][pid] for k in SEEDS2] for pid in ds[0]["delta_by_protein"]}
+            half = r0["false_per_100"] / 2
+            cvs = {"reference": W.curve(R, fs), "reference positions, ranked by q x p": W.curve(Rq, fs),
+                   "second-stage positions, ranked by p": W.curve(Ap, fs), "second stage": W.curve(A0, fs)}
+            lab, sp_, sq_ = [], [], []
+            for (c, acc0, p0), (_, _, sq) in zip(R, Rq):
+                if (fs is None or c["fold"] in fs) and len(acc0):
+                    lab.append(cKDTree(c["water"]).query(c["xyz"][acc0])[0] <= MATCH_R)
+                    sp_.append(p0)
+                    sq_.append(sq)
+            lab = np.concatenate(lab)
+            out["decompose"][label] = {"at_false_per_100": half, "recovered_pct": {k: rec_at(v, half) for k, v in cvs.items()},
+                                       "auc_on_a_water": {"p": float(roc_auc_score(lab, np.concatenate(sp_))), "q x p": float(roc_auc_score(lab, np.concatenate(sq_)))}}
+            g = l = both = far0 = far1 = n0 = n1 = unchanged = n_prot = 0
+            for (c, acc, sc), (_, acc0, _) in zip(A0, R):
+                if fs is not None and c["fold"] not in fs:
+                    continue
+                acc = acc[sc >= t0]
+                h0 = cKDTree(c["xyz"][acc0]).query(c["pos"])[0] <= MATCH_R if len(acc0) and len(c["pos"]) else np.zeros(len(c["pos"]), bool)
+                h1 = cKDTree(c["xyz"][acc]).query(c["pos"])[0] <= MATCH_R if len(acc) and len(c["pos"]) else np.zeros(len(c["pos"]), bool)
+                g, l, both = g + int((h1 & ~h0).sum()), l + int((h0 & ~h1).sum()), both + int((h0 & h1).sum())
+                far0, n0 = far0 + int((cKDTree(c["water"]).query(c["xyz"][acc0])[0] > MIN_SEP).sum()), n0 + len(acc0)
+                far1, n1 = far1 + int((cKDTree(c["water"]).query(c["xyz"][acc])[0] > MIN_SEP).sum()), n1 + len(acc)
+                unchanged, n_prot = unchanged + int(h0.sum() == h1.sum()), n_prot + 1
+            out["waters"][label] = {"gained": g, "lost": l, "kept": both, "lost_pct_of_reference": 100.0 * l / max(l + both, 1), "proteins": n_prot, "proteins_unchanged": unchanged,
+                                    "far_placed": [far0, far1], "far_pct_of_placed": [100.0 * far0 / max(n0, 1), 100.0 * far1 / max(n1, 1)]}
+            out["radius"][label] = {str(r): by_radius(A0, R, fs, r) for r in RADII_M}
+            out["permuted"][label] = [W.paired(A, matched_t(A, R, fs), R, fs)["delta"] for A in perm.values()]
+            x = out["ablation"][label]
+            print(f"{label}: seeds {' '.join(f'{v:+.2f}' for v in out['seeds'][label]['delta'])} | " + " | ".join(f"{k} {v['delta']:+.2f} (chosen minus it {v['chosen_minus_this']['delta']:+.2f}, "
+                  f"{v['chosen_minus_this']['delta_ci95'][0]:+.2f} to {v['chosen_minus_this']['delta_ci95'][1]:+.2f})" for k, v in x.items()), flush=True)
+            print(f"   gained {g}, lost {l}; far {out['waters'][label]['far_pct_of_placed']}; half-false {out['decompose'][label]['recovered_pct']}; AUC {out['decompose'][label]['auc_on_a_water']}; "
+                  f"radius {out['radius'][label]}; permuted q {out['permuted'][label]}", flush=True)
+    json.dump(out, open(os.path.join(a.out, "extra.json"), "w"), indent=1)
+    print("wrote", os.path.join(a.out, "extra.json"))
 
 
 # ----------------------------------------------------------------------------- self-check
@@ -502,7 +636,7 @@ def outranks(a, split, cfg, fs=None):
         if (fs is not None and c["fold"] not in fs) or not len(pool) or not len(c["pos"]):
             continue
         p = ens_p(c["m"]).astype(np.float64)[pool]
-        s, u = q ** cfg["exponent"] * p, rng.random(len(pool))  # u: a random order, as the chance level
+        s, u = q ** cfg["exponent"] * p, rng.random((20, len(pool)))  # u: 20 random orders, as the chance level
         x = c["xyz"][pool]
         dw = cKDTree(c["water"]).query(x)[0]
         for w, near in zip(c["pos"], cKDTree(x).query_ball_point(c["pos"], SHELL[1])):
@@ -510,7 +644,7 @@ def outranks(a, split, cfg, fs=None):
             d = np.linalg.norm(x[near] - w, axis=1) if len(near) else np.zeros(0)
             on, be = near[d <= MATCH_R], near[(d >= SHELL[0]) & (dw[near] >= SHELL[0])]
             if len(on) and len(be):
-                n, k0, k1, kr = n + 1, k0 + int(p[on].max() > p[be].max()), k1 + int(s[on].max() > s[be].max()), kr + int(u[on].max() > u[be].max())
+                n, k0, k1, kr = n + 1, k0 + int(p[on].max() > p[be].max()), k1 + int(s[on].max() > s[be].max()), kr + float((u[:, on].max(1) > u[:, be].max(1)).mean())
     return {"waters": n, "site_first_pct_p": 100.0 * k0 / max(n, 1), "site_first_pct_second": 100.0 * k1 / max(n, 1),
             "site_first_pct_random": 100.0 * kr / max(n, 1)}
 
@@ -548,7 +682,7 @@ def cmd_report(a):
     mech = {label: outranks(a, sp, cfg, fs) for sp, fs, label in PARTS}
     json.dump(mech, open(os.path.join(a.out, "mechanism.json"), "w"), indent=1)
     L += ["", "Does the site now come first? Internal crystal waters with a p ≥ 0.5 point on the site and another beside it: how often the best on-site point is ranked above the best beside point.", "",
-          "| Test set | Waters with both | Site first, random order (chance) | Site first, order p | Site first, order q × p |", "|---|---|---|---|---|"]
+          "| Test set | Waters with both | Site first, random order (chance, mean of 20) | Site first, order p | Site first, order q × p |", "|---|---|---|---|---|"]
     for label, m in mech.items():
         L.append(f"| {label} | {m['waters']:,} | {m['site_first_pct_random']:.1f}% | {m['site_first_pct_p']:.1f}% | {m['site_first_pct_second']:.1f}% |")
     L += ["", "Complex I by structure (difference in recovery at the reference's false count, points):", "", "| Test set | " + " | ".join(CI_IDS) + " |", "|---|" + "---|" * len(CI_IDS)]
@@ -576,6 +710,37 @@ def cmd_report(a):
         im = json.load(open(os.path.join(a.out, "importance.json")))
         L += ["", f"What the second stage uses: fall in held-out AUC (site against beside, X-ray folds f0–f1, AUC {im['auc']:.3f}) when one group of inputs is shuffled:", "",
               "| Inputs shuffled | Fall in AUC |", "|---|---|"] + [f"| {g} | {v:.3f} |" for g, v in sorted(im["fall_in_auc"].items(), key=lambda kv: -kv[1])]
+    if os.path.exists(os.path.join(a.out, "extra.json")):
+        ex = json.load(open(os.path.join(a.out, "extra.json")))
+        main = [label for _, _, label in PARTS]
+        rng_ = lambda v: f"{f1(min(v))} to {f1(max(v))}"  # noqa: E731
+        L += ["", "#### Further checks (`position.py extra`; added after the independent review, with the test results known)", "",
+              f"Refits with {len(SEEDS2)} seeds of the gradient boosting (the seed picks the 10% of rows held out for early stopping; seed 0 is the reported run). Difference at the reference's false count:", "",
+              "| Test set | Seed 0 | Range over the seeds | " + " | ".join(CI_IDS) + " |", "|---|---|---|" + "---|" * len(CI_IDS)]
+        for label in main:
+            v = ex["seeds"][label]
+            L.append(f"| {label} | {f1(v['delta'][0])} | {rng_(v['delta'])} | " + " | ".join(rng_(v["by_structure"][p]) if "by_structure" in v else "" for p in CI_IDS) + " |")
+        L += ["", "Inputs left out (same negatives, exponent 1), and the earlier probe. Difference at the reference's false count; in brackets the chosen configuration minus this one, paired, 95% interval:", "",
+              "| Test set | " + " | ".join(ALT[k][0] for k in ALT) + " |", "|---|" + "---|" * len(ALT)]
+        for label in main:
+            L.append(f"| {label} | " + " | ".join(f"{f1(v['delta'])} [{f1(v['chosen_minus_this']['delta'])}, {f1(v['chosen_minus_this']['delta_ci95'][0])} to {f1(v['chosen_minus_this']['delta_ci95'][1])}]"
+                                                  for v in (ex["ablation"][label][k] for k in ALT)) + " |")
+        L += ["", "Position against ranking. Recovery at half the reference's false count, and the AUC of each score for 'this placed water of the reference is on a crystal water':", "",
+              "| Test set | Reference | Reference positions, ranked by q × p | Second-stage positions, ranked by p | Second stage | AUC of p | AUC of q × p |", "|---|---|---|---|---|---|---|"]
+        for label in main:
+            d = ex["decompose"][label]
+            L.append(f"| {label} | " + " | ".join(f"{x:.1f}" for x in d["recovered_pct"].values()) + f" | {d['auc_on_a_water']['p']:.2f} | {d['auc_on_a_water']['q x p']:.2f} |")
+        L += ["", "Crystal waters gained and lost against the reference (second stage at the reference's false count), and placed waters more than 2.4 Å from every crystal water:", "",
+              "| Test set | Gained | Lost | Lost, % of the waters the reference recovers | Proteins unchanged | Far placed waters, % of placed, reference → second stage |", "|---|---|---|---|---|---|"]
+        for label in main:
+            w = ex["waters"][label]
+            L.append(f"| {label} | {w['gained']} | {w['lost']} | {w['lost_pct_of_reference']:.1f} | {w['proteins_unchanged']} of {w['proteins']} | {w['far_pct_of_placed'][0]:.1f} → {w['far_pct_of_placed'][1]:.1f} |")
+        L += ["", "Other match radii (recovery and 'false' both judged at the radius; recovered %, reference → second stage at the reference's false count):", "",
+              "| Test set | " + " | ".join(f"{r:g} Å" for r in RADII_M) + " |", "|---|" + "---|" * len(RADII_M)]
+        for label in main:
+            L.append(f"| {label} | " + " | ".join(f"{v['reference']:.1f} → {v['second']:.1f} ({f1(v['second'] - v['reference'])})" for v in (ex["radius"][label][str(r)] for r in RADII_M)) + " |")
+        L += ["", "Control: the real q permuted among a protein's p ≥ 0.5 points (3 draws), difference at the reference's false count: " +
+              "; ".join(f"{label} {rng_(ex['permuted'][label])}" for label in main) + "."]
     open(os.path.join(a.out, "position.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
     import matplotlib
@@ -604,7 +769,7 @@ def cmd_report(a):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["tune", "run", "fuller", "importance", "selfcheck", "report"])
+    ap.add_argument("cmd", choices=["tune", "run", "fuller", "importance", "extra", "selfcheck", "report"])
     ap.add_argument("--ci-dir", default="../../wang-py/dowsernn/test_data", help="fuller: folder with the 5 Complex I PDB files")
     ap.add_argument("--features", default="data/features")
     ap.add_argument("--ref-runs", default="data/runs_shellhn")
@@ -615,4 +780,4 @@ if __name__ == "__main__":
     ap.add_argument("--shuffle", action="store_true", help="run: control with shuffled training labels")
     ap.add_argument("--out", default="results_position")
     a = ap.parse_args()
-    {"tune": cmd_tune, "run": cmd_run, "fuller": cmd_fuller, "importance": cmd_importance, "selfcheck": cmd_selfcheck, "report": cmd_report}[a.cmd](a)
+    {"tune": cmd_tune, "run": cmd_run, "fuller": cmd_fuller, "importance": cmd_importance, "extra": cmd_extra, "selfcheck": cmd_selfcheck, "report": cmd_report}[a.cmd](a)

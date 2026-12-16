@@ -3,30 +3,30 @@
   "waters": 1215,
   "site_first_pct_p": 73.25102880658436,
   "site_first_pct_second": 78.93004115226337,
-  "site_first_pct_random": 53.08641975308642
+  "site_first_pct_random": 51.62551440329223
  },
  "X-ray folds f2-f4": {
   "waters": 1874,
   "site_first_pct_p": 70.86446104589115,
   "site_first_pct_second": 76.46744930629669,
-  "site_first_pct_random": 49.252934898612594
+  "site_first_pct_random": 50.43223052294557
  },
  "X-ray, all five folds": {
   "waters": 3089,
   "site_first_pct_p": 71.80317254775008,
   "site_first_pct_second": 77.436063450955,
-  "site_first_pct_random": 51.3434768533506
+  "site_first_pct_random": 51.13952735513127
  },
  "Complex I, held out": {
   "waters": 3707,
   "site_first_pct_p": 52.360399244672244,
   "site_first_pct_second": 62.341516050714866,
-  "site_first_pct_random": 37.14594011329916
+  "site_first_pct_random": 36.35419476665758
  },
  "Complex I, leave-one-out": {
   "waters": 3650,
   "site_first_pct_p": 58.136986301369866,
   "site_first_pct_second": 64.65753424657534,
-  "site_first_pct_random": 40.3013698630137
+  "site_first_pct_random": 39.41917808219179
  }
 }
