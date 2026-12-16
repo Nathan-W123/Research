@@ -19,6 +19,7 @@
 - T-04 · ranked water list for the five Complex I structures (probability, tier, evidence; CSV + PDB): 975 tier A/B new sites that another structure models · 2026-12-16 · done
 - T-05 · mined near-miss negatives, Model B retrained: no gain (-10 points X-ray, -2 to -9 Complex I for placed blockers); position probe +2 points on X-ray as a lead · 2026-12-16 · done
 - T-06 · second-stage position model ordering the placements: +3.9 points on X-ray f2-f4, +6.2 / +4.7 on Complex I at the reference's false count; far false waters unchanged · 2026-12-16 · done
+- T-07 · Complex I water list regenerated with the second-stage order (mean of five refits, q x p as confidence) · 2026-12-16 · running
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -117,3 +118,4 @@
 - L-15 --applies-to--> C:position · 2026-12-16
 - L-13 --applies-to--> C:position · 2026-12-16
 - L-03 --applies-to--> C:position · 2026-12-16
+- T-07 --decided--> D-17 · 2026-12-16

@@ -113,3 +113,10 @@
 - Alternatives considered: beside points only as negatives (+3.6 on f0-f1 with the grid inputs); exponent 2 on q (+4.0); 75 inputs only (+3.0 X-ray, +3.0 / +1.5 Complex I); adding the other four Complex I structures to its training (leave-one-out +4.7 again); radii off the 0.5 A lattice (review: +4.3 / +6.7 / +5.0, inside the refit range; not changed after the test results were known).
 - Source: assumption, unconfirmed
 - Revisit if: the user wants the reference order kept, the search grid or Model B changes (the grid inputs depend on both), or a refit ensemble is adopted.
+
+### D-17 · Next task: Complex I water list regenerated with the second-stage order (2026-12-16)
+- Decision: T-07 rebuilds the ranked Complex I water list with the placement order q x p, q averaged over five refits of the second stage, and q x p as the confidence score. Models stay those trained on X-ray proteins only (D-11). The reference-order list in results_waters is kept beside it for comparison.
+- Why: T-06 gained +6.2 points of recovery on Complex I held out at the same false count, and q x p separates on-site from false waters better than p (AUC 0.75 against 0.69); the deliverable still used the old order. Averaging refits removes the fit-to-fit noise (L-15).
+- Alternatives considered: re-scoring the earlier Complex I comparisons against the fuller reference (backlog 2); refining placed positions off the grid (backlog 4); stop.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user prefers another next step or wants the reference-order list kept as the only one.
