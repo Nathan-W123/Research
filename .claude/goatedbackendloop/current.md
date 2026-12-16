@@ -25,13 +25,14 @@ Request: Water wires: put the water sites of each Complex I structure on its hyd
 - N1 · plan · this brief · after: none · done · handoff: brief above
 - N2 · explore · pilot: class rates of candidates, deposited waters left out and random cavity points at 3.5 A; grid point against its real water · after: N1 · done · handoff: 3.5 A, pooled: candidates join 2+ groups 10.8% (random points 5.3%, deposited waters left out 28.6%); membrane-arm core 8.5% / 3.1% / 25.9%; a grid point has the class of its real water in 85% of cases (joins 2+: recall 84%, precision 88%). Signal is there and the position error is tolerable: build
 - N3 · build · scripts/wires.py run / check / figure; results_wires · after: N2 · done · handoff: 173 of 1,599 candidate waters join 2+ groups (10.8%; random cavity points 5.4%, same polar surroundings 7.2%, real waters at the list's grid points 25.8%); membrane-arm core 46 of 536 (8.6%; 3.3% / 4.7% / 21.4%); 131 sites join in 1+ structures, 38 in 2+; extended network: 167 of 173 still join, 58 more; joining candidates are no more often on a density peak than the rest (23.1% against 21.4%)
-- N4 · verify · self-check with broken copies, load test, independent subagent · after: N3 · running · handoff: check --tamper 20:39 UTC: 10 lines ok, 36 of 36 broken copies caught, no line unset; independent review launched
+- N4 · verify · self-check with broken copies, load test, independent subagent · after: N3 · running · handoff: check --tamper 19:59 UTC: 10 lines ok, 36 of 36 broken copies caught, no line unset; independent review launched
 - N5 · merge · README section, report document (after N4), records, push · after: N4 · pending · handoff:
 ## Progress
 - 2026-12-16 19:11 UTC · Q-11 auto-picked (no answer by 19:11), D-23
 - 2026-12-16 19:15 UTC · pilot run (first run had no titratable residues: record field mismatch, found from the printed count of 0)
-- 2026-12-16 19:50 UTC · wires.py run: tables and report; pre-review pass against the project lessons (L-12): one name per row, chance levels for the by-chain, by-tier, by-subunit and by-site tables, matched control for the joint table, extended network, deposited-water reference computed instead of quoted
-- 2026-12-16 20:39 UTC · check --tamper PASS (10 lines, 36 broken copies); independent review launched
+- 2026-12-16 19:33 UTC · wires.py run: tables and report; pre-review pass against the project lessons (L-12): one name per row, chance levels for the by-chain, by-tier, by-subunit and by-site tables, matched control for the joint table, extended network, deposited-water reference computed instead of quoted
+- 2026-12-16 19:59 UTC · check --tamper PASS (10 lines, 36 broken copies); work in progress committed and pushed
+- 2026-12-16 20:03 UTC · independent review launched (fresh subagent: brief, success criteria, files; own recomputation in a scratch folder)
 ## Observations
 - The pilot printed its own node counts; "0 titratable residues" showed a selection bug before any rate was read.
 - The self-check's cross-check of the ND labels against the sequence match found that the match leaves ND5 without a partner chain between the mammalian and the fungal structures (and ND4 / ND6 for some pairs): 14 directed pairs. Not a labelling error, but it limits what the site table (T-08) can compare across lineages in the largest antiporter-like subunit.
