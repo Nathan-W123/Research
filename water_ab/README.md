@@ -1147,6 +1147,67 @@ The eight firm joins of titratable residues in the membrane-arm core (`wires.md`
 - The site table's sequence match leaves ND5 without a partner chain between the mammalian and the fungal structures (also ND4 and ND6 for some pairs), which limits agreement across lineages there.
 - All limits of the candidate files apply (previous section).
 
+### Earlier Complex I comparisons, tallied against the waters of all five structures
+
+**No earlier Complex I conclusion changes direction when placed waters are tallied against the waters of all five structures instead of each structure's own (133 of 147 comparisons read the same; 0 turn from a gain into a loss or back). The reference pipeline's false count falls by 13% (10,604 → 9,189), not by half. Measured against waters known to be missing, the share of isolated false waters that behave like real waters is 48% (range 40–65%); the earlier yardstick gave 28%.** Files: `results_rescore/` (`rescore.md` has every table).
+
+How it is measured. Every earlier pipeline is placed again from its stored scores and has to give its published numbers again (107 of 107 do). It is then tallied against three water sets: the structure's own deposited waters, those plus the related structure's waters, and those plus the waters of all four other structures (carried over where this structure has no water within 2.4 Å). Gain = recovery minus the baseline's recovery at the same number of false waters, in points of the set's internal waters. Reference pipeline = Model B with near-miss and hard negatives, waters 2.4 Å apart.
+
+| Comparison (same-false gain, points) | held out: deposited | all five | structures with a gain | leave-one-out: deposited | all five | structures with a gain |
+|---|---|---|---|---|---|---|
+| *against the published pipeline or its counterpart* | | | | | | |
+| physics inputs (B against A), 4-2 | +13.4 | **+11.8** | 5 of 5 | +16.3 | **+15.6** | 5 of 5 |
+| physics inputs (B against A), 64-32-2 | +13.2 | **+11.6** | 5 of 5 | +14.0 | **+13.2** | 5 of 5 |
+| 30 nearest atoms against 10 (B, 4-2) | −5.9 | **−5.2** | 0 of 5 | −2.6 | **−2.4** | 1 of 5 |
+| waters 2.4 Å apart instead of 2.8 | +6.4 | **+5.2** | 5 of 5 | +4.3 | **+3.8** | 5 of 5 |
+| hard negatives | −1.7 | **−1.3** | 1 of 5 | +0.1 | **−0.4** | 1 of 5 |
+| near-miss negatives | +4.6 | **+4.2** | 5 of 5 | −0.5 | **−0.5** | 2 of 5 |
+| near-miss + hard negatives, 2.4 Å (the reference pipeline) | +6.7 | **+5.9** | 5 of 5 | +4.4 | **+2.9** | 5 of 5 |
+| *against the reference pipeline* | | | | | | |
+| Model C (neighbouring waters), two-pass | −1.3 | **−1.1** | 2 of 5 | −0.4 | **−0.0** | 2 of 5 |
+| Model C, crystal waters as context (oracle) | +7.4 | **+5.1** | 5 of 5 | +8.0 | **+5.1** | 5 of 5 |
+| swap step | −0.6 | **−0.6** | 0 of 5 | +0.2 | **+0.1** | 2 of 5 |
+| mined negatives (placed blockers) | −2.3 | **−1.4** | 1 of 5 | −8.9 | **−8.0** | 0 of 5 |
+| second stage, one fit | +6.4 | **+5.5** | 5 of 5 | +4.9 | **+4.2** | 5 of 5 |
+| second stage, mean of five fits | +8.0 | **+6.9** | 5 of 5 | +5.5 | **+5.1** | 5 of 5 |
+| second stage, shuffled labels (control) | −5.0 | **−4.7** | 0 of 5 | −5.8 | **−4.9** | 0 of 5 |
+
+Gains that are called a gain or a loss under both sets keep a median 88% of their size in points (the set they are a percentage of is larger). The pooled gain changes sign in 4 of 147 comparisons, none of them above 0.4 points on either side.
+
+![Same-false gain of the earlier comparisons under both water sets](results_rescore/rescore_gains.png)
+
+**What the fuller set explains** (Complex I held out). Counts, because the sets differ in size: the reference pipeline's false rate per 100 waters drops from 262 to 133, mostly because the water set grows from 4,050 to 6,887.
+
+| | placed | false, deposited | false, all five | explained by all five | missing waters found within 1 Å |
+|---|---|---|---|---|---|
+| published pipeline (Model B, 2.8 Å apart) | 14,419 | 11,774 | 10,450 | 1,324 (11.2%) | 1,167 of 2,837 (41.1%) |
+| reference pipeline | 13,562 | 10,604 | 9,189 | 1,415 (13.3%) | 1,245 of 2,837 (43.9%) |
+| second stage, mean of five fits | 13,781 | 10,508 | 8,964 | 1,544 (14.7%) | 1,371 of 2,837 (48.3%) |
+| random candidate points, the reference pipeline's count per structure | 13,562 | 12,975 | 12,623 | 352 (2.7%) | 324 of 2,837 (11.4%) |
+| random points with the reference pipeline's surroundings | 13,562 | 10,604 | 10,293 | 311 (2.9%) | 288 of 2,837 (10.2%) |
+
+Random rows: mean of 10 draws. "Same surroundings" = as many points on a deposited water (2,958), beside one (2,646) and isolated (7,958) as the reference pipeline places. The reference pipeline finds 4.3 times as many missing waters as those points.
+
+**The published Dowser-energy baseline was slightly too low.** Its scores were stored in single precision, where every point below about −17 ties at p = 1 and tied points were placed in an arbitrary order. Ordered by the energy, energy alone recovers 60.2% instead of 58.4% on Complex I at 2.8 Å (15,330 against 15,413 false). Against that baseline Model B (4-2) is −1.8 points at the same false count when trained on X-ray proteins only (−1.8 against all five) and +3.4 leave-one-out (+3.3). The X-ray energy row was not re-run here.
+
+**How many isolated false waters are real.** The earlier estimate placed their rate of being found in another structure between random points and the structure's own waters, and called it a floor because modelled waters are the best ordered. The yardstick here is waters known to be missing: the related structure's waters at sites where this structure has none, and how often the remaining three structures have them.
+
+| Reference pipeline, held out | own waters (as published) | known-missing waters, four structures | large yardsticks only (7R44, 6YJ4) |
+|---|---|---|---|
+| within 1.0 Å | 28% (26–30%) | **48% (40–65%)** | 47% (40–55%) |
+| within 1.5 Å | 33% (30–35%) | **54% (47–68%)** | 53% (47–61%) |
+
+Brackets: middle 95% when every rate is drawn again from its own counts (20,000 draws; waters treated as independent, so too narrow where neighbouring waters are found together). Leave-one-out: 50% (41–66%) and 48% (41–56%). Small yardsticks: 8OM1 (2 of 14 found), 7O71 (10 of 39 found); the last column leaves them out. This is an estimate, not a bound: yardstick waters are modelled in one other structure, so better ordered than a typical unmodelled water (share too low); some are missing here because the site differs (share too high); random points are less water-like than wrong placements (share too high).
+
+**Limits.**
+- All five is still incomplete (false count too high), and carried waters come from other species and need not exist here (false count too low): the false count under all five is an estimate.
+- Seeds measure the spread of training, not of the five structures; the count of structures that agree is the more cautious guide.
+- 7ZMB has no related structure and is outside the known-missing yardstick.
+
+**Checked** (`rescore.py check --tamper`, 10 lines): every placement, tally, gain, reading, random control and calibration number by a second route (cell lookup instead of a tree, plain-distance placement, other draws for the ranges); every pipeline against its earlier result file; this section and `rescore.md` against the result file; broken copies of the result file, the write-up and the stored data have to fail.
+
+<!-- end of the section written by scripts/rescore.py readme -->
+
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
 - **Unmodelled waters.** Some "false" waters are real waters missing from the model. On Complex I the count falls from 262 to 133 per 100 when the waters of all five structures are the reference (section above); for the X-ray proteins this was not measured. False-water counts are upper bounds.

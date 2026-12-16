@@ -171,3 +171,10 @@
 - Source: assumption, unconfirmed (recommended by the independent review; applied in the fix cycle)
 - Revisit if: the user wants another cut-off, residue set or definition of the membrane arm; random points are scored by the network; hydrogens or energies are added.
 
+### D-25 · Next task: re-score the earlier Complex I comparisons against the fuller water reference (2026-12-16)
+- Decision: T-11 tallies the Complex I placements of every earlier comparison (Model A against B and the Dowser energy, 10 against 30 atoms, the two spacings, the training variants, Model C and the swap step, mined negatives, the second stage) against three references: the deposited waters, + the related structure's waters, + the waters of all four other structures (D-08). It also places the "28%" share of T-02 on waters known to be missing from a model.
+- Why: T-02 showed that the Complex I false-water ratio is set by the reference (262 -> 133 per 100). Every comparison before and after it was judged against the deposited waters alone; the only open P2 item of the backlog.
+- Alternatives considered: refining the candidate positions against the maps (1-2 h); repairing the ND5 chain match and rebuilding the site table (about 1 h); stop.
+- Source: auto-picked, no answer in 15 min (Q-12, deadline 22:01 UTC)
+- Revisit if: the user prefers another next step or another reference (for example the related structure only).
+
