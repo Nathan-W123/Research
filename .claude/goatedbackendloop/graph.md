@@ -21,6 +21,7 @@
 - T-05 · mined near-miss negatives, Model B retrained: no gain (-10 points X-ray, -2 to -9 Complex I for placed blockers); position probe +2 points on X-ray as a lead · 2026-12-16 · done
 - T-06 · second-stage position model ordering the placements: +3.9 points on X-ray f2-f4, +6.2 / +4.7 on Complex I at the reference's false count; far false waters unchanged · 2026-12-16 · done
 - T-07 · Complex I water list in the second-stage order: 71.2% of known waters recovered against 63.4% at 259 against 262 false per 100; 1,099 tier A/B new sites another structure models; tiers C and D no better than the first stage alone · 2026-12-16 · done
+- T-08 · one table of water sites across the five Complex I structures (placed and deposited waters grouped by carrying them between structures) · 2026-12-16 · running
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -136,3 +137,4 @@
 - L-16 --applies-to--> C:waterlist2 · 2026-12-16
 - L-11 --applies-to--> C:waterlist2 · 2026-12-16
 - L-15 --applies-to--> C:waterlist2 · 2026-12-16
+- T-08 --decided--> D-19 · 2026-12-16

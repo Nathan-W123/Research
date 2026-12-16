@@ -128,3 +128,10 @@
 - Source: assumption, unconfirmed
 - Revisit if: the user wants one list only, a calibrated score or another tier definition; Model B or the search grid changes; the sites are merged across structures (backlog 10).
 
+### D-19 · Next task: one table of water sites across the five structures (2026-12-16)
+- Decision: T-08 merges the placed waters of the second-stage list and the deposited waters of the five Complex I structures into sites (one row per site), by carrying each water into the other four structures with the local fit of xstruct.py. Per site: which structures model it, which place it and in which tier, where it has room but no water. Agreement between structures is reported as a further flag, with its chance level.
+- Why: the T-07 review showed the 1,099 tier A/B candidates list a site once per structure that lacks it (838 in 6YJ4 and 7R44); a reader needs each site once. Predictions on five structures by models that saw none of them are independent looks at the same site.
+- Alternatives considered: refine placed positions off the grid (backlog 4); re-score the earlier Complex I comparisons against the fuller reference (backlog 2); stop.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user prefers another next step.
+

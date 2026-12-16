@@ -1,44 +1,31 @@
 # Current task
-Task: T-07
-Status: done
-Request: Regenerate the Complex I ranked water list with the second-stage order: average of 5 refits, q x p as the confidence score, tiers and evidence re-tallied (auto-picked next step, D-17).
+Task: T-08
+Status: building
+Request: One table of water sites across the five Complex I structures: each site once, which structures model it, which lists place it, best tier (auto-picked next step, D-19).
 ## Brief
-- Outcome: a second water list for the five Complex I structures (CSV + one PDB per structure + summary tables) placed in the order q x p, with q the mean of five refits of the second stage. Same first-stage models as the reference-order list (X-ray proteins only, D-11), same evidence tests and chance levels (T-02, T-03, T-04). The reference-order list stays in results_waters; the new one goes to results_waters_stage2 with a table that compares the two.
+- Outcome: results_sites/ with one row per water site (CSV), the placed waters of the second-stage list with their site id, and summary tables. A site is a group of waters (placed or deposited, any structure) that sit at the same place of the complex.
 - Approach:
-  - position.py `ensemble`: refit the frozen second stage with seeds 0-4, store the mean q (and each seed's q) for Complex I held out and the X-ray folds; print the gain of the averaged order beside the single fits. Number of seeds and the plain mean are fixed here, before the run (L-14).
-  - scripts/waterlist2.py: placement by mean q x p with the 2.4 A rule; evidence columns computed by the same functions as waterlist.py; tiers are bands of the score q x p whose cut-offs give each tier as many waters as the probability bands of the reference-order list (no Complex I labels used to set them).
-  - Each table gives the reference-order list beside the new one at equal tier sizes, with chance levels beside every flag rate (L-11) and the X-ray reading of each band (share of placed waters on a crystal water where the reference is near complete).
-- Tradeoff: tiers lose the plain meaning "probability band" and become rank bands of a score; in return the two lists can be compared tier by tier. A calibrated probability for Complex I is not possible without a complete reference.
+  - Waters = the 13,781 placed waters of results_waters_stage2 and the 7,334 deposited waters. Each is carried into the other four structures with the local C-alpha fit of xstruct.py (reviewed in T-02). Two waters of different structures are linked when one, carried over, lies within 1 A of the other; a placed and a deposited water of one structure are linked within 1 A.
+  - Sites = groups of linked waters. A pilot measures how often plain linking puts two waters of one structure and kind into one group; the linking rule is fixed from that pilot before any table is made (L-01).
+  - Per site and structure: deposited water, placed water (rank, tier), room but no water, or not comparable (no fit, or no room).
+  - Agreement = number of structures that place the site. Its value is tested where the answer is known: does a placed water with agreement sit on a deposited water of its own structure more often, within the same tier. Chance levels from random cavity points and from random-order lists (L-11).
+- Tradeoff: 1 A links through a 12 A local fit can chain two neighbouring sites or split one; the share of such cases is reported rather than hidden, and ambiguous groups are split by the stricter rule.
+- Assumptions (unconfirmed): deposited waters outside cavities are included as waters of a site; the link radius is the project's 1 A; the list used is the second-stage list (D-18).
 - Success criteria:
-  1. with the order p the new script reproduces results_waters/complex1_waters.csv row for row (the shared evidence code is the reviewed one), and its matched chance per tier equals results_map
-  2. the list's placement equals a plain one-at-a-time greedy on the stored scores, and its tally on the deposited waters equals the ensemble run's numbers
-  3. gain of the averaged order reported beside the five single fits; share of the list's waters that every single-fit list also places (L-15)
-  4. tier cut-offs set without Complex I labels and stated in the files; every flag rate printed beside its chance level
-  5. files re-read and checked (row counts, coordinates, unused chain letters, rank order); independent review before the report document changes (L-10)
+  1. every placed water and every deposited water is in exactly one site; no site holds two placed waters, or two deposited waters, of one structure (or the share that does is stated and they are split)
+  2. the site table agrees with the list's existing columns: own model and other_structures of each placed water against the site's deposited members (differences counted and explained)
+  3. agreement between structures is given with chance levels (random cavity points; random-order lists) and tested against deposited waters within tier; groups compared at equal size where sizes differ
+  4. the count of new sites (not modelled anywhere) and of sites modelled elsewhere, each site once, beside the per-structure listing of T-07 (1,099)
+  5. self-check that fails on a tampered copy (L-16); independent review before the report document changes (L-10)
 ## Graph
 - N1 · plan · this brief · after: none · done · handoff: brief above
-- N2 · build · position.py `ensemble` (mean q of five refits, stored) · after: N1 · done · handoff: data/position/ens_<split>.npz, ens2_ci_out.npz (seeds 5-9); results_position/ensemble.json; Complex I held out 71.2; 259 against 63.4; 262, +7.7 at the reference's false count (single refits +5.5 to +7.0; second set of five +7.6); fuller.json has the mean_q row
-- N3 · build · scripts/waterlist2.py run / check; results_waters_stage2 · after: N2 · done · handoff: 13,781 waters; CSV, 5 PDB, waters.json, waters.md; check PASS (order p reproduces results_waters row for row; chance levels equal results_map; plain greedy same waters; tally equals ensemble.json)
-- N4 · verify · self-checks + independent subagent · after: N3 · done · handoff: review found no wrong number and no leak; nine findings (self-check did not tie a score to its water; chance levels for the wrong null; stability against refits inside the average; averaging claim too wide; unequal-size bands; unweighted other-structure chance; an example; nits), every one reproduced here before fixing: position.py ensemble (second set of refits, subset means), waterlist2.py run (random order, weighted chance, equal sizes, gained/lost), check PASS on the real list and FAIL on a tampered copy
-- N5 · merge · README section, report document (after N4), records, push · after: N4 · done · handoff: README section rewritten (bcdb2b3); report document rev 44 with a chart of recovery by structure; D-18, L-11 (merged with L-08), L-15, L-16, backlog 10
+- N2 · explore · pilot: carry all waters, link, count groups with two waters of one structure and kind under plain and mutual-nearest linking · after: N1 · running · handoff:
+- N3 · build · scripts/sites.py run / check; results_sites · after: N2 · pending · handoff:
+- N4 · verify · self-checks (with a tampered copy) + independent subagent · after: N3 · pending · handoff:
+- N5 · merge · README section, report document (after N4), records, push · after: N4 · pending · handoff:
 ## Progress
-- 2026-12-16 12:58 UTC · Q-08 auto-picked (no answer by 12:58)
-- 2026-12-16 13:10 UTC · ensemble run done (two sets of five refits), fuller tally extended
-- 2026-12-16 13:16 UTC · waterlist2.py run + check PASS (twice)
-- 2026-12-16 13:19 UTC · README draft section, WIP pushed (57807ff)
-- 2026-12-16 13:22 UTC · independent review started; report document held until it returns (L-10)
-- 2026-12-16 13:55 UTC · review returned (no wrong number; nine findings)
-- 2026-12-16 14:07 UTC · ensemble rerun with a second set of refits for every split: averaging finding confirmed
-- 2026-12-16 14:19 UTC · water list rebuilt with the controls (list files byte-identical); check PASS; tampered copy FAIL (old check: PASS)
-- 2026-12-16 14:22 UTC · fixes pushed (bcdb2b3); 14:24 report document updated (rev 44)
-- 2026-12-16 14:25 UTC · records updated; wrap-up; Q-09 asked
+- 2026-12-16 14:42 UTC · Q-09 auto-picked (no answer by 14:42), D-19
+- 2026-12-16 14:43 UTC · brief written; pilot started
 ## Observations
-- L-15 applied at design time: averaging refits was the direct use of the fit-to-fit spread the T-06 review found; it added 0.7 to 2.2 points on Complex I held out over the single fits.
-- Reusing the reviewed evidence code and checking 'order p reproduces the old CSV row for row' made the new script's evidence columns checkable in one assertion.
-- The Agent call with run_in_background false still came back as a background launch; used the wait for records and the report draft.
-- The review's question "what do the data show that the write-up does not say" returned eleven items; all were confirmed and nine are now in the write-up (L-12).
-- The pre-review pass against the lessons found nothing, yet the review found a chance level for the wrong null and an average compared with its own members (L-11, L-15 rewritten).
-- A tamper test proved the self-check hole and its fix in four minutes (L-16).
 ## Pending question
-- Q-09 · what next · options: 1 one table of water sites across the five structures (Recommended) · 2 refine placed positions off the 0.5 A grid · 3 re-score the earlier Complex I comparisons against the fuller reference · 4 done for now · recommended: 1 · deadline 14:42 UTC · wake-up id: trig_01HVTJc119BVBg3LQejqfY5P
 ## Handoff
