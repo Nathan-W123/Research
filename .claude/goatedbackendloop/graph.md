@@ -14,7 +14,7 @@
 - C:wires · candidate waters on the hydrogen-bond network of each structure (titratable side chains + deposited waters, 3.5 A): what each would link, firmness tests, chance level from random cavity points with the same surroundings, PyMOL script per structure, self-check with broken copies · water_ab/scripts/wires.py, water_ab/results_wires
 - C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results* · tasks: T-01, T-02, T-03, T-04, T-05
 - C:cionly · Complex-I-only pipeline: evidence cache (carried waters, density peaks), training labels per held-out structure, scoring, nested second stage, evidence tally at equal numbers placed, report, README tables, water list, self-check · water_ab/scripts/ci_only.py, run_all.sh, water_ab/results_cionly · tasks: T-13
-- C:papertest · the manuscript's test rebuilt: Yes / No-A / No-B points made its way from the five models and the group's cavity files, networks trained and tested on them (same-structure 20 % and held-out structure; inputs A, A8, Apdab, Ae, B, W, Wy), stored networks tested without retraining, report, self-check · water_ab/scripts/paper_test.py, water_ab/results_cionly/paper_test
+- C:papertest · the manuscript's test rebuilt: Yes / No-A / No-B points made its way from the five models and the group's cavity files, networks trained and tested on them (same-structure 20 % and held-out structure; inputs A, A8, Apdab, Ae, B, W, Wy), gradient boosting on the same points and splits, stored networks tested without retraining, report, self-check · water_ab/scripts/paper_test.py, water_ab/results_cionly/paper_test
 - C:energyinput · Dowser energy as an input, from stored scores: energy-alone list, accuracy at equal numbers placed, rank correlation and overlap with the energy list, share found by site energy, agreement of two lists as evidence, self-check · water_ab/scripts/energy_input.py, water_ab/results_cionly/energy
 - (removed from the branch 2026-12-17, kept in commit eb70401: C:wctx, C:swap, C:mine, C:rescore, C:benchmark and the dataset selection; their tasks T-01, T-05, T-11, T-12 stay listed below)
 ## Tasks
@@ -138,7 +138,11 @@
 - T-13 --touched--> C:energyinput · 2026-12-17
 - C:papertest --depends-on--> C:features · 2026-12-17
 - C:papertest --depends-on--> C:train · 2026-12-17
+- C:papertest --depends-on--> C:position · 2026-12-17
 - C:energyinput --depends-on--> C:cionly · 2026-12-17
 - T-13 --taught--> L-21 · 2026-12-17
 - T-13 --taught--> L-22 · 2026-12-17
 - T-13 --taught--> L-23 · 2026-12-17
+- T-13 --taught--> L-24 · 2026-12-17
+- L-24 --applies-to--> C:papertest · 2026-12-17
+- L-24 --applies-to--> C:energyinput · 2026-12-17
