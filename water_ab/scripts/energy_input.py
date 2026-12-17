@@ -42,6 +42,8 @@ SHORT = {ENERGY: "Dowser energy alone", "network, 70 inputs": "70 inputs", "netw
          "final first stage (75 inputs, final labels)": "final first stage", "final list (first and second stage)": "final list"}
 BINS = [(-np.inf, -15.0), (-15.0, -12.0), (-12.0, -9.0), (-9.0, -6.0), (-6.0, np.inf)]  # site energy, kcal/mol
 BIN_NAMES = ["≤ −15", "−15 to −12", "−12 to −9", "−9 to −6", "> −6"]
+FAV = -6.0    # "favourable": Dowser energy at or below this (kcal/mol)
+CLIP = 30.0   # the energies are clipped here; about a quarter of the candidate points are tied at it
 PAIRS = [("network, 70 + the four physics inputs that are not Dowser energy", ENERGY), ("network, 75 inputs (all five physics inputs)", ENERGY)]
 
 
@@ -105,11 +107,19 @@ def cmd_run(a):
             P = {p: ens_p(z[p]) for p in CI_IDS}
             r["rank_corr_all"] = float(np.mean([spearmanr(P[p][::7], -en[p][::7]).correlation for p in CI_IDS]))
             r["rank_corr_placeable"] = float(np.mean([spearmanr(P[p][P[p] >= 0.5], -en[p][P[p] >= 0.5]).correlation for p in CI_IDS]))
+            r["rank_corr_favourable"] = float(np.mean([spearmanr(P[p][en[p] <= FAV], -en[p][en[p] <= FAV]).correlation for p in CI_IDS]))  # where a water could sit at all
+            r["rank_corr_unclipped"] = float(np.mean([spearmanr(P[p][en[p] < CLIP][::5], -en[p][en[p] < CLIP][::5]).correlation for p in CI_IDS]))  # without the points tied at the clip
         res["independence"][lab] = r
+    res["clipped_share"] = float(np.mean([(en[p] >= CLIP).mean() for p in CI_IDS]))
+    res["energy_list_last"] = {p: float(en[p][C[ENERGY][p][-1]]) for p in CI_IDS}  # the energy of the last water the energy-alone list places
+    res["energy_waters_below_half"] = 100.0 * sum(int((ens_p(np.load(os.path.join(a.work, "scores", "v0_B_h4.npz"))[p])[C[ENERGY][p]] < 0.5).sum()) for p in CI_IDS) / sum(N.values())
     # 3. bias: waters by site energy
-    res["bias"] = {}
+    res["bias"], res["bias_own_point"] = {}, {}
+    pool = {p: E.cand[p]["xyz"][E.S[p]["pool"]] for p in CI_IDS}
+    se_pool, ot_pool = {p: site_energy(E.cand[p]["xyz"], en[p], pool[p]) for p in CI_IDS}, {p: E.other(p, pool[p]) for p in CI_IDS}
     for name, pts_of in (("deposited internal waters", lambda p: E.cand[p]["pos"]), ("map waters", lambda p: E.S[p]["map_waters"])):
         se = {p: site_energy(E.cand[p]["xyz"], en[p], pts_of(p)) for p in CI_IDS}
+        own = {p: en[p][cKDTree(E.cand[p]["xyz"]).query(pts_of(p))[1]] for p in CI_IDS}  # second definition: the energy at the candidate point nearest to the water
         ot = {p: E.other(p, pts_of(p)) for p in CI_IDS}
         fd = {lab: {p: found(E.cand[p]["xyz"][C[lab][p]], pts_of(p)) for p in CI_IDS} for lab in L}
         rows = []
@@ -118,8 +128,18 @@ def cmd_run(a):
             n = sum(int(m[p].sum()) for p in CI_IDS)
             rows.append({"n": n, "other_structure": sum(int(ot[p][m[p]].sum()) for p in CI_IDS), "found": {lab: sum(int(fd[lab][p][m[p]].sum()) for p in CI_IDS) for lab in L}})
         res["bias"][name] = {"n": sum(len(se[p]) for p in CI_IDS), "no_point_within_1A": sum(int(np.isnan(se[p]).sum()) for p in CI_IDS), "rows": rows}
-    pool = {p: E.cand[p]["xyz"][E.S[p]["pool"]] for p in CI_IDS}
-    res["bias"]["random isolated cavity points"] = {"other_structure": 100.0 * sum(int(E.other(p, pool[p]).sum()) for p in CI_IDS) / sum(len(pool[p]) for p in CI_IDS)}
+        rows = []
+        for lo, hi in BINS:
+            m = {p: (own[p] > lo) & (own[p] <= hi) for p in CI_IDS}
+            rows.append({"n": sum(int(m[p].sum()) for p in CI_IDS), "other_structure": sum(int(ot[p][m[p]].sum()) for p in CI_IDS),
+                         "found": {lab: sum(int(fd[lab][p][m[p]].sum()) for p in CI_IDS) for lab in L}})
+        res["bias_own_point"][name] = {"n": sum(len(own[p]) for p in CI_IDS), "rows": rows}
+    rows = []  # the chance level of "another structure has a water there", for random cavity points of the same site energy
+    for lo, hi in BINS:
+        m = {p: (se_pool[p] > lo) & (se_pool[p] <= hi) for p in CI_IDS}
+        rows.append({"n": sum(int(m[p].sum()) for p in CI_IDS), "other_structure": sum(int(ot_pool[p][m[p]].sum()) for p in CI_IDS)})
+    res["bias"]["random isolated cavity points"] = {"other_structure": 100.0 * sum(int(ot_pool[p].sum()) for p in CI_IDS) / sum(len(pool[p]) for p in CI_IDS), "rows": rows}
+    res["bias"]["map waters by structure"] = {p: {"n": int(len(E.S[p]["map_waters"])), "poor": int((site_energy(E.cand[p]["xyz"], en[p], E.S[p]["map_waters"]) > BINS[-1][0]).sum())} for p in CI_IDS}
     # 4. agreement of two lists as evidence
     res["agreement"] = {}
     for first, second in PAIRS:
@@ -149,19 +169,31 @@ def write_md(a, res):
         L.append(f"| {lab} | {pc(t['found'], t['n_int'])}{sd} | {pc(t['map_found'], t['n_map'])} | {pc(t['new_density'], t['new'])} ({100 * t['chance_density']:.0f}%) | {pc(t['new_none'], t['new'])} |")
     L += ["", "Density peaks are peaks of the held-out structure's own cryo-EM map that no deposited water explains; no network and no energy calculation has seen them. ± is the spread over five seeds, each placed on its own.", "",
           "## 2. Independence: how close is each list to Dowser energy alone?", "",
-          "| list | placed waters within 1 Å of an energy-alone water | rank correlation of p with Dowser energy, all points | the same, points with p ≥ 0.5 |", "|---|---|---|---|"]
+          "| list | placed waters within 1 Å of an energy-alone water | rank correlation of p with Dowser energy, all points | without the points tied at the clip | points with energy ≤ −6 | points with p ≥ 0.5 |", "|---|---|---|---|---|---|"]
     for lab, r in res["independence"].items():
         f = lambda k: f"{r[k]:.2f}" if k in r else "–"  # noqa: E731
-        L.append(f"| {lab} | {r['near_energy_list']:.1f}% | {f('rank_corr_all')} | {f('rank_corr_placeable')} |")
-    L += ["", "A rank correlation of 1 would mean the network orders the points exactly as Dowser's energy does.", "",
+        L.append(f"| {lab} | {r['near_energy_list']:.1f}% | {f('rank_corr_all')} | {f('rank_corr_unclipped')} | {f('rank_corr_favourable')} | {f('rank_corr_placeable')} |")
+    L += ["", f"A rank correlation of 1 would mean the network orders the points exactly as Dowser's energy does. {100 * res['clipped_share']:.0f}% of the candidate points are tied at the clip (+30 kcal/mol), "
+          "which raises the correlation over all points. The two columns on the right are the order among the points where a water could sit: there the networks and the energy agree much less. "
+          f"{res['energy_waters_below_half']:.0f}% of the energy-alone waters sit at points the 75-input network scores below 0.5.", "",
           "## 3. Bias: waters at sites Dowser's energy dislikes", "",
           "Site energy = the lowest Dowser energy among the candidate points within 1 Å of the water (kcal/mol). \"Another structure\" = one of the other four Complex I structures models a water within 1 Å of the place; "
-          f"for random isolated cavity points that share is {res['bias']['random isolated cavity points']['other_structure']:.1f}%.", ""]
+          "the last column is the same share for random isolated cavity points with that site energy "
+          f"(all of them together: {res['bias']['random isolated cavity points']['other_structure']:.1f}%). "
+          "The energy-alone list ends at " + ", ".join(f"{v:.1f}" for v in res["energy_list_last"].values()) + " kcal/mol (the five structures), so it finds nothing in the last bin by construction.", ""]
+    RC = res["bias"]["random isolated cavity points"]["rows"]
     for name in ("deposited internal waters", "map waters"):
         B = res["bias"][name]
-        L += [f"**{name[0].upper() + name[1:]}** ({B['n']:,}): share found, by site energy", "", "| site energy | waters | another structure has a water there | " + " | ".join(SHORT[lab] for lab in A) + " |",
-              "|---|---|---|" + "---|" * len(A)]
-        L += [f"| {bn} | {r['n']:,} | {pc(r['other_structure'], r['n'])} | " + " | ".join(pc(r["found"][lab], r["n"]) for lab in A) + " |" for bn, r in zip(res["bins"], B["rows"])] + [""]
+        L += [f"**{name[0].upper() + name[1:]}** ({B['n']:,}): share found, by site energy", "", "| site energy | waters | another structure has a water there | " + " | ".join(SHORT[lab] for lab in A) + " | random cavity points: another structure has a water there |",
+              "|---|---|---|" + "---|" * (len(A) + 1)]
+        L += [f"| {bn} | {r['n']:,} | {pc(r['other_structure'], r['n'])} | " + " | ".join(pc(r["found"][lab], r["n"]) for lab in A) + f" | {pc(c['other_structure'], c['n'])} |" for bn, r, c in zip(res["bins"], B["rows"], RC)] + [""]
+    M = res["bias"]["map waters by structure"]
+    L += ["Map waters at poor-energy sites (> −6) by structure: " + ", ".join(f"{p} {v['poor']:,} of {v['n']:,}" for p, v in M.items()) + ".", "",
+          "**The same with a stricter definition**: the Dowser energy at the candidate point nearest to the water, not the best one within 1 Å.", "",
+          "| waters | energy at the water's own point | waters | another structure has a water there | " + " | ".join(SHORT[lab] for lab in A) + " |", "|---|---|---|---|" + "---|" * len(A)]
+    for name in ("deposited internal waters", "map waters"):
+        L += [f"| {name} | {bn} | {r['n']:,} | {pc(r['other_structure'], r['n'])} | " + " | ".join(pc(r["found"][lab], r["n"]) for lab in A) + " |" for bn, r in zip(res["bins"], res["bias_own_point"][name]["rows"])]
+    L += [""]
     L += ["## 4. Two predictors that agree: is their agreement evidence?", "",
           "New waters (more than 2.4 Å from every deposited water) of two lists, by who places them, and the share on a density peak.", "",
           "| lists | placed by | new waters | on a density peak (chance) |", "|---|---|---|---|"]

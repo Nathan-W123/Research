@@ -144,32 +144,51 @@
   "network, 70 inputs": {
    "near_energy_list": 31.614501238459805,
    "rank_corr_all": 0.6512792471896655,
-   "rank_corr_placeable": 0.1263637359471798
+   "rank_corr_placeable": 0.1263637359471798,
+   "rank_corr_favourable": 0.05622379826948272,
+   "rank_corr_unclipped": 0.49761933063519914
   },
   "network, 70 + the four physics inputs that are not Dowser energy": {
    "near_energy_list": 42.79816858065001,
    "rank_corr_all": 0.7801562002922029,
-   "rank_corr_placeable": 0.19158633208523684
+   "rank_corr_placeable": 0.19158633208523684,
+   "rank_corr_favourable": 0.18243511653091132,
+   "rank_corr_unclipped": 0.687463201264084
   },
   "network, 70 + Dowser energy": {
    "near_energy_list": 53.351347294152966,
    "rank_corr_all": 0.9353079852991545,
-   "rank_corr_placeable": 0.41265670430905466
+   "rank_corr_placeable": 0.41265670430905466,
+   "rank_corr_favourable": 0.39949779298839894,
+   "rank_corr_unclipped": 0.8930286722278673
   },
   "network, 75 inputs (all five physics inputs)": {
    "near_energy_list": 54.20701043308564,
    "rank_corr_all": 0.9298512383065795,
-   "rank_corr_placeable": 0.3853890279949734
+   "rank_corr_placeable": 0.3853890279949734,
+   "rank_corr_favourable": 0.3844882196785391,
+   "rank_corr_unclipped": 0.8878926122606356
   },
   "final first stage (75 inputs, final labels)": {
    "near_energy_list": 56.57884860767094,
    "rank_corr_all": 0.8843372228431493,
-   "rank_corr_placeable": 0.48115638772720015
+   "rank_corr_placeable": 0.48115638772720015,
+   "rank_corr_favourable": 0.4302762460849566,
+   "rank_corr_unclipped": 0.8467766514933022
   },
   "final list (first and second stage)": {
    "near_energy_list": 63.10890940478871
   }
  },
+ "clipped_share": 0.238176133978873,
+ "energy_list_last": {
+  "8OM1": -7.070000171661377,
+  "7O71": -6.929999828338623,
+  "7R44": -6.840000152587891,
+  "7ZMB": -6.579999923706055,
+  "6YJ4": -6.980000019073486
+ },
+ "energy_waters_below_half": 22.990317496059447,
  "bias": {
   "deposited internal waters": {
    "n": 4050,
@@ -314,7 +333,193 @@
    ]
   },
   "random isolated cavity points": {
-   "other_structure": 4.822
+   "other_structure": 4.822,
+   "rows": [
+    {
+     "n": 10834,
+     "other_structure": 1789
+    },
+    {
+     "n": 23185,
+     "other_structure": 3023
+    },
+    {
+     "n": 43490,
+     "other_structure": 4634
+    },
+    {
+     "n": 51392,
+     "other_structure": 3171
+    },
+    {
+     "n": 171099,
+     "other_structure": 1849
+    }
+   ]
+  },
+  "map waters by structure": {
+   "8OM1": {
+    "n": 390,
+    "poor": 164
+   },
+   "7O71": {
+    "n": 1690,
+    "poor": 744
+   },
+   "7R44": {
+    "n": 769,
+    "poor": 35
+   },
+   "7ZMB": {
+    "n": 666,
+    "poor": 301
+   },
+   "6YJ4": {
+    "n": 1214,
+    "poor": 113
+   }
+  }
+ },
+ "bias_own_point": {
+  "deposited internal waters": {
+   "n": 4050,
+   "rows": [
+    {
+     "n": 396,
+     "other_structure": 276,
+     "found": {
+      "no network: lowest Dowser energy first": 343,
+      "network, 70 inputs": 181,
+      "network, 70 + the four physics inputs that are not Dowser energy": 252,
+      "network, 70 + Dowser energy": 308,
+      "network, 75 inputs (all five physics inputs)": 311,
+      "final first stage (75 inputs, final labels)": 324,
+      "final list (first and second stage)": 326
+     }
+    },
+    {
+     "n": 758,
+     "other_structure": 478,
+     "found": {
+      "no network: lowest Dowser energy first": 568,
+      "network, 70 inputs": 345,
+      "network, 70 + the four physics inputs that are not Dowser energy": 465,
+      "network, 70 + Dowser energy": 540,
+      "network, 75 inputs (all five physics inputs)": 533,
+      "final first stage (75 inputs, final labels)": 559,
+      "final list (first and second stage)": 616
+     }
+    },
+    {
+     "n": 1180,
+     "other_structure": 682,
+     "found": {
+      "no network: lowest Dowser energy first": 788,
+      "network, 70 inputs": 587,
+      "network, 70 + the four physics inputs that are not Dowser energy": 666,
+      "network, 70 + Dowser energy": 766,
+      "network, 75 inputs (all five physics inputs)": 767,
+      "final first stage (75 inputs, final labels)": 804,
+      "final list (first and second stage)": 885
+     }
+    },
+    {
+     "n": 1103,
+     "other_structure": 520,
+     "found": {
+      "no network: lowest Dowser energy first": 593,
+      "network, 70 inputs": 483,
+      "network, 70 + the four physics inputs that are not Dowser energy": 586,
+      "network, 70 + Dowser energy": 635,
+      "network, 75 inputs (all five physics inputs)": 635,
+      "final first stage (75 inputs, final labels)": 639,
+      "final list (first and second stage)": 747
+     }
+    },
+    {
+     "n": 613,
+     "other_structure": 214,
+     "found": {
+      "no network: lowest Dowser energy first": 181,
+      "network, 70 inputs": 246,
+      "network, 70 + the four physics inputs that are not Dowser energy": 270,
+      "network, 70 + Dowser energy": 273,
+      "network, 75 inputs (all five physics inputs)": 275,
+      "final first stage (75 inputs, final labels)": 268,
+      "final list (first and second stage)": 309
+     }
+    }
+   ]
+  },
+  "map waters": {
+   "n": 4729,
+   "rows": [
+    {
+     "n": 134,
+     "other_structure": 76,
+     "found": {
+      "no network: lowest Dowser energy first": 92,
+      "network, 70 inputs": 47,
+      "network, 70 + the four physics inputs that are not Dowser energy": 58,
+      "network, 70 + Dowser energy": 74,
+      "network, 75 inputs (all five physics inputs)": 70,
+      "final first stage (75 inputs, final labels)": 79,
+      "final list (first and second stage)": 91
+     }
+    },
+    {
+     "n": 336,
+     "other_structure": 144,
+     "found": {
+      "no network: lowest Dowser energy first": 217,
+      "network, 70 inputs": 117,
+      "network, 70 + the four physics inputs that are not Dowser energy": 144,
+      "network, 70 + Dowser energy": 178,
+      "network, 75 inputs (all five physics inputs)": 181,
+      "final first stage (75 inputs, final labels)": 194,
+      "final list (first and second stage)": 225
+     }
+    },
+    {
+     "n": 772,
+     "other_structure": 306,
+     "found": {
+      "no network: lowest Dowser energy first": 431,
+      "network, 70 inputs": 262,
+      "network, 70 + the four physics inputs that are not Dowser energy": 323,
+      "network, 70 + Dowser energy": 402,
+      "network, 75 inputs (all five physics inputs)": 405,
+      "final first stage (75 inputs, final labels)": 416,
+      "final list (first and second stage)": 445
+     }
+    },
+    {
+     "n": 908,
+     "other_structure": 278,
+     "found": {
+      "no network: lowest Dowser energy first": 371,
+      "network, 70 inputs": 253,
+      "network, 70 + the four physics inputs that are not Dowser energy": 310,
+      "network, 70 + Dowser energy": 334,
+      "network, 75 inputs (all five physics inputs)": 355,
+      "final first stage (75 inputs, final labels)": 373,
+      "final list (first and second stage)": 408
+     }
+    },
+    {
+     "n": 2579,
+     "other_structure": 252,
+     "found": {
+      "no network: lowest Dowser energy first": 296,
+      "network, 70 inputs": 481,
+      "network, 70 + the four physics inputs that are not Dowser energy": 456,
+      "network, 70 + Dowser energy": 443,
+      "network, 75 inputs (all five physics inputs)": 449,
+      "final first stage (75 inputs, final labels)": 451,
+      "final list (first and second stage)": 436
+     }
+    }
+   ]
   }
  },
  "agreement": {

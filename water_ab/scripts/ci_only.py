@@ -1022,23 +1022,26 @@ def cmd_selfcheck(a):
         if tag.endswith("_shuffled") and (tag[:-len("_shuffled")], T) in lists and T == CI_IDS[0]:
             same = len(acc & lists[(tag[:-len("_shuffled")], T)]) / len(acc)
             say(f"second stage {tag}: the shuffled-label control is a different list ({T})", same < 0.9, f"{100 * same:.0f}% of its waters are in the real list")
-    # 6. second stage, leak rule: fitted again for one structure with made-up waters in place of its own
-    sf = os.path.join(a.work, "stage2_v2_rest.npz")
-    if os.path.exists(sf):
+    # 6. second stage, leak rule: every stored second stage fitted again, for every structure, with made-up waters in place of the structure's own
+    FILES = [(f, target, s0) for f, target, s0 in (("stage2_v2_rest.npz", "rest", 0), ("stage2_v2_rest_s5.npz", "rest", 5), ("stage2_v2_beside.npz", "beside", 0)) if os.path.exists(os.path.join(a.work, f))]
+    if FILES:
         import position as PO
-        T, z = "6YJ4", np.load(sf)
+        Z = {f: np.load(os.path.join(a.work, f)) for f, _, _ in FILES}
         outer, nested = np.load(os.path.join(a.work, "scores", f"v2_B_{a.arch}.npz")), np.load(os.path.join(a.work, "scores", f"v2pair_B_{a.arch}.npz"))
-        xyz = ER.cand[T]["xyz"]
-        made_up = xyz[np.random.default_rng(0).choice(len(xyz), len(ER.cand[T]["water"]), replace=False)]
-        same = lambda pool, q, acc: bool(np.array_equal(pool, z[f"{T}|pool"]) and np.abs(q - z[f"{T}|q"]).max() < 1e-5 and np.array_equal(acc, z[f"{T}|i"]))  # noqa: E731
-        X, lab, pool, XT, p = stage2_data(a, PO, ER, outer, nested, T, wat_T=made_up)
-        q, acc = stage2_fit(xyz, X, lab, pool, XT, p, "rest", range(a.refits))[:2]
-        say(f"second stage fitted again for {T} with made-up waters in place of its own: the stored q and the stored list", same(pool, q, acc), f"largest difference in q {np.abs(q - z[f'{T}|q']).max():.1e}")
-        X, lab, pool, XT, p = stage2_data(a, PO, ER, outer, nested, T, leak=True)
-        q, acc = stage2_fit(xyz, X, lab, pool, XT, p, "rest", range(a.refits))[:2]
-        n = N_REF[T]
-        say(f"broken copy caught: a second stage trained with {T}'s own points and waters among its rows", not same(pool, q, acc),
-            f"q differs by up to {np.abs(q - z[f'{T}|q']).max():.2f}; deposited waters found at the cut {tally(ER, T, acc[:n])['found']} against {tally(ER, T, z[f'{T}|i'][:n])['found']} stored")
+        same = lambda z, T, pool, q, acc: bool(np.array_equal(pool, z[f"{T}|pool"]) and np.abs(q - z[f"{T}|q"]).max() < 1e-5 and np.array_equal(acc, z[f"{T}|i"]))  # noqa: E731
+        for T in CI_IDS:
+            xyz = ER.cand[T]["xyz"]
+            made_up = xyz[np.random.default_rng(0).choice(len(xyz), len(ER.cand[T]["water"]), replace=False)]
+            X, lab, pool, XT, p = stage2_data(a, PO, ER, outer, nested, T, wat_T=made_up)
+            for f, target, s0 in FILES:
+                q, acc = stage2_fit(xyz, X, lab, pool, XT, p, target, range(s0, s0 + a.refits))[:2]
+                say(f"{f} fitted again for {T} with made-up waters in place of its own: the stored q and the stored list", same(Z[f], T, pool, q, acc), f"largest difference in q {np.abs(q - Z[f][f'{T}|q']).max():.1e}")
+            if T in ("8OM1", "6YJ4") and "stage2_v2_rest.npz" in Z:
+                z, n = Z["stage2_v2_rest.npz"], N_REF[T]
+                X, lab, pool, XT, p = stage2_data(a, PO, ER, outer, nested, T, leak=True)
+                q, acc = stage2_fit(xyz, X, lab, pool, XT, p, "rest", range(a.refits))[:2]
+                say(f"broken copy caught: a second stage trained with {T}'s own points and waters among its rows", not same(z, T, pool, q, acc),
+                    f"q differs by up to {np.abs(q - z[f'{T}|q']).max():.2f}; deposited waters found at the cut {tally(ER, T, acc[:n])['found']} against {tally(ER, T, z[f'{T}|i'][:n])['found']} stored")
     print("SELF-CHECK", "PASSED" if ok else "FAILED")
     sys.exit(0 if ok else 1)
 

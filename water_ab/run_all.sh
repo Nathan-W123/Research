@@ -53,7 +53,8 @@ python scripts/energy_input.py selfcheck
 python scripts/paper_test.py build --ci-dir "$CI_DIR"                             # needs the group's cavity files in CI_DIR
 python scripts/paper_test.py run
 python scripts/paper_test.py stored                                               # the stored networks of step 3 on the same points
-python scripts/paper_test.py report                                               # -> results_cionly/paper_test/
+python scripts/paper_test.py boost --ci-dir "$CI_DIR"                             # gradient boosting on the same points (about 3 minutes)
+python scripts/paper_test.py report --ci-dir "$CI_DIR"                            # -> results_cionly/paper_test/
 python scripts/paper_test.py selfcheck --ci-dir "$CI_DIR"
 
 # 8. the tables of README.md, between its two marker lines
