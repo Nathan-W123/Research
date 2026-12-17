@@ -696,7 +696,8 @@ def cmd_run(a):
         np.savez(os.path.join(a.work, "calib.npz"), **F)
         calib_into(res, F)
     json.dump(res, open(os.path.join(a.out, "rescore.json"), "w"), indent=1, default=jd)
-    open(os.path.join(a.out, "rescore.md"), "w").write(render_md(res))
+    text = render_md(res)  # rendered before the file is opened: a failure leaves the old write-up in place
+    open(os.path.join(a.out, "rescore.md"), "w").write(text)
     print("wrote", os.path.join(a.out, "rescore.json"), "and rescore.md")
 
 
@@ -713,7 +714,8 @@ def cmd_calib(a):
     res = json.load(open(os.path.join(a.out, "rescore.json")))
     calib_into(res, dict(np.load(os.path.join(a.work, "calib.npz"))))
     json.dump(res, open(os.path.join(a.out, "rescore.json"), "w"), indent=1, default=jd)
-    open(os.path.join(a.out, "rescore.md"), "w").write(render_md(res))
+    text = render_md(res)  # rendered before the file is opened: a failure leaves the old write-up in place
+    open(os.path.join(a.out, "rescore.md"), "w").write(text)
     print("wrote", os.path.join(a.out, "rescore.json"), "and rescore.md")
 
 
@@ -737,7 +739,7 @@ def cell_false(t):
 SETS = {"deposited": "deposited", "related": "+ related", "all": "all five"}
 
 
-def lab(rows, n):
+def name_of(rows, n):
     return RELABEL.get(n, rows[n]["label"])
 
 
@@ -768,8 +770,8 @@ def render_md(res):
         L.append(f"{ok} of {len(gated)} pipelines give their published numbers again (placed, recovered and false against the deposited waters; where published, "
                  "the mean and spread over seeds and the same-false gain). Second-stage rows may differ by one water: their stored scores are single precision "
                  "and one water sits on the threshold." +
-                 ("" if ok == len(gated) else " The others: " + "; ".join(f"{lab(rows, n)} ({', '.join(S['gates'][n])})" for n in gated if S["gates"][n]) + ".") +
-                 (" No earlier number exists for: " + "; ".join(lab(rows, n) for n in rows if not rows[n]["gate"]) + "." if len(gated) < len(rows) else "") +
+                 ("" if ok == len(gated) else " The others: " + "; ".join(f"{name_of(rows, n)} ({', '.join(S['gates'][n])})" for n in gated if S["gates"][n]) + ".") +
+                 (" No earlier number exists for: " + "; ".join(name_of(rows, n) for n in rows if not rows[n]["gate"]) + "." if len(gated) < len(rows) else "") +
                  (" Not rebuilt: " + "; ".join(S["not_rebuilt"]) + "." if S["not_rebuilt"] else "") + "\n")
         for grp, title in GROUPS.items():
             names = [n for n in rows if rows[n]["group"] == grp]
@@ -779,7 +781,7 @@ def render_md(res):
                   "|---|---|---|---|---|---|---|---|---|"]
             for n in names:
                 t = rows[n]["refs"]
-                L.append(f"| {lab(rows, n)} | {nf(t['deposited']['placed'])} | " + " | ".join(f"{cell_rec(t[r])} | {cell_false(t[r])}" for r in REFS) +
+                L.append(f"| {name_of(rows, n)} | {nf(t['deposited']['placed'])} | " + " | ".join(f"{cell_rec(t[r])} | {cell_false(t[r])}" for r in REFS) +
                          f" | {nf(t['all']['missing_found'])} of {nf(t['all']['missing_int'])} ({100.0 * t['all']['missing_found'] / t['all']['missing_int']:.1f}%) |")
             L.append("")
             cmp = [k for k in C if k.split("|")[0] in names]
@@ -792,7 +794,7 @@ def render_md(res):
                     up = lambda r: "n/a" if c[r]["gain"] is None else (f"{sum(v is not None and v > 0 for v in c[r]['gain_by_structure'].values())} of "  # noqa: E731
                                                                       f"{sum(v is not None for v in c[r]['gain_by_structure'].values())}")
                     sd = lambda r: "–" if not c[r].get("seed_gain") or None in c[r]["seed_gain"] else f"{sg(float(np.mean(c[r]['seed_gain'])))} ± {np.std(c[r]['seed_gain']):.1f}"  # noqa: E731
-                    L.append(f"| {lab(rows, n)}, against {lab(rows, b)} | " + " | ".join(sg(c[r]["gain"]) for r in REFS) +
+                    L.append(f"| {name_of(rows, n)}, against {name_of(rows, b)} | " + " | ".join(sg(c[r]["gain"]) for r in REFS) +
                              f" | {up('deposited')}; {up('all')} | {sd('deposited')}; {sd('all')} | {c['verdict']['deposited']} → {c['verdict']['all']} |")
                 L.append("")
         if "controls" in S and "ctx/ref" in rows:
@@ -818,7 +820,7 @@ def render_md(res):
             pc = lambda x, n: f"{100.0 * x / n:.1f}% ({nf(x)})"  # noqa: E731
             for n in [v for v in CALIB.values() if v in rows]:
                 d, al = rows[n]["refs"]["deposited"], rows[n]["refs"]["all"]
-                L.append(f"| {lab(rows, n)} | {pc(d['rec'], d['n_int'])} | {pc(d['rec15'], d['n_int'])} | {pc(al['missing_found'], al['missing_int'])} | {pc(al['missing_found15'], al['missing_int'])} |")
+                L.append(f"| {name_of(rows, n)} | {pc(d['rec'], d['n_int'])} | {pc(d['rec15'], d['n_int'])} | {pc(al['missing_found'], al['missing_int'])} | {pc(al['missing_found15'], al['missing_int'])} |")
             for cname, lab in (("random", "random candidate points"), ("random_like", "random points with the reference pipeline's surroundings")):
                 d, al = {k: v[0] for k, v in ct[cname]["deposited"].items()}, {k: v[0] for k, v in ct[cname]["all"].items()}
                 L.append(f"| {lab} | {pc(d['rec'], d['n_int'])} | {pc(d['rec15'], d['n_int'])} | {pc(al['missing_found'], al['missing_int'])} | {pc(al['missing_found15'], al['missing_int'])} |")
@@ -834,7 +836,7 @@ def render_md(res):
         flips = [k for k in changed if {C[k]["verdict"]["deposited"], C[k]["verdict"]["all"]} == {"gain", "loss"}]
         L.append(f"**Readings: {len(both) - len(changed)} of {len(both)} comparisons read the same against the deposited waters and against all five; "
                  f"{len(flips)} turn from a gain into a loss or back.** " +
-                 ("The ones that change: " + "; ".join(f"{lab(rows, k.split('|')[0])} against {lab(rows, k.split('|')[1])}: {C[k]['verdict']['deposited']} → {C[k]['verdict']['all']} "
+                 ("The ones that change: " + "; ".join(f"{name_of(rows, k.split('|')[0])} against {name_of(rows, k.split('|')[1])}: {C[k]['verdict']['deposited']} → {C[k]['verdict']['all']} "
                                                        f"({sg(C[k]['deposited']['gain'])} → {sg(C[k]['all']['gain'])} points)" for k in changed) + "." if changed else "") + "\n")
     L.append(RULE + " Same-false gain = recovery minus the baseline's recovery when the baseline's list is cut at the same number of false waters, in "
              "percentage points of the set's internal waters. Seeds: the pipeline from each single-seed network against the baseline from the same seed; "
@@ -1724,7 +1726,8 @@ def main():
         print(render_readme(json.load(open(os.path.join(a.out, "rescore.json")))), end="")
     elif a.cmd == "md":
         res = json.load(open(os.path.join(a.out, "rescore.json")))
-        open(os.path.join(a.out, "rescore.md"), "w").write(render_md(res))
+        text = render_md(res)  # rendered before the file is opened: a failure leaves the old write-up in place
+        open(os.path.join(a.out, "rescore.md"), "w").write(text)
     elif a.cmd == "check":
         check(a)
     else:
