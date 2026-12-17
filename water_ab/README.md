@@ -334,7 +334,9 @@ Not run: the 64-32 network, and nested first-pass models for the X-ray folds and
 
 ### Are the Complex I "false" waters real? A cross-structure check
 
-**Short answer: about half of the Complex I false-water ratio comes from waters the deposited models lack.** Scored against the waters of all five structures, the pipeline places 133 false waters per 100 internal waters, not 262 (174 if only the related structure's waters are added). Even so, 68% of placed waters match no modelled water in any of the five.
+**Short answer: 13% of the pipeline's false waters (1,415 of 10,604) sit on a water that another of the five structures models.** Scored against the waters of all five structures, the pipeline places 133 false waters per 100 internal waters, not 262 (174 if only the related structure's waters are added), but most of that drop comes from the water set growing from 4,050 to 6,887. 68% of placed waters still match no modelled water in any of the five.
+
+*Correction (re-scoring section below): this line used to read "about half of the false-water ratio comes from waters the deposited models lack". That holds for the ratio and misleads about the count, which falls by 13%.*
 
 The five structures were modelled with very different numbers of waters (275 to 2,945), while the pipeline places about the same number in each (2,515 to 2,825). `scripts/xstruct.py` carries points between structures by fitting the local protein environment (matched chains, Cα atoms within 12 Å). Placed waters come from the best pipeline with models trained on X-ray proteins only, so nothing in them comes from Complex I.
 
@@ -372,7 +374,7 @@ The five structures were modelled with very different numbers of waters (275 to 
 | Random cavity points, isolated | 10,000 | 4.8 (12.4) |
 
 - **The test has power.** Real waters are found elsewhere 12 times as often as random points.
-- **At least 28% of the isolated false waters behave like the structure's own waters** (10% for the mouse structure up to 39% for 6YJ4; per structure, each one's rate placed between its random points and its own waters, weighted by its isolated false waters). This is a floor: the yardstick is the waters that were modelled, and those are the best ordered. By B-factor quartile within a structure, own waters are found elsewhere 80%, 57%, 45% and 42% of the time. The share also grows with the match radius (33% at 1.5 Å), so some isolated false waters are near-misses of a real water rather than exact hits.
+- **At least 28% of the isolated false waters behave like the structure's own waters** (10% for the mouse structure up to 39% for 6YJ4; per structure, each one's rate placed between its random points and its own waters, weighted by its isolated false waters). This is a floor: the yardstick is the waters that were modelled, and those are the best ordered. By B-factor quartile within a structure, own waters are found elsewhere 80%, 57%, 45% and 42% of the time. The share also grows with the match radius (33% at 1.5 Å), so some isolated false waters are near-misses of a real water rather than exact hits. With waters known to be missing as the yardstick the share is 48% (range 40–65%); see "Earlier Complex I comparisons, tallied against the waters of all five structures" below.
 - **False waters beside a modelled water (65 of the 262 per 100) are most likely displaced copies of it.** They sit 1–2.4 Å from a water the model has.
 - **The model's probability carries real information.** Isolated points are found elsewhere 2% of the time below p = 0.05, 11% at 0.5–0.9, 21% at 0.9–0.99, 28% at 0.99–0.999 and 37% above 0.999.
 
@@ -1172,6 +1174,8 @@ How it is measured. Every earlier pipeline is placed again from its stored score
 | second stage, mean of five fits | +8.0 | **+6.9** | 5 of 5 | +5.5 | **+5.1** | 5 of 5 |
 | second stage, shuffled labels (control) | −5.0 | **−4.7** | 0 of 5 | −5.8 | **−4.9** | 0 of 5 |
 
+Spread over the five seeds or refits (held out, all five; mean ± sd of the single-seed gains): physics inputs (B against A), 4-2 +12.8 ± 0.8; physics inputs (B against A), 64-32-2 +10.9 ± 0.8; 30 nearest atoms against 10 (B, 4-2) −4.4 ± 0.3; waters 2.4 Å apart instead of 2.8 +5.4 ± 0.2; hard negatives −0.8 ± 1.5; near-miss negatives +4.5 ± 0.5; near-miss + hard negatives, 2.4 Å (the reference pipeline) +6.3 ± 0.7; Model C (neighbouring waters), two-pass −0.4 ± 0.9; Model C, crystal waters as context (oracle) +4.3 ± 1.5; mined negatives (placed blockers) −3.5 ± 1.2; second stage, one fit +5.8 ± 0.4.
+
 Gains that are called a gain or a loss under both sets keep a median 88% of their size in points (the set they are a percentage of is larger). The pooled gain changes sign in 4 of 147 comparisons, none of them above 0.4 points on either side.
 
 ![Same-false gain of the earlier comparisons under both water sets](results_rescore/rescore_gains.png)
@@ -1210,7 +1214,7 @@ Brackets: middle 95% when every rate is drawn again from its own counts (20,000 
 
 ### Caveats
 - **Easy negatives.** Negatives are random internal cavity points. The point-set PR-AUC is therefore optimistic; placement over all candidates is the harder and more realistic test.
-- **Unmodelled waters.** Some "false" waters are real waters missing from the model. On Complex I the count falls from 262 to 133 per 100 when the waters of all five structures are the reference (section above); for the X-ray proteins this was not measured. False-water counts are upper bounds.
+- **Unmodelled waters.** Some "false" waters are real waters missing from the model. On Complex I the false count falls by 13% (10,604 → 9,189) when the waters of all five structures are the reference, and the rate per 100 waters from 262 to 133 because the water set also grows (sections above); for the X-ray proteins this was not measured. False-water counts against deposited waters are upper bounds.
 - **Leave-one-out homologs.** In Complex I leave-one-out, homologous Complex I structures are in training (see Splits).
 - **Energy dominates.** B's gain over A is mostly `dowser_E`. A per-feature ablation was not run.
 
