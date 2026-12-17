@@ -23,7 +23,11 @@ Request: User, 2026-12-17 19:00 UTC: stop the HydraProt benchmark, focus on Comp
 - 2026-12-17 19:00 UTC · HydraProt run stopped (the processes this session started; 8OM1 and 7O71 kept; set aside as backlog 16 with a pointer)
 - 2026-12-17 19:01 UTC · Q-14 asked
 - 2026-12-17 19:05 UTC · Q-14 answered by the user: recommended options (D-29, D-30, D-31); wake-up removed
-- 2026-12-17 19:25 UTC · brief and graph written; pilot started
+- 2026-12-17 19:13 UTC · brief and graph written; pilot started (train.py: split ci_only, block validation, single physics inputs)
+- 2026-12-17 19:19 UTC · v0 trained (Model A and B, 4-2, 5 seeds, 5 held-out structures; 50 runs in 5 min)
+- 2026-12-17 19:25 UTC · evidence cache built (peak-height cut 0.4, as before); ci_only.py: score, tally
+- 2026-12-17 19:29 UTC · first table: at the same number of placed waters, deposited found 62.2% (four Complex I only, B) / 66.1% (X-ray + four, B) / 63.0% (X-ray only, B) / 45.5% (four only, A)
+- 2026-12-17 19:32 UTC · label variants v1-v3 built. Rule fixed before any variant is trained: a variant replaces v0 only if, at the reference's number of placed waters, pooled evidence recall (deposited internal waters found + map waters found, over both sets) is at least 1 point higher, at least four of five structures move that way, and deposited-found alone falls by no more than 1 point; among those, the highest evidence recall, ties to the lower number. v3 trains on map waters of the training structures, which favours it on "map waters found" (stated wherever v3 is shown)
 ## Observations
 - 19:00 UTC · the user said I had missed the point: the loop kept extending a general X-ray-trained pipeline and an outside benchmark while the research is about Complex I only. The group's manuscript, shared only today, states the aim and the Complex-I-only training choice; asking for the project's papers or aim at the start would have caught this
 ## Pending question

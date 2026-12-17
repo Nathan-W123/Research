@@ -16,6 +16,9 @@ Splits
             (homologs of the test protein ARE in training: the "new CI structure" use case)
   xray_only : as xray_cv but with no Complex I in training (only with --splits xray_only)
   xray_pair : X-ray proteins minus two folds, no Complex I; test = those two folds (only with --splits xray_pair)
+  ci_only : test = one Complex I structure; train = the other four, no X-ray protein (only with --splits ci_only).
+            Inner validation = 10 % of the training structures' 20 A blocks (there is no X-ray protein to hold out).
+  ci_pair : test = two Complex I structures; train = the other three (only with --splits ci_pair)
 """
 import argparse
 import glob
@@ -27,6 +30,7 @@ from multiprocessing import get_context
 
 import numpy as np
 
+BLOCK = 20.0  # edge (A) of the blocks a Complex I structure is cut into for the ci_only inner validation
 ARCHS = {"h4": [4], "h64-32": [64, 32]}  # 70-4-2 and 70-64-32-2 (75-... for B)
 SEEDS = [1029, 1030, 1031, 1032, 1033]  # 1029 = DowserNN's seed
 CI_IDS = ["8OM1", "7O71", "7R44", "7ZMB", "6YJ4"]
@@ -47,6 +51,29 @@ def load_points(feat_dir):
     return pid, X, phys, y
 
 
+def load_xyz(feat_dir):
+    """coordinates of the points, in the order of load_points"""
+    out = []
+    for f in sorted(glob.glob(os.path.join(feat_dir, "*_points.npz"))):
+        d = np.load(f)
+        if "skipped" in json.loads(str(d["meta"])) or "X" not in d:
+            continue
+        out.append(d["xyz"])
+    return np.concatenate(out).astype(np.float64)
+
+
+def block_validation(pid, xyz, train_ids, rng, share=0.1):
+    """mask of the validation points: for each training structure, the points in `share` of its BLOCK-sized cubes"""
+    va = np.zeros(len(pid), bool)
+    for p in sorted(train_ids):
+        m = np.flatnonzero(pid == p)
+        cube = np.floor(xyz[m] / BLOCK).astype(np.int64)
+        uniq, inv = np.unique(cube, axis=0, return_inverse=True)
+        pick = rng.choice(len(uniq), max(1, int(round(share * len(uniq)))), replace=False)
+        va[m[np.isin(inv.ravel(), pick)]] = True
+    return va
+
+
 def make_folds(pid, split_seed=0, n_folds=5):
     xray = sorted(set(pid) - set(CI_IDS))
     rng = np.random.default_rng(split_seed)
@@ -65,11 +92,27 @@ def make_folds(pid, split_seed=0, n_folds=5):
         for k in range(j + 1, n_folds):
             folds.append(("xray_pair", f"f{j}{k}", [p for p in xray if fold_of[p] not in (j, k)],
                           [p for p in xray if fold_of[p] in (j, k)]))
+    for c in CI_IDS:  # not run by default: Complex I only, one structure held out
+        folds.append(("ci_only", c, [c2 for c2 in CI_IDS if c2 != c], [c]))
+    for i, c in enumerate(CI_IDS):  # not run by default: Complex I only, two structures held out (nested models for a second stage)
+        for c2 in CI_IDS[i + 1:]:
+            folds.append(("ci_pair", f"{c}_{c2}", [x for x in CI_IDS if x not in (c, c2)], [c, c2]))
     return folds
 
 
+PHYS = "epdab"  # columns of phys: Dowser energy, electrostatic potential, H-bond donors, H-bond acceptors, buriedness
+
+
 def inputs(X, phys, which):
-    return X if which == "A" else np.concatenate([X, phys], axis=1)
+    """A = the 70 descriptor inputs; B = A + all five physics inputs; "A" + letters of PHYS = A + those physics inputs
+    (Ae: + Dowser energy only; Apdab: every physics input except Dowser energy)"""
+    if which == "A":
+        return X
+    if which == "B":
+        return np.concatenate([X, phys], axis=1)
+    cols = [PHYS.index(ch) for ch in which[1:]]
+    assert which[0] == "A" and cols == sorted(set(cols)), which
+    return np.concatenate([X, phys[:, cols]], axis=1)
 
 
 def build(n_in, hidden, lr=5e-4):
@@ -99,17 +142,23 @@ def run_job(job):
 
     pid, X, phys, y = load_points(a.features)
     Z = inputs(X, phys, which)
+    tf_dir = a.train_features.format(fold=fold) if a.train_features else a.features
     if a.train_features:  # train/validation points from another feature set; test points stay the same
-        pid_t, X_t, phys_t, y_t = load_points(a.train_features)
+        pid_t, X_t, phys_t, y_t = load_points(tf_dir)
         Zt = inputs(X_t, phys_t, which)
     else:
         pid_t, y_t, Zt = pid, y, Z
     xray_train = sorted(set(train_ids) - set(CI_IDS))
     rng = np.random.default_rng([seed, zlib.crc32(f"{split}{fold}".encode())])
-    val_ids = set(rng.choice(xray_train, max(1, int(round(0.1 * len(xray_train)))), replace=False))
-    tr = np.isin(pid_t, train_ids) & ~np.isin(pid_t, list(val_ids))
-    va = np.isin(pid_t, list(val_ids))
+    if xray_train:
+        val_ids = set(rng.choice(xray_train, max(1, int(round(0.1 * len(xray_train)))), replace=False))
+        va = np.isin(pid_t, list(val_ids))
+    else:  # Complex I only: no protein to hold out, so validation is by block of each training structure
+        val_ids = set()
+        va = block_validation(pid_t, load_xyz(tf_dir), train_ids, rng)
+    tr = np.isin(pid_t, train_ids) & ~va
     te = np.isin(pid, test_ids)
+    assert not (set(pid_t[tr]) | set(pid_t[va])) & set(test_ids) and tr.any() and va.any()
     mu = Zt[tr].mean(0)
     sd = Zt[tr].std(0)
     sd[sd < 1e-8] = 1.0
@@ -124,7 +173,8 @@ def run_job(job):
     model.save(out + ".keras")
     np.savez_compressed(out + ".npz", p=p.astype(np.float32), y=y[te], pid=pid[te], mu=mu, sd=sd,
                         loss=np.array(hist.history["loss"]), val_loss=np.array(hist.history["val_loss"]),
-                        val_ids=np.array(sorted(val_ids)))
+                        val_ids=np.array(sorted(val_ids)), n_train=int(tr.sum()), n_val=int(va.sum()),
+                        train_pids=np.array(sorted(set(pid_t[tr]))))
     return out, f"epochs={len(hist.history['loss'])} best_val={min(hist.history['val_loss']):.4f}"
 
 
@@ -133,7 +183,9 @@ if __name__ == "__main__":
     ap.add_argument("--features", default="data/features")
     ap.add_argument("--runs", default="data/runs")
     ap.add_argument("--train-features", default=None,
-                    help="take training/validation points from this feature set (test points stay --features)")
+                    help="take training/validation points from this feature set (test points stay --features); "
+                         "{fold} in the path is replaced by the fold name")
+    ap.add_argument("--folds", nargs="*", default=None, help="only these folds of the chosen splits")
     ap.add_argument("--inputs", nargs="*", default=["A", "B"], help="which input sets to train")
     ap.add_argument("--splits", nargs="*", default=["xray_cv", "ci_out", "ci_loso"])
     ap.add_argument("--archs", nargs="*", default=list(ARCHS))
@@ -149,7 +201,7 @@ if __name__ == "__main__":
     with open(os.path.join(a.runs, "folds.json"), "w") as fh:
         json.dump([{"split": s, "fold": k, "train": tr, "test": te} for s, k, tr, te in folds], fh, indent=1)
     print(f"{len(set(pid))} proteins, {len(y)} points ({y.sum()} water), {len(folds)} folds")
-    jobs = [(s, k, tr, te, w, ar, sd, a) for s, k, tr, te in folds
+    jobs = [(s, k, tr, te, w, ar, sd, a) for s, k, tr, te in folds if not a.folds or k in a.folds
             for ar in a.archs for w in a.inputs for sd in a.seeds]
     with get_context("spawn").Pool(a.workers) as pool:
         for i, (out, msg) in enumerate(pool.imap_unordered(run_job, jobs)):

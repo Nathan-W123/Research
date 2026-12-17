@@ -32,3 +32,5 @@ data/position/
 data/sites/
 data/rescore/
 data/benchmark/
+data/cionly/
+data/runs_cionly*/
