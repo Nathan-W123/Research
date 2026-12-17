@@ -31,3 +31,4 @@ data/*.log
 data/position/
 data/sites/
 data/rescore/
+data/benchmark/
