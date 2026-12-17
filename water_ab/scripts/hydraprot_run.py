@@ -17,6 +17,9 @@ removal only makes that certain). It reads C, N, O and S atoms of the protein an
   hydraprot_run.py run  --hp <HydraProt folder> --pdb-dir <dir> --ids 8OM1,7O71 --out data/benchmark/hp
   hydraprot_run.py gate --hp <HydraProt folder> --out data/benchmark/hp --ids 1J98
 
+A stopped run can be started again with the same command: finished structures are skipped, and the scored points of
+a structure (<out>/scored/<ID>.npz, the slow part) are read back instead of computed again.
+
 Per structure: <out>/<ID>.npz with
   cand, cand_score     the scored points (after HydraProt's first cut-off 0.05) and their scores
   cap_<c>_xyz, cap_<c>_score   the waters at final cap c
@@ -155,12 +158,30 @@ def postprocess(pts, score, atoms, config, final_cap, first=None):
     return np.asarray(w, float).reshape(-1, 3), np.asarray(s, float)
 
 
+def save_npz(dst, **arrays):
+    """written under another name first, so that a stopped run leaves no half-written file"""
+    part = dst[:-4] + ".part.npz"
+    np.savez_compressed(part, **arrays)
+    os.replace(part, dst)
+
+
+def store_scored(path, R, n_w):
+    save_npz(path, pts=R["pts"], score=R["score"], atoms=R["atoms"], sec=np.array(R["sec"], float), n_unet=len(R["prop"]), waters_removed=n_w)
+
+
+def load_scored(path):
+    """the scored points as stored (same number types), so that the last step gives what it gives in the run that scored them"""
+    z = np.load(path)
+    return {"pts": z["pts"], "score": z["score"], "atoms": z["atoms"], "sec": tuple(z["sec"]), "n_unet": int(z["n_unet"])}, int(z["waters_removed"])
+
+
 def seed_of(pid):
     return zlib.crc32(f"hydraprot|{pid}".encode()) % (2 ** 31)
 
 
 def cmd_run(a):
-    os.makedirs(os.path.join(a.out, "input"), exist_ok=True)
+    for sub in ("input", "scored"):
+        os.makedirs(os.path.join(a.out, sub), exist_ok=True)
     config, unet, mlp = setup(a.hp, a.threads)
     for pid in a.ids.split(","):
         if not os.path.exists(os.path.join(a.pdb_dir, f"{pid}.pdb")):
@@ -170,23 +191,29 @@ def cmd_run(a):
         if os.path.exists(dst) and not a.redo:
             print(f"{pid}: already there", flush=True)
             continue
-        clean = os.path.join(a.out, "input", f"{pid}.pdb")
-        n_w = strip_waters(os.path.join(a.pdb_dir, f"{pid}.pdb"), clean)
+        clean, keep = os.path.join(a.out, "input", f"{pid}.pdb"), os.path.join(a.out, "scored", f"{pid}.npz")
         t0 = time.time()
-        print(f"{pid}: {n_w} water records removed", flush=True)
-        try:
-            R = score_points(clean, config, unet, mlp, seed_of(pid), a.emb_batch)
-        except Exception as e:  # reported; the other structures still run
+        try:  # a failure is reported; the other structures still run
+            if os.path.exists(keep) and not a.redo:
+                R, n_w = load_scored(keep)
+                print(f"{pid}: scored points of an earlier run read back", flush=True)
+            else:
+                n_w = strip_waters(os.path.join(a.pdb_dir, f"{pid}.pdb"), clean)
+                print(f"{pid}: {n_w} water records removed", flush=True)
+                R = score_points(clean, config, unet, mlp, seed_of(pid), a.emb_batch)
+                R["n_unet"] = len(R["prop"])
+                store_scored(keep, R, n_w)
+            first = first_merge(R["pts"], R["score"], config)
+            out = {"cand": R["pts"].astype(np.float32), "cand_score": R["score"].astype(np.float32), "n_unet": R["n_unet"],
+                   "n_atoms": len(R["atoms"]), "sec": np.array(R["sec"]), "waters_removed": n_w, "commit": COMMIT}
+            for c in CAPS:
+                w, sc = postprocess(R["pts"], R["score"], R["atoms"], config, c, first)
+                out[cap_key(c) + "_xyz"], out[cap_key(c) + "_score"] = w.astype(np.float32), sc.astype(np.float32)
+            save_npz(dst, **out)
+        except Exception as e:
             print(f"{pid}: stopped with {type(e).__name__}: {e}", flush=True)
             continue
-        first = first_merge(R["pts"], R["score"], config)
-        out = {"cand": R["pts"].astype(np.float32), "cand_score": R["score"].astype(np.float32), "n_unet": len(R["prop"]),
-               "n_atoms": len(R["atoms"]), "sec": np.array(R["sec"]), "waters_removed": n_w, "commit": COMMIT}
-        for c in CAPS:
-            w, s = postprocess(R["pts"], R["score"], R["atoms"], config, c, first)
-            out[cap_key(c) + "_xyz"], out[cap_key(c) + "_score"] = w.astype(np.float32), s.astype(np.float32)
-        np.savez_compressed(dst, **out)
-        print(f"{pid}: {len(R['atoms'])} atoms, {len(R['prop'])} U-Net points, {len(R['pts'])} scored, "
+        print(f"{pid}: {len(R['atoms'])} atoms, {R['n_unet']} U-Net points, {len(R['pts'])} scored, "
               f"{len(out[cap_key(0.05) + '_xyz'])} waters at cap 0.05, {len(out[cap_key(0.5) + '_xyz'])} at 0.5; "
               f"U-Net {R['sec'][0]:.0f} s, embedding {R['sec'][1]:.0f} s, MLP {R['sec'][2]:.0f} s, all {time.time() - t0:.0f} s", flush=True)
 
