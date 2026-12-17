@@ -28,10 +28,10 @@ Last consolidated: 2026-12-16 (after T-08: L-14 merged into L-03, L-07 into L-06
 ### L-06 · Rates against an incomplete reference: fix both sides, and call it a bound only if every input pushes the same way
 - Observation: T-02 removed confirmed "false" waters from the numerator but still divided by the deposited waters (207 per 100 where the consistent tally gives 133). "At most a quarter to a third" (T-02) and "at least 18%" (T-03) were written from anchored estimates whose inputs pushed in different directions.
 - Evidence: 2026-12-16 · independent checks of T-02 and T-03; `xstruct.py` references (262 / 174 / 133); T-03 share 19% with unmatched chance, 16% matched, 9-18% by peak height.
-- Adjustment: build the fuller reference set first and run the standard tally against it; report numerator and denominator beside the ratio. For an anchored estimate list each input with the direction it pushes; write "at least" or "at most" only if all push the same way, otherwise call it an estimate and show the sensitivity table and an interval.
+- Adjustment: build the fuller reference set first and run the standard tally against it; report numerator and denominator beside the ratio. For an anchored estimate list each input with the direction it pushes; write "at least" or "at most" only if all push the same way, otherwise call it an estimate and show the sensitivity table and an interval. A yardstick set has to pass the same selection as the tested set (T-11: known-missing waters the pipeline recovers are found elsewhere 34% and 63% of the time, the ones it misses 19% and 48%); shares with different target sets are not compared.
 - Scope: project
 - Status: provisional
-- Outcomes: +2026-12-16 helped (T-03: purity of the unmodelled density peaks checked before use) · -2026-12-16 didn't help (T-03: the tally was still labelled a floor; the bound half was rewritten)
+- Outcomes: +2026-12-16 helped (T-03: purity of the unmodelled density peaks checked before use) · -2026-12-16 didn't help (T-03: the tally was still labelled a floor; the bound half was rewritten) · -2026-12-17 incomplete (T-11: inputs and directions were listed and the share called an estimate, but the yardstick was not selected like the tested set; the review caught it; adjustment extended)
 
 ### L-09 · A detector that works on voxel neighbours must run on a common grid
 - Observation: the peak search found fewer peaks in maps with coarse voxels: 6YJ4 own waters near a peak 75% as deposited (1.055 A), 88% on a grid twice as fine.
