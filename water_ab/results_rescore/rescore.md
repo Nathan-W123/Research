@@ -15,7 +15,7 @@ Recovered = internal water of the set with a placed water within 1 Å. False = p
 
 #### Complex I, trained on X-ray proteins only
 
-54 of 54 pipelines give their published numbers again (placed, recovered and false against the deposited waters; where published, the mean and spread over seeds and the same-false gain). Second-stage rows may differ by one water: their stored scores are single precision and one water sits on the threshold. No earlier number exists for: Dowser energy alone, ties ordered by the energy, 2.8 Å apart; Dowser energy alone, ties ordered by the energy, 2.4 Å apart.
+54 of 54 pipelines give their published numbers again (placed, recovered and false against the deposited waters; where published, the mean and spread over seeds and the same-false gain). Second-stage rows may differ by one water: their stored scores are single precision and one water sits on the threshold. No earlier number exists for: Dowser energy alone, ties ordered by the energy, 2.8 Å apart; Dowser energy alone, ties ordered by the energy, 2.4 Å apart; Model B, original training set, 2.8 Å apart, ensemble in double precision; reference pipeline, ensemble in double precision.
 
 **Physics inputs: Model A (70 inputs) against Model B (75 inputs)**
 
@@ -37,25 +37,25 @@ Recovered = internal water of the set with a placed water within 1 Å. False = p
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
 | Dowser energy alone, ties ordered by the energy, 2.8 Å apart, against Dowser energy alone (E ≤ 0), 2.8 Å apart | +1.8 | +1.6 | +1.5 | 5 of 5; 5 of 5 | –; – | gain → gain |
-| Dowser energy alone, ties ordered by the energy, 2.4 Å apart, against Dowser energy alone (E ≤ 0), 2.4 Å apart | +0.8 | +0.8 | +0.7 | 5 of 5; 5 of 5 | –; – | gain → gain |
+| Dowser energy alone, ties ordered by the energy, 2.4 Å apart, against Dowser energy alone (E ≤ 0), 2.4 Å apart | +0.8 | +0.8 | +0.7 | 5 of 5; 5 of 5 | –; – | unclear → unclear |
 | Model A, 4-2, 2.8 Å apart, against Dowser energy alone (E ≤ 0), 2.8 Å apart | −10.8 | −10.5 | −9.5 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model A, 4-2, 2.8 Å apart, against Dowser energy alone, ties ordered by the energy, 2.8 Å apart | −12.6 | −12.1 | −11.0 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model A, 4-2, 2.4 Å apart, against Dowser energy alone (E ≤ 0), 2.4 Å apart | −12.2 | −11.6 | −10.6 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model A, 4-2, 2.4 Å apart, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | −13.0 | −12.3 | −11.3 | 0 of 5; 0 of 5 | –; – | loss → loss |
-| Model B, 4-2, 2.8 Å apart (the published pipeline), against Model A, 4-2, 2.8 Å apart | +13.4 | +12.9 | +11.8 | 5 of 5; 5 of 5 | +13.9 ± 1.3; +12.8 ± 0.8 | gain → gain |
-| Model B, 4-2, 2.8 Å apart (the published pipeline), against Dowser energy alone (E ≤ 0), 2.8 Å apart | +0.0 | −0.4 | −0.3 | 3 of 5; 1 of 5 | –; – | unclear → loss |
+| Model B, 4-2, 2.8 Å apart (the published pipeline), against Model A, 4-2, 2.8 Å apart | +13.4 | +12.9 | +11.8 | 5 of 5; 5 of 5 | +13.9 ± 1.4; +12.8 ± 0.9 | gain → gain |
+| Model B, 4-2, 2.8 Å apart (the published pipeline), against Dowser energy alone (E ≤ 0), 2.8 Å apart | +0.0 | −0.4 | −0.3 | 3 of 5; 1 of 5 | –; – | unclear → unclear |
 | Model B, 4-2, 2.8 Å apart (the published pipeline), against Dowser energy alone, ties ordered by the energy, 2.8 Å apart | −1.8 | −2.1 | −1.8 | 0 of 5; 0 of 5 | –; – | loss → loss |
-| Model B, 4-2, 2.4 Å apart, against Model A, 4-2, 2.4 Å apart | +14.8 | +14.1 | +12.9 | 5 of 5; 5 of 5 | +15.1 ± 0.7; +13.7 ± 0.9 | gain → gain |
-| Model B, 4-2, 2.4 Å apart, against Dowser energy alone (E ≤ 0), 2.4 Å apart | −0.6 | −0.7 | −0.6 | 3 of 5; 1 of 5 | –; – | unclear → loss |
+| Model B, 4-2, 2.4 Å apart, against Model A, 4-2, 2.4 Å apart | +14.8 | +14.1 | +12.9 | 5 of 5; 5 of 5 | +15.1 ± 0.8; +13.7 ± 1.0 | gain → gain |
+| Model B, 4-2, 2.4 Å apart, against Dowser energy alone (E ≤ 0), 2.4 Å apart | −0.6 | −0.7 | −0.6 | 3 of 5; 1 of 5 | –; – | unclear → unclear |
 | Model B, 4-2, 2.4 Å apart, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | −1.3 | −1.4 | −1.3 | 2 of 5; 0 of 5 | –; – | unclear → loss |
 | Model A, 64-32-2, 2.8 Å apart, against Dowser energy alone (E ≤ 0), 2.8 Å apart | −11.8 | −11.3 | −10.7 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model A, 64-32-2, 2.8 Å apart, against Dowser energy alone, ties ordered by the energy, 2.8 Å apart | −13.6 | −12.9 | −12.1 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model A, 64-32-2, 2.4 Å apart, against Dowser energy alone (E ≤ 0), 2.4 Å apart | −13.0 | −12.5 | −11.5 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model A, 64-32-2, 2.4 Å apart, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | −13.8 | −13.2 | −12.2 | 0 of 5; 0 of 5 | –; – | loss → loss |
-| Model B, 64-32-2, 2.8 Å apart, against Model A, 64-32-2, 2.8 Å apart | +13.2 | +11.8 | +11.6 | 5 of 5; 5 of 5 | +11.8 ± 1.0; +10.9 ± 0.8 | gain → gain |
+| Model B, 64-32-2, 2.8 Å apart, against Model A, 64-32-2, 2.8 Å apart | +13.2 | +11.8 | +11.6 | 5 of 5; 5 of 5 | +11.8 ± 1.2; +10.9 ± 0.9 | gain → gain |
 | Model B, 64-32-2, 2.8 Å apart, against Dowser energy alone (E ≤ 0), 2.8 Å apart | −0.8 | −1.6 | −1.2 | 2 of 5; 0 of 5 | –; – | unclear → loss |
 | Model B, 64-32-2, 2.8 Å apart, against Dowser energy alone, ties ordered by the energy, 2.8 Å apart | −2.6 | −3.4 | −2.7 | 1 of 5; 0 of 5 | –; – | loss → loss |
-| Model B, 64-32-2, 2.4 Å apart, against Model A, 64-32-2, 2.4 Å apart | +14.2 | +13.4 | +12.5 | 5 of 5; 5 of 5 | +12.2 ± 0.7; +11.2 ± 0.2 | gain → gain |
+| Model B, 64-32-2, 2.4 Å apart, against Model A, 64-32-2, 2.4 Å apart | +14.2 | +13.4 | +12.5 | 5 of 5; 5 of 5 | +12.2 ± 0.8; +11.2 ± 0.2 | gain → gain |
 | Model B, 64-32-2, 2.4 Å apart, against Dowser energy alone (E ≤ 0), 2.4 Å apart | −1.3 | −1.6 | −1.2 | 1 of 5; 1 of 5 | –; – | loss → loss |
 | Model B, 64-32-2, 2.4 Å apart, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | −2.0 | −2.3 | −2.0 | 0 of 5; 0 of 5 | –; – | loss → loss |
 
@@ -70,10 +70,10 @@ Recovered = internal water of the set with a placed water within 1 Å. False = p
 
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
-| Model A, 4-2, 30 atoms, 2.8 Å apart, against Model A, 4-2, 2.8 Å apart | −4.5 | −4.5 | −4.5 | 1 of 5; 0 of 5 | −2.5 ± 1.3; −2.2 ± 1.1 | loss → loss |
-| Model B, 4-2, 30 atoms, 2.8 Å apart, against Model B, 4-2, 2.8 Å apart (the published pipeline) | −5.9 | −6.0 | −5.2 | 0 of 5; 0 of 5 | −4.9 ± 0.7; −4.4 ± 0.3 | loss → loss |
-| Model A, 64-32-2, 30 atoms, 2.8 Å apart, against Model A, 64-32-2, 2.8 Å apart | −2.0 | −2.6 | −1.9 | 2 of 5; 1 of 5 | −0.8 ± 0.6; −0.5 ± 0.6 | unclear → loss |
-| Model B, 64-32-2, 30 atoms, 2.8 Å apart, against Model B, 64-32-2, 2.8 Å apart | −5.6 | −5.0 | −4.6 | 0 of 5; 0 of 5 | −4.0 ± 0.6; −3.8 ± 0.6 | loss → loss |
+| Model A, 4-2, 30 atoms, 2.8 Å apart, against Model A, 4-2, 2.8 Å apart | −4.5 | −4.5 | −4.5 | 1 of 5; 0 of 5 | −2.5 ± 1.5; −2.2 ± 1.3 | loss → loss |
+| Model B, 4-2, 30 atoms, 2.8 Å apart, against Model B, 4-2, 2.8 Å apart (the published pipeline) | −5.9 | −6.0 | −5.2 | 0 of 5; 0 of 5 | −4.9 ± 0.8; −4.4 ± 0.4 | loss → loss |
+| Model A, 64-32-2, 30 atoms, 2.8 Å apart, against Model A, 64-32-2, 2.8 Å apart | −2.0 | −2.6 | −1.9 | 2 of 5; 1 of 5 | −0.8 ± 0.7; −0.5 ± 0.7 | unclear → loss |
+| Model B, 64-32-2, 30 atoms, 2.8 Å apart, against Model B, 64-32-2, 2.8 Å apart | −5.6 | −5.0 | −4.6 | 0 of 5; 0 of 5 | −4.0 ± 0.7; −3.8 ± 0.7 | loss → loss |
 
 **Training set and placement rule of Model B (4-2)**
 
@@ -96,14 +96,14 @@ Recovered = internal water of the set with a placed water within 1 Å. False = p
 |---|---|---|---|---|---|---|
 | Model B, original training set, 2.4 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +6.4 | +6.0 | +5.2 | 5 of 5; 5 of 5 | +6.7 ± 0.4; +5.4 ± 0.2 | gain → gain |
 | Model B, original training set, moved to the centre of its region, against Model B, original training set, 2.8 Å apart (the published pipeline) | +2.4 | +2.5 | +2.3 | 5 of 5; 5 of 5 | –; – | gain → gain |
-| Model B, + hard negatives, 2.8 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | −1.7 | −1.2 | −1.3 | 2 of 5; 1 of 5 | −0.6 ± 1.6; −0.8 ± 1.5 | unclear → unclear |
-| Model B, + hard negatives, 2.4 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +3.5 | +3.9 | +3.0 | 5 of 5; 5 of 5 | +4.2 ± 1.0; +3.3 ± 0.9 | gain → gain |
-| Model B, + hard negatives, moved to the centre of its region, against Model B, original training set, 2.8 Å apart (the published pipeline) | +0.7 | +0.9 | +0.6 | 3 of 5; 4 of 5 | –; – | unclear → gain |
-| Model B, + near-miss negatives, 2.8 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +4.6 | +4.9 | +4.2 | 4 of 5; 5 of 5 | +5.2 ± 0.4; +4.5 ± 0.5 | gain → gain |
-| Model B, + near-miss negatives, 2.4 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +7.4 | +7.9 | +6.8 | 4 of 5; 5 of 5 | +8.8 ± 0.7; +7.6 ± 0.5 | gain → gain |
+| Model B, + hard negatives, 2.8 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | −1.7 | −1.2 | −1.3 | 2 of 5; 1 of 5 | −0.6 ± 1.8; −0.8 ± 1.7 | unclear → unclear |
+| Model B, + hard negatives, 2.4 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +3.5 | +3.9 | +3.0 | 5 of 5; 5 of 5 | +4.2 ± 1.1; +3.3 ± 1.0 | gain → gain |
+| Model B, + hard negatives, moved to the centre of its region, against Model B, original training set, 2.8 Å apart (the published pipeline) | +0.7 | +0.9 | +0.6 | 3 of 5; 4 of 5 | –; – | unclear → unclear |
+| Model B, + near-miss negatives, 2.8 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +4.6 | +4.9 | +4.2 | 4 of 5; 5 of 5 | +5.2 ± 0.5; +4.5 ± 0.5 | gain → gain |
+| Model B, + near-miss negatives, 2.4 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +7.4 | +7.9 | +6.8 | 4 of 5; 5 of 5 | +8.8 ± 0.7; +7.6 ± 0.6 | gain → gain |
 | Model B, + near-miss negatives, moved to the centre of its region, against Model B, original training set, 2.8 Å apart (the published pipeline) | +7.3 | +7.3 | +6.6 | 4 of 5; 5 of 5 | –; – | gain → gain |
-| Model B, + near-miss and hard negatives, 2.8 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +3.4 | +3.8 | +2.9 | 4 of 5; 5 of 5 | +4.2 ± 0.9; +3.6 ± 0.5 | gain → gain |
-| Model B, + near-miss and hard negatives, 2.4 Å apart (the reference pipeline), against Model B, original training set, 2.8 Å apart (the published pipeline) | +6.7 | +7.2 | +5.9 | 5 of 5; 5 of 5 | +7.7 ± 1.1; +6.3 ± 0.7 | gain → gain |
+| Model B, + near-miss and hard negatives, 2.8 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +3.4 | +3.8 | +2.9 | 4 of 5; 5 of 5 | +4.2 ± 1.0; +3.6 ± 0.6 | gain → gain |
+| Model B, + near-miss and hard negatives, 2.4 Å apart (the reference pipeline), against Model B, original training set, 2.8 Å apart (the published pipeline) | +6.7 | +7.2 | +5.9 | 5 of 5; 5 of 5 | +7.7 ± 1.3; +6.3 ± 0.8 | gain → gain |
 | Model B, + near-miss and hard negatives, moved to the centre of its region, against Model B, original training set, 2.8 Å apart (the published pipeline) | +6.1 | +6.3 | +5.4 | 5 of 5; 5 of 5 | –; – | gain → gain |
 
 **Training set of Model B, 64-32-2 network**
@@ -117,9 +117,9 @@ Recovered = internal water of the set with a placed water within 1 Å. False = p
 
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
-| Model B, + hard negatives, 64-32-2, 2.8 Å apart, against Model B, original training set, 64-32-2, 2.8 Å apart | −2.1 | −1.6 | −1.7 | 1 of 5; 0 of 5 | −0.6 ± 1.0; −0.6 ± 0.7 | unclear → loss |
-| Model B, + near-miss negatives, 64-32-2, 2.8 Å apart, against Model B, original training set, 64-32-2, 2.8 Å apart | +4.1 | +5.0 | +4.2 | 5 of 5; 5 of 5 | +4.2 ± 0.8; +3.9 ± 0.5 | gain → gain |
-| Model B, + near-miss and hard negatives, 64-32-2, 2.8 Å apart, against Model B, original training set, 64-32-2, 2.8 Å apart | +3.4 | +4.2 | +3.5 | 4 of 5; 5 of 5 | +3.6 ± 0.9; +3.2 ± 0.6 | gain → gain |
+| Model B, + hard negatives, 64-32-2, 2.8 Å apart, against Model B, original training set, 64-32-2, 2.8 Å apart | −2.1 | −1.6 | −1.7 | 1 of 5; 0 of 5 | −0.6 ± 1.1; −0.6 ± 0.7 | unclear → loss |
+| Model B, + near-miss negatives, 64-32-2, 2.8 Å apart, against Model B, original training set, 64-32-2, 2.8 Å apart | +4.1 | +5.0 | +4.2 | 5 of 5; 5 of 5 | +4.2 ± 0.9; +3.9 ± 0.5 | gain → gain |
+| Model B, + near-miss and hard negatives, 64-32-2, 2.8 Å apart, against Model B, original training set, 64-32-2, 2.8 Å apart | +3.4 | +4.2 | +3.5 | 4 of 5; 5 of 5 | +3.6 ± 1.0; +3.2 ± 0.7 | gain → gain |
 
 **Neighbouring waters as an input (Model C) and the swap step**
 
@@ -145,32 +145,33 @@ Recovered = internal water of the set with a placed water within 1 Å. False = p
 
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
-| Model B, same training points as C (control), against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +0.7 | +0.5 | +0.5 | 4 of 5; 3 of 5 | +0.1 ± 0.4; +0.1 ± 0.5 | unclear → unclear |
-| Model C, two-pass, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.3 | −1.2 | −1.1 | 3 of 5; 2 of 5 | −0.1 ± 1.2; −0.4 ± 0.9 | unclear → unclear |
-| Model C, two-pass, against Model B, same training points as C (control) | −1.7 | −1.5 | −1.4 | 0 of 5; 0 of 5 | −0.2 ± 1.4; −0.5 ± 1.3 | unclear → unclear |
-| Model C, two-pass, repeated once, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.1 | −0.3 | −0.1 | 4 of 5; 3 of 5 | +0.0 ± 0.8; −0.3 ± 0.7 | unclear → unclear |
-| Model C, two-pass, repeated once, against Model B, same training points as C (control) | −0.6 | −0.6 | −0.4 | 2 of 5; 2 of 5 | +0.0 ± 1.1; −0.3 ± 1.2 | unclear → unclear |
+| reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart), against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | +2.4 | +3.0 | +2.3 | 4 of 5; 4 of 5 | –; – | gain → gain |
+| Model B, same training points as C (control), against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +0.7 | +0.5 | +0.5 | 4 of 5; 3 of 5 | +0.1 ± 0.5; +0.1 ± 0.5 | unclear → unclear |
+| Model C, two-pass, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.3 | −1.2 | −1.1 | 3 of 5; 2 of 5 | −0.1 ± 1.3; −0.4 ± 1.0 | unclear → unclear |
+| Model C, two-pass, against Model B, same training points as C (control) | −1.7 | −1.5 | −1.4 | 0 of 5; 0 of 5 | −0.2 ± 1.5; −0.5 ± 1.5 | unclear → unclear |
+| Model C, two-pass, repeated once, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.1 | −0.3 | −0.1 | 4 of 5; 3 of 5 | +0.0 ± 0.9; −0.3 ± 0.8 | unclear → unclear |
+| Model C, two-pass, repeated once, against Model B, same training points as C (control) | −0.6 | −0.6 | −0.4 | 2 of 5; 2 of 5 | +0.0 ± 1.3; −0.3 ± 1.3 | unclear → unclear |
 | Model C, one water at a time, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.3 | −0.5 | −0.6 | 3 of 5; 2 of 5 | –; – | unclear → unclear |
-| Model C, one water at a time, against Model B, same training points as C (control) | −0.7 | −0.7 | −0.8 | 2 of 5; 0 of 5 | –; – | unclear → loss |
-| Model C trained on crystal-water context, two-pass, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −2.8 | −2.8 | −2.3 | 1 of 5; 0 of 5 | −2.2 ± 0.8; −2.3 ± 0.4 | loss → loss |
-| Model C trained on crystal-water context, two-pass, against Model B, same training points as C (control) | −3.0 | −3.0 | −2.5 | 0 of 5; 0 of 5 | −2.1 ± 0.4; −2.1 ± 0.7 | loss → loss |
-| Model C trained on crystal-water context, repeated once, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −2.1 | −2.0 | −1.9 | 0 of 5; 0 of 5 | −1.5 ± 0.7; −1.4 ± 0.4 | loss → loss |
-| Model C trained on crystal-water context, repeated once, against Model B, same training points as C (control) | −2.4 | −2.2 | −2.0 | 0 of 5; 0 of 5 | −1.5 ± 0.5; −1.3 ± 0.7 | loss → loss |
-| Model C trained on crystal-water context, repeated twice, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −2.7 | −2.7 | −2.7 | 0 of 5; 0 of 5 | −2.1 ± 0.7; −2.1 ± 0.6 | loss → loss |
+| Model C, one water at a time, against Model B, same training points as C (control) | −0.7 | −0.7 | −0.8 | 2 of 5; 0 of 5 | –; – | unclear → unclear |
+| Model C trained on crystal-water context, two-pass, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −2.8 | −2.8 | −2.3 | 1 of 5; 0 of 5 | −2.2 ± 0.8; −2.3 ± 0.5 | loss → loss |
+| Model C trained on crystal-water context, two-pass, against Model B, same training points as C (control) | −3.0 | −3.0 | −2.5 | 0 of 5; 0 of 5 | −2.1 ± 0.5; −2.1 ± 0.8 | loss → loss |
+| Model C trained on crystal-water context, repeated once, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −2.1 | −2.0 | −1.9 | 0 of 5; 0 of 5 | −1.5 ± 0.8; −1.4 ± 0.4 | loss → loss |
+| Model C trained on crystal-water context, repeated once, against Model B, same training points as C (control) | −2.4 | −2.2 | −2.0 | 0 of 5; 0 of 5 | −1.5 ± 0.5; −1.3 ± 0.8 | loss → loss |
+| Model C trained on crystal-water context, repeated twice, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −2.7 | −2.7 | −2.7 | 0 of 5; 0 of 5 | −2.1 ± 0.8; −2.1 ± 0.6 | loss → loss |
 | Model C trained on crystal-water context, repeated twice, against Model B, same training points as C (control) | −3.2 | −3.0 | −3.0 | 0 of 5; 0 of 5 | −1.9 ± 0.5; −2.0 ± 0.8 | loss → loss |
 | Model C trained on crystal-water context, one water at a time, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −3.6 | −3.6 | −3.3 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model C trained on crystal-water context, one water at a time, against Model B, same training points as C (control) | −4.1 | −3.9 | −3.5 | 0 of 5; 0 of 5 | –; – | loss → loss |
-| Oracle: crystal waters as context at test time, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +7.4 | +5.4 | +5.1 | 5 of 5; 5 of 5 | +7.3 ± 1.4; +4.3 ± 1.5 | gain → gain |
-| Strict check: Model C, two-pass, training context from X-ray-only first-pass models, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.4 | −1.7 | −1.3 | 1 of 5; 1 of 5 | −0.7 ± 1.2; −0.8 ± 1.1 | unclear → unclear |
-| Strict check: Model C, two-pass, training context from X-ray-only first-pass models, against Model B, same training points as C (control) | −1.8 | −1.9 | −1.5 | 0 of 5; 0 of 5 | −0.8 ± 1.5; −0.9 ± 1.5 | unclear → unclear |
-| Strict check: the same, repeated once, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.2 | −1.2 | −0.9 | 2 of 5; 2 of 5 | −0.9 ± 1.1; −0.9 ± 0.9 | unclear → unclear |
-| Strict check: the same, repeated once, against Model B, same training points as C (control) | −1.7 | −1.6 | −1.2 | 0 of 5; 0 of 5 | −1.0 ± 1.2; −0.9 ± 1.2 | unclear → unclear |
-| Model B + swap step, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.6 | −0.6 | −0.6 | 0 of 5; 0 of 5 | –; – | loss → loss |
+| Oracle: crystal waters as context at test time, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +7.4 | +5.4 | +5.1 | 5 of 5; 5 of 5 | +7.3 ± 1.6; +4.3 ± 1.7 | gain → gain |
+| Strict check: Model C, two-pass, training context from X-ray-only first-pass models, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.4 | −1.7 | −1.3 | 1 of 5; 1 of 5 | −0.7 ± 1.4; −0.8 ± 1.2 | unclear → unclear |
+| Strict check: Model C, two-pass, training context from X-ray-only first-pass models, against Model B, same training points as C (control) | −1.8 | −1.9 | −1.5 | 0 of 5; 0 of 5 | −0.8 ± 1.7; −0.9 ± 1.6 | unclear → unclear |
+| Strict check: the same, repeated once, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.2 | −1.2 | −0.9 | 2 of 5; 2 of 5 | −0.9 ± 1.2; −0.9 ± 1.0 | unclear → unclear |
+| Strict check: the same, repeated once, against Model B, same training points as C (control) | −1.7 | −1.6 | −1.2 | 0 of 5; 0 of 5 | −1.0 ± 1.4; −0.9 ± 1.3 | unclear → unclear |
+| Model B + swap step, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.6 | −0.6 | −0.6 | 0 of 5; 0 of 5 | –; – | unclear → unclear |
 | Model B (control) + swap step, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +0.1 | −0.2 | −0.1 | 3 of 5; 1 of 5 | –; – | unclear → unclear |
 | Model C, two-pass + swap step, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.7 | −1.6 | −1.4 | 1 of 5; 1 of 5 | –; – | loss → loss |
 | Model C, two-pass + swap step, against Model B, same training points as C (control) | −2.2 | −1.9 | −1.8 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model C, two-pass, repeated once + swap step, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.3 | −0.5 | −0.3 | 3 of 5; 2 of 5 | –; – | unclear → unclear |
-| Model C, two-pass, repeated once + swap step, against Model B, same training points as C (control) | −0.8 | −0.8 | −0.6 | 2 of 5; 1 of 5 | –; – | unclear → loss |
+| Model C, two-pass, repeated once + swap step, against Model B, same training points as C (control) | −0.8 | −0.8 | −0.6 | 2 of 5; 1 of 5 | –; – | unclear → unclear |
 | Model C, two-pass + swap step scored by Model C, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.7 | −1.6 | −1.5 | 1 of 5; 1 of 5 | –; – | loss → loss |
 | Model C, two-pass + swap step scored by Model C, against Model B, same training points as C (control) | −2.2 | −1.9 | −1.7 | 0 of 5; 0 of 5 | –; – | loss → loss |
 
@@ -184,25 +185,45 @@ Recovered = internal water of the set with a placed water within 1 Å. False = p
 
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
-| Model B retrained with placed blockers, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −2.3 | −1.9 | −1.4 | 1 of 5; 1 of 5 | −3.9 ± 0.8; −3.5 ± 1.2 | loss → unclear |
-| Model B retrained with high-score near misses, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −3.2 | −3.0 | −2.4 | 0 of 5; 1 of 5 | −1.9 ± 1.2; −1.6 ± 1.2 | loss → loss |
-| Model B retrained with blockers + high-score near misses, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −2.6 | −2.6 | −2.6 | 0 of 5; 0 of 5 | −3.0 ± 1.8; −2.7 ± 1.8 | unclear → unclear |
+| Model B retrained with placed blockers, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −2.3 | −1.9 | −1.4 | 1 of 5; 1 of 5 | −3.9 ± 0.9; −3.5 ± 1.3 | loss → unclear |
+| Model B retrained with high-score near misses, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −3.2 | −3.0 | −2.4 | 0 of 5; 1 of 5 | −1.9 ± 1.3; −1.6 ± 1.3 | loss → unclear |
+| Model B retrained with blockers + high-score near misses, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −2.6 | −2.6 | −2.6 | 0 of 5; 0 of 5 | −3.0 ± 2.0; −2.7 ± 2.1 | unclear → unclear |
 
 **Second stage that re-orders the placed waters**
 
 | Pipeline | placed | recovered, deposited | false, deposited | recovered, + related | false, + related | recovered, all five | false, all five | missing waters found |
 |---|---|---|---|---|---|---|---|---|
-| second stage, one fit, at the reference's false count | 13,718 | 69.7% (2,822) | 10,516 (77%) | 66.9% (3,709) | 9,530 (69%) | 60.5% (4,166) | 9,002 (66%) | 1,344 of 2,837 (47.4%) |
+| second stage, one fit | 13,718 | 69.7% (2,822) | 10,516 (77%) | 66.9% (3,709) | 9,530 (69%) | 60.5% (4,166) | 9,002 (66%) | 1,344 of 2,837 (47.4%) |
 | second stage, one fit, every placed water | 13,718 | 69.7% (2,822) | 10,516 (77%) | 66.9% (3,709) | 9,530 (69%) | 60.5% (4,166) | 9,002 (66%) | 1,344 of 2,837 (47.4%) |
-| second stage, mean of five fits, at the reference's false count | 13,781 | 71.2% (2,882) | 10,508 (76%) | 68.3% (3,788) | 9,502 (69%) | 61.8% (4,253) | 8,964 (65%) | 1,371 of 2,837 (48.3%) |
+| second stage, mean of five fits | 13,781 | 71.2% (2,882) | 10,508 (76%) | 68.3% (3,788) | 9,502 (69%) | 61.8% (4,253) | 8,964 (65%) | 1,371 of 2,837 (48.3%) |
 | second stage trained on shuffled labels (control) | 13,304 | 58.4% (2,365) | 10,603 (80%) | 56.0% (3,109) | 9,772 (73%) | 50.9% (3,506) | 9,324 (70%) | 1,141 of 2,837 (40.2%) |
 
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
-| second stage, one fit, at the reference's false count, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +6.4 | +5.9 | +5.5 | 5 of 5; 5 of 5 | +6.6 ± 0.5; +5.8 ± 0.4 | gain → gain |
+| second stage, one fit, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +6.4 | +5.9 | +5.5 | 5 of 5; 5 of 5 | +6.6 ± 0.6; +5.8 ± 0.4 | gain → gain |
+| second stage, one fit, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | +8.8 | +8.9 | +7.7 | 5 of 5; 5 of 5 | +8.9 ± 0.6; +7.9 ± 0.4 | gain → gain |
 | second stage, one fit, every placed water, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +6.4 | +5.9 | +5.5 | 5 of 5; 5 of 5 | –; – | gain → gain |
-| second stage, mean of five fits, at the reference's false count, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +8.0 | +7.4 | +6.9 | 5 of 5; 5 of 5 | –; – | gain → gain |
+| second stage, mean of five fits, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +8.0 | +7.4 | +6.9 | 5 of 5; 5 of 5 | –; – | gain → gain |
+| second stage, mean of five fits, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | +10.3 | +10.4 | +9.0 | 5 of 5; 5 of 5 | –; – | gain → gain |
 | second stage trained on shuffled labels (control), against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −5.0 | −5.4 | −4.7 | 0 of 5; 0 of 5 | –; – | loss → loss |
+
+The second stage's thresholds were set to match the reference pipeline's false count; by this tally its lists end at or below it (false waters, deposited: second stage, one fit 10,516; second stage, mean of five fits 10,508; reference pipeline 10,604).
+
+**Tied scores: the same pipelines with the ensemble averaged in double precision**
+
+| Pipeline | placed | recovered, deposited | false, deposited | recovered, + related | false, + related | recovered, all five | false, all five | missing waters found |
+|---|---|---|---|---|---|---|---|---|
+| Model B, original training set, 2.8 Å apart, ensemble in double precision | 14,422 | 57.1% (2,313) | 11,792 (82%) | 55.0% (3,050) | 10,959 (76%) | 50.6% (3,487) | 10,462 (73%) | 1,174 of 2,837 (41.4%) |
+| reference pipeline, ensemble in double precision | 13,563 | 63.4% (2,569) | 10,605 (78%) | 61.2% (3,395) | 9,674 (71%) | 55.4% (3,814) | 9,190 (68%) | 1,245 of 2,837 (43.9%) |
+
+| Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
+|---|---|---|---|---|---|---|
+| Model B, original training set, 2.8 Å apart, ensemble in double precision, against Model B, original training set, 2.8 Å apart (the published pipeline) | −0.2 | −0.0 | −0.0 | 0 of 5; 2 of 5 | –; – | unclear → unclear |
+| Model B, original training set, 2.8 Å apart, ensemble in double precision, against Dowser energy alone, ties ordered by the energy, 2.8 Å apart | −2.0 | −2.2 | −1.9 | 0 of 5; 0 of 5 | –; – | loss → loss |
+| reference pipeline, ensemble in double precision, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +0.0 | +0.0 | −0.0 | 0 of 5; 0 of 5 | –; – | unclear → unclear |
+| reference pipeline, ensemble in double precision, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | +2.4 | +3.0 | +2.3 | 4 of 5; 4 of 5 | –; – | gain → gain |
+
+The energy baseline's scores were stored in single precision, where every point with an energy below about −17 has p = 1 exactly, and tied points were placed in the order of the grid. Ordered by the energy, energy alone recovers 60.2% instead of 58.4% at 2.8 Å (15,330 against 15,413 false); with the ties in random order, 58.6–59.6% (10 draws). Network ensembles tie as well, because the mean of five single-precision probabilities takes few distinct values near 1. Model B, original training set, 2.8 Å apart (the published pipeline): 205,760 of 702,338 points with p ≥ 0.5 share their score with another point (0 in double precision); with the ensemble in double precision, recovered 2,322 → 2,313 and false 11,774 → 11,792 (−0.22 points at the same false count); reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart): 10,636 of 382,346 points with p ≥ 0.5 share their score with another point (0 in double precision); with the ensemble in double precision, recovered 2,569 → 2,569 and false 10,604 → 10,605 (+0.00 points at the same false count). Differences below 1 point are not read as gains or losses.
 
 **Random points, tallied the same way** (mean of 10 draws, lowest–highest draw in brackets; points more than 2.4 Å apart)
 
@@ -220,25 +241,25 @@ The reference pipeline's placed waters: 2,958 within 1 Å of a deposited water, 
 |---|---|---|---|---|
 | Model B, original training set, 2.8 Å apart (the published pipeline) | 57.3% (2,322) | 80.0% (3,238) | 41.1% (1,167) | 64.8% (1,838) |
 | reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | 63.4% (2,569) | 86.5% (3,505) | 43.9% (1,245) | 67.0% (1,900) |
-| second stage, mean of five fits, at the reference's false count | 71.2% (2,882) | 89.7% (3,631) | 48.3% (1,371) | 69.9% (1,983) |
+| second stage, mean of five fits | 71.2% (2,882) | 89.7% (3,631) | 48.3% (1,371) | 69.9% (1,983) |
 | random candidate points | 13.4% (542) | 34.7% (1,406) | 11.4% (324) | 30.1% (854) |
 | random points with the reference pipeline's surroundings | 67.0% (2,715) | 78.8% (3,191) | 10.2% (288) | 27.2% (772) |
 
 **The reference pipeline, structure by structure**
 
-| Structure | placed | recovered, deposited | false, deposited | recovered, all five | false, all five | missing waters found |
-|---|---|---|---|---|---|---|
-| 8OM1 | 2,825 | 61.4% (949) | 1,719 (61%) | 59.1% (984) | 1,680 (59%) | 35 of 119 (29.4%) |
-| 7O71 | 2,806 | 66.3% (606) | 2,135 (76%) | 55.1% (747) | 1,974 (70%) | 141 of 441 (32.0%) |
-| 7R44 | 2,515 | 75.7% (405) | 2,032 (81%) | 59.1% (798) | 1,586 (63%) | 393 of 816 (48.2%) |
-| 7ZMB | 2,630 | 58.0% (512) | 2,053 (78%) | 52.9% (643) | 1,898 (72%) | 131 of 333 (39.3%) |
-| 6YJ4 | 2,786 | 55.7% (97) | 2,665 (96%) | 49.3% (642) | 2,051 (74%) | 545 of 1,128 (48.3%) |
+| Structure | placed | recovered, deposited | false, deposited | recovered, all five | false, all five | false waters that all five explains | missing waters found |
+|---|---|---|---|---|---|---|---|
+| 8OM1 | 2,825 | 61.4% (949) | 1,719 (61%) | 59.1% (984) | 1,680 (59%) | 39 (2.3% of the false) | 35 of 119 (29.4%) |
+| 7O71 | 2,806 | 66.3% (606) | 2,135 (76%) | 55.1% (747) | 1,974 (70%) | 161 (7.5% of the false) | 141 of 441 (32.0%) |
+| 7R44 | 2,515 | 75.7% (405) | 2,032 (81%) | 59.1% (798) | 1,586 (63%) | 446 (21.9% of the false) | 393 of 816 (48.2%) |
+| 7ZMB | 2,630 | 58.0% (512) | 2,053 (78%) | 52.9% (643) | 1,898 (72%) | 155 (7.5% of the false) | 131 of 333 (39.3%) |
+| 6YJ4 | 2,786 | 55.7% (97) | 2,665 (96%) | 49.3% (642) | 2,051 (74%) | 614 (23.0% of the false) | 545 of 1,128 (48.3%) |
 
-**Readings: 65 of 75 comparisons read the same against the deposited waters and against all five; 0 turn from a gain into a loss or back.** The ones that change: Model B, 4-2, 2.8 Å apart (the published pipeline) against Dowser energy alone (E ≤ 0), 2.8 Å apart: unclear → loss (+0.0 → −0.3 points); Model B, 4-2, 2.4 Å apart against Dowser energy alone (E ≤ 0), 2.4 Å apart: unclear → loss (−0.6 → −0.6 points); Model B, 4-2, 2.4 Å apart against Dowser energy alone, ties ordered by the energy, 2.4 Å apart: unclear → loss (−1.3 → −1.3 points); Model B, 64-32-2, 2.8 Å apart against Dowser energy alone (E ≤ 0), 2.8 Å apart: unclear → loss (−0.8 → −1.2 points); Model A, 64-32-2, 30 atoms, 2.8 Å apart against Model A, 64-32-2, 2.8 Å apart: unclear → loss (−2.0 → −1.9 points); Model B, + hard negatives, moved to the centre of its region against Model B, original training set, 2.8 Å apart (the published pipeline): unclear → gain (+0.7 → +0.6 points); Model B, + hard negatives, 64-32-2, 2.8 Å apart against Model B, original training set, 64-32-2, 2.8 Å apart: unclear → loss (−2.1 → −1.7 points); Model C, one water at a time against Model B, same training points as C (control): unclear → loss (−0.7 → −0.8 points); Model C, two-pass, repeated once + swap step against Model B, same training points as C (control): unclear → loss (−0.8 → −0.6 points); Model B retrained with placed blockers against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart): loss → unclear (−2.3 → −1.4 points).
+**Readings: 76 of 82 comparisons read the same against the deposited waters and against all five (53 of the 55 read as a gain or a loss keep that reading); 0 turn from a gain into a loss or back.** The ones that change: Model B, 4-2, 2.4 Å apart against Dowser energy alone, ties ordered by the energy, 2.4 Å apart: unclear → loss (−1.3 → −1.3 points); Model B, 64-32-2, 2.8 Å apart against Dowser energy alone (E ≤ 0), 2.8 Å apart: unclear → loss (−0.8 → −1.2 points); Model A, 64-32-2, 30 atoms, 2.8 Å apart against Model A, 64-32-2, 2.8 Å apart: unclear → loss (−2.0 → −1.9 points); Model B, + hard negatives, 64-32-2, 2.8 Å apart against Model B, original training set, 64-32-2, 2.8 Å apart: unclear → loss (−2.1 → −1.7 points); Model B retrained with placed blockers against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart): loss → unclear (−2.3 → −1.4 points); Model B retrained with high-score near misses against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart): loss → unclear (−3.2 → −2.4 points).
 
 #### Complex I, leave-one-structure-out
 
-53 of 53 pipelines give their published numbers again (placed, recovered and false against the deposited waters; where published, the mean and spread over seeds and the same-false gain). Second-stage rows may differ by one water: their stored scores are single precision and one water sits on the threshold. No earlier number exists for: Dowser energy alone, ties ordered by the energy, 2.8 Å apart; Dowser energy alone, ties ordered by the energy, 2.4 Å apart. Not rebuilt: Strict check: Model C, two-pass, training context from X-ray-only first-pass models (no stored scores for this split); Strict check: the same, repeated once (no stored scores for this split).
+53 of 53 pipelines give their published numbers again (placed, recovered and false against the deposited waters; where published, the mean and spread over seeds and the same-false gain). Second-stage rows may differ by one water: their stored scores are single precision and one water sits on the threshold. No earlier number exists for: Dowser energy alone, ties ordered by the energy, 2.8 Å apart; Dowser energy alone, ties ordered by the energy, 2.4 Å apart; Model B, original training set, 2.8 Å apart, ensemble in double precision; reference pipeline, ensemble in double precision. Not rebuilt: Strict check: Model C, two-pass, training context from X-ray-only first-pass models (no stored scores for this split); Strict check: the same, repeated once (no stored scores for this split).
 
 **Physics inputs: Model A (70 inputs) against Model B (75 inputs)**
 
@@ -260,22 +281,22 @@ The reference pipeline's placed waters: 2,958 within 1 Å of a deposited water, 
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
 | Dowser energy alone, ties ordered by the energy, 2.8 Å apart, against Dowser energy alone (E ≤ 0), 2.8 Å apart | +1.8 | +1.6 | +1.5 | 5 of 5; 5 of 5 | –; – | gain → gain |
-| Dowser energy alone, ties ordered by the energy, 2.4 Å apart, against Dowser energy alone (E ≤ 0), 2.4 Å apart | +0.8 | +0.8 | +0.7 | 5 of 5; 5 of 5 | –; – | gain → gain |
+| Dowser energy alone, ties ordered by the energy, 2.4 Å apart, against Dowser energy alone (E ≤ 0), 2.4 Å apart | +0.8 | +0.8 | +0.7 | 5 of 5; 5 of 5 | –; – | unclear → unclear |
 | Model A, 4-2, 2.8 Å apart, against Dowser energy alone (E ≤ 0), 2.8 Å apart | −8.1 | −8.0 | −7.7 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model A, 4-2, 2.8 Å apart, against Dowser energy alone, ties ordered by the energy, 2.8 Å apart | −9.9 | −9.6 | −9.1 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model A, 4-2, 2.4 Å apart, against Dowser energy alone (E ≤ 0), 2.4 Å apart | −9.5 | −9.2 | −8.5 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model A, 4-2, 2.4 Å apart, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | −10.3 | −10.0 | −9.3 | 0 of 5; 0 of 5 | –; – | loss → loss |
-| Model B, 4-2, 2.8 Å apart (the published pipeline), against Model A, 4-2, 2.8 Å apart | +16.3 | +16.8 | +15.6 | 5 of 5; 5 of 5 | +16.3 ± 0.3; +15.2 ± 0.6 | gain → gain |
+| Model B, 4-2, 2.8 Å apart (the published pipeline), against Model A, 4-2, 2.8 Å apart | +16.3 | +16.8 | +15.6 | 5 of 5; 5 of 5 | +16.3 ± 0.3; +15.2 ± 0.7 | gain → gain |
 | Model B, 4-2, 2.8 Å apart (the published pipeline), against Dowser energy alone (E ≤ 0), 2.8 Å apart | +5.3 | +5.4 | +5.0 | 5 of 5; 5 of 5 | –; – | gain → gain |
 | Model B, 4-2, 2.8 Å apart (the published pipeline), against Dowser energy alone, ties ordered by the energy, 2.8 Å apart | +3.4 | +3.5 | +3.3 | 4 of 5; 5 of 5 | –; – | gain → gain |
-| Model B, 4-2, 2.4 Å apart, against Model A, 4-2, 2.4 Å apart | +15.9 | +16.8 | +15.5 | 5 of 5; 5 of 5 | +16.4 ± 0.8; +15.4 ± 0.4 | gain → gain |
+| Model B, 4-2, 2.4 Å apart, against Model A, 4-2, 2.4 Å apart | +15.9 | +16.8 | +15.5 | 5 of 5; 5 of 5 | +16.4 ± 0.9; +15.4 ± 0.5 | gain → gain |
 | Model B, 4-2, 2.4 Å apart, against Dowser energy alone (E ≤ 0), 2.4 Å apart | +3.6 | +4.6 | +4.2 | 5 of 5; 5 of 5 | –; – | gain → gain |
 | Model B, 4-2, 2.4 Å apart, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | +2.9 | +3.9 | +3.5 | 5 of 5; 5 of 5 | –; – | gain → gain |
 | Model A, 64-32-2, 2.8 Å apart, against Dowser energy alone (E ≤ 0), 2.8 Å apart | −7.3 | −7.3 | −7.0 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model A, 64-32-2, 2.8 Å apart, against Dowser energy alone, ties ordered by the energy, 2.8 Å apart | −9.1 | −8.9 | −8.5 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model A, 64-32-2, 2.4 Å apart, against Dowser energy alone (E ≤ 0), 2.4 Å apart | −9.5 | −8.9 | −8.1 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | Model A, 64-32-2, 2.4 Å apart, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | −10.3 | −9.6 | −8.8 | 0 of 5; 0 of 5 | –; – | loss → loss |
-| Model B, 64-32-2, 2.8 Å apart, against Model A, 64-32-2, 2.8 Å apart | +14.0 | +14.0 | +13.2 | 5 of 5; 5 of 5 | +13.9 ± 0.8; +13.3 ± 0.6 | gain → gain |
+| Model B, 64-32-2, 2.8 Å apart, against Model A, 64-32-2, 2.8 Å apart | +14.0 | +14.0 | +13.2 | 5 of 5; 5 of 5 | +13.9 ± 0.9; +13.3 ± 0.7 | gain → gain |
 | Model B, 64-32-2, 2.8 Å apart, against Dowser energy alone (E ≤ 0), 2.8 Å apart | +4.3 | +4.0 | +3.9 | 5 of 5; 5 of 5 | –; – | gain → gain |
 | Model B, 64-32-2, 2.8 Å apart, against Dowser energy alone, ties ordered by the energy, 2.8 Å apart | +2.4 | +2.2 | +2.3 | 4 of 5; 5 of 5 | –; – | gain → gain |
 | Model B, 64-32-2, 2.4 Å apart, against Model A, 64-32-2, 2.4 Å apart | +14.6 | +14.7 | +13.5 | 5 of 5; 5 of 5 | +14.5 ± 0.5; +13.8 ± 0.3 | gain → gain |
@@ -293,10 +314,10 @@ The reference pipeline's placed waters: 2,958 within 1 Å of a deposited water, 
 
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
-| Model A, 4-2, 30 atoms, 2.8 Å apart, against Model A, 4-2, 2.8 Å apart | −1.8 | −1.2 | −0.7 | 1 of 5; 2 of 5 | −1.4 ± 0.8; −1.3 ± 0.7 | loss → unclear |
-| Model B, 4-2, 30 atoms, 2.8 Å apart, against Model B, 4-2, 2.8 Å apart (the published pipeline) | −2.6 | −2.8 | −2.4 | 0 of 5; 1 of 5 | −2.9 ± 0.7; −2.8 ± 0.5 | loss → loss |
-| Model A, 64-32-2, 30 atoms, 2.8 Å apart, against Model A, 64-32-2, 2.8 Å apart | −1.5 | −0.8 | −0.6 | 2 of 5; 2 of 5 | −0.3 ± 0.8; +0.2 ± 0.3 | unclear → unclear |
-| Model B, 64-32-2, 30 atoms, 2.8 Å apart, against Model B, 64-32-2, 2.8 Å apart | −3.0 | −2.7 | −1.9 | 0 of 5; 1 of 5 | −2.2 ± 0.6; −1.9 ± 0.5 | loss → loss |
+| Model A, 4-2, 30 atoms, 2.8 Å apart, against Model A, 4-2, 2.8 Å apart | −1.8 | −1.2 | −0.7 | 1 of 5; 2 of 5 | −1.4 ± 0.9; −1.3 ± 0.8 | unclear → unclear |
+| Model B, 4-2, 30 atoms, 2.8 Å apart, against Model B, 4-2, 2.8 Å apart (the published pipeline) | −2.6 | −2.8 | −2.4 | 0 of 5; 1 of 5 | −2.9 ± 0.8; −2.8 ± 0.5 | loss → loss |
+| Model A, 64-32-2, 30 atoms, 2.8 Å apart, against Model A, 64-32-2, 2.8 Å apart | −1.5 | −0.8 | −0.6 | 2 of 5; 2 of 5 | −0.3 ± 0.9; +0.2 ± 0.4 | unclear → unclear |
+| Model B, 64-32-2, 30 atoms, 2.8 Å apart, against Model B, 64-32-2, 2.8 Å apart | −3.0 | −2.7 | −1.9 | 0 of 5; 1 of 5 | −2.2 ± 0.7; −1.9 ± 0.5 | loss → loss |
 
 **Training set and placement rule of Model B (4-2)**
 
@@ -317,16 +338,16 @@ The reference pipeline's placed waters: 2,958 within 1 Å of a deposited water, 
 
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
-| Model B, original training set, 2.4 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +4.3 | +4.6 | +3.8 | 5 of 5; 5 of 5 | +4.8 ± 0.3; +4.0 ± 0.3 | gain → gain |
+| Model B, original training set, 2.4 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +4.3 | +4.6 | +3.8 | 5 of 5; 5 of 5 | +4.8 ± 0.3; +4.0 ± 0.4 | gain → gain |
 | Model B, original training set, moved to the centre of its region, against Model B, original training set, 2.8 Å apart (the published pipeline) | +1.9 | +1.8 | +1.5 | 5 of 5; 5 of 5 | –; – | gain → gain |
-| Model B, + hard negatives, 2.8 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +0.1 | −0.0 | −0.4 | 4 of 5; 1 of 5 | +0.4 ± 0.4; −0.1 ± 0.7 | unclear → unclear |
-| Model B, + hard negatives, 2.4 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +3.9 | +3.7 | +2.9 | 5 of 5; 5 of 5 | +4.4 ± 0.6; +3.2 ± 0.8 | gain → gain |
+| Model B, + hard negatives, 2.8 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +0.1 | −0.0 | −0.4 | 4 of 5; 1 of 5 | +0.4 ± 0.5; −0.1 ± 0.8 | unclear → unclear |
+| Model B, + hard negatives, 2.4 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +3.9 | +3.7 | +2.9 | 5 of 5; 5 of 5 | +4.4 ± 0.7; +3.2 ± 0.9 | gain → gain |
 | Model B, + hard negatives, moved to the centre of its region, against Model B, original training set, 2.8 Å apart (the published pipeline) | +2.4 | +1.9 | +1.5 | 4 of 5; 4 of 5 | –; – | gain → gain |
-| Model B, + near-miss negatives, 2.8 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | −0.5 | −0.4 | −0.5 | 2 of 5; 2 of 5 | +0.6 ± 1.1; +0.3 ± 0.5 | unclear → unclear |
-| Model B, + near-miss negatives, 2.4 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +4.3 | +4.0 | +2.9 | 4 of 5; 5 of 5 | +4.7 ± 0.7; +3.8 ± 0.1 | gain → gain |
+| Model B, + near-miss negatives, 2.8 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | −0.5 | −0.4 | −0.5 | 2 of 5; 2 of 5 | +0.6 ± 1.3; +0.3 ± 0.5 | unclear → unclear |
+| Model B, + near-miss negatives, 2.4 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +4.3 | +4.0 | +2.9 | 4 of 5; 5 of 5 | +4.7 ± 0.8; +3.8 ± 0.1 | gain → gain |
 | Model B, + near-miss negatives, moved to the centre of its region, against Model B, original training set, 2.8 Å apart (the published pipeline) | +2.1 | +2.0 | +1.8 | 4 of 5; 4 of 5 | –; – | gain → gain |
-| Model B, + near-miss and hard negatives, 2.8 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +0.4 | +0.4 | +0.2 | 3 of 5; 4 of 5 | +1.1 ± 0.2; +0.8 ± 0.6 | unclear → unclear |
-| Model B, + near-miss and hard negatives, 2.4 Å apart (the reference pipeline), against Model B, original training set, 2.8 Å apart (the published pipeline) | +4.4 | +3.9 | +2.9 | 5 of 5; 5 of 5 | +5.0 ± 0.3; +3.8 ± 0.4 | gain → gain |
+| Model B, + near-miss and hard negatives, 2.8 Å apart, against Model B, original training set, 2.8 Å apart (the published pipeline) | +0.4 | +0.4 | +0.2 | 3 of 5; 4 of 5 | +1.1 ± 0.3; +0.8 ± 0.7 | unclear → unclear |
+| Model B, + near-miss and hard negatives, 2.4 Å apart (the reference pipeline), against Model B, original training set, 2.8 Å apart (the published pipeline) | +4.4 | +3.9 | +2.9 | 5 of 5; 5 of 5 | +5.0 ± 0.4; +3.8 ± 0.4 | gain → gain |
 | Model B, + near-miss and hard negatives, moved to the centre of its region, against Model B, original training set, 2.8 Å apart (the published pipeline) | +3.3 | +3.0 | +2.6 | 5 of 5; 5 of 5 | –; – | gain → gain |
 
 **Training set of Model B, 64-32-2 network**
@@ -340,8 +361,8 @@ The reference pipeline's placed waters: 2,958 within 1 Å of a deposited water, 
 
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
-| Model B, + hard negatives, 64-32-2, 2.8 Å apart, against Model B, original training set, 64-32-2, 2.8 Å apart | +0.8 | +0.7 | +0.3 | 4 of 5; 4 of 5 | +0.6 ± 0.7; +0.1 ± 0.7 | unclear → unclear |
-| Model B, + near-miss negatives, 64-32-2, 2.8 Å apart, against Model B, original training set, 64-32-2, 2.8 Å apart | −0.2 | −0.1 | −0.4 | 2 of 5; 2 of 5 | +1.3 ± 0.5; +1.2 ± 0.4 | unclear → unclear |
+| Model B, + hard negatives, 64-32-2, 2.8 Å apart, against Model B, original training set, 64-32-2, 2.8 Å apart | +0.8 | +0.7 | +0.3 | 4 of 5; 4 of 5 | +0.6 ± 0.8; +0.1 ± 0.8 | unclear → unclear |
+| Model B, + near-miss negatives, 64-32-2, 2.8 Å apart, against Model B, original training set, 64-32-2, 2.8 Å apart | −0.2 | −0.1 | −0.4 | 2 of 5; 2 of 5 | +1.3 ± 0.6; +1.2 ± 0.4 | unclear → unclear |
 | Model B, + near-miss and hard negatives, 64-32-2, 2.8 Å apart, against Model B, original training set, 64-32-2, 2.8 Å apart | +2.3 | +2.8 | +1.6 | 4 of 5; 4 of 5 | +2.3 ± 0.5; +1.5 ± 0.5 | gain → gain |
 
 **Neighbouring waters as an input (Model C) and the swap step**
@@ -366,28 +387,29 @@ The reference pipeline's placed waters: 2,958 within 1 Å of a deposited water, 
 
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
-| Model B, same training points as C (control), against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.4 | −0.3 | −0.1 | 2 of 5; 1 of 5 | +0.0 ± 0.8; +0.2 ± 0.4 | unclear → unclear |
-| Model C, two-pass, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.4 | −0.2 | −0.0 | 2 of 5; 2 of 5 | +0.1 ± 0.2; +0.1 ± 0.4 | unclear → unclear |
-| Model C, two-pass, against Model B, same training points as C (control) | +0.1 | +0.2 | +0.1 | 1 of 5; 3 of 5 | +0.0 ± 0.7; −0.1 ± 0.6 | unclear → unclear |
-| Model C, two-pass, repeated once, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +0.0 | +0.1 | +0.3 | 3 of 5; 3 of 5 | +0.0 ± 0.5; +0.0 ± 0.4 | unclear → unclear |
-| Model C, two-pass, repeated once, against Model B, same training points as C (control) | +0.5 | +0.4 | +0.5 | 5 of 5; 5 of 5 | −0.0 ± 0.5; −0.2 ± 0.4 | unclear → unclear |
-| Model C, one water at a time, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +0.9 | +0.9 | +1.1 | 4 of 5; 5 of 5 | –; – | gain → gain |
+| reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart), against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | +5.6 | +5.9 | +5.1 | 4 of 5; 5 of 5 | –; – | gain → gain |
+| Model B, same training points as C (control), against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.4 | −0.3 | −0.1 | 2 of 5; 1 of 5 | +0.0 ± 0.9; +0.2 ± 0.4 | unclear → unclear |
+| Model C, two-pass, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.4 | −0.2 | −0.0 | 2 of 5; 2 of 5 | +0.1 ± 0.2; +0.1 ± 0.5 | unclear → unclear |
+| Model C, two-pass, against Model B, same training points as C (control) | +0.1 | +0.2 | +0.1 | 1 of 5; 3 of 5 | +0.0 ± 0.8; −0.1 ± 0.7 | unclear → unclear |
+| Model C, two-pass, repeated once, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +0.0 | +0.1 | +0.3 | 3 of 5; 3 of 5 | +0.0 ± 0.5; +0.0 ± 0.5 | unclear → unclear |
+| Model C, two-pass, repeated once, against Model B, same training points as C (control) | +0.5 | +0.4 | +0.5 | 5 of 5; 5 of 5 | −0.0 ± 0.6; −0.2 ± 0.4 | unclear → unclear |
+| Model C, one water at a time, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +0.9 | +0.9 | +1.1 | 4 of 5; 5 of 5 | –; – | unclear → gain |
 | Model C, one water at a time, against Model B, same training points as C (control) | +1.5 | +1.2 | +1.3 | 5 of 5; 5 of 5 | –; – | gain → gain |
-| Model C trained on crystal-water context, two-pass, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.4 | −0.9 | −1.0 | 0 of 5; 0 of 5 | −1.0 ± 0.3; −0.9 ± 0.4 | loss → loss |
-| Model C trained on crystal-water context, two-pass, against Model B, same training points as C (control) | −0.9 | −0.6 | −0.9 | 2 of 5; 0 of 5 | −1.0 ± 0.8; −1.1 ± 0.6 | unclear → unclear |
-| Model C trained on crystal-water context, repeated once, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.4 | −0.7 | −0.9 | 0 of 5; 1 of 5 | −1.2 ± 0.3; −0.9 ± 0.4 | loss → loss |
-| Model C trained on crystal-water context, repeated once, against Model B, same training points as C (control) | −0.9 | −0.5 | −0.8 | 1 of 5; 1 of 5 | −1.1 ± 0.9; −1.0 ± 0.7 | unclear → unclear |
+| Model C trained on crystal-water context, two-pass, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.4 | −0.9 | −1.0 | 0 of 5; 0 of 5 | −1.0 ± 0.3; −0.9 ± 0.5 | loss → loss |
+| Model C trained on crystal-water context, two-pass, against Model B, same training points as C (control) | −0.9 | −0.6 | −0.9 | 2 of 5; 0 of 5 | −1.0 ± 0.9; −1.1 ± 0.6 | unclear → unclear |
+| Model C trained on crystal-water context, repeated once, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.4 | −0.7 | −0.9 | 0 of 5; 1 of 5 | −1.2 ± 0.3; −0.9 ± 0.4 | loss → unclear |
+| Model C trained on crystal-water context, repeated once, against Model B, same training points as C (control) | −0.9 | −0.5 | −0.8 | 1 of 5; 1 of 5 | −1.1 ± 1.1; −1.0 ± 0.8 | unclear → unclear |
 | Model C trained on crystal-water context, repeated twice, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.8 | −1.2 | −1.4 | 0 of 5; 0 of 5 | −1.1 ± 0.3; −1.0 ± 0.4 | loss → loss |
-| Model C trained on crystal-water context, repeated twice, against Model B, same training points as C (control) | −1.4 | −1.0 | −1.3 | 0 of 5; 0 of 5 | −1.0 ± 0.9; −1.2 ± 0.7 | unclear → unclear |
+| Model C trained on crystal-water context, repeated twice, against Model B, same training points as C (control) | −1.4 | −1.0 | −1.3 | 0 of 5; 0 of 5 | −1.0 ± 1.0; −1.2 ± 0.7 | unclear → unclear |
 | Model C trained on crystal-water context, one water at a time, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.2 | −0.6 | −0.5 | 1 of 5; 2 of 5 | –; – | loss → unclear |
 | Model C trained on crystal-water context, one water at a time, against Model B, same training points as C (control) | −0.7 | −0.4 | −0.4 | 2 of 5; 2 of 5 | –; – | unclear → unclear |
-| Oracle: crystal waters as context at test time, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +8.0 | +6.0 | +5.1 | 4 of 5; 5 of 5 | +8.6 ± 0.3; +5.1 ± 0.3 | gain → gain |
+| Oracle: crystal waters as context at test time, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +8.0 | +6.0 | +5.1 | 4 of 5; 5 of 5 | +8.6 ± 0.3; +5.1 ± 0.4 | gain → gain |
 | Model B + swap step, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +0.2 | +0.1 | +0.1 | 2 of 5; 2 of 5 | –; – | unclear → unclear |
 | Model B (control) + swap step, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.3 | −0.3 | −0.1 | 2 of 5; 1 of 5 | –; – | unclear → unclear |
 | Model C, two-pass + swap step, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.3 | −0.1 | +0.0 | 1 of 5; 2 of 5 | –; – | unclear → unclear |
 | Model C, two-pass + swap step, against Model B, same training points as C (control) | +0.2 | +0.2 | +0.2 | 3 of 5; 3 of 5 | –; – | unclear → unclear |
-| Model C, two-pass, repeated once + swap step, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +0.2 | +0.2 | +0.4 | 3 of 5; 4 of 5 | –; – | unclear → gain |
-| Model C, two-pass, repeated once + swap step, against Model B, same training points as C (control) | +0.8 | +0.6 | +0.6 | 5 of 5; 3 of 5 | –; – | gain → unclear |
+| Model C, two-pass, repeated once + swap step, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +0.2 | +0.2 | +0.4 | 3 of 5; 4 of 5 | –; – | unclear → unclear |
+| Model C, two-pass, repeated once + swap step, against Model B, same training points as C (control) | +0.8 | +0.6 | +0.6 | 5 of 5; 3 of 5 | –; – | unclear → unclear |
 | Model C, two-pass + swap step scored by Model C, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −0.2 | −0.3 | −0.1 | 2 of 5; 2 of 5 | –; – | unclear → unclear |
 | Model C, two-pass + swap step scored by Model C, against Model B, same training points as C (control) | +0.3 | +0.2 | −0.0 | 3 of 5; 2 of 5 | –; – | unclear → unclear |
 
@@ -401,27 +423,47 @@ The reference pipeline's placed waters: 2,958 within 1 Å of a deposited water, 
 
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
-| Model B retrained with placed blockers, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −8.9 | −8.8 | −8.0 | 0 of 5; 0 of 5 | −8.8 ± 0.3; −8.2 ± 0.7 | loss → loss |
-| Model B retrained with high-score near misses, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.6 | −0.7 | −0.5 | 2 of 5; 2 of 5 | −1.5 ± 0.8; −1.3 ± 0.7 | unclear → unclear |
-| Model B retrained with blockers + high-score near misses, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −7.2 | −7.4 | −6.6 | 0 of 5; 0 of 5 | −9.2 ± 1.0; −8.5 ± 1.1 | loss → loss |
+| Model B retrained with placed blockers, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −8.9 | −8.8 | −8.0 | 0 of 5; 0 of 5 | −8.8 ± 0.4; −8.2 ± 0.8 | loss → loss |
+| Model B retrained with high-score near misses, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −1.6 | −0.7 | −0.5 | 2 of 5; 2 of 5 | −1.5 ± 0.9; −1.3 ± 0.8 | unclear → unclear |
+| Model B retrained with blockers + high-score near misses, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −7.2 | −7.4 | −6.6 | 0 of 5; 0 of 5 | −9.2 ± 1.1; −8.5 ± 1.3 | loss → loss |
 
 **Second stage that re-orders the placed waters**
 
 | Pipeline | placed | recovered, deposited | false, deposited | recovered, + related | false, + related | recovered, all five | false, all five | missing waters found |
 |---|---|---|---|---|---|---|---|---|
-| second stage, one fit, at the reference's false count | 13,292 | 70.9% (2,870) | 10,062 (76%) | 67.7% (3,753) | 9,077 (68%) | 61.3% (4,225) | 8,552 (64%) | 1,355 of 2,837 (47.8%) |
+| second stage, one fit | 13,292 | 70.9% (2,870) | 10,062 (76%) | 67.7% (3,753) | 9,077 (68%) | 61.3% (4,225) | 8,552 (64%) | 1,355 of 2,837 (47.8%) |
 | second stage, one fit, every placed water | 13,293 | 70.9% (2,870) | 10,063 (76%) | 67.7% (3,753) | 9,078 (68%) | 61.3% (4,225) | 8,553 (64%) | 1,355 of 2,837 (47.8%) |
-| second stage, mean of five fits, at the reference's false count | 13,283 | 71.4% (2,892) | 10,023 (75%) | 68.5% (3,802) | 9,015 (68%) | 62.1% (4,279) | 8,486 (64%) | 1,387 of 2,837 (48.9%) |
+| second stage, mean of five fits | 13,283 | 71.4% (2,892) | 10,023 (75%) | 68.5% (3,802) | 9,015 (68%) | 62.1% (4,279) | 8,486 (64%) | 1,387 of 2,837 (48.9%) |
 | second stage trained on shuffled labels (control) | 13,058 | 60.4% (2,445) | 10,279 (79%) | 58.2% (3,227) | 9,414 (72%) | 52.8% (3,638) | 8,950 (69%) | 1,193 of 2,837 (42.1%) |
 | second stage also trained on the other four structures | 13,354 | 70.9% (2,870) | 10,130 (76%) | 67.9% (3,767) | 9,132 (68%) | 61.6% (4,244) | 8,598 (64%) | 1,374 of 2,837 (48.4%) |
 
 | Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
 |---|---|---|---|---|---|---|
-| second stage, one fit, at the reference's false count, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +4.9 | +4.4 | +4.2 | 5 of 5; 5 of 5 | +5.0 ± 0.6; +4.4 ± 0.5 | gain → gain |
+| second stage, one fit, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +4.9 | +4.4 | +4.2 | 5 of 5; 5 of 5 | +5.0 ± 0.7; +4.4 ± 0.5 | gain → gain |
+| second stage, one fit, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | +10.7 | +10.5 | +9.4 | 5 of 5; 5 of 5 | +10.8 ± 0.7; +9.6 ± 0.5 | gain → gain |
 | second stage, one fit, every placed water, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +4.9 | +4.4 | +4.2 | 5 of 5; 5 of 5 | –; – | gain → gain |
-| second stage, mean of five fits, at the reference's false count, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +5.5 | +5.4 | +5.1 | 5 of 5; 5 of 5 | –; – | gain → gain |
+| second stage, mean of five fits, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +5.5 | +5.4 | +5.1 | 5 of 5; 5 of 5 | –; – | gain → gain |
+| second stage, mean of five fits, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | +11.3 | +11.5 | +10.3 | 5 of 5; 5 of 5 | –; – | gain → gain |
 | second stage trained on shuffled labels (control), against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | −5.8 | −5.5 | −4.9 | 0 of 5; 0 of 5 | –; – | loss → loss |
 | second stage also trained on the other four structures, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +4.8 | +4.5 | +4.4 | 5 of 5; 5 of 5 | –; – | gain → gain |
+
+The second stage's thresholds were set to match the reference pipeline's false count; by this tally its lists end at or below it (false waters, deposited: second stage, one fit 10,062; second stage, mean of five fits 10,023; reference pipeline 10,280).
+
+**Tied scores: the same pipelines with the ensemble averaged in double precision**
+
+| Pipeline | placed | recovered, deposited | false, deposited | recovered, + related | false, + related | recovered, all five | false, all five | missing waters found |
+|---|---|---|---|---|---|---|---|---|
+| Model B, original training set, 2.8 Å apart, ensemble in double precision | 13,345 | 61.9% (2,506) | 10,515 (79%) | 59.9% (3,325) | 9,614 (72%) | 54.8% (3,774) | 9,109 (68%) | 1,268 of 2,837 (44.7%) |
+| reference pipeline, ensemble in double precision | 13,323 | 66.1% (2,679) | 10,280 (77%) | 63.6% (3,529) | 9,337 (70%) | 57.6% (3,967) | 8,847 (66%) | 1,288 of 2,837 (45.4%) |
+
+| Pipeline, against | same-false gain: deposited | + related | all five | structures with a gain (deposited; all five) | over seeds or refits (deposited; all five) | reading: deposited → all five |
+|---|---|---|---|---|---|---|
+| Model B, original training set, 2.8 Å apart, ensemble in double precision, against Model B, original training set, 2.8 Å apart (the published pipeline) | +0.0 | +0.0 | +0.0 | 0 of 5; 0 of 5 | –; – | unclear → unclear |
+| Model B, original training set, 2.8 Å apart, ensemble in double precision, against Dowser energy alone, ties ordered by the energy, 2.8 Å apart | +3.4 | +3.5 | +3.3 | 4 of 5; 5 of 5 | –; – | gain → gain |
+| reference pipeline, ensemble in double precision, against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | +0.0 | +0.0 | +0.0 | 0 of 5; 0 of 5 | –; – | unclear → unclear |
+| reference pipeline, ensemble in double precision, against Dowser energy alone, ties ordered by the energy, 2.4 Å apart | +5.6 | +5.9 | +5.1 | 4 of 5; 5 of 5 | –; – | gain → gain |
+
+The energy baseline's scores were stored in single precision, where every point with an energy below about −17 has p = 1 exactly, and tied points were placed in the order of the grid. Ordered by the energy, energy alone recovers 60.2% instead of 58.4% at 2.8 Å (15,330 against 15,413 false); with the ties in random order, 58.6–59.6% (10 draws). Network ensembles tie as well, because the mean of five single-precision probabilities takes few distinct values near 1. Model B, original training set, 2.8 Å apart (the published pipeline): 42,795 of 488,167 points with p ≥ 0.5 share their score with another point (0 in double precision); with the ensemble in double precision, recovered 2,506 → 2,506 and false 10,514 → 10,515 (+0.00 points at the same false count); reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart): 7,824 of 323,124 points with p ≥ 0.5 share their score with another point (0 in double precision); with the ensemble in double precision, recovered 2,679 → 2,679 and false 10,280 → 10,280 (+0.00 points at the same false count). Differences below 1 point are not read as gains or losses.
 
 **Random points, tallied the same way** (mean of 10 draws, lowest–highest draw in brackets; points more than 2.4 Å apart)
 
@@ -439,85 +481,105 @@ The reference pipeline's placed waters: 3,043 within 1 Å of a deposited water, 
 |---|---|---|---|---|
 | Model B, original training set, 2.8 Å apart (the published pipeline) | 61.9% (2,506) | 81.0% (3,279) | 44.7% (1,268) | 65.5% (1,857) |
 | reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart) | 66.1% (2,679) | 87.0% (3,523) | 45.4% (1,288) | 68.3% (1,939) |
-| second stage, mean of five fits, at the reference's false count | 71.4% (2,892) | 88.9% (3,599) | 48.9% (1,387) | 68.9% (1,956) |
+| second stage, mean of five fits | 71.4% (2,892) | 88.9% (3,599) | 48.9% (1,387) | 68.9% (1,956) |
 | random candidate points | 13.4% (541) | 34.3% (1,390) | 11.7% (333) | 30.2% (856) |
 | random points with the reference pipeline's surroundings | 69.1% (2,797) | 80.0% (3,238) | 9.6% (271) | 26.1% (742) |
 
 **The reference pipeline, structure by structure**
 
-| Structure | placed | recovered, deposited | false, deposited | recovered, all five | false, all five | missing waters found |
-|---|---|---|---|---|---|---|
-| 8OM1 | 2,706 | 63.4% (980) | 1,579 (58%) | 61.1% (1,016) | 1,538 (57%) | 36 of 119 (30.3%) |
-| 7O71 | 2,730 | 68.8% (629) | 2,038 (75%) | 57.0% (772) | 1,883 (69%) | 143 of 441 (32.4%) |
-| 7R44 | 2,516 | 77.6% (415) | 2,029 (81%) | 59.8% (808) | 1,587 (63%) | 393 of 816 (48.2%) |
-| 7ZMB | 2,638 | 63.4% (559) | 2,019 (77%) | 57.8% (702) | 1,855 (70%) | 143 of 333 (42.9%) |
-| 6YJ4 | 2,733 | 55.2% (96) | 2,615 (96%) | 51.4% (669) | 1,984 (73%) | 573 of 1,128 (50.8%) |
+| Structure | placed | recovered, deposited | false, deposited | recovered, all five | false, all five | false waters that all five explains | missing waters found |
+|---|---|---|---|---|---|---|---|
+| 8OM1 | 2,706 | 63.4% (980) | 1,579 (58%) | 61.1% (1,016) | 1,538 (57%) | 41 (2.6% of the false) | 36 of 119 (30.3%) |
+| 7O71 | 2,730 | 68.8% (629) | 2,038 (75%) | 57.0% (772) | 1,883 (69%) | 155 (7.6% of the false) | 143 of 441 (32.4%) |
+| 7R44 | 2,516 | 77.6% (415) | 2,029 (81%) | 59.8% (808) | 1,587 (63%) | 442 (21.8% of the false) | 393 of 816 (48.2%) |
+| 7ZMB | 2,638 | 63.4% (559) | 2,019 (77%) | 57.8% (702) | 1,855 (70%) | 164 (8.1% of the false) | 143 of 333 (42.9%) |
+| 6YJ4 | 2,733 | 55.2% (96) | 2,615 (96%) | 51.4% (669) | 1,984 (73%) | 631 (24.1% of the false) | 573 of 1,128 (50.8%) |
 
-**Readings: 68 of 72 comparisons read the same against the deposited waters and against all five; 0 turn from a gain into a loss or back.** The ones that change: Model A, 4-2, 30 atoms, 2.8 Å apart against Model A, 4-2, 2.8 Å apart: loss → unclear (−1.8 → −0.7 points); Model C trained on crystal-water context, one water at a time against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart): loss → unclear (−1.2 → −0.5 points); Model C, two-pass, repeated once + swap step against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart): unclear → gain (+0.2 → +0.4 points); Model C, two-pass, repeated once + swap step against Model B, same training points as C (control): gain → unclear (+0.8 → +0.6 points).
+**Readings: 76 of 79 comparisons read the same against the deposited waters and against all five (48 of the 50 read as a gain or a loss keep that reading); 0 turn from a gain into a loss or back.** The ones that change: Model C, one water at a time against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart): unclear → gain (+0.9 → +1.1 points); Model C trained on crystal-water context, repeated once against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart): loss → unclear (−1.4 → −0.9 points); Model C trained on crystal-water context, one water at a time against reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart): loss → unclear (−1.2 → −0.5 points).
 
-A difference is called a gain or a loss when at least four of the five structures move that way and, where single-seed models exist on both sides, the pooled difference is larger than twice the seed-to-seed standard deviation; otherwise it is called unclear. Same-false gain = recovery minus the baseline's recovery when the baseline's list is cut at the same number of false waters, in percentage points of the set's internal waters. Seeds: the pipeline from each single-seed network against the baseline from the same seed; for the second stage, its five refits against the reference pipeline.
+A difference is called a gain or a loss when the pooled difference is at least 1 point, at least four of the five structures move that way and, where single-seed models or refits exist, at least four of the five move that way and the pooled difference is larger than twice their standard deviation (n − 1); otherwise it is called unclear. Same-false gain = recovery minus the baseline's recovery when the baseline's list is cut at the same number of false waters, in percentage points of the set's internal waters. Seeds: the pipeline from each single-seed network against the baseline from the same seed; for the second stage, its five refits against the baseline's ensemble. "Dowser energy alone, ties ordered by the energy" is the energy baseline every network pipeline is also compared with; it has no seeds.
 
 #### How many isolated false waters behave like real waters
 
-xstruct.py placed the isolated false waters between two rates of being found in another structure: random isolated points (none are real) and the structure's own waters (all are real). Waters the model lacks are probably found less often than modelled ones, which would make that share too low. The yardstick here is a set of waters known to be missing: the related structure's waters at sites where this structure has none, and how often the remaining structures have them. 7ZMB has no related structure and is left out of those columns.
+xstruct.py placed the isolated false waters between two rates of being found in another structure: random isolated points (none are real) and the structure's own waters (all are real). Three yardsticks are added here. **Known-missing waters**: the related structure's waters at sites where this structure has none, and how often the remaining three structures have them. **Known-missing waters the pipeline recovers** (like for like): the same waters, kept only where the pipeline itself places a water within 1 Å. The pipeline places waters at well-conserved sites, so the known-missing waters it recovers are found elsewhere more often than the ones it misses; a false water was placed by the pipeline, so it is compared with real waters the pipeline places. **Own waters, same targets**: the earlier yardstick with the related structure left out of the structures searched, because shares with different target structures cannot be compared. 7ZMB has no related structure and is left out of those columns.
 
-The range in brackets is the middle 95% of the share when every rate is drawn again from a binomial of its own counts (20,000 draws). It treats waters as independent of each other, so it is too narrow where neighbouring waters are found together. The last column keeps only the structures with at least 100 known-missing waters to compare.
+The range in brackets is the middle 95% of the share when every rate is drawn again from a binomial of its own counts (20,000 draws). It treats waters as independent of each other, so it is too narrow where neighbouring waters are found together. "Two structures" keeps the structures with at least 100 known-missing waters to compare; the others carry too few to give a share alone. Every share describes the isolated false waters that can be compared in at least one target structure.
 
 **Complex I, trained on X-ray proteins only** (share of isolated false waters that behave like real waters, weighted by each structure's isolated false waters)
 
-| Pipeline | radius | own waters, all four others, five structures (as published) | the same, four structures | own waters, without the related structure | known-missing waters | known-missing, carried twice | known-missing, large yardsticks only |
-|---|---|---|---|---|---|---|---|
-| published | 1.0 Å | 20% (18–22%) | 21% | 22% | 37% (31–55%) | 41% | 38% (32–46%) |
-| published | 1.5 Å | 23% (21–25%) | 23% | 25% | 38% (33–53%) | 39% | 41% (35–48%) |
-| reference | 1.0 Å | 28% (26–30%) | 28% | 29% | 48% (40–65%) | 53% | 47% (40–55%) |
-| reference | 1.5 Å | 33% (30–35%) | 33% | 36% | 54% (47–68%) | 55% | 53% (47–61%) |
-| second stage | 1.0 Å | 30% (28–33%) | 30% | 31% | 52% (43–68%) | 58% | 48% (42–57%) |
-| second stage | 1.5 Å | 33% (31–35%) | 33% | 34% | 52% (45–67%) | 52% | 52% (46–59%) |
+| Pipeline | radius | five structures: own waters, four targets (as published) | four structures: the same | four structures: own waters, same targets | four structures: known-missing | four structures: known-missing, carried twice | two structures: own waters, same targets | two structures: known-missing | two structures: known-missing the pipeline recovers (like for like) |
+|---|---|---|---|---|---|---|---|---|---|
+| published | 1.0 Å | 20% (18–22%) | 21% | 22% | 37% (31–55%) | 41% | 27% (23–33%) | 38% (32–46%) | 33% (28–40%) |
+| published | 1.5 Å | 23% (21–25%) | 23% | 25% | 38% (33–53%) | 39% | 30% (26–35%) | 41% (35–48%) | 38% (32–45%) |
+| reference | 1.0 Å | 28% (26–30%) | 28% | 29% | 48% (40–65%) | 53% | 35% (30–42%) | 47% (40–55%) | 39% (33–46%) |
+| reference | 1.5 Å | 33% (30–35%) | 33% | 36% | 54% (47–68%) | 55% | 40% (35–46%) | 53% (47–61%) | 46% (41–53%) |
+| second stage | 1.0 Å | 30% (28–33%) | 30% | 31% | 52% (43–68%) | 58% | 36% (31–43%) | 48% (42–57%) | 41% (35–48%) |
+| second stage | 1.5 Å | 33% (31–35%) | 33% | 34% | 52% (45–67%) | 52% | 39% (34–45%) | 52% (46–59%) | 46% (41–53%) |
 
-Large yardsticks: 7R44, 6YJ4. Too few known-missing waters to carry a share alone: 8OM1 (14), 7O71 (39). What the yardstick is made of differs by structure (known-missing waters to compare; own waters of the related structure to compare): 8OM1: 14; 7R44 428; 7O71: 39; 6YJ4 142; 7R44: 393; 8OM1 1,001; 6YJ4: 591; 7O71 740. Where the two numbers are close, the structure lacks most of its relative's waters and the yardstick is nearly the relative's own-water rate.
+The two structures: 7R44, 6YJ4. Too few known-missing waters to carry a share alone: 8OM1 (14), 7O71 (39). What the yardstick is made of differs by structure (known-missing waters to compare; own waters of the related structure to compare): 8OM1: 14; 7R44 428; 7O71: 39; 6YJ4 142; 7R44: 393; 8OM1 1,001; 6YJ4: 591; 7O71 740. Where the two numbers are close, the structure lacks most of its relative's waters and the yardstick is nearly the relative's own-water rate.
 
-Reference pipeline, 1.0 Å, found in at least one of the other structures (found of comparable):
+Reference pipeline, 1.0 Å, found in at least one of the three unrelated structures (found of comparable):
 
-| Structure | isolated false waters | own waters | known-missing waters | isolated false waters found | random isolated points | share |
-|---|---|---|---|---|---|---|
-| 8OM1 | 811 | 420 of 1,001 (42.0%) | 2 of 14 (14.3%) | 20 of 301 (6.6%) | 23 of 1,002 (2.3%) | 36% |
-| 7O71 | 1,568 | 440 of 740 (59.5%) | 10 of 39 (25.6%) | 183 of 1,106 (16.5%) | 52 of 1,466 (3.5%) | 59% |
-| 7R44 | 1,763 | 267 of 428 (62.4%) | 107 of 393 (27.2%) | 164 of 933 (17.6%) | 48 of 1,174 (4.1%) | 58% |
-| 6YJ4 | 2,458 | 73 of 142 (51.4%) | 334 of 591 (56.5%) | 469 of 1,787 (26.2%) | 106 of 1,474 (7.2%) | 39% |
+| Structure | isolated false waters | of them comparable | own waters | known-missing waters | known-missing the pipeline recovers | known-missing it does not recover | isolated false waters found | random isolated points | share: own waters; known-missing; like for like |
+|---|---|---|---|---|---|---|---|---|---|
+| 8OM1 | 811 | 301 | 420 of 1,001 (42.0%) | 2 of 14 (14.3%) | 1 of 11 (9.1%) | 1 of 3 (33.3%) | 20 of 301 (6.6%) | 23 of 1,002 (2.3%) | 11%; 36%; 64% |
+| 7O71 | 1,568 | 1,106 | 440 of 740 (59.5%) | 10 of 39 (25.6%) | 5 of 21 (23.8%) | 5 of 18 (27.8%) | 183 of 1,106 (16.5%) | 52 of 1,466 (3.5%) | 23%; 59%; 64% |
+| 7R44 | 1,763 | 933 | 267 of 428 (62.4%) | 107 of 393 (27.2%) | 74 of 220 (33.6%) | 33 of 173 (19.1%) | 164 of 933 (17.6%) | 48 of 1,174 (4.1%) | 23%; 58%; 46% |
+| 6YJ4 | 2,458 | 1,787 | 73 of 142 (51.4%) | 334 of 591 (56.5%) | 214 of 340 (62.9%) | 120 of 251 (47.8%) | 469 of 1,787 (26.2%) | 106 of 1,474 (7.2%) | 43%; 39%; 34% |
+
+Direct count, reference pipeline, 1.0 Å: isolated false waters with a water of the related structure within 1 Å (of all, comparable or not), and of the others, how many are found in the three unrelated structures (found of comparable):
+
+| Structure | isolated false waters: water of the related structure within 1 Å | random isolated points: the same | the others: found in the unrelated structures | random points, the others |
+|---|---|---|---|---|
+| 8OM1 | 23 of 811 (2.8%) | 6 of 2,000 (0.3%) | 19 of 291 (6.5%) | 23 of 1,000 (2.3%) |
+| 7O71 | 27 of 1,568 (1.7%) | 5 of 2,000 (0.2%) | 174 of 1,083 (16.1%) | 51 of 1,461 (3.5%) |
+| 7R44 | 436 of 1,763 (24.7%) | 104 of 2,000 (5.2%) | 76 of 652 (11.7%) | 35 of 1,097 (3.2%) |
+| 6YJ4 | 477 of 2,458 (19.4%) | 77 of 2,000 (3.9%) | 246 of 1,405 (17.5%) | 77 of 1,408 (5.5%) |
 
 **Complex I, leave-one-structure-out** (share of isolated false waters that behave like real waters, weighted by each structure's isolated false waters)
 
-| Pipeline | radius | own waters, all four others, five structures (as published) | the same, four structures | own waters, without the related structure | known-missing waters | known-missing, carried twice | known-missing, large yardsticks only |
-|---|---|---|---|---|---|---|---|
-| published | 1.0 Å | 25% (23–27%) | 26% | 26% | 44% (36–62%) | 48% | 44% (38–52%) |
-| published | 1.5 Å | 26% (24–28%) | 27% | 28% | 43% (36–57%) | 43% | 44% (38–50%) |
-| reference | 1.0 Å | 29% (27–32%) | 30% | 30% | 50% (41–66%) | 55% | 48% (41–56%) |
-| reference | 1.5 Å | 33% (31–35%) | 34% | 34% | 53% (45–66%) | 53% | 51% (45–59%) |
-| second stage | 1.0 Å | 32% (29–34%) | 33% | 33% | 56% (46–69%) | 60% | 50% (43–58%) |
-| second stage | 1.5 Å | 34% (32–37%) | 35% | 36% | 54% (47–68%) | 55% | 54% (48–61%) |
+| Pipeline | radius | five structures: own waters, four targets (as published) | four structures: the same | four structures: own waters, same targets | four structures: known-missing | four structures: known-missing, carried twice | two structures: own waters, same targets | two structures: known-missing | two structures: known-missing the pipeline recovers (like for like) |
+|---|---|---|---|---|---|---|---|---|---|
+| published | 1.0 Å | 25% (23–27%) | 26% | 26% | 44% (36–62%) | 48% | 33% (28–39%) | 44% (38–52%) | 39% (33–46%) |
+| published | 1.5 Å | 26% (24–28%) | 27% | 28% | 43% (36–57%) | 43% | 33% (28–38%) | 44% (38–50%) | 41% (35–47%) |
+| reference | 1.0 Å | 29% (27–32%) | 30% | 30% | 50% (41–66%) | 55% | 35% (30–42%) | 48% (41–56%) | 41% (35–49%) |
+| reference | 1.5 Å | 33% (31–35%) | 34% | 34% | 53% (45–66%) | 53% | 38% (33–44%) | 51% (45–59%) | 46% (40–53%) |
+| second stage | 1.0 Å | 32% (29–34%) | 33% | 33% | 56% (46–69%) | 60% | 38% (32–45%) | 50% (43–58%) | 42% (37–50%) |
+| second stage | 1.5 Å | 34% (32–37%) | 35% | 36% | 54% (47–68%) | 55% | 41% (36–47%) | 54% (48–61%) | 49% (43–57%) |
 
-Large yardsticks: 7R44, 6YJ4. Too few known-missing waters to carry a share alone: 8OM1 (14), 7O71 (39). What the yardstick is made of differs by structure (known-missing waters to compare; own waters of the related structure to compare): 8OM1: 14; 7R44 428; 7O71: 39; 6YJ4 142; 7R44: 393; 8OM1 1,001; 6YJ4: 591; 7O71 740. Where the two numbers are close, the structure lacks most of its relative's waters and the yardstick is nearly the relative's own-water rate.
+The two structures: 7R44, 6YJ4. Too few known-missing waters to carry a share alone: 8OM1 (14), 7O71 (39). What the yardstick is made of differs by structure (known-missing waters to compare; own waters of the related structure to compare): 8OM1: 14; 7R44 428; 7O71: 39; 6YJ4 142; 7R44: 393; 8OM1 1,001; 6YJ4: 591; 7O71 740. Where the two numbers are close, the structure lacks most of its relative's waters and the yardstick is nearly the relative's own-water rate.
 
-Reference pipeline, 1.0 Å, found in at least one of the other structures (found of comparable):
+Reference pipeline, 1.0 Å, found in at least one of the three unrelated structures (found of comparable):
 
-| Structure | isolated false waters | own waters | known-missing waters | isolated false waters found | random isolated points | share |
-|---|---|---|---|---|---|---|
-| 8OM1 | 774 | 420 of 1,001 (42.0%) | 2 of 14 (14.3%) | 22 of 312 (7.1%) | 23 of 1,002 (2.3%) | 40% |
-| 7O71 | 1,506 | 440 of 740 (59.5%) | 10 of 39 (25.6%) | 179 of 1,057 (16.9%) | 52 of 1,466 (3.5%) | 61% |
-| 7R44 | 1,761 | 267 of 428 (62.4%) | 107 of 393 (27.2%) | 171 of 957 (17.9%) | 48 of 1,174 (4.1%) | 60% |
-| 6YJ4 | 2,398 | 73 of 142 (51.4%) | 334 of 591 (56.5%) | 472 of 1,774 (26.6%) | 106 of 1,474 (7.2%) | 39% |
+| Structure | isolated false waters | of them comparable | own waters | known-missing waters | known-missing the pipeline recovers | known-missing it does not recover | isolated false waters found | random isolated points | share: own waters; known-missing; like for like |
+|---|---|---|---|---|---|---|---|---|---|
+| 8OM1 | 774 | 312 | 420 of 1,001 (42.0%) | 2 of 14 (14.3%) | 1 of 9 (11.1%) | 1 of 5 (20.0%) | 22 of 312 (7.1%) | 23 of 1,002 (2.3%) | 12%; 40%; 54% |
+| 7O71 | 1,506 | 1,057 | 440 of 740 (59.5%) | 10 of 39 (25.6%) | 6 of 19 (31.6%) | 4 of 20 (20.0%) | 179 of 1,057 (16.9%) | 52 of 1,466 (3.5%) | 24%; 61%; 48% |
+| 7R44 | 1,761 | 957 | 267 of 428 (62.4%) | 107 of 393 (27.2%) | 72 of 219 (32.9%) | 35 of 174 (20.1%) | 171 of 957 (17.9%) | 48 of 1,174 (4.1%) | 24%; 60%; 48% |
+| 6YJ4 | 2,398 | 1,774 | 73 of 142 (51.4%) | 334 of 591 (56.5%) | 224 of 366 (61.2%) | 110 of 225 (48.9%) | 472 of 1,774 (26.6%) | 106 of 1,474 (7.2%) | 44%; 39%; 36% |
+
+Direct count, reference pipeline, 1.0 Å: isolated false waters with a water of the related structure within 1 Å (of all, comparable or not), and of the others, how many are found in the three unrelated structures (found of comparable):
+
+| Structure | isolated false waters: water of the related structure within 1 Å | random isolated points: the same | the others: found in the unrelated structures | random points, the others |
+|---|---|---|---|---|
+| 8OM1 | 22 of 774 (2.8%) | 6 of 2,000 (0.3%) | 21 of 303 (6.9%) | 23 of 1,000 (2.3%) |
+| 7O71 | 27 of 1,506 (1.8%) | 5 of 2,000 (0.2%) | 174 of 1,036 (16.8%) | 51 of 1,461 (3.5%) |
+| 7R44 | 444 of 1,761 (25.2%) | 104 of 2,000 (5.2%) | 77 of 677 (11.4%) | 35 of 1,097 (3.2%) |
+| 6YJ4 | 485 of 2,398 (20.2%) | 77 of 2,000 (3.9%) | 238 of 1,377 (17.3%) | 77 of 1,408 (5.5%) |
 
 The published estimate is reproduced: Complex I, trained on X-ray proteins only, 1.0 Å: 27.9% here, 27.9% published; Complex I, trained on X-ray proteins only, 1.5 Å: 32.6% here, 32.6% published; Complex I, leave-one-structure-out, 1.0 Å: 29.2% here, 29.2% published; Complex I, leave-one-structure-out, 1.5 Å: 32.9% here, 32.9% published.
 
-What pushes the known-missing share, and which way:
+What pushes the shares, and which way:
 
+- Selection: the pipeline recovers the better-conserved known-missing waters, so the yardstick of all known-missing waters is too low and its share too high. The like-for-like column removes the part of this that can be measured.
 - The yardstick waters are modelled in one other structure, so they are better ordered than a typical unmodelled water: too high a yardstick, share too low.
 - Some of them are missing here because the site differs between the two structures; such waters are found less often elsewhere: too low a yardstick, share too high.
 - Placed waters sit on grid points, up to about 1 Å from a site, and yardstick waters on refined positions: share too low at 1.0 Å, less so at 1.5 Å.
 - Random points are less water-like than points a model picks; a wrong placement may still land on another structure's water more often than a random point: share too high.
-- The related structure is left out of the structures searched, so every rate is lower than in the published estimate; the three rates are affected alike.
+- The related structure is left out of the structures searched, so every rate is lower than in the published estimate and the shares are not comparable with it; the own-water share on the same targets is the one to compare with.
+- Two structures carry the estimate; the other two with a related structure have too few known-missing waters, and 7ZMB has none.
 
-The inputs push both ways, so the known-missing share is an estimate, not a bound.
+The inputs push both ways, so every column is an estimate, not a bound.
 
 #### Limits
 

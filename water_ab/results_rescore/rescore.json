@@ -20,6 +20,7 @@
    "k30",
    "mine",
    "stage2",
+   "ties",
    "train",
    "train64"
   ]
@@ -5849,7 +5850,11 @@
         "missing_found15": 1834
        }
       }
-     ]
+     ],
+     "tied": {
+      "points": 702338,
+      "tied": 205760
+     }
     },
     "train/base/s24": {
      "group": "train",
@@ -10778,7 +10783,9 @@
      "label": "Model B, near-miss + hard negatives (best so far)",
      "t": 0.5,
      "list": true,
-     "base": [],
+     "base": [
+      "ab/Efull@2.4"
+     ],
      "gate": {
       "file": "results_wctx/wctx.json",
       "placed": 13562,
@@ -11162,7 +11169,11 @@
         "missing_found15": 1902
        }
       }
-     ]
+     ],
+     "tied": {
+      "points": 382346,
+      "tied": 10636
+     }
     },
     "ctx/ctl": {
      "group": "ctx",
@@ -17135,11 +17146,12 @@
     },
     "stage2/single": {
      "group": "stage2",
-     "label": "second stage, one fit, at the reference's false count",
+     "label": "second stage, one fit",
      "t": 0.0035624072931446705,
      "list": true,
      "base": [
-      "ctx/ref"
+      "ctx/ref",
+      "ab/Efull@2.4"
      ],
      "gate": {
       "file": "results_position/position.json",
@@ -17747,11 +17759,12 @@
     },
     "stage2/mean": {
      "group": "stage2",
-     "label": "second stage, mean of five fits, at the reference's false count",
+     "label": "second stage, mean of five fits",
      "t": 0.005880366077187782,
      "list": true,
      "base": [
-      "ctx/ref"
+      "ctx/ref",
+      "ab/Efull@2.4"
      ],
      "gate": {
       "file": "results_position/ensemble.json",
@@ -18164,6 +18177,412 @@
        }
       }
      }
+    },
+    "ties/B64@2.8": {
+     "group": "ties",
+     "label": "Model B, original training set, 2.8 \u00c5 apart, ensemble in double precision",
+     "t": 0.5,
+     "list": true,
+     "base": [
+      "train/base/pub",
+      "ab/Efull@2.8"
+     ],
+     "gate": {},
+     "refs": {
+      "deposited": {
+       "placed": 14422,
+       "false": 11792,
+       "rec": 2313,
+       "n_int": 4050,
+       "missing_int": 0,
+       "missing_found": 0,
+       "rec15": 3238,
+       "missing_found15": 0,
+       "by_structure": {
+        "8OM1": {
+         "placed": 2944,
+         "false": 1954,
+         "rec": 866,
+         "n_int": 1545,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 1214,
+         "missing_found15": 0
+        },
+        "7O71": {
+         "placed": 3006,
+         "false": 2420,
+         "rec": 529,
+         "n_int": 914,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 733,
+         "missing_found15": 0
+        },
+        "7R44": {
+         "placed": 2648,
+         "false": 2221,
+         "rec": 364,
+         "n_int": 535,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 469,
+         "missing_found15": 0
+        },
+        "7ZMB": {
+         "placed": 2894,
+         "false": 2378,
+         "rec": 463,
+         "n_int": 882,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 684,
+         "missing_found15": 0
+        },
+        "6YJ4": {
+         "placed": 2930,
+         "false": 2819,
+         "rec": 91,
+         "n_int": 174,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 138,
+         "missing_found15": 0
+        }
+       }
+      },
+      "related": {
+       "placed": 14422,
+       "false": 10959,
+       "rec": 3050,
+       "n_int": 5547,
+       "missing_int": 1497,
+       "missing_found": 737,
+       "rec15": 4332,
+       "missing_found15": 1094,
+       "by_structure": {
+        "8OM1": {
+         "placed": 2944,
+         "false": 1937,
+         "rec": 882,
+         "n_int": 1572,
+         "missing_int": 27,
+         "missing_found": 16,
+         "rec15": 1237,
+         "missing_found15": 23
+        },
+        "7O71": {
+         "placed": 3006,
+         "false": 2390,
+         "rec": 556,
+         "n_int": 961,
+         "missing_int": 47,
+         "missing_found": 27,
+         "rec15": 775,
+         "missing_found15": 42
+        },
+        "7R44": {
+         "placed": 2648,
+         "false": 1870,
+         "rec": 673,
+         "n_int": 1232,
+         "missing_int": 697,
+         "missing_found": 309,
+         "rec15": 964,
+         "missing_found15": 495
+        },
+        "7ZMB": {
+         "placed": 2894,
+         "false": 2378,
+         "rec": 463,
+         "n_int": 882,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 684,
+         "missing_found15": 0
+        },
+        "6YJ4": {
+         "placed": 2930,
+         "false": 2384,
+         "rec": 476,
+         "n_int": 900,
+         "missing_int": 726,
+         "missing_found": 385,
+         "rec15": 672,
+         "missing_found15": 534
+        }
+       }
+      },
+      "all": {
+       "placed": 14422,
+       "false": 10462,
+       "rec": 3487,
+       "n_int": 6887,
+       "missing_int": 2837,
+       "missing_found": 1174,
+       "rec15": 5079,
+       "missing_found15": 1841,
+       "by_structure": {
+        "8OM1": {
+         "placed": 2944,
+         "false": 1915,
+         "rec": 900,
+         "n_int": 1664,
+         "missing_int": 119,
+         "missing_found": 34,
+         "rec15": 1276,
+         "missing_found15": 62
+        },
+        "7O71": {
+         "placed": 3006,
+         "false": 2254,
+         "rec": 675,
+         "n_int": 1355,
+         "missing_int": 441,
+         "missing_found": 146,
+         "rec15": 994,
+         "missing_found15": 261
+        },
+        "7R44": {
+         "placed": 2648,
+         "false": 1826,
+         "rec": 712,
+         "n_int": 1351,
+         "missing_int": 816,
+         "missing_found": 348,
+         "rec15": 1025,
+         "missing_found15": 556
+        },
+        "7ZMB": {
+         "placed": 2894,
+         "false": 2218,
+         "rec": 600,
+         "n_int": 1215,
+         "missing_int": 333,
+         "missing_found": 137,
+         "rec15": 890,
+         "missing_found15": 206
+        },
+        "6YJ4": {
+         "placed": 2930,
+         "false": 2249,
+         "rec": 600,
+         "n_int": 1302,
+         "missing_int": 1128,
+         "missing_found": 509,
+         "rec15": 894,
+         "missing_found15": 756
+        }
+       }
+      }
+     },
+     "tied": {
+      "points": 702338,
+      "tied": 0
+     }
+    },
+    "ties/ref64": {
+     "group": "ties",
+     "label": "reference pipeline, ensemble in double precision",
+     "t": 0.5,
+     "list": true,
+     "base": [
+      "ctx/ref",
+      "ab/Efull@2.4"
+     ],
+     "gate": {},
+     "refs": {
+      "deposited": {
+       "placed": 13563,
+       "false": 10605,
+       "rec": 2569,
+       "n_int": 4050,
+       "missing_int": 0,
+       "missing_found": 0,
+       "rec15": 3505,
+       "missing_found15": 0,
+       "by_structure": {
+        "8OM1": {
+         "placed": 2826,
+         "false": 1720,
+         "rec": 949,
+         "n_int": 1545,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 1322,
+         "missing_found15": 0
+        },
+        "7O71": {
+         "placed": 2806,
+         "false": 2135,
+         "rec": 606,
+         "n_int": 914,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 784,
+         "missing_found15": 0
+        },
+        "7R44": {
+         "placed": 2515,
+         "false": 2032,
+         "rec": 405,
+         "n_int": 535,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 503,
+         "missing_found15": 0
+        },
+        "7ZMB": {
+         "placed": 2630,
+         "false": 2053,
+         "rec": 512,
+         "n_int": 882,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 744,
+         "missing_found15": 0
+        },
+        "6YJ4": {
+         "placed": 2786,
+         "false": 2665,
+         "rec": 97,
+         "n_int": 174,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 152,
+         "missing_found15": 0
+        }
+       }
+      },
+      "related": {
+       "placed": 13563,
+       "false": 9674,
+       "rec": 3395,
+       "n_int": 5547,
+       "missing_int": 1497,
+       "missing_found": 826,
+       "rec15": 4674,
+       "missing_found15": 1169,
+       "by_structure": {
+        "8OM1": {
+         "placed": 2826,
+         "false": 1698,
+         "rec": 970,
+         "n_int": 1572,
+         "missing_int": 27,
+         "missing_found": 21,
+         "rec15": 1345,
+         "missing_found15": 23
+        },
+        "7O71": {
+         "placed": 2806,
+         "false": 2109,
+         "rec": 630,
+         "n_int": 961,
+         "missing_int": 47,
+         "missing_found": 24,
+         "rec15": 826,
+         "missing_found15": 42
+        },
+        "7R44": {
+         "placed": 2515,
+         "false": 1620,
+         "rec": 768,
+         "n_int": 1232,
+         "missing_int": 697,
+         "missing_found": 363,
+         "rec15": 1027,
+         "missing_found15": 524
+        },
+        "7ZMB": {
+         "placed": 2630,
+         "false": 2053,
+         "rec": 512,
+         "n_int": 882,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 744,
+         "missing_found15": 0
+        },
+        "6YJ4": {
+         "placed": 2786,
+         "false": 2194,
+         "rec": 515,
+         "n_int": 900,
+         "missing_int": 726,
+         "missing_found": 418,
+         "rec15": 732,
+         "missing_found15": 580
+        }
+       }
+      },
+      "all": {
+       "placed": 13563,
+       "false": 9190,
+       "rec": 3814,
+       "n_int": 6887,
+       "missing_int": 2837,
+       "missing_found": 1245,
+       "rec15": 5405,
+       "missing_found15": 1900,
+       "by_structure": {
+        "8OM1": {
+         "placed": 2826,
+         "false": 1681,
+         "rec": 984,
+         "n_int": 1664,
+         "missing_int": 119,
+         "missing_found": 35,
+         "rec15": 1372,
+         "missing_found15": 50
+        },
+        "7O71": {
+         "placed": 2806,
+         "false": 1974,
+         "rec": 747,
+         "n_int": 1355,
+         "missing_int": 441,
+         "missing_found": 141,
+         "rec15": 1049,
+         "missing_found15": 265
+        },
+        "7R44": {
+         "placed": 2515,
+         "false": 1586,
+         "rec": 798,
+         "n_int": 1351,
+         "missing_int": 816,
+         "missing_found": 393,
+         "rec15": 1081,
+         "missing_found15": 578
+        },
+        "7ZMB": {
+         "placed": 2630,
+         "false": 1898,
+         "rec": 643,
+         "n_int": 1215,
+         "missing_int": 333,
+         "missing_found": 131,
+         "rec15": 947,
+         "missing_found15": 203
+        },
+        "6YJ4": {
+         "placed": 2786,
+         "false": 2051,
+         "rec": 642,
+         "n_int": 1302,
+         "missing_int": 1128,
+         "missing_found": 545,
+         "rec15": 956,
+         "missing_found15": 804
+        }
+       }
+      }
+     },
+     "tied": {
+      "points": 382346,
+      "tied": 0
+     }
     }
    },
    "comparisons": {
@@ -18248,9 +18667,9 @@
       }
      },
      "verdict": {
-      "deposited": "gain",
-      "related": "gain",
-      "all": "gain"
+      "deposited": "unclear",
+      "related": "unclear",
+      "all": "unclear"
      }
     },
     "ab/A_h4@2.8|ab/E@2.8": {
@@ -18571,7 +18990,7 @@
      "verdict": {
       "deposited": "unclear",
       "related": "unclear",
-      "all": "loss"
+      "all": "unclear"
      }
     },
     "ab/B_h4@2.8|ab/Efull@2.8": {
@@ -18763,7 +19182,7 @@
      "verdict": {
       "deposited": "unclear",
       "related": "unclear",
-      "all": "loss"
+      "all": "unclear"
      }
     },
     "ab/B_h4@2.4|ab/Efull@2.4": {
@@ -20189,8 +20608,8 @@
      },
      "verdict": {
       "deposited": "unclear",
-      "related": "gain",
-      "all": "gain"
+      "related": "unclear",
+      "all": "unclear"
      }
     },
     "train/shell/pub|train/base/pub": {
@@ -21021,6 +21440,49 @@
       "all": "gain"
      }
     },
+    "ctx/ref|ab/Efull@2.4": {
+     "deposited": {
+      "d_rec": -3.7037037037037037,
+      "d_false": -8629,
+      "gain": 2.3950617283950635,
+      "gain_by_structure": {
+       "8OM1": 2.718446601941743,
+       "7O71": 2.625820568927793,
+       "7R44": 2.242990654205599,
+       "7ZMB": 2.3809523809523867,
+       "6YJ4": -1.724137931034484
+      }
+     },
+     "related": {
+      "d_rec": -3.623580313683072,
+      "d_false": -8586,
+      "gain": 2.992608617270598,
+      "gain_by_structure": {
+       "8OM1": 2.862595419847331,
+       "7O71": 2.7055150884495376,
+       "7R44": 4.70779220779221,
+       "7ZMB": 2.3809523809523867,
+       "6YJ4": 1.3333333333333357
+      }
+     },
+     "all": {
+      "d_rec": -4.9223174096123135,
+      "d_false": -8451,
+      "gain": 2.2651372150428344,
+      "gain_by_structure": {
+       "8OM1": 2.5841346153846203,
+       "7O71": 1.2546125461254576,
+       "7R44": 5.033308660251663,
+       "7ZMB": 2.139917695473251,
+       "6YJ4": -0.3072196620583725
+      }
+     },
+     "verdict": {
+      "deposited": "gain",
+      "related": "gain",
+      "all": "gain"
+     }
+    },
     "ctx/ctl|ctx/ref": {
      "deposited": {
       "d_rec": 0.2716049382716049,
@@ -21633,8 +22095,8 @@
      },
      "verdict": {
       "deposited": "unclear",
-      "related": "loss",
-      "all": "loss"
+      "related": "unclear",
+      "all": "unclear"
      }
     },
     "ctx/wXp|ctx/ref": {
@@ -22927,9 +23389,9 @@
       }
      },
      "verdict": {
-      "deposited": "loss",
-      "related": "loss",
-      "all": "loss"
+      "deposited": "unclear",
+      "related": "unclear",
+      "all": "unclear"
      }
     },
     "ctx/jctl|ctx/ref": {
@@ -23144,7 +23606,7 @@
      "verdict": {
       "deposited": "unclear",
       "related": "unclear",
-      "all": "loss"
+      "all": "unclear"
      }
     },
     "ctx/kwP|ctx/ref": {
@@ -23442,7 +23904,7 @@
      "verdict": {
       "deposited": "loss",
       "related": "loss",
-      "all": "loss"
+      "all": "unclear"
      }
     },
     "mine/both|ctx/ref": {
@@ -23657,6 +24119,112 @@
       "all": "gain"
      }
     },
+    "stage2/single|ab/Efull@2.4": {
+     "deposited": {
+      "d_rec": 2.54320987654321,
+      "d_false": -8717,
+      "gain": 8.814814814814817,
+      "seed_d_rec": [
+       2.54320987654321,
+       2.9382716049382718,
+       2.691358024691358,
+       3.3333333333333335,
+       1.7777777777777777
+      ],
+      "seed_d_false": [
+       -8717,
+       -8745,
+       -8738,
+       -8702,
+       -8708
+      ],
+      "gain_by_structure": {
+       "8OM1": 9.773462783171517,
+       "7O71": 7.658643326039382,
+       "7R44": 9.719626168224295,
+       "7ZMB": 8.616780045351476,
+       "6YJ4": 6.896551724137936
+      },
+      "seed_gain": [
+       8.814814814814817,
+       9.25925925925926,
+       9.012345679012348,
+       9.555555555555557,
+       8.024691358024697
+      ]
+     },
+     "related": {
+      "d_rec": 2.037137191274563,
+      "d_false": -8729,
+      "gain": 8.90571480079322,
+      "seed_d_rec": [
+       2.037137191274563,
+       2.577970073913827,
+       2.199387056066342,
+       2.7041644131963225,
+       1.6585541734270777
+      ],
+      "seed_d_false": [
+       -8729,
+       -8776,
+       -8759,
+       -8719,
+       -8731
+      ],
+      "gain_by_structure": {
+       "8OM1": 9.541984732824424,
+       "7O71": 6.867845993756511,
+       "7R44": 9.983766233766225,
+       "7ZMB": 8.616780045351476,
+       "6YJ4": 9.111111111111114
+      },
+      "seed_gain": [
+       8.90571480079322,
+       9.50063097169641,
+       9.12204795384892,
+       9.572742022714976,
+       8.52713178294573
+      ]
+     },
+     "all": {
+      "d_rec": 0.18876143458690287,
+      "d_false": -8638,
+      "gain": 7.68113837665166,
+      "seed_d_rec": [
+       0.18876143458690287,
+       0.914766952228837,
+       0.26136198635109625,
+       0.7550457383476115,
+       0.014520110352838681
+      ],
+      "seed_d_false": [
+       -8638,
+       -8705,
+       -8659,
+       -8630,
+       -8639
+      ],
+      "gain_by_structure": {
+       "8OM1": 9.194711538461533,
+       "7O71": 5.0184501845018445,
+       "7R44": 9.77054034048853,
+       "7ZMB": 7.736625514403293,
+       "6YJ4": 6.298003072196622
+      },
+      "seed_gain": [
+       7.68113837665166,
+       8.479744446057794,
+       7.753738928415856,
+       8.232902570059537,
+       7.5068970524175995
+      ]
+     },
+     "verdict": {
+      "deposited": "gain",
+      "related": "gain",
+      "all": "gain"
+     }
+    },
     "stage2/single_all|ctx/ref": {
      "deposited": {
       "d_rec": 6.246913580246914,
@@ -23743,6 +24311,49 @@
       "all": "gain"
      }
     },
+    "stage2/mean|ab/Efull@2.4": {
+     "deposited": {
+      "d_rec": 4.0246913580246915,
+      "d_false": -8725,
+      "gain": 10.320987654320987,
+      "gain_by_structure": {
+       "8OM1": 10.48543689320389,
+       "7O71": 9.84682713347921,
+       "7R44": 11.028037383177562,
+       "7ZMB": 11.337868480725618,
+       "6YJ4": 6.321839080459775
+      }
+     },
+     "related": {
+      "d_rec": 3.4613304488912924,
+      "d_false": -8757,
+      "gain": 10.38399134667388,
+      "gain_by_structure": {
+       "8OM1": 10.368956743002535,
+       "7O71": 9.469302809573357,
+       "7R44": 11.201298701298697,
+       "7ZMB": 11.337868480725618,
+       "6YJ4": 9.333333333333329
+      }
+     },
+     "all": {
+      "d_rec": 1.4520110352838682,
+      "d_false": -8676,
+      "gain": 8.958908087701467,
+      "gain_by_structure": {
+       "8OM1": 9.975961538461533,
+       "7O71": 7.380073800738003,
+       "7R44": 10.658771280532939,
+       "7ZMB": 9.465020576131685,
+       "6YJ4": 7.219662058371739
+      }
+     },
+     "verdict": {
+      "deposited": "gain",
+      "related": "gain",
+      "all": "gain"
+     }
+    },
     "stage2/control|ctx/ref": {
      "deposited": {
       "d_rec": -5.037037037037037,
@@ -23784,6 +24395,178 @@
       "deposited": "loss",
       "related": "loss",
       "all": "loss"
+     }
+    },
+    "ties/B64@2.8|train/base/pub": {
+     "deposited": {
+      "d_rec": -0.2222222222222222,
+      "d_false": 18,
+      "gain": -0.22222222222222143,
+      "gain_by_structure": {
+       "8OM1": 0.0,
+       "7O71": 0.0,
+       "7R44": -0.3738317757009355,
+       "7ZMB": -0.5668934240362802,
+       "6YJ4": -1.1494252873563227
+      }
+     },
+     "related": {
+      "d_rec": -0.0360555255092843,
+      "d_false": 13,
+      "gain": -0.03605552550928337,
+      "gain_by_structure": {
+       "8OM1": 0.0,
+       "7O71": 0.0,
+       "7R44": 0.08116883116883145,
+       "7ZMB": -0.5668934240362802,
+       "6YJ4": 0.22222222222222143
+      }
+     },
+     "all": {
+      "d_rec": -0.029040220705677362,
+      "d_false": 12,
+      "gain": -0.029040220705674358,
+      "gain_by_structure": {
+       "8OM1": -0.0600961538461533,
+       "7O71": -0.14760147601476348,
+       "7R44": 0.07401924500370427,
+       "7ZMB": -0.16460905349794075,
+       "6YJ4": 0.15360983102918624
+      }
+     },
+     "verdict": {
+      "deposited": "unclear",
+      "related": "unclear",
+      "all": "unclear"
+     }
+    },
+    "ties/B64@2.8|ab/Efull@2.8": {
+     "deposited": {
+      "d_rec": -3.1358024691358026,
+      "d_false": -3538,
+      "gain": -2.0,
+      "gain_by_structure": {
+       "8OM1": -2.3300970873786397,
+       "7O71": -3.0634573304157513,
+       "7R44": -0.747663551401871,
+       "7ZMB": -1.2471655328798192,
+       "6YJ4": -2.2988505747126453
+      }
+     },
+     "related": {
+      "d_rec": -3.2089417703263026,
+      "d_false": -3490,
+      "gain": -2.1813592933117008,
+      "gain_by_structure": {
+       "8OM1": -2.2900763358778633,
+       "7O71": -2.2892819979188346,
+       "7R44": -2.1103896103896105,
+       "7ZMB": -1.2471655328798192,
+       "6YJ4": -3.0
+      }
+     },
+     "all": {
+      "d_rec": -3.5283868157397995,
+      "d_false": -3432,
+      "gain": -1.8585741251633507,
+      "gain_by_structure": {
+       "8OM1": -2.34375,
+       "7O71": -2.066420664206646,
+       "7R44": -1.1843079200592115,
+       "7ZMB": -1.3168724279835402,
+       "6YJ4": -2.2273425499232005
+      }
+     },
+     "verdict": {
+      "deposited": "loss",
+      "related": "loss",
+      "all": "loss"
+     }
+    },
+    "ties/ref64|ctx/ref": {
+     "deposited": {
+      "d_rec": 0.0,
+      "d_false": 1,
+      "gain": 0.0,
+      "gain_by_structure": {
+       "8OM1": 0.0,
+       "7O71": 0.0,
+       "7R44": 0.0,
+       "7ZMB": 0.0,
+       "6YJ4": 0.0
+      }
+     },
+     "related": {
+      "d_rec": 0.0,
+      "d_false": 1,
+      "gain": 0.0,
+      "gain_by_structure": {
+       "8OM1": 0.0,
+       "7O71": 0.0,
+       "7R44": 0.0,
+       "7ZMB": 0.0,
+       "6YJ4": 0.0
+      }
+     },
+     "all": {
+      "d_rec": 0.0,
+      "d_false": 1,
+      "gain": -0.014520110352833626,
+      "gain_by_structure": {
+       "8OM1": -0.0600961538461533,
+       "7O71": 0.0,
+       "7R44": 0.0,
+       "7ZMB": 0.0,
+       "6YJ4": 0.0
+      }
+     },
+     "verdict": {
+      "deposited": "unclear",
+      "related": "unclear",
+      "all": "unclear"
+     }
+    },
+    "ties/ref64|ab/Efull@2.4": {
+     "deposited": {
+      "d_rec": -3.7037037037037037,
+      "d_false": -8628,
+      "gain": 2.3950617283950635,
+      "gain_by_structure": {
+       "8OM1": 2.718446601941743,
+       "7O71": 2.625820568927793,
+       "7R44": 2.242990654205599,
+       "7ZMB": 2.3809523809523867,
+       "6YJ4": -1.724137931034484
+      }
+     },
+     "related": {
+      "d_rec": -3.623580313683072,
+      "d_false": -8585,
+      "gain": 2.992608617270598,
+      "gain_by_structure": {
+       "8OM1": 2.862595419847331,
+       "7O71": 2.7055150884495376,
+       "7R44": 4.70779220779221,
+       "7ZMB": 2.3809523809523867,
+       "6YJ4": 1.3333333333333357
+      }
+     },
+     "all": {
+      "d_rec": -4.9223174096123135,
+      "d_false": -8450,
+      "gain": 2.2506171046900008,
+      "gain_by_structure": {
+       "8OM1": 2.5841346153846203,
+       "7O71": 1.2546125461254576,
+       "7R44": 5.033308660251663,
+       "7ZMB": 2.139917695473251,
+       "6YJ4": -0.3072196620583725
+      }
+     },
+     "verdict": {
+      "deposited": "gain",
+      "related": "gain",
+      "all": "gain"
      }
     }
    },
@@ -23844,7 +24627,9 @@
     "stage2/single": [],
     "stage2/single_all": [],
     "stage2/mean": [],
-    "stage2/control": []
+    "stage2/control": [],
+    "ties/B64@2.8": [],
+    "ties/ref64": []
    },
    "controls": {
     "random": {
@@ -24112,6 +24897,134 @@
       "1": 2646,
       "2": 7958
      }
+    }
+   },
+   "tie_orders": {
+    "deposited": {
+     "placed": [
+      18091.6,
+      18070,
+      18107
+     ],
+     "false": [
+      15361.2,
+      15339,
+      15389
+     ],
+     "rec": [
+      2392.8,
+      2374,
+      2412
+     ],
+     "n_int": [
+      4050.0,
+      4050,
+      4050
+     ],
+     "missing_int": [
+      0.0,
+      0,
+      0
+     ],
+     "missing_found": [
+      0.0,
+      0,
+      0
+     ],
+     "rec15": [
+      3361.6,
+      3348,
+      3382
+     ],
+     "missing_found15": [
+      0.0,
+      0,
+      0
+     ]
+    },
+    "related": {
+     "placed": [
+      18091.6,
+      18070,
+      18107
+     ],
+     "false": [
+      14484.0,
+      14459,
+      14515
+     ],
+     "rec": [
+      3179.2,
+      3164,
+      3198
+     ],
+     "n_int": [
+      5547.0,
+      5547,
+      5547
+     ],
+     "missing_int": [
+      1497.0,
+      1497,
+      1497
+     ],
+     "missing_found": [
+      786.4,
+      776,
+      802
+     ],
+     "rec15": [
+      4521.2,
+      4506,
+      4535
+     ],
+     "missing_found15": [
+      1159.6,
+      1146,
+      1169
+     ]
+    },
+    "all": {
+     "placed": [
+      18091.6,
+      18070,
+      18107
+     ],
+     "false": [
+      13925.1,
+      13898,
+      13951
+     ],
+     "rec": [
+      3679.6,
+      3663,
+      3699
+     ],
+     "n_int": [
+      6887.0,
+      6887,
+      6887
+     ],
+     "missing_int": [
+      2837.0,
+      2837,
+      2837
+     ],
+     "missing_found": [
+      1286.8,
+      1267,
+      1307
+     ],
+     "rec15": [
+      5375.3,
+      5357,
+      5390
+     ],
+     "missing_found15": [
+      2013.7,
+      1997,
+      2025
+     ]
     }
    }
   },
@@ -29852,7 +30765,11 @@
         "missing_found15": 1831
        }
       }
-     ]
+     ],
+     "tied": {
+      "points": 488167,
+      "tied": 42795
+     }
     },
     "train/base/s24": {
      "group": "train",
@@ -34781,7 +35698,9 @@
      "label": "Model B, near-miss + hard negatives (best so far)",
      "t": 0.5,
      "list": true,
-     "base": [],
+     "base": [
+      "ab/Efull@2.4"
+     ],
      "gate": {
       "file": "results_wctx/wctx.json",
       "placed": 13323,
@@ -35165,7 +36084,11 @@
         "missing_found15": 1947
        }
       }
-     ]
+     ],
+     "tied": {
+      "points": 323124,
+      "tied": 7824
+     }
     },
     "ctx/ctl": {
      "group": "ctx",
@@ -40384,11 +41307,12 @@
     },
     "stage2/single": {
      "group": "stage2",
-     "label": "second stage, one fit, at the reference's false count",
+     "label": "second stage, one fit",
      "t": 0.00358415489044483,
      "list": true,
      "base": [
-      "ctx/ref"
+      "ctx/ref",
+      "ab/Efull@2.4"
      ],
      "gate": {
       "file": "results_position/position.json",
@@ -40996,11 +41920,12 @@
     },
     "stage2/mean": {
      "group": "stage2",
-     "label": "second stage, mean of five fits, at the reference's false count",
+     "label": "second stage, mean of five fits",
      "t": 0.004835704034063526,
      "list": true,
      "base": [
-      "ctx/ref"
+      "ctx/ref",
+      "ab/Efull@2.4"
      ],
      "gate": {
       "file": "results_position/ensemble.json",
@@ -41618,6 +42543,412 @@
        }
       }
      }
+    },
+    "ties/B64@2.8": {
+     "group": "ties",
+     "label": "Model B, original training set, 2.8 \u00c5 apart, ensemble in double precision",
+     "t": 0.5,
+     "list": true,
+     "base": [
+      "train/base/pub",
+      "ab/Efull@2.8"
+     ],
+     "gate": {},
+     "refs": {
+      "deposited": {
+       "placed": 13345,
+       "false": 10515,
+       "rec": 2506,
+       "n_int": 4050,
+       "missing_int": 0,
+       "missing_found": 0,
+       "rec15": 3279,
+       "missing_found15": 0,
+       "by_structure": {
+        "8OM1": {
+         "placed": 2685,
+         "false": 1624,
+         "rec": 924,
+         "n_int": 1545,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 1213,
+         "missing_found15": 0
+        },
+        "7O71": {
+         "placed": 2766,
+         "false": 2130,
+         "rec": 582,
+         "n_int": 914,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 735,
+         "missing_found15": 0
+        },
+        "7R44": {
+         "placed": 2510,
+         "false": 2061,
+         "rec": 389,
+         "n_int": 535,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 473,
+         "missing_found15": 0
+        },
+        "7ZMB": {
+         "placed": 2680,
+         "false": 2110,
+         "rec": 518,
+         "n_int": 882,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 715,
+         "missing_found15": 0
+        },
+        "6YJ4": {
+         "placed": 2704,
+         "false": 2590,
+         "rec": 93,
+         "n_int": 174,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 143,
+         "missing_found15": 0
+        }
+       }
+      },
+      "related": {
+       "placed": 13345,
+       "false": 9614,
+       "rec": 3325,
+       "n_int": 5547,
+       "missing_int": 1497,
+       "missing_found": 819,
+       "rec15": 4416,
+       "missing_found15": 1137,
+       "by_structure": {
+        "8OM1": {
+         "placed": 2685,
+         "false": 1606,
+         "rec": 942,
+         "n_int": 1572,
+         "missing_int": 27,
+         "missing_found": 18,
+         "rec15": 1235,
+         "missing_found15": 22
+        },
+        "7O71": {
+         "placed": 2766,
+         "false": 2107,
+         "rec": 602,
+         "n_int": 961,
+         "missing_int": 47,
+         "missing_found": 20,
+         "rec15": 770,
+         "missing_found15": 35
+        },
+        "7R44": {
+         "placed": 2510,
+         "false": 1677,
+         "rec": 742,
+         "n_int": 1232,
+         "missing_int": 697,
+         "missing_found": 353,
+         "rec15": 988,
+         "missing_found15": 515
+        },
+        "7ZMB": {
+         "placed": 2680,
+         "false": 2110,
+         "rec": 518,
+         "n_int": 882,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 715,
+         "missing_found15": 0
+        },
+        "6YJ4": {
+         "placed": 2704,
+         "false": 2114,
+         "rec": 521,
+         "n_int": 900,
+         "missing_int": 726,
+         "missing_found": 428,
+         "rec15": 708,
+         "missing_found15": 565
+        }
+       }
+      },
+      "all": {
+       "placed": 13345,
+       "false": 9109,
+       "rec": 3774,
+       "n_int": 6887,
+       "missing_int": 2837,
+       "missing_found": 1268,
+       "rec15": 5136,
+       "missing_found15": 1857,
+       "by_structure": {
+        "8OM1": {
+         "placed": 2685,
+         "false": 1579,
+         "rec": 963,
+         "n_int": 1664,
+         "missing_int": 119,
+         "missing_found": 39,
+         "rec15": 1271,
+         "missing_found15": 58
+        },
+        "7O71": {
+         "placed": 2766,
+         "false": 1961,
+         "rec": 734,
+         "n_int": 1355,
+         "missing_int": 441,
+         "missing_found": 152,
+         "rec15": 984,
+         "missing_found15": 249
+        },
+        "7R44": {
+         "placed": 2510,
+         "false": 1639,
+         "rec": 776,
+         "n_int": 1351,
+         "missing_int": 816,
+         "missing_found": 387,
+         "rec15": 1045,
+         "missing_found15": 572
+        },
+        "7ZMB": {
+         "placed": 2680,
+         "false": 1962,
+         "rec": 647,
+         "n_int": 1215,
+         "missing_int": 333,
+         "missing_found": 129,
+         "rec15": 918,
+         "missing_found15": 203
+        },
+        "6YJ4": {
+         "placed": 2704,
+         "false": 1968,
+         "rec": 654,
+         "n_int": 1302,
+         "missing_int": 1128,
+         "missing_found": 561,
+         "rec15": 918,
+         "missing_found15": 775
+        }
+       }
+      }
+     },
+     "tied": {
+      "points": 488167,
+      "tied": 0
+     }
+    },
+    "ties/ref64": {
+     "group": "ties",
+     "label": "reference pipeline, ensemble in double precision",
+     "t": 0.5,
+     "list": true,
+     "base": [
+      "ctx/ref",
+      "ab/Efull@2.4"
+     ],
+     "gate": {},
+     "refs": {
+      "deposited": {
+       "placed": 13323,
+       "false": 10280,
+       "rec": 2679,
+       "n_int": 4050,
+       "missing_int": 0,
+       "missing_found": 0,
+       "rec15": 3523,
+       "missing_found15": 0,
+       "by_structure": {
+        "8OM1": {
+         "placed": 2706,
+         "false": 1579,
+         "rec": 980,
+         "n_int": 1545,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 1315,
+         "missing_found15": 0
+        },
+        "7O71": {
+         "placed": 2730,
+         "false": 2038,
+         "rec": 629,
+         "n_int": 914,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 784,
+         "missing_found15": 0
+        },
+        "7R44": {
+         "placed": 2516,
+         "false": 2029,
+         "rec": 415,
+         "n_int": 535,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 499,
+         "missing_found15": 0
+        },
+        "7ZMB": {
+         "placed": 2638,
+         "false": 2019,
+         "rec": 559,
+         "n_int": 882,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 773,
+         "missing_found15": 0
+        },
+        "6YJ4": {
+         "placed": 2733,
+         "false": 2615,
+         "rec": 96,
+         "n_int": 174,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 152,
+         "missing_found15": 0
+        }
+       }
+      },
+      "related": {
+       "placed": 13323,
+       "false": 9337,
+       "rec": 3529,
+       "n_int": 5547,
+       "missing_int": 1497,
+       "missing_found": 850,
+       "rec15": 4726,
+       "missing_found15": 1203,
+       "by_structure": {
+        "8OM1": {
+         "placed": 2706,
+         "false": 1559,
+         "rec": 999,
+         "n_int": 1572,
+         "missing_int": 27,
+         "missing_found": 19,
+         "rec15": 1337,
+         "missing_found15": 22
+        },
+        "7O71": {
+         "placed": 2730,
+         "false": 2014,
+         "rec": 652,
+         "n_int": 961,
+         "missing_int": 47,
+         "missing_found": 23,
+         "rec15": 825,
+         "missing_found15": 41
+        },
+        "7R44": {
+         "placed": 2516,
+         "false": 1618,
+         "rec": 781,
+         "n_int": 1232,
+         "missing_int": 697,
+         "missing_found": 366,
+         "rec15": 1046,
+         "missing_found15": 547
+        },
+        "7ZMB": {
+         "placed": 2638,
+         "false": 2019,
+         "rec": 559,
+         "n_int": 882,
+         "missing_int": 0,
+         "missing_found": 0,
+         "rec15": 773,
+         "missing_found15": 0
+        },
+        "6YJ4": {
+         "placed": 2733,
+         "false": 2127,
+         "rec": 538,
+         "n_int": 900,
+         "missing_int": 726,
+         "missing_found": 442,
+         "rec15": 745,
+         "missing_found15": 593
+        }
+       }
+      },
+      "all": {
+       "placed": 13323,
+       "false": 8847,
+       "rec": 3967,
+       "n_int": 6887,
+       "missing_int": 2837,
+       "missing_found": 1288,
+       "rec15": 5462,
+       "missing_found15": 1939,
+       "by_structure": {
+        "8OM1": {
+         "placed": 2706,
+         "false": 1538,
+         "rec": 1016,
+         "n_int": 1664,
+         "missing_int": 119,
+         "missing_found": 36,
+         "rec15": 1364,
+         "missing_found15": 49
+        },
+        "7O71": {
+         "placed": 2730,
+         "false": 1883,
+         "rec": 772,
+         "n_int": 1355,
+         "missing_int": 441,
+         "missing_found": 143,
+         "rec15": 1049,
+         "missing_found15": 265
+        },
+        "7R44": {
+         "placed": 2516,
+         "false": 1587,
+         "rec": 808,
+         "n_int": 1351,
+         "missing_int": 816,
+         "missing_found": 393,
+         "rec15": 1094,
+         "missing_found15": 595
+        },
+        "7ZMB": {
+         "placed": 2638,
+         "false": 1855,
+         "rec": 702,
+         "n_int": 1215,
+         "missing_int": 333,
+         "missing_found": 143,
+         "rec15": 994,
+         "missing_found15": 221
+        },
+        "6YJ4": {
+         "placed": 2733,
+         "false": 1984,
+         "rec": 669,
+         "n_int": 1302,
+         "missing_int": 1128,
+         "missing_found": 573,
+         "rec15": 961,
+         "missing_found15": 809
+        }
+       }
+      }
+     },
+     "tied": {
+      "points": 323124,
+      "tied": 0
+     }
     }
    },
    "comparisons": {
@@ -41702,9 +43033,9 @@
       }
      },
      "verdict": {
-      "deposited": "gain",
-      "related": "gain",
-      "all": "gain"
+      "deposited": "unclear",
+      "related": "unclear",
+      "all": "unclear"
      }
     },
     "ab/A_h4@2.8|ab/E@2.8": {
@@ -42920,7 +44251,7 @@
       ]
      },
      "verdict": {
-      "deposited": "loss",
+      "deposited": "unclear",
       "related": "unclear",
       "all": "unclear"
      }
@@ -44475,6 +45806,49 @@
       "all": "gain"
      }
     },
+    "ctx/ref|ab/Efull@2.4": {
+     "deposited": {
+      "d_rec": -0.9876543209876543,
+      "d_false": -8953,
+      "gain": 5.629629629629633,
+      "gain_by_structure": {
+       "8OM1": 6.213592233009706,
+       "7O71": 6.126914660831503,
+       "7R44": 4.112149532710276,
+       "7ZMB": 8.049886621315189,
+       "6YJ4": -1.724137931034484
+      }
+     },
+     "related": {
+      "d_rec": -1.207860104561024,
+      "d_false": -8922,
+      "gain": 5.931133946277264,
+      "gain_by_structure": {
+       "8OM1": 6.170483460559794,
+       "7O71": 6.1394380853277895,
+       "7R44": 5.84415584415585,
+       "7ZMB": 8.049886621315189,
+       "6YJ4": 4.444444444444443
+      }
+     },
+     "all": {
+      "d_rec": -2.7007405256279946,
+      "d_false": -8793,
+      "gain": 5.096558733846372,
+      "gain_by_structure": {
+       "8OM1": 5.949519230769226,
+       "7O71": 4.132841328413285,
+       "7R44": 5.625462620281276,
+       "7ZMB": 7.654320987654323,
+       "6YJ4": 2.3809523809523867
+      }
+     },
+     "verdict": {
+      "deposited": "gain",
+      "related": "gain",
+      "all": "gain"
+     }
+    },
     "ctx/ctl|ctx/ref": {
      "deposited": {
       "d_rec": -0.3950617283950617,
@@ -45043,8 +46417,8 @@
       }
      },
      "verdict": {
-      "deposited": "gain",
-      "related": "gain",
+      "deposited": "unclear",
+      "related": "unclear",
       "all": "gain"
      }
     },
@@ -45193,7 +46567,7 @@
      },
      "verdict": {
       "deposited": "loss",
-      "related": "loss",
+      "related": "unclear",
       "all": "loss"
      }
     },
@@ -45406,7 +46780,7 @@
      "verdict": {
       "deposited": "loss",
       "related": "unclear",
-      "all": "loss"
+      "all": "unclear"
      }
     },
     "ctx/wXp2|ctx/ctl": {
@@ -46131,7 +47505,7 @@
      "verdict": {
       "deposited": "unclear",
       "related": "unclear",
-      "all": "gain"
+      "all": "unclear"
      }
     },
     "ctx/jwP2|ctx/ctl": {
@@ -46172,8 +47546,8 @@
       }
      },
      "verdict": {
-      "deposited": "gain",
-      "related": "gain",
+      "deposited": "unclear",
+      "related": "unclear",
       "all": "unclear"
      }
     },
@@ -46687,6 +48061,112 @@
       "all": "gain"
      }
     },
+    "stage2/single|ab/Efull@2.4": {
+     "deposited": {
+      "d_rec": 3.728395061728395,
+      "d_false": -9171,
+      "gain": 10.666666666666671,
+      "seed_d_rec": [
+       3.728395061728395,
+       3.728395061728395,
+       2.814814814814815,
+       4.246913580246914,
+       4.666666666666667
+      ],
+      "seed_d_false": [
+       -9170,
+       -9172,
+       -9145,
+       -9183,
+       -9166
+      ],
+      "gain_by_structure": {
+       "8OM1": 12.62135922330097,
+       "7O71": 10.612691466083149,
+       "7R44": 8.224299065420553,
+       "7ZMB": 12.811791383219955,
+       "6YJ4": 4.022988505747129
+      },
+      "seed_gain": [
+       10.666666666666671,
+       10.666666666666671,
+       9.7283950617284,
+       11.259259259259267,
+       11.604938271604937
+      ]
+     },
+     "related": {
+      "d_rec": 2.8303587524788174,
+      "d_false": -9182,
+      "gain": 10.528213448711007,
+      "seed_d_rec": [
+       2.8303587524788174,
+       3.3531638723634396,
+       2.1813592933117,
+       3.5694970254191456,
+       3.7137191274562826
+      ],
+      "seed_d_false": [
+       -9181,
+       -9206,
+       -9158,
+       -9211,
+       -9187
+      ],
+      "gain_by_structure": {
+       "8OM1": 12.340966921119595,
+       "7O71": 10.509885535900096,
+       "7R44": 9.009740259740255,
+       "7ZMB": 12.811791383219955,
+       "6YJ4": 8.333333333333336
+      },
+      "seed_gain": [
+       10.528213448711007,
+       11.105101856859555,
+       9.843158464034609,
+       11.32143500991527,
+       11.411573823688478
+      ]
+     },
+     "all": {
+      "d_rec": 1.045447945404385,
+      "d_false": -9088,
+      "gain": 9.423551618992306,
+      "seed_d_rec": [
+       1.045447945404385,
+       1.2922898214026426,
+       0.4791636416436765,
+       1.5826920284594164,
+       1.7859735733991577
+      ],
+      "seed_d_false": [
+       -9087,
+       -9099,
+       -9058,
+       -9117,
+       -9095
+      ],
+      "gain_by_structure": {
+       "8OM1": 12.079326923076927,
+       "7O71": 8.26568265682657,
+       "7R44": 8.808290155440417,
+       "7ZMB": 11.934156378600818,
+       "6YJ4": 6.144393241167428
+      },
+      "seed_gain": [
+       9.423551618992306,
+       9.684913605343397,
+       8.81370698417308,
+       9.975315812400169,
+       10.17859735733991
+      ]
+     },
+     "verdict": {
+      "deposited": "gain",
+      "related": "gain",
+      "all": "gain"
+     }
+    },
     "stage2/single_all|ctx/ref": {
      "deposited": {
       "d_rec": 4.716049382716049,
@@ -46765,6 +48245,49 @@
        "7R44": 4.145077720207254,
        "7ZMB": 3.4567901234567913,
        "6YJ4": 5.990783410138249
+      }
+     },
+     "verdict": {
+      "deposited": "gain",
+      "related": "gain",
+      "all": "gain"
+     }
+    },
+    "stage2/mean|ab/Efull@2.4": {
+     "deposited": {
+      "d_rec": 4.271604938271605,
+      "d_false": -9210,
+      "gain": 11.333333333333329,
+      "gain_by_structure": {
+       "8OM1": 13.656957928802584,
+       "7O71": 10.831509846827132,
+       "7R44": 9.34579439252336,
+       "7ZMB": 12.244897959183675,
+       "6YJ4": 6.896551724137936
+      }
+     },
+     "related": {
+      "d_rec": 3.7137191274562826,
+      "d_false": -9244,
+      "gain": 11.537768162970977,
+      "gain_by_structure": {
+       "8OM1": 13.486005089058523,
+       "7O71": 10.926118626430792,
+       "7R44": 10.146103896103895,
+       "7ZMB": 12.244897959183675,
+       "6YJ4": 10.777777777777779
+      }
+     },
+     "all": {
+      "d_rec": 1.829533904457674,
+      "d_false": -9154,
+      "gain": 10.338318571221137,
+      "gain_by_structure": {
+       "8OM1": 13.401442307692307,
+       "7O71": 9.077490774907744,
+       "7R44": 9.696521095484826,
+       "7ZMB": 10.864197530864196,
+       "6YJ4": 8.678955453149001
       }
      },
      "verdict": {
@@ -46858,6 +48381,178 @@
       "related": "gain",
       "all": "gain"
      }
+    },
+    "ties/B64@2.8|train/base/pub": {
+     "deposited": {
+      "d_rec": 0.0,
+      "d_false": 1,
+      "gain": 0.0,
+      "gain_by_structure": {
+       "8OM1": 0.0,
+       "7O71": 0.0,
+       "7R44": 0.0,
+       "7ZMB": 0.0,
+       "6YJ4": 0.0
+      }
+     },
+     "related": {
+      "d_rec": 0.0,
+      "d_false": 1,
+      "gain": 0.0,
+      "gain_by_structure": {
+       "8OM1": 0.0,
+       "7O71": 0.0,
+       "7R44": 0.0,
+       "7ZMB": 0.0,
+       "6YJ4": 0.0
+      }
+     },
+     "all": {
+      "d_rec": 0.0,
+      "d_false": 1,
+      "gain": 0.0,
+      "gain_by_structure": {
+       "8OM1": 0.0,
+       "7O71": 0.0,
+       "7R44": 0.0,
+       "7ZMB": 0.0,
+       "6YJ4": 0.0
+      }
+     },
+     "verdict": {
+      "deposited": "unclear",
+      "related": "unclear",
+      "all": "unclear"
+     }
+    },
+    "ties/B64@2.8|ab/Efull@2.8": {
+     "deposited": {
+      "d_rec": 1.6296296296296295,
+      "d_false": -4815,
+      "gain": 3.382716049382715,
+      "gain_by_structure": {
+       "8OM1": 2.3300970873786397,
+       "7O71": 2.954048140043767,
+       "7R44": 4.112149532710291,
+       "7ZMB": 6.235827664399089,
+       "6YJ4": -0.5747126436781613
+      }
+     },
+     "related": {
+      "d_rec": 1.7486929872002885,
+      "d_false": -4835,
+      "gain": 3.515413737155221,
+      "gain_by_structure": {
+       "8OM1": 2.4173027989821847,
+       "7O71": 2.7055150884495305,
+       "7R44": 3.896103896103895,
+       "7ZMB": 6.235827664399089,
+       "6YJ4": 3.444444444444443
+      }
+     },
+     "all": {
+      "d_rec": 0.638884855524902,
+      "d_false": -4785,
+      "gain": 3.296065050094377,
+      "gain_by_structure": {
+       "8OM1": 2.764423076923073,
+       "7O71": 2.804428044280442,
+       "7R44": 4.145077720207254,
+       "7ZMB": 4.032921810699591,
+       "6YJ4": 3.225806451612904
+      }
+     },
+     "verdict": {
+      "deposited": "gain",
+      "related": "gain",
+      "all": "gain"
+     }
+    },
+    "ties/ref64|ctx/ref": {
+     "deposited": {
+      "d_rec": 0.0,
+      "d_false": 0,
+      "gain": 0.0,
+      "gain_by_structure": {
+       "8OM1": 0.0,
+       "7O71": 0.0,
+       "7R44": 0.0,
+       "7ZMB": -0.11337868480725888,
+       "6YJ4": 0.0
+      }
+     },
+     "related": {
+      "d_rec": 0.0,
+      "d_false": 0,
+      "gain": 0.0,
+      "gain_by_structure": {
+       "8OM1": 0.0,
+       "7O71": 0.0,
+       "7R44": -0.08116883116883145,
+       "7ZMB": -0.11337868480725888,
+       "6YJ4": 0.0
+      }
+     },
+     "all": {
+      "d_rec": 0.0,
+      "d_false": 0,
+      "gain": 0.0,
+      "gain_by_structure": {
+       "8OM1": 0.0,
+       "7O71": -0.07380073800737819,
+       "7R44": -0.07401924500369716,
+       "7ZMB": -0.08230452674897037,
+       "6YJ4": 0.0
+      }
+     },
+     "verdict": {
+      "deposited": "unclear",
+      "related": "unclear",
+      "all": "unclear"
+     }
+    },
+    "ties/ref64|ab/Efull@2.4": {
+     "deposited": {
+      "d_rec": -0.9876543209876543,
+      "d_false": -8953,
+      "gain": 5.629629629629633,
+      "gain_by_structure": {
+       "8OM1": 6.213592233009706,
+       "7O71": 6.126914660831503,
+       "7R44": 4.112149532710276,
+       "7ZMB": 8.049886621315189,
+       "6YJ4": -1.724137931034484
+      }
+     },
+     "related": {
+      "d_rec": -1.207860104561024,
+      "d_false": -8922,
+      "gain": 5.931133946277264,
+      "gain_by_structure": {
+       "8OM1": 6.170483460559794,
+       "7O71": 6.1394380853277895,
+       "7R44": 5.84415584415585,
+       "7ZMB": 8.049886621315189,
+       "6YJ4": 4.444444444444443
+      }
+     },
+     "all": {
+      "d_rec": -2.7007405256279946,
+      "d_false": -8793,
+      "gain": 5.096558733846372,
+      "gain_by_structure": {
+       "8OM1": 5.949519230769226,
+       "7O71": 4.132841328413285,
+       "7R44": 5.625462620281276,
+       "7ZMB": 7.654320987654323,
+       "6YJ4": 2.3809523809523867
+      }
+     },
+     "verdict": {
+      "deposited": "gain",
+      "related": "gain",
+      "all": "gain"
+     }
     }
    },
    "not_rebuilt": [
@@ -46919,7 +48614,9 @@
     "stage2/single_all": [],
     "stage2/mean": [],
     "stage2/control": [],
-    "stage2/citrain": []
+    "stage2/citrain": [],
+    "ties/B64@2.8": [],
+    "ties/ref64": []
    },
    "controls": {
     "random": {
@@ -47188,6 +48885,134 @@
       "2": 7832
      }
     }
+   },
+   "tie_orders": {
+    "deposited": {
+     "placed": [
+      18091.6,
+      18070,
+      18107
+     ],
+     "false": [
+      15361.2,
+      15339,
+      15389
+     ],
+     "rec": [
+      2392.8,
+      2374,
+      2412
+     ],
+     "n_int": [
+      4050.0,
+      4050,
+      4050
+     ],
+     "missing_int": [
+      0.0,
+      0,
+      0
+     ],
+     "missing_found": [
+      0.0,
+      0,
+      0
+     ],
+     "rec15": [
+      3361.6,
+      3348,
+      3382
+     ],
+     "missing_found15": [
+      0.0,
+      0,
+      0
+     ]
+    },
+    "related": {
+     "placed": [
+      18091.6,
+      18070,
+      18107
+     ],
+     "false": [
+      14484.0,
+      14459,
+      14515
+     ],
+     "rec": [
+      3179.2,
+      3164,
+      3198
+     ],
+     "n_int": [
+      5547.0,
+      5547,
+      5547
+     ],
+     "missing_int": [
+      1497.0,
+      1497,
+      1497
+     ],
+     "missing_found": [
+      786.4,
+      776,
+      802
+     ],
+     "rec15": [
+      4521.2,
+      4506,
+      4535
+     ],
+     "missing_found15": [
+      1159.6,
+      1146,
+      1169
+     ]
+    },
+    "all": {
+     "placed": [
+      18091.6,
+      18070,
+      18107
+     ],
+     "false": [
+      13925.1,
+      13898,
+      13951
+     ],
+     "rec": [
+      3679.6,
+      3663,
+      3699
+     ],
+     "n_int": [
+      6887.0,
+      6887,
+      6887
+     ],
+     "missing_int": [
+      2837.0,
+      2837,
+      2837
+     ],
+     "missing_found": [
+      1286.8,
+      1267,
+      1307
+     ],
+     "rec15": [
+      5375.3,
+      5357,
+      5390
+     ],
+     "missing_found15": [
+      2013.7,
+      1997,
+      2025
+     ]
+    }
    }
   }
  },
@@ -47269,6 +49094,46 @@
          "found": 23
         },
         "share": 0.46483386743127
+       },
+       "found": {
+        "yardstick": {
+         "n": 16,
+         "comparable": 9,
+         "found": 1
+        },
+        "placed": {
+         "n": 1125,
+         "comparable": 490,
+         "found": 25
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1002,
+         "found": 23
+        },
+        "share": 0.31836734693877555
+       },
+       "related": {
+        "placed": {
+         "n": 1125,
+         "comparable": 966,
+         "found": 18,
+         "elsewhere": {
+          "n": 1107,
+          "comparable": 480,
+          "found": 23
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1722,
+         "found": 6,
+         "elsewhere": {
+          "n": 1994,
+          "comparable": 1000,
+          "found": 23
+         }
+        }
        }
       },
       "7O71": {
@@ -47344,6 +49209,46 @@
          "found": 52
         },
         "share": 0.4296752013028137
+       },
+       "found": {
+        "yardstick": {
+         "n": 27,
+         "comparable": 21,
+         "found": 7
+        },
+        "placed": {
+         "n": 1896,
+         "comparable": 1365,
+         "found": 178
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1466,
+         "found": 52
+        },
+        "share": 0.3187115174901434
+       },
+       "related": {
+        "placed": {
+         "n": 1896,
+         "comparable": 1673,
+         "found": 29,
+         "elsewhere": {
+          "n": 1867,
+          "comparable": 1343,
+          "found": 170
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1764,
+         "found": 5,
+         "elsewhere": {
+          "n": 1995,
+          "comparable": 1461,
+          "found": 51
+         }
+        }
        }
       },
       "7R44": {
@@ -47419,6 +49324,46 @@
          "found": 48
         },
         "share": 0.5174705199152833
+       },
+       "found": {
+        "yardstick": {
+         "n": 306,
+         "comparable": 182,
+         "found": 59
+        },
+        "placed": {
+         "n": 1932,
+         "comparable": 1050,
+         "found": 167
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1174,
+         "found": 48
+        },
+        "share": 0.41710534721074954
+       },
+       "related": {
+        "placed": {
+         "n": 1932,
+         "comparable": 1709,
+         "found": 377,
+         "elsewhere": {
+          "n": 1555,
+          "comparable": 810,
+          "found": 80
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1714,
+         "found": 104,
+         "elsewhere": {
+          "n": 1896,
+          "comparable": 1097,
+          "found": 35
+         }
+        }
        }
       },
       "7ZMB": {
@@ -47515,6 +49460,46 @@
          "found": 106
         },
         "share": 0.29057037325312063
+       },
+       "found": {
+        "yardstick": {
+         "n": 381,
+         "comparable": 321,
+         "found": 194
+        },
+        "placed": {
+         "n": 2635,
+         "comparable": 1939,
+         "found": 418
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1474,
+         "found": 106
+        },
+        "share": 0.26981380483257184
+       },
+       "related": {
+        "placed": {
+         "n": 2635,
+         "comparable": 2435,
+         "found": 432,
+         "elsewhere": {
+          "n": 2203,
+          "comparable": 1574,
+          "found": 210
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1812,
+         "found": 77,
+         "elsewhere": {
+          "n": 1923,
+          "comparable": 1408,
+          "found": 77
+         }
+        }
        }
       }
      },
@@ -47522,10 +49507,12 @@
       "t02|five": 0.20263962316715786,
       "t02|four": 0.2088625685664203,
       "own3|four": 0.21734987194344577,
+      "own3|big": 0.2732046765115409,
       "missing|four": 0.3732382319836336,
       "missing|big": 0.384088692106336,
       "missing2|four": 0.4089362494107292,
-      "missing2|big": 0.38655703481460474
+      "missing2|big": 0.38655703481460474,
+      "found|big": 0.33212325521020253
      },
      "interval": {
       "t02|five": [
@@ -47539,6 +49526,10 @@
       "own3|four": [
        0.18927862931034434,
        0.25197828344191037
+      ],
+      "own3|big": [
+       0.2304483547903234,
+       0.3286527472801632
       ],
       "missing|four": [
        0.30634896095317954,
@@ -47555,14 +49546,26 @@
       "missing2|big": [
        0.32668274216919213,
        0.45921342101414664
+      ],
+      "found|big": [
+       0.27802021177963243,
+       0.4048626931944578
       ]
      },
      "big": {
+      "own3": [
+       "7R44",
+       "6YJ4"
+      ],
       "missing": [
        "7R44",
        "6YJ4"
       ],
       "missing2": [
+       "7R44",
+       "6YJ4"
+      ],
+      "found": [
        "7R44",
        "6YJ4"
       ]
@@ -47643,6 +49646,46 @@
          "found": 53
         },
         "share": 0.3114647377938517
+       },
+       "found": {
+        "yardstick": {
+         "n": 16,
+         "comparable": 9,
+         "found": 3
+        },
+        "placed": {
+         "n": 1125,
+         "comparable": 490,
+         "found": 56
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1002,
+         "found": 53
+        },
+        "share": 0.21891204880528722
+       },
+       "related": {
+        "placed": {
+         "n": 1125,
+         "comparable": 966,
+         "found": 25,
+         "elsewhere": {
+          "n": 1100,
+          "comparable": 477,
+          "found": 54
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1722,
+         "found": 11,
+         "elsewhere": {
+          "n": 1989,
+          "comparable": 998,
+          "found": 50
+         }
+        }
        }
       },
       "7O71": {
@@ -47718,6 +49761,46 @@
          "found": 150
         },
         "share": 0.3609090364333652
+       },
+       "found": {
+        "yardstick": {
+         "n": 27,
+         "comparable": 21,
+         "found": 9
+        },
+        "placed": {
+         "n": 1896,
+         "comparable": 1365,
+         "found": 304
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1466,
+         "found": 150
+        },
+        "share": 0.3690132647121894
+       },
+       "related": {
+        "placed": {
+         "n": 1896,
+         "comparable": 1673,
+         "found": 45,
+         "elsewhere": {
+          "n": 1851,
+          "comparable": 1328,
+          "found": 280
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1764,
+         "found": 18,
+         "elsewhere": {
+          "n": 1982,
+          "comparable": 1452,
+          "found": 144
+         }
+        }
        }
       },
       "7R44": {
@@ -47793,6 +49876,46 @@
          "found": 126
         },
         "share": 0.5176308283811192
+       },
+       "found": {
+        "yardstick": {
+         "n": 306,
+         "comparable": 182,
+         "found": 85
+        },
+        "placed": {
+         "n": 1932,
+         "comparable": 1050,
+         "found": 283
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1174,
+         "found": 126
+        },
+        "share": 0.45091744949560664
+       },
+       "related": {
+        "placed": {
+         "n": 1932,
+         "comparable": 1709,
+         "found": 603,
+         "elsewhere": {
+          "n": 1329,
+          "comparable": 677,
+          "found": 118
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1714,
+         "found": 279,
+         "elsewhere": {
+          "n": 1721,
+          "comparable": 998,
+          "found": 72
+         }
+        }
        }
       },
       "7ZMB": {
@@ -47889,6 +50012,46 @@
          "found": 272
         },
         "share": 0.3405137720585762
+       },
+       "found": {
+        "yardstick": {
+         "n": 381,
+         "comparable": 321,
+         "found": 224
+        },
+        "placed": {
+         "n": 2635,
+         "comparable": 1939,
+         "found": 684
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1474,
+         "found": 272
+        },
+        "share": 0.3277447659919121
+       },
+       "related": {
+        "placed": {
+         "n": 2635,
+         "comparable": 2435,
+         "found": 624,
+         "elsewhere": {
+          "n": 2011,
+          "comparable": 1421,
+          "found": 340
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1812,
+         "found": 215,
+         "elsewhere": {
+          "n": 1785,
+          "comparable": 1299,
+          "found": 174
+         }
+        }
        }
       }
      },
@@ -47896,10 +50059,12 @@
       "t02|five": 0.22579669652722112,
       "t02|four": 0.23341285057242733,
       "own3|four": 0.24909861014556778,
+      "own3|big": 0.3015227050468701,
       "missing|four": 0.3842653904800999,
       "missing|big": 0.4111882398555781,
       "missing2|four": 0.38639930322910043,
-      "missing2|big": 0.41544045320925566
+      "missing2|big": 0.41544045320925566,
+      "found|big": 0.3798510993681192
      },
      "interval": {
       "t02|five": [
@@ -47913,6 +50078,10 @@
       "own3|four": [
        0.21983024453693453,
        0.2821333582699749
+      ],
+      "own3|big": [
+       0.2584027285596739,
+       0.3518790359494404
       ],
       "missing|four": [
        0.3256484392566972,
@@ -47929,14 +50098,26 @@
       "missing2|big": [
        0.35858989845422884,
        0.4794750957210493
+      ],
+      "found|big": [
+       0.32393820560142456,
+       0.4482416906196811
       ]
      },
      "big": {
+      "own3": [
+       "7R44",
+       "6YJ4"
+      ],
       "missing": [
        "7R44",
        "6YJ4"
       ],
       "missing2": [
+       "7R44",
+       "6YJ4"
+      ],
+      "found": [
        "7R44",
        "6YJ4"
       ]
@@ -48019,6 +50200,46 @@
          "found": 23
         },
         "share": 0.7202987287553884
+       },
+       "found": {
+        "yardstick": {
+         "n": 21,
+         "comparable": 11,
+         "found": 1
+        },
+        "placed": {
+         "n": 811,
+         "comparable": 301,
+         "found": 20
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1002,
+         "found": 23
+        },
+        "share": 0.6399984031865299
+       },
+       "related": {
+        "placed": {
+         "n": 811,
+         "comparable": 700,
+         "found": 23,
+         "elsewhere": {
+          "n": 788,
+          "comparable": 291,
+          "found": 19
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1722,
+         "found": 6,
+         "elsewhere": {
+          "n": 1994,
+          "comparable": 1000,
+          "found": 23
+         }
+        }
        }
       },
       "7O71": {
@@ -48094,6 +50315,46 @@
          "found": 52
         },
         "share": 0.5883529244022186
+       },
+       "found": {
+        "yardstick": {
+         "n": 24,
+         "comparable": 21,
+         "found": 5
+        },
+        "placed": {
+         "n": 1568,
+         "comparable": 1106,
+         "found": 183
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1466,
+         "found": 52
+        },
+        "share": 0.6415335165035857
+       },
+       "related": {
+        "placed": {
+         "n": 1568,
+         "comparable": 1387,
+         "found": 27,
+         "elsewhere": {
+          "n": 1541,
+          "comparable": 1083,
+          "found": 174
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1764,
+         "found": 5,
+         "elsewhere": {
+          "n": 1995,
+          "comparable": 1461,
+          "found": 51
+         }
+        }
        }
       },
       "7R44": {
@@ -48169,6 +50430,46 @@
          "found": 48
         },
         "share": 0.5907344445110803
+       },
+       "found": {
+        "yardstick": {
+         "n": 363,
+         "comparable": 220,
+         "found": 74
+        },
+        "placed": {
+         "n": 1763,
+         "comparable": 933,
+         "found": 164
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1174,
+         "found": 48
+        },
+        "share": 0.45651894612949934
+       },
+       "related": {
+        "placed": {
+         "n": 1763,
+         "comparable": 1553,
+         "found": 436,
+         "elsewhere": {
+          "n": 1327,
+          "comparable": 652,
+          "found": 76
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1714,
+         "found": 104,
+         "elsewhere": {
+          "n": 1896,
+          "comparable": 1097,
+          "found": 35
+         }
+        }
        }
       },
       "7ZMB": {
@@ -48265,6 +50566,46 @@
          "found": 106
         },
         "share": 0.3853817183746606
+       },
+       "found": {
+        "yardstick": {
+         "n": 418,
+         "comparable": 340,
+         "found": 214
+        },
+        "placed": {
+         "n": 2458,
+         "comparable": 1787,
+         "found": 469
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1474,
+         "found": 106
+        },
+        "share": 0.3417728271994005
+       },
+       "related": {
+        "placed": {
+         "n": 2458,
+         "comparable": 2288,
+         "found": 477,
+         "elsewhere": {
+          "n": 1981,
+          "comparable": 1405,
+          "found": 246
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1812,
+         "found": 77,
+         "elsewhere": {
+          "n": 1923,
+          "comparable": 1408,
+          "found": 77
+         }
+        }
        }
       }
      },
@@ -48272,10 +50613,12 @@
       "t02|five": 0.2790759525713232,
       "t02|four": 0.28494206532953,
       "own3|four": 0.2910014206958251,
+      "own3|big": 0.34758057029286826,
       "missing|four": 0.4839471308380229,
       "missing|big": 0.46845504157069373,
       "missing2|four": 0.5296110218062499,
-      "missing2|big": 0.47115211784836536
+      "missing2|big": 0.47115211784836536,
+      "found|big": 0.38969924455873817
      },
      "interval": {
       "t02|five": [
@@ -48289,6 +50632,10 @@
       "own3|four": [
        0.2551582723698216,
        0.33743804206470174
+      ],
+      "own3|big": [
+       0.296376640958964,
+       0.4163077311190729
       ],
       "missing|four": [
        0.39964925792507944,
@@ -48305,14 +50652,26 @@
       "missing2|big": [
        0.4051666399762928,
        0.5516261649768699
+      ],
+      "found|big": [
+       0.3334807561616688,
+       0.46108552565709837
       ]
      },
      "big": {
+      "own3": [
+       "7R44",
+       "6YJ4"
+      ],
       "missing": [
        "7R44",
        "6YJ4"
       ],
       "missing2": [
+       "7R44",
+       "6YJ4"
+      ],
+      "found": [
        "7R44",
        "6YJ4"
       ]
@@ -48393,6 +50752,46 @@
          "found": 53
         },
         "share": 0.5744059884772277
+       },
+       "found": {
+        "yardstick": {
+         "n": 21,
+         "comparable": 11,
+         "found": 3
+        },
+        "placed": {
+         "n": 811,
+         "comparable": 301,
+         "found": 50
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1002,
+         "found": 53
+        },
+        "share": 0.5150214651121656
+       },
+       "related": {
+        "placed": {
+         "n": 811,
+         "comparable": 700,
+         "found": 29,
+         "elsewhere": {
+          "n": 782,
+          "comparable": 288,
+          "found": 48
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1722,
+         "found": 11,
+         "elsewhere": {
+          "n": 1989,
+          "comparable": 998,
+          "found": 50
+         }
+        }
        }
       },
       "7O71": {
@@ -48468,6 +50867,46 @@
          "found": 150
         },
         "share": 0.5633337113305096
+       },
+       "found": {
+        "yardstick": {
+         "n": 24,
+         "comparable": 21,
+         "found": 9
+        },
+        "placed": {
+         "n": 1568,
+         "comparable": 1106,
+         "found": 321
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1466,
+         "found": 150
+        },
+        "share": 0.575983394582823
+       },
+       "related": {
+        "placed": {
+         "n": 1568,
+         "comparable": 1387,
+         "found": 48,
+         "elsewhere": {
+          "n": 1520,
+          "comparable": 1065,
+          "found": 301
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1764,
+         "found": 18,
+         "elsewhere": {
+          "n": 1982,
+          "comparable": 1452,
+          "found": 144
+         }
+        }
        }
       },
       "7R44": {
@@ -48543,6 +50982,46 @@
          "found": 126
         },
         "share": 0.6254944137346496
+       },
+       "found": {
+        "yardstick": {
+         "n": 363,
+         "comparable": 220,
+         "found": 109
+        },
+        "placed": {
+         "n": 1763,
+         "comparable": 933,
+         "found": 283
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1174,
+         "found": 126
+        },
+        "share": 0.5049794012623907
+       },
+       "related": {
+        "placed": {
+         "n": 1763,
+         "comparable": 1553,
+         "found": 646,
+         "elsewhere": {
+          "n": 1117,
+          "comparable": 535,
+          "found": 109
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1714,
+         "found": 279,
+         "elsewhere": {
+          "n": 1721,
+          "comparable": 998,
+          "found": 72
+         }
+        }
        }
       },
       "7ZMB": {
@@ -48639,6 +51118,46 @@
          "found": 272
         },
         "share": 0.47260820272179904
+       },
+       "found": {
+        "yardstick": {
+         "n": 418,
+         "comparable": 340,
+         "found": 247
+        },
+        "placed": {
+         "n": 2458,
+         "comparable": 1787,
+         "found": 747
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1474,
+         "found": 272
+        },
+        "share": 0.4308368074177309
+       },
+       "related": {
+        "placed": {
+         "n": 2458,
+         "comparable": 2288,
+         "found": 688,
+         "elsewhere": {
+          "n": 1770,
+          "comparable": 1229,
+          "found": 372
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1812,
+         "found": 215,
+         "elsewhere": {
+          "n": 1785,
+          "comparable": 1299,
+          "found": 174
+         }
+        }
        }
       }
      },
@@ -48646,10 +51165,12 @@
       "t02|five": 0.32614396851525534,
       "t02|four": 0.3346870050341535,
       "own3|four": 0.3567420218617532,
+      "own3|big": 0.39961944935353105,
       "missing|four": 0.5444081259487336,
       "missing|big": 0.531118795913421,
       "missing2|four": 0.547510322685703,
-      "missing2|big": 0.5364647272457639
+      "missing2|big": 0.5364647272457639,
+      "found|big": 0.4618042068368579
      },
      "interval": {
       "t02|five": [
@@ -48663,6 +51184,10 @@
       "own3|four": [
        0.320619556077195,
        0.40003708212492084
+      ],
+      "own3|big": [
+       0.34943040404318176,
+       0.46060705353778775
       ],
       "missing|four": [
        0.46593214250608345,
@@ -48679,14 +51204,26 @@
       "missing2|big": [
        0.47341070924640355,
        0.609129411926252
+      ],
+      "found|big": [
+       0.40660572498856573,
+       0.5283184604415819
       ]
      },
      "big": {
+      "own3": [
+       "7R44",
+       "6YJ4"
+      ],
       "missing": [
        "7R44",
        "6YJ4"
       ],
       "missing2": [
+       "7R44",
+       "6YJ4"
+      ],
+      "found": [
        "7R44",
        "6YJ4"
       ]
@@ -48769,6 +51306,46 @@
          "found": 23
         },
         "share": 1.0690082644628098
+       },
+       "found": {
+        "yardstick": {
+         "n": 19,
+         "comparable": 10,
+         "found": 1
+        },
+        "placed": {
+         "n": 844,
+         "comparable": 320,
+         "found": 28
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1002,
+         "found": 23
+        },
+        "share": 0.8377590673575129
+       },
+       "related": {
+        "placed": {
+         "n": 844,
+         "comparable": 736,
+         "found": 20,
+         "elsewhere": {
+          "n": 824,
+          "comparable": 312,
+          "found": 27
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1722,
+         "found": 6,
+         "elsewhere": {
+          "n": 1994,
+          "comparable": 1000,
+          "found": 23
+         }
+        }
        }
       },
       "7O71": {
@@ -48844,6 +51421,46 @@
          "found": 52
         },
         "share": 0.598976181387561
+       },
+       "found": {
+        "yardstick": {
+         "n": 23,
+         "comparable": 19,
+         "found": 8
+        },
+        "placed": {
+         "n": 1628,
+         "comparable": 1168,
+         "found": 196
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1466,
+         "found": 52
+        },
+        "share": 0.34321509655365934
+       },
+       "related": {
+        "placed": {
+         "n": 1628,
+         "comparable": 1444,
+         "found": 24,
+         "elsewhere": {
+          "n": 1604,
+          "comparable": 1148,
+          "found": 191
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1764,
+         "found": 5,
+         "elsewhere": {
+          "n": 1995,
+          "comparable": 1461,
+          "found": 51
+         }
+        }
        }
       },
       "7R44": {
@@ -48919,6 +51536,46 @@
          "found": 48
         },
         "share": 0.6041304760386539
+       },
+       "found": {
+        "yardstick": {
+         "n": 391,
+         "comparable": 231,
+         "found": 75
+        },
+        "placed": {
+         "n": 1771,
+         "comparable": 945,
+         "found": 169
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1174,
+         "found": 48
+        },
+        "share": 0.4861002110709759
+       },
+       "related": {
+        "placed": {
+         "n": 1771,
+         "comparable": 1569,
+         "found": 472,
+         "elsewhere": {
+          "n": 1299,
+          "comparable": 650,
+          "found": 73
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1714,
+         "found": 104,
+         "elsewhere": {
+          "n": 1896,
+          "comparable": 1097,
+          "found": 35
+         }
+        }
        }
       },
       "7ZMB": {
@@ -49015,6 +51672,46 @@
          "found": 106
         },
         "share": 0.4051633022480222
+       },
+       "found": {
+        "yardstick": {
+         "n": 473,
+         "comparable": 391,
+         "found": 250
+        },
+        "placed": {
+         "n": 2499,
+         "comparable": 1833,
+         "found": 499
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1474,
+         "found": 106
+        },
+        "share": 0.35300030751806627
+       },
+       "related": {
+        "placed": {
+         "n": 2499,
+         "comparable": 2317,
+         "found": 527,
+         "elsewhere": {
+          "n": 1972,
+          "comparable": 1408,
+          "found": 250
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1812,
+         "found": 77,
+         "elsewhere": {
+          "n": 1923,
+          "comparable": 1408,
+          "found": 77
+         }
+        }
        }
       }
      },
@@ -49022,10 +51719,12 @@
       "t02|five": 0.30035428103696166,
       "t02|four": 0.30356295238438735,
       "own3|four": 0.3076092139742904,
+      "own3|big": 0.36328431839024555,
       "missing|four": 0.519176856236228,
       "missing|big": 0.48496889672321447,
       "missing2|four": 0.5786934720678156,
-      "missing2|big": 0.4876857530169235
+      "missing2|big": 0.4876857530169235,
+      "found|big": 0.40820403800804356
      },
      "interval": {
       "t02|five": [
@@ -49039,6 +51738,10 @@
       "own3|four": [
        0.2708633159310089,
        0.3548755957859315
+      ],
+      "own3|big": [
+       0.3097032005850922,
+       0.434159820340727
       ],
       "missing|four": [
        0.4281610155581786,
@@ -49055,14 +51758,26 @@
       "missing2|big": [
        0.42165247272817463,
        0.5702923521117044
+      ],
+      "found|big": [
+       0.35092115181781736,
+       0.4824288137543831
       ]
      },
      "big": {
+      "own3": [
+       "7R44",
+       "6YJ4"
+      ],
       "missing": [
        "7R44",
        "6YJ4"
       ],
       "missing2": [
+       "7R44",
+       "6YJ4"
+      ],
+      "found": [
        "7R44",
        "6YJ4"
       ]
@@ -49143,6 +51858,46 @@
          "found": 53
         },
         "share": 0.4926582278481012
+       },
+       "found": {
+        "yardstick": {
+         "n": 19,
+         "comparable": 10,
+         "found": 2
+        },
+        "placed": {
+         "n": 844,
+         "comparable": 320,
+         "found": 48
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1002,
+         "found": 53
+        },
+        "share": 0.6601085481682497
+       },
+       "related": {
+        "placed": {
+         "n": 844,
+         "comparable": 736,
+         "found": 26,
+         "elsewhere": {
+          "n": 818,
+          "comparable": 309,
+          "found": 47
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1722,
+         "found": 11,
+         "elsewhere": {
+          "n": 1989,
+          "comparable": 998,
+          "found": 50
+         }
+        }
        }
       },
       "7O71": {
@@ -49218,6 +51973,46 @@
          "found": 150
         },
         "share": 0.540248165567252
+       },
+       "found": {
+        "yardstick": {
+         "n": 23,
+         "comparable": 19,
+         "found": 10
+        },
+        "placed": {
+         "n": 1628,
+         "comparable": 1168,
+         "found": 330
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1466,
+         "found": 150
+        },
+        "share": 0.42503885724890683
+       },
+       "related": {
+        "placed": {
+         "n": 1628,
+         "comparable": 1444,
+         "found": 47,
+         "elsewhere": {
+          "n": 1581,
+          "comparable": 1128,
+          "found": 310
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1764,
+         "found": 18,
+         "elsewhere": {
+          "n": 1982,
+          "comparable": 1452,
+          "found": 144
+         }
+        }
        }
       },
       "7R44": {
@@ -49293,6 +52088,46 @@
          "found": 126
         },
         "share": 0.6165793499013568
+       },
+       "found": {
+        "yardstick": {
+         "n": 391,
+         "comparable": 231,
+         "found": 109
+        },
+        "placed": {
+         "n": 1771,
+         "comparable": 945,
+         "found": 284
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1174,
+         "found": 126
+        },
+        "share": 0.529998876076157
+       },
+       "related": {
+        "placed": {
+         "n": 1771,
+         "comparable": 1569,
+         "found": 689,
+         "elsewhere": {
+          "n": 1082,
+          "comparable": 517,
+          "found": 104
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1714,
+         "found": 279,
+         "elsewhere": {
+          "n": 1721,
+          "comparable": 998,
+          "found": 72
+         }
+        }
        }
       },
       "7ZMB": {
@@ -49389,6 +52224,46 @@
          "found": 272
         },
         "share": 0.4602084769793179
+       },
+       "found": {
+        "yardstick": {
+         "n": 473,
+         "comparable": 391,
+         "found": 286
+        },
+        "placed": {
+         "n": 2499,
+         "comparable": 1833,
+         "found": 755
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1474,
+         "found": 272
+        },
+        "share": 0.4157074649796738
+       },
+       "related": {
+        "placed": {
+         "n": 2499,
+         "comparable": 2317,
+         "found": 717,
+         "elsewhere": {
+          "n": 1782,
+          "comparable": 1255,
+          "found": 357
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1812,
+         "found": 215,
+         "elsewhere": {
+          "n": 1785,
+          "comparable": 1299,
+          "found": 174
+         }
+        }
        }
       }
      },
@@ -49396,10 +52271,12 @@
       "t02|five": 0.3295339031302049,
       "t02|four": 0.33492621159498503,
       "own3|four": 0.3434982089411343,
+      "own3|big": 0.3911133093220739,
       "missing|four": 0.5227617062855106,
       "missing|big": 0.5198314247228731,
       "missing2|four": 0.5246737719510385,
-      "missing2|big": 0.5250639373879669
+      "missing2|big": 0.5250639373879669,
+      "found|big": 0.4631102961393628
      },
      "interval": {
       "t02|five": [
@@ -49413,6 +52290,10 @@
       "own3|four": [
        0.30864059946581496,
        0.38391444993927026
+      ],
+      "own3|big": [
+       0.3420332480940237,
+       0.4517913355529728
       ],
       "missing|four": [
        0.4486220343391756,
@@ -49429,14 +52310,26 @@
       "missing2|big": [
        0.46340238625196656,
        0.5967942719273132
+      ],
+      "found|big": [
+       0.4064172513497241,
+       0.5309484674976271
       ]
      },
      "big": {
+      "own3": [
+       "7R44",
+       "6YJ4"
+      ],
       "missing": [
        "7R44",
        "6YJ4"
       ],
       "missing2": [
+       "7R44",
+       "6YJ4"
+      ],
+      "found": [
        "7R44",
        "6YJ4"
       ]
@@ -49521,6 +52414,46 @@
          "found": 23
         },
         "share": 0.6103839614061449
+       },
+       "found": {
+        "yardstick": {
+         "n": 18,
+         "comparable": 9,
+         "found": 1
+        },
+        "placed": {
+         "n": 964,
+         "comparable": 418,
+         "found": 25
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1002,
+         "found": 23
+        },
+        "share": 0.4180554301706239
+       },
+       "related": {
+        "placed": {
+         "n": 964,
+         "comparable": 847,
+         "found": 19,
+         "elsewhere": {
+          "n": 945,
+          "comparable": 410,
+          "found": 25
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1722,
+         "found": 6,
+         "elsewhere": {
+          "n": 1994,
+          "comparable": 1000,
+          "found": 23
+         }
+        }
        }
       },
       "7O71": {
@@ -49596,6 +52529,46 @@
          "found": 52
         },
         "share": 0.5005324027235053
+       },
+       "found": {
+        "yardstick": {
+         "n": 20,
+         "comparable": 16,
+         "found": 5
+        },
+        "placed": {
+         "n": 1693,
+         "comparable": 1205,
+         "found": 176
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1466,
+         "found": 52
+        },
+        "share": 0.3991903030488794
+       },
+       "related": {
+        "placed": {
+         "n": 1693,
+         "comparable": 1502,
+         "found": 22,
+         "elsewhere": {
+          "n": 1671,
+          "comparable": 1189,
+          "found": 169
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1764,
+         "found": 5,
+         "elsewhere": {
+          "n": 1995,
+          "comparable": 1461,
+          "found": 51
+         }
+        }
        }
       },
       "7R44": {
@@ -49671,6 +52644,46 @@
          "found": 48
         },
         "share": 0.5405979821910679
+       },
+       "found": {
+        "yardstick": {
+         "n": 353,
+         "comparable": 210,
+         "found": 67
+        },
+        "placed": {
+         "n": 1819,
+         "comparable": 998,
+         "found": 164
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1174,
+         "found": 48
+        },
+        "share": 0.44378061731675894
+       },
+       "related": {
+        "placed": {
+         "n": 1819,
+         "comparable": 1616,
+         "found": 417,
+         "elsewhere": {
+          "n": 1402,
+          "comparable": 730,
+          "found": 78
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1714,
+         "found": 104,
+         "elsewhere": {
+          "n": 1896,
+          "comparable": 1097,
+          "found": 35
+         }
+        }
        }
       },
       "7ZMB": {
@@ -49767,6 +52780,46 @@
          "found": 106
         },
         "share": 0.3684410113428499
+       },
+       "found": {
+        "yardstick": {
+         "n": 428,
+         "comparable": 354,
+         "found": 211
+        },
+        "placed": {
+         "n": 2420,
+         "comparable": 1779,
+         "found": 452
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1474,
+         "found": 106
+        },
+        "share": 0.34755013840522575
+       },
+       "related": {
+        "placed": {
+         "n": 2420,
+         "comparable": 2236,
+         "found": 468,
+         "elsewhere": {
+          "n": 1952,
+          "comparable": 1391,
+          "found": 230
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1812,
+         "found": 77,
+         "elsewhere": {
+          "n": 1923,
+          "comparable": 1408,
+          "found": 77
+         }
+        }
        }
       }
      },
@@ -49774,10 +52827,12 @@
       "t02|five": 0.2452975558815113,
       "t02|four": 0.25791820051372855,
       "own3|four": 0.26197591332959413,
+      "own3|big": 0.32605748666359263,
       "missing|four": 0.43618396580840585,
       "missing|big": 0.43977806911860345,
       "missing2|four": 0.4801024468766919,
-      "missing2|big": 0.4423153991637767
+      "missing2|big": 0.4423153991637767,
+      "found|big": 0.38884366073126464
      },
      "interval": {
       "t02|five": [
@@ -49791,6 +52846,10 @@
       "own3|four": [
        0.22924817748813112,
        0.3032386692259996
+      ],
+      "own3|big": [
+       0.2764410783858185,
+       0.3917279934237213
       ],
       "missing|four": [
        0.3611447658357354,
@@ -49807,14 +52866,26 @@
       "missing2|big": [
        0.37884471512576257,
        0.520115654356047
+      ],
+      "found|big": [
+       0.33115073356223845,
+       0.4648064945472397
       ]
      },
      "big": {
+      "own3": [
+       "7R44",
+       "6YJ4"
+      ],
       "missing": [
        "7R44",
        "6YJ4"
       ],
       "missing2": [
+       "7R44",
+       "6YJ4"
+      ],
+      "found": [
        "7R44",
        "6YJ4"
       ]
@@ -49895,6 +52966,46 @@
          "found": 53
         },
         "share": 0.4113378959481558
+       },
+       "found": {
+        "yardstick": {
+         "n": 18,
+         "comparable": 9,
+         "found": 2
+        },
+        "placed": {
+         "n": 964,
+         "comparable": 418,
+         "found": 56
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1002,
+         "found": 53
+        },
+        "share": 0.47881670599073145
+       },
+       "related": {
+        "placed": {
+         "n": 964,
+         "comparable": 847,
+         "found": 25,
+         "elsewhere": {
+          "n": 939,
+          "comparable": 407,
+          "found": 54
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1722,
+         "found": 11,
+         "elsewhere": {
+          "n": 1989,
+          "comparable": 998,
+          "found": 50
+         }
+        }
        }
       },
       "7O71": {
@@ -49970,6 +53081,46 @@
          "found": 150
         },
         "share": 0.4172171321952713
+       },
+       "found": {
+        "yardstick": {
+         "n": 20,
+         "comparable": 16,
+         "found": 8
+        },
+        "placed": {
+         "n": 1693,
+         "comparable": 1205,
+         "found": 291
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1466,
+         "found": 150
+        },
+        "share": 0.3499654811641032
+       },
+       "related": {
+        "placed": {
+         "n": 1693,
+         "comparable": 1502,
+         "found": 39,
+         "elsewhere": {
+          "n": 1654,
+          "comparable": 1173,
+          "found": 271
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1764,
+         "found": 18,
+         "elsewhere": {
+          "n": 1982,
+          "comparable": 1452,
+          "found": 144
+         }
+        }
        }
       },
       "7R44": {
@@ -50045,6 +53196,46 @@
          "found": 126
         },
         "share": 0.4952953857844419
+       },
+       "found": {
+        "yardstick": {
+         "n": 353,
+         "comparable": 210,
+         "found": 97
+        },
+        "placed": {
+         "n": 1819,
+         "comparable": 998,
+         "found": 262
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1174,
+         "found": 126
+        },
+        "share": 0.4377007693118512
+       },
+       "related": {
+        "placed": {
+         "n": 1819,
+         "comparable": 1616,
+         "found": 630,
+         "elsewhere": {
+          "n": 1189,
+          "comparable": 610,
+          "found": 97
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1714,
+         "found": 279,
+         "elsewhere": {
+          "n": 1721,
+          "comparable": 998,
+          "found": 72
+         }
+        }
        }
       },
       "7ZMB": {
@@ -50141,6 +53332,46 @@
          "found": 272
         },
         "share": 0.40131896814809365
+       },
+       "found": {
+        "yardstick": {
+         "n": 428,
+         "comparable": 354,
+         "found": 248
+        },
+        "placed": {
+         "n": 2420,
+         "comparable": 1779,
+         "found": 681
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1474,
+         "found": 272
+        },
+        "share": 0.38421458802394526
+       },
+       "related": {
+        "placed": {
+         "n": 2420,
+         "comparable": 2236,
+         "found": 647,
+         "elsewhere": {
+          "n": 1773,
+          "comparable": 1247,
+          "found": 311
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1812,
+         "found": 215,
+         "elsewhere": {
+          "n": 1785,
+          "comparable": 1299,
+          "found": 174
+         }
+        }
        }
       }
      },
@@ -50148,10 +53379,12 @@
       "t02|five": 0.25930256971134336,
       "t02|four": 0.27218332759729236,
       "own3|four": 0.2817808869450317,
+      "own3|big": 0.3301982714332068,
       "missing|four": 0.4284248174478155,
       "missing|big": 0.43726132434800147,
       "missing2|four": 0.43141133209989896,
-      "missing2|big": 0.44164524879931266
+      "missing2|big": 0.44164524879931266,
+      "found|big": 0.4071660774702064
      },
      "interval": {
       "t02|five": [
@@ -50165,6 +53398,10 @@
       "own3|four": [
        0.2502818019462547,
        0.31816322045416456
+      ],
+      "own3|big": [
+       0.2848708720160399,
+       0.3844605353227192
       ],
       "missing|four": [
        0.3645592108112032,
@@ -50181,14 +53418,26 @@
       "missing2|big": [
        0.38320065805487746,
        0.5071805531776189
+      ],
+      "found|big": [
+       0.35084583927345825,
+       0.4739119935184227
       ]
      },
      "big": {
+      "own3": [
+       "7R44",
+       "6YJ4"
+      ],
       "missing": [
        "7R44",
        "6YJ4"
       ],
       "missing2": [
+       "7R44",
+       "6YJ4"
+      ],
+      "found": [
        "7R44",
        "6YJ4"
       ]
@@ -50271,6 +53520,46 @@
          "found": 23
         },
         "share": 0.7876668785759694
+       },
+       "found": {
+        "yardstick": {
+         "n": 19,
+         "comparable": 9,
+         "found": 1
+        },
+        "placed": {
+         "n": 774,
+         "comparable": 312,
+         "found": 22
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1002,
+         "found": 23
+        },
+        "share": 0.539477503628447
+       },
+       "related": {
+        "placed": {
+         "n": 774,
+         "comparable": 661,
+         "found": 22,
+         "elsewhere": {
+          "n": 752,
+          "comparable": 303,
+          "found": 21
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1722,
+         "found": 6,
+         "elsewhere": {
+          "n": 1994,
+          "comparable": 1000,
+          "found": 23
+         }
+        }
        }
       },
       "7O71": {
@@ -50346,6 +53635,46 @@
          "found": 52
         },
         "share": 0.6059418407276679
+       },
+       "found": {
+        "yardstick": {
+         "n": 23,
+         "comparable": 19,
+         "found": 6
+        },
+        "placed": {
+         "n": 1506,
+         "comparable": 1057,
+         "found": 179
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1466,
+         "found": 52
+        },
+        "share": 0.47758672666222063
+       },
+       "related": {
+        "placed": {
+         "n": 1506,
+         "comparable": 1347,
+         "found": 27,
+         "elsewhere": {
+          "n": 1479,
+          "comparable": 1036,
+          "found": 174
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1764,
+         "found": 5,
+         "elsewhere": {
+          "n": 1995,
+          "comparable": 1461,
+          "found": 51
+         }
+        }
        }
       },
       "7R44": {
@@ -50421,6 +53750,46 @@
          "found": 48
         },
         "share": 0.6034622182843624
+       },
+       "found": {
+        "yardstick": {
+         "n": 366,
+         "comparable": 219,
+         "found": 72
+        },
+        "placed": {
+         "n": 1761,
+         "comparable": 957,
+         "found": 171
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1174,
+         "found": 48
+        },
+        "share": 0.47866097239671634
+       },
+       "related": {
+        "placed": {
+         "n": 1761,
+         "comparable": 1566,
+         "found": 444,
+         "elsewhere": {
+          "n": 1317,
+          "comparable": 677,
+          "found": 77
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1714,
+         "found": 104,
+         "elsewhere": {
+          "n": 1896,
+          "comparable": 1097,
+          "found": 35
+         }
+        }
        }
       },
       "7ZMB": {
@@ -50517,6 +53886,46 @@
          "found": 106
         },
         "share": 0.39269210664984466
+       },
+       "found": {
+        "yardstick": {
+         "n": 442,
+         "comparable": 366,
+         "found": 224
+        },
+        "placed": {
+         "n": 2398,
+         "comparable": 1774,
+         "found": 472
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1474,
+         "found": 106
+        },
+        "share": 0.359468804630115
+       },
+       "related": {
+        "placed": {
+         "n": 2398,
+         "comparable": 2219,
+         "found": 485,
+         "elsewhere": {
+          "n": 1913,
+          "comparable": 1377,
+          "found": 238
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1812,
+         "found": 77,
+         "elsewhere": {
+          "n": 1923,
+          "comparable": 1408,
+          "found": 77
+         }
+        }
        }
       }
      },
@@ -50524,10 +53933,12 @@
       "t02|five": 0.2917873343054898,
       "t02|four": 0.2956803386298993,
       "own3|four": 0.29858772278577056,
+      "own3|big": 0.353258246799376,
       "missing|four": 0.49887353817580854,
       "missing|big": 0.4791287499048086,
       "missing2|four": 0.5476898919550796,
-      "missing2|big": 0.48193619575501073
+      "missing2|big": 0.48193619575501073,
+      "found|big": 0.4099370439753867
      },
      "interval": {
       "t02|five": [
@@ -50541,6 +53952,10 @@
       "own3|four": [
        0.26218569106461603,
        0.34446482845941323
+      ],
+      "own3|big": [
+       0.301525542386907,
+       0.42216943149363295
       ],
       "missing|four": [
        0.4133723195483171,
@@ -50557,14 +53972,26 @@
       "missing2|big": [
        0.4155435852903496,
        0.5662886094200035
+      ],
+      "found|big": [
+       0.35135825666031784,
+       0.4855805716931382
       ]
      },
      "big": {
+      "own3": [
+       "7R44",
+       "6YJ4"
+      ],
       "missing": [
        "7R44",
        "6YJ4"
       ],
       "missing2": [
+       "7R44",
+       "6YJ4"
+      ],
+      "found": [
        "7R44",
        "6YJ4"
       ]
@@ -50645,6 +54072,46 @@
          "found": 53
         },
         "share": 0.5284323271665043
+       },
+       "found": {
+        "yardstick": {
+         "n": 19,
+         "comparable": 9,
+         "found": 2
+        },
+        "placed": {
+         "n": 774,
+         "comparable": 312,
+         "found": 49
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1002,
+         "found": 53
+        },
+        "share": 0.6151201450808522
+       },
+       "related": {
+        "placed": {
+         "n": 774,
+         "comparable": 661,
+         "found": 26,
+         "elsewhere": {
+          "n": 748,
+          "comparable": 300,
+          "found": 47
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1722,
+         "found": 11,
+         "elsewhere": {
+          "n": 1989,
+          "comparable": 998,
+          "found": 50
+         }
+        }
        }
       },
       "7O71": {
@@ -50720,6 +54187,46 @@
          "found": 150
         },
         "share": 0.5611258317829999
+       },
+       "found": {
+        "yardstick": {
+         "n": 23,
+         "comparable": 19,
+         "found": 7
+        },
+        "placed": {
+         "n": 1506,
+         "comparable": 1057,
+         "found": 306
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1466,
+         "found": 150
+        },
+        "share": 0.7034125029804132
+       },
+       "related": {
+        "placed": {
+         "n": 1506,
+         "comparable": 1347,
+         "found": 50,
+         "elsewhere": {
+          "n": 1456,
+          "comparable": 1015,
+          "found": 285
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1764,
+         "found": 18,
+         "elsewhere": {
+          "n": 1982,
+          "comparable": 1452,
+          "found": 144
+         }
+        }
        }
       },
       "7R44": {
@@ -50795,6 +54302,46 @@
          "found": 126
         },
         "share": 0.6145573349003013
+       },
+       "found": {
+        "yardstick": {
+         "n": 366,
+         "comparable": 219,
+         "found": 108
+        },
+        "placed": {
+         "n": 1761,
+         "comparable": 957,
+         "found": 287
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1174,
+         "found": 126
+        },
+        "share": 0.4991122217109115
+       },
+       "related": {
+        "placed": {
+         "n": 1761,
+         "comparable": 1566,
+         "found": 673,
+         "elsewhere": {
+          "n": 1088,
+          "comparable": 540,
+          "found": 107
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1714,
+         "found": 279,
+         "elsewhere": {
+          "n": 1721,
+          "comparable": 998,
+          "found": 72
+         }
+        }
        }
       },
       "7ZMB": {
@@ -50891,6 +54438,46 @@
          "found": 272
         },
         "share": 0.4491427313939621
+       },
+       "found": {
+        "yardstick": {
+         "n": 442,
+         "comparable": 366,
+         "found": 258
+        },
+        "placed": {
+         "n": 2398,
+         "comparable": 1774,
+         "found": 721
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1474,
+         "found": 272
+        },
+        "share": 0.42640310649444035
+       },
+       "related": {
+        "placed": {
+         "n": 2398,
+         "comparable": 2219,
+         "found": 681,
+         "elsewhere": {
+          "n": 1717,
+          "comparable": 1221,
+          "found": 340
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1812,
+         "found": 215,
+         "elsewhere": {
+          "n": 1785,
+          "comparable": 1299,
+          "found": 174
+         }
+        }
        }
       }
      },
@@ -50898,10 +54485,12 @@
       "t02|five": 0.3286764605263465,
       "t02|four": 0.33640183800404777,
       "own3|four": 0.34447992791683024,
+      "own3|big": 0.38322714492868365,
       "missing|four": 0.5279145457836691,
       "missing|big": 0.5139589822177527,
       "missing2|four": 0.5301043423721422,
-      "missing2|big": 0.519182432469861
+      "missing2|big": 0.519182432469861,
+      "found|big": 0.457189533976096
      },
      "interval": {
       "t02|five": [
@@ -50915,6 +54504,10 @@
       "own3|four": [
        0.30960922165375987,
        0.3849840572237148
+      ],
+      "own3|big": [
+       0.3343298806303561,
+       0.4426000515535476
       ],
       "missing|four": [
        0.45186690380421984,
@@ -50931,14 +54524,26 @@
       "missing2|big": [
        0.4566187519834234,
        0.5928907481902288
+      ],
+      "found|big": [
+       0.40108416371675376,
+       0.5251399224235866
       ]
      },
      "big": {
+      "own3": [
+       "7R44",
+       "6YJ4"
+      ],
       "missing": [
        "7R44",
        "6YJ4"
       ],
       "missing2": [
+       "7R44",
+       "6YJ4"
+      ],
+      "found": [
        "7R44",
        "6YJ4"
       ]
@@ -51021,6 +54626,46 @@
          "found": 23
         },
         "share": 1.424666242848061
+       },
+       "found": {
+        "yardstick": {
+         "n": 19,
+         "comparable": 11,
+         "found": 1
+        },
+        "placed": {
+         "n": 776,
+         "comparable": 312,
+         "found": 34
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1002,
+         "found": 23
+        },
+        "share": 1.2658416350005135
+       },
+       "related": {
+        "placed": {
+         "n": 776,
+         "comparable": 671,
+         "found": 20,
+         "elsewhere": {
+          "n": 756,
+          "comparable": 302,
+          "found": 32
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1722,
+         "found": 6,
+         "elsewhere": {
+          "n": 1994,
+          "comparable": 1000,
+          "found": 23
+         }
+        }
        }
       },
       "7O71": {
@@ -51096,6 +54741,46 @@
          "found": 52
         },
         "share": 0.640912559826757
+       },
+       "found": {
+        "yardstick": {
+         "n": 27,
+         "comparable": 22,
+         "found": 8
+        },
+        "placed": {
+         "n": 1502,
+         "comparable": 1073,
+         "found": 190
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1466,
+         "found": 52
+        },
+        "share": 0.4314983526806187
+       },
+       "related": {
+        "placed": {
+         "n": 1502,
+         "comparable": 1350,
+         "found": 29,
+         "elsewhere": {
+          "n": 1473,
+          "comparable": 1049,
+          "found": 183
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1764,
+         "found": 5,
+         "elsewhere": {
+          "n": 1995,
+          "comparable": 1461,
+          "found": 51
+         }
+        }
        }
       },
       "7R44": {
@@ -51171,6 +54856,46 @@
          "found": 48
         },
         "share": 0.604320239449859
+       },
+       "found": {
+        "yardstick": {
+         "n": 385,
+         "comparable": 229,
+         "found": 74
+        },
+        "placed": {
+         "n": 1739,
+         "comparable": 928,
+         "found": 166
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1174,
+         "found": 48
+        },
+        "share": 0.4888907683960455
+       },
+       "related": {
+        "placed": {
+         "n": 1739,
+         "comparable": 1539,
+         "found": 464,
+         "elsewhere": {
+          "n": 1275,
+          "comparable": 638,
+          "found": 77
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1714,
+         "found": 104,
+         "elsewhere": {
+          "n": 1896,
+          "comparable": 1097,
+          "found": 35
+         }
+        }
        }
       },
       "7ZMB": {
@@ -51267,6 +54992,46 @@
          "found": 106
         },
         "share": 0.42980420582273837
+       },
+       "found": {
+        "yardstick": {
+         "n": 479,
+         "comparable": 397,
+         "found": 252
+        },
+        "placed": {
+         "n": 2376,
+         "comparable": 1758,
+         "found": 500
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1474,
+         "found": 106
+        },
+        "share": 0.37754618956043495
+       },
+       "related": {
+        "placed": {
+         "n": 2376,
+         "comparable": 2189,
+         "found": 530,
+         "elsewhere": {
+          "n": 1846,
+          "comparable": 1322,
+          "found": 245
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1812,
+         "found": 77,
+         "elsewhere": {
+          "n": 1923,
+          "comparable": 1408,
+          "found": 77
+         }
+        }
        }
       }
      },
@@ -51274,10 +55039,12 @@
       "t02|five": 0.31727317332169835,
       "t02|four": 0.32517985285379514,
       "own3|four": 0.3288307426466257,
+      "own3|big": 0.37752653755476495,
       "missing|four": 0.5600127630357171,
       "missing|big": 0.5008011570140143,
       "missing2|four": 0.5960860870167246,
-      "missing2|big": 0.5035547240432883
+      "missing2|big": 0.5035547240432883,
+      "found|big": 0.4246004356345848
      },
      "interval": {
       "t02|five": [
@@ -51291,6 +55058,10 @@
       "own3|four": [
        0.2895498761468824,
        0.37900216734594855
+      ],
+      "own3|big": [
+       0.3224105977383199,
+       0.4519114419178113
       ],
       "missing|four": [
        0.45648852833139575,
@@ -51307,14 +55078,26 @@
       "missing2|big": [
        0.43586842119184677,
        0.5871608805036553
+      ],
+      "found|big": [
+       0.3667449966839928,
+       0.5007923754230199
       ]
      },
      "big": {
+      "own3": [
+       "7R44",
+       "6YJ4"
+      ],
       "missing": [
        "7R44",
        "6YJ4"
       ],
       "missing2": [
+       "7R44",
+       "6YJ4"
+      ],
+      "found": [
        "7R44",
        "6YJ4"
       ]
@@ -51395,6 +55178,46 @@
          "found": 53
         },
         "share": 0.5284323271665043
+       },
+       "found": {
+        "yardstick": {
+         "n": 19,
+         "comparable": 11,
+         "found": 3
+        },
+        "placed": {
+         "n": 776,
+         "comparable": 312,
+         "found": 49
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1002,
+         "found": 53
+        },
+        "share": 0.4738007555795421
+       },
+       "related": {
+        "placed": {
+         "n": 776,
+         "comparable": 671,
+         "found": 23,
+         "elsewhere": {
+          "n": 753,
+          "comparable": 300,
+          "found": 47
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1722,
+         "found": 11,
+         "elsewhere": {
+          "n": 1989,
+          "comparable": 998,
+          "found": 50
+         }
+        }
        }
       },
       "7O71": {
@@ -51470,6 +55293,46 @@
          "found": 150
         },
         "share": 0.5593601839226404
+       },
+       "found": {
+        "yardstick": {
+         "n": 27,
+         "comparable": 22,
+         "found": 11
+        },
+        "placed": {
+         "n": 1502,
+         "comparable": 1073,
+         "found": 310
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1466,
+         "found": 150
+        },
+        "share": 0.4691963507838588
+       },
+       "related": {
+        "placed": {
+         "n": 1502,
+         "comparable": 1350,
+         "found": 48,
+         "elsewhere": {
+          "n": 1454,
+          "comparable": 1034,
+          "found": 291
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1764,
+         "found": 18,
+         "elsewhere": {
+          "n": 1982,
+          "comparable": 1452,
+          "found": 144
+         }
+        }
        }
       },
       "7R44": {
@@ -51545,6 +55408,46 @@
          "found": 126
         },
         "share": 0.6238320715748089
+       },
+       "found": {
+        "yardstick": {
+         "n": 385,
+         "comparable": 229,
+         "found": 105
+        },
+        "placed": {
+         "n": 1739,
+         "comparable": 928,
+         "found": 281
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1174,
+         "found": 126
+        },
+        "share": 0.5566115099939227
+       },
+       "related": {
+        "placed": {
+         "n": 1739,
+         "comparable": 1539,
+         "found": 674,
+         "elsewhere": {
+          "n": 1065,
+          "comparable": 517,
+          "found": 98
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1714,
+         "found": 279,
+         "elsewhere": {
+          "n": 1721,
+          "comparable": 998,
+          "found": 72
+         }
+        }
        }
       },
       "7ZMB": {
@@ -51641,6 +55544,46 @@
          "found": 272
         },
         "share": 0.4865658900585343
+       },
+       "found": {
+        "yardstick": {
+         "n": 479,
+         "comparable": 397,
+         "found": 290
+        },
+        "placed": {
+         "n": 2376,
+         "comparable": 1758,
+         "found": 747
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1474,
+         "found": 272
+        },
+        "share": 0.44030449904380536
+       },
+       "related": {
+        "placed": {
+         "n": 2376,
+         "comparable": 2189,
+         "found": 719,
+         "elsewhere": {
+          "n": 1657,
+          "comparable": 1170,
+          "found": 334
+         }
+        },
+        "random": {
+         "n": 2000,
+         "comparable": 1812,
+         "found": 215,
+         "elsewhere": {
+          "n": 1785,
+          "comparable": 1299,
+          "found": 174
+         }
+        }
        }
       }
      },
@@ -51648,10 +55591,12 @@
       "t02|five": 0.33957956317265514,
       "t02|four": 0.3489604362126484,
       "own3|four": 0.35888931493255716,
+      "own3|big": 0.40640935522147614,
       "missing|four": 0.5437062240219906,
       "missing|big": 0.5391584490938254,
       "missing2|four": 0.5460890050650217,
-      "missing2|big": 0.5445746117248287
+      "missing2|big": 0.5445746117248287,
+      "found|big": 0.48945587013548314
      },
      "interval": {
       "t02|five": [
@@ -51665,6 +55610,10 @@
       "own3|four": [
        0.32222069602596287,
        0.40169042707591834
+      ],
+      "own3|big": [
+       0.3561432606385038,
+       0.4697510291005954
       ],
       "missing|four": [
        0.4669542882471188,
@@ -51681,14 +55630,26 @@
       "missing2|big": [
        0.4810536249078422,
        0.6188585250800663
+      ],
+      "found|big": [
+       0.43019526254789053,
+       0.565091843939383
       ]
      },
      "big": {
+      "own3": [
+       "7R44",
+       "6YJ4"
+      ],
       "missing": [
        "7R44",
        "6YJ4"
       ],
       "missing2": [
+       "7R44",
+       "6YJ4"
+      ],
+      "found": [
        "7R44",
        "6YJ4"
       ]

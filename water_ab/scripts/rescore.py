@@ -13,7 +13,7 @@ published numbers again (the gate), and tallies it against three references:
 It then repeats each comparison (pipeline against its baseline) under every reference, and re-estimates the share
 of isolated false waters that behave like real waters with a yardstick of waters known to be missing from a model.
 
-  python scripts/rescore.py run               # about 40 min, 4 CPUs
+  python scripts/rescore.py run --pswap       # about 25 min, 4 CPUs
   python scripts/rescore.py check [--tamper]  # second route for placements, tallies and gains; broken copies
   python scripts/rescore.py figure
 """
@@ -52,12 +52,15 @@ GROUPS = {"ab": "Physics inputs: Model A (70 inputs) against Model B (75 inputs)
           "train64": "Training set of Model B, 64-32-2 network",
           "ctx": "Neighbouring waters as an input (Model C) and the swap step",
           "mine": "Negatives mined from the pipeline's own mistakes",
-          "stage2": "Second stage that re-orders the placed waters"}
+          "stage2": "Second stage that re-orders the placed waters",
+          "ties": "Tied scores: the same pipelines with the ensemble averaged in double precision"}
 CALIB = {"published": "train/base/pub", "reference": "ctx/ref", "second stage": "stage2/mean"}  # pipelines of the calibration
 YARDS = {"t02": ("own", "all4", "own waters; all four other structures (as published)"),
          "own3": ("own", "rest", "own waters; the other structures without the related one"),
          "missing": ("missing", "rest", "waters known to be missing; the same structures"),
-         "missing2": ("missing2", "rest", "the same waters, carried through this structure's frame")}
+         "missing2": ("missing2", "rest", "the same waters, carried through this structure's frame"),
+         "found": ("missing", "rest", "the known-missing waters the pipeline itself recovers; the same structures")}
+YSEL = {"found"}  # yardsticks kept to the known-missing waters with a placed water of the pipeline within 1 A
 N_DRAWS = 10
 RELABEL = {"ctx/ref": "reference pipeline (Model B, near-miss + hard negatives, 2.4 Å apart)",  # one name per pipeline in the write-up
            "train/shellhn/s24": "Model B, + near-miss and hard negatives, 2.4 Å apart (the reference pipeline)",
@@ -65,6 +68,11 @@ RELABEL = {"ctx/ref": "reference pipeline (Model B, near-miss + hard negatives, 
            "ab/B_h4@2.8": "Model B, 4-2, 2.8 Å apart (the published pipeline)"}
 N_BOOT = 20000  # redraws behind the range of a share
 BIG = 100       # known-missing waters a structure needs for the column that leaves the small yardsticks out
+N_TIE = 10      # random tie orders of the published energy baseline
+MIN_GAIN = 1.0  # points: a smaller pooled difference is not read as a gain or a loss (tie order alone moves a pipeline by tenths)
+TIES = {"B64@2.8": ("base", NMS_R, "train/base/pub", "Model B, original training set, 2.8 Å apart, ensemble in double precision"),  # name: cache, spacing, twin, label
+        "ref64": ("shellhn", MIN_SEP, "ctx/ref", "reference pipeline, ensemble in double precision")}
+TWINS = {v[2] for v in TIES.values()}
 
 
 def jd(o):
@@ -182,6 +190,40 @@ def stored_model_scores(a, split, feat, runs, cand):
 
 def seed_p(mk):
     return sig(mk.astype(np.float32)).astype(np.float32)
+
+
+def ens64(m):
+    """the 5-seed ensemble with probabilities in double precision: far fewer points share a score"""
+    return sig(m.astype(np.float64)).mean(0)
+
+
+def n_tied(ps):
+    """points with p >= 0.5, and how many of them share their score with another such point"""
+    n = t = 0
+    for p in ps:
+        _, cnt = np.unique(p[p >= 0.5], return_counts=True)
+        n, t = n + int(cnt.sum()), t + int(cnt[cnt > 1].sum())
+    return {"points": n, "tied": t}
+
+
+def p_energy32(E):
+    """the published energy score: single precision, so every energy below about -17 gives p = 1 exactly"""
+    return 1.0 / (1.0 + np.exp(np.clip(E.astype(np.float32), -30, 30)))
+
+
+def tie_key(d, pid, n):
+    """draw d's random number per candidate point: ties are placed in the order of these"""
+    return np.random.default_rng(zlib.crc32(f"tie|{d}|{pid}".encode())).random(n)
+
+
+def nms_ordered(xyz, order, r):
+    """the placement rule for a given order of the points"""
+    tree, sup, acc = cKDTree(xyz[order]), np.zeros(len(order), bool), []
+    for i in range(len(order)):
+        if not sup[i]:
+            acc.append(i)
+            sup[tree.query_ball_point(xyz[order[i]], r)] = True
+    return order[np.array(acc, int)]
 
 
 def nms_list(xyz, p, r):
@@ -371,8 +413,8 @@ def build_rows(a, split, cand, groups):
         pe = {c["pid"]: ens_p(c["m"]) for c in prots}
         st = lambda S: as_list([PO.placed(c, pe[c["pid"]], *S[c["pid"]], expo) for c in prots])  # noqa: E731
         L = st(PO.stored(pa, f"position_{split}"))
-        for name, label, LL in (("single", "second stage, one fit, at the reference's false count", L), ("single_all", "second stage, one fit, every placed water", L),
-                                ("mean", "second stage, mean of five fits, at the reference's false count", st(PO.stored(pa, f"ens_{split}"))),
+        for name, label, LL in (("single", "second stage, one fit", L), ("single_all", "second stage, one fit, every placed water", L),
+                                ("mean", "second stage, mean of five fits", st(PO.stored(pa, f"ens_{split}"))),
                                 ("control", "second stage trained on shuffled labels (control)", st(PO.stored(pa, f"control_{split}")))) + \
                 (("citrain", "second stage also trained on the other four structures", st(PO.stored(pa, "position_ci_loso_citrain"))),) * (split == "ci_loso"):
             S = None
@@ -381,6 +423,15 @@ def build_rows(a, split, cand, groups):
                 S = [as_list([PO.placed(c, pe[c["pid"]], Sk[c["pid"]][0], Sk[c["pid"]][1][j], expo) for c in prots]) for j in range(len(G["stage2/single"]["seed_t"]))]
             add_row(rows, f"stage2/{name}", "stage2", label, LL, t=G[f"stage2/{name}"]["t"], seeds=S, gate=G[f"stage2/{name}"])
         print(f"  {split} stage2: rows built", flush=True)
+    if "ties" in groups:
+        for nm, (tag, sp, twin, label) in TIES.items():
+            prots = load_part(ns, tag, "h4", split)
+            p64 = {c["pid"]: ens64(c["m"]) for c in prots}
+            add_row(rows, f"ties/{nm}", "ties", label, {c["pid"]: nms_list(c["xyz"], p64[c["pid"]], sp) for c in prots})
+            rows[f"ties/{nm}"]["tied"] = n_tied(p64.values())
+            if twin in rows:
+                rows[twin]["tied"] = n_tied(ens_p(c["m"]) for c in prots)
+        print(f"  {split} ties: rows built", flush=True)
     W._PARTS.clear()
     W._PIPES.clear()
     return rows, skipped
@@ -431,17 +482,18 @@ def verdict(c):
         if g is None:
             out[ref] = "n/a"
             continue
-        gs = [v for v in r["gain_by_structure"].values() if v is not None]
-        agree = sum((v > 0) == (g > 0) and v != 0 for v in gs)
-        sg = r.get("seed_gain")
-        clear = agree >= 4 and (sg is None or None in sg or abs(g) > 2 * float(np.std(sg)))
-        out[ref] = ("gain" if g > 0 else "loss") if clear and g != 0 else "unclear"
+        agree = sum(v is not None and v * g > 0 for v in r["gain_by_structure"].values())
+        clear = abs(g) >= MIN_GAIN and agree >= 4
+        sgn = r.get("seed_gain")
+        if clear and sgn and None not in sgn:
+            clear = sum(v * g > 0 for v in sgn) >= 4 and abs(g) > 2 * float(np.std(sgn, ddof=1))
+        out[ref] = ("gain" if g > 0 else "loss") if clear else "unclear"
     return out
 
 
-RULE = ("A difference is called a gain or a loss when at least four of the five structures move that way and, where "
-        "single-seed models exist on both sides, the pooled difference is larger than twice the seed-to-seed standard "
-        "deviation; otherwise it is called unclear.")
+RULE = (f"A difference is called a gain or a loss when the pooled difference is at least {MIN_GAIN:.0f} point, at least four of the "
+        "five structures move that way and, where single-seed models or refits exist, at least four of the five move that "
+        "way and the pooled difference is larger than twice their standard deviation (n − 1); otherwise it is called unclear.")
 
 
 # ----------------------------------------------------------------------------- random controls
@@ -485,6 +537,22 @@ def controls(split, rows, cand, refs, klass):
     return out, store
 
 
+def tie_orders(cand, refs):
+    """the published energy baseline (single precision, 2.8 A) placed with its tied points in random order, N_TIE times"""
+    store, draws = {}, []
+    for d in range(N_TIE):
+        by = {ref: [] for ref in REFS}
+        for pid, c in cand.items():
+            p = p_energy32(c["E"])
+            on = np.flatnonzero(p >= 0.5)
+            acc = nms_ordered(c["xyz"], on[np.lexsort((tie_key(d, pid, len(p))[on], -p[on]))], NMS_R)
+            store[f"tie|{d}|{pid}"] = acc.astype(np.int32)
+            for ref in REFS:
+                by[ref].append(tally(c["xyz"][acc], refs[pid][ref]))
+        draws.append({ref: {k: sum(v[k] for v in by[ref]) for k in KEYS} for ref in REFS})
+    return {ref: {k: [float(np.mean(v)), int(min(v)), int(max(v))] for k in KEYS for v in [[dr[ref][k] for dr in draws]]} for ref in REFS}, store
+
+
 # ----------------------------------------------------------------------------- known-missing calibration
 def missing_from(X, pid, b, c):
     """waters of structure b at sites where pid has none: their index in b, their place in pid's frame, internal or
@@ -518,6 +586,8 @@ def calib_found(a, X, cand, R, picks, klass):
             assert np.allclose(x, R[f"{pid}_related_add"]) and np.array_equal(internal, R[f"{pid}_related_int"])
             sets["missing"] = (b, X.S[b]["water"][i[internal]])   # in the related structure's own frame: one carry
             sets["missing2"] = (pid, x[internal])                 # carried into this structure first: two carries
+            for (split, lab), acc in picks.items():               # the known-missing waters this pipeline recovers
+                F[f"{pid}|msel|{split}|{lab}"] = np.flatnonzero(cKDTree(c["xyz"][acc[pid]]).query(x[internal])[0] <= MATCH_R)
         for name, (frame, pts) in sets.items():
             for b, (ok, dw) in X.found(frame, pts).items():
                 F[f"{pid}|{name}|{b}|ok"], F[f"{pid}|{name}|{b}|dw"] = ok, dw
@@ -578,15 +648,24 @@ def calib_summary(F, picks):
                     if which == "rest" and pid not in XS.RELATED:
                         continue
                     tg, tp = targets_of(pid, name, which), targets_of(pid, "placed", which)
-                    t, f, n = rate(F, pid, name, tg, r), rate(F, pid, "placed", tp, r, sel), rate(F, pid, "random", tp, r)
+                    t = rate(F, pid, name, tg, r, F[f"{pid}|msel|{split}|{lab}"] if y in YSEL else None)
+                    f, n = rate(F, pid, "placed", tp, r, sel), rate(F, pid, "random", tp, r)
                     row[y] = {"yardstick": t, "placed": f, "random": n, "share": XS.real_share(pc(f), pc(t), pc(n))}
+                if pid in XS.RELATED:  # direct count: a water of the related structure within r, and of the others, how many elsewhere
+                    rel, rest, ev = XS.RELATED[pid], targets_of(pid, "placed", "rest"), {}
+                    for nm, pick in (("placed", sel), ("random", np.arange(len(F[f"{pid}|random|{rel}|ok"])))):
+                        ok = F[f"{pid}|{nm}|{rel}|ok"][pick]
+                        hit = ok & (F[f"{pid}|{nm}|{rel}|dw"][pick] <= r)
+                        ev[nm] = {"n": int(len(ok)), "comparable": int(ok.sum()), "found": int(hit.sum()), "elsewhere": rate(F, pid, nm, rest, r, pick[~hit])}
+                    row["related"] = ev
                 rr["by_structure"][pid] = row
             by, four = rr["by_structure"], [p for p in CI if p in XS.RELATED]
-            for y, (name, _, _) in YARDS.items():
-                scopes = [("five", CI), ("four", four)]
-                if name != "own":  # the structures whose own yardstick is large enough
-                    rr["big"][y] = [p for p in four if by[p][y]["yardstick"]["comparable"] >= BIG]
-                    scopes.append(("big", rr["big"][y]))
+            big = [p for p in four if by[p]["missing"]["yardstick"]["comparable"] >= BIG]  # the structures with a usable known-missing yardstick
+            for y, (name, which, _) in YARDS.items():
+                scopes = [] if y in YSEL else [("five", CI), ("four", four)]
+                if which == "rest":
+                    rr["big"][y] = big
+                    scopes.append(("big", big))
                 for scope, pids in scopes:
                     if not pids or not all(y in by[p] for p in pids):
                         continue
@@ -603,13 +682,15 @@ def calib_summary(F, picks):
 def strip(row, T):
     """what the result file keeps of a row"""
     return {"group": row["group"], "label": row["label"], "t": row["t"], "list": row["list"], "base": row["base"], "gate": row["gate"],
-            "refs": T["refs"], **({"seeds": T["seeds"]} if T.get("seeds") else {}), **({"seed_t": row["seed_t"]} if row.get("seed_t") else {})}
+            "refs": T["refs"], **({"seeds": T["seeds"]} if T.get("seeds") else {}), **({"seed_t": row["seed_t"]} if row.get("seed_t") else {}),
+            **({"tied": row["tied"]} if "tied" in row else {})}
 
 
 def gate_report(name, row, T, C):
     """compare a row's deposited tally (and the fuller ones where an earlier file has them) with the published numbers"""
     g, x, bad = row["gate"], T["refs"]["deposited"], []
-    key = f"{name}|{row['base'][0]}" if row["base"] else None
+    pb = [b for b in row["base"] if "/Efull@" not in b]  # the published baseline
+    key = f"{name}|{pb[0]}" if pb else None
     if g.get("gain") is not None and key in C and abs(C[key]["deposited"]["gain"] - g["gain"]) > 1e-6:
         bad.append(f"gain {C[key]['deposited']['gain']:.4f} against {g['gain']:.4f}")
     tol = g.get("tol", 0)
@@ -666,6 +747,10 @@ def run_split(job):
     if "ctx/ref" in rows:
         out["controls"], cs = controls(split, rows, cand, refs, klass)
         store.update(cs)
+    if f"ab/E@{NMS_R}" in rows:
+        out["tie_orders"], ts = tie_orders(cand, refs)
+        store.update(ts)
+        print(f"  {split}: energy baseline placed with {N_TIE} random tie orders", flush=True)
     for lab, n in CALIB.items():
         if n in rows:
             picks[(split, lab)] = {pid: idx[s >= rows[n]["t"]] for pid, (idx, s) in rows[n]["L"].items()}
@@ -743,6 +828,30 @@ def name_of(rows, n):
     return RELABEL.get(n, rows[n]["label"])
 
 
+def tie_text(S):
+    """what tied scores do to the energy baseline and to two network pipelines (one split)"""
+    ro, C = S["rows"], S["comparisons"]
+    e, ef, to = ro[f"ab/E@{NMS_R}"]["refs"]["deposited"], ro[f"ab/Efull@{NMS_R}"]["refs"]["deposited"], S["tie_orders"]["deposited"]
+    pc = lambda t: 100.0 * t["rec"] / t["n_int"]  # noqa: E731
+    out = (f"The energy baseline's scores were stored in single precision, where every point with an energy below about −17 has p = 1 exactly, and "
+           f"tied points were placed in the order of the grid. Ordered by the energy, energy alone recovers {pc(ef):.1f}% instead of {pc(e):.1f}% at "
+           f"2.8 Å ({nf(ef['false'])} against {nf(e['false'])} false); with the ties in random order, {100.0 * to['rec'][1] / e['n_int']:.1f}–"
+           f"{100.0 * to['rec'][2] / e['n_int']:.1f}% ({N_TIE} draws).")
+    parts = []
+    for nm, (_, _, twin, _) in TIES.items():
+        k = f"ties/{nm}|{twin}"
+        if k in C and "tied" in ro[twin]:
+            a, b = ro[twin], ro[f"ties/{nm}"]
+            parts.append(f"{name_of(ro, twin)}: {nf(a['tied']['tied'])} of {nf(a['tied']['points'])} points with p ≥ 0.5 share their score with another point "
+                         f"({nf(b['tied']['tied'])} in double precision); with the ensemble in double precision, recovered {nf(a['refs']['deposited']['rec'])} → "
+                         f"{nf(b['refs']['deposited']['rec'])} and false {nf(a['refs']['deposited']['false'])} → {nf(b['refs']['deposited']['false'])} "
+                         f"({sg(C[k]['deposited']['gain'], 2)} points at the same false count)")
+    if parts:
+        out += (" Network ensembles tie as well, because the mean of five single-precision probabilities takes few distinct values near 1. " + "; ".join(parts) +
+                f". Differences below {MIN_GAIN:.0f} point are not read as gains or losses.")
+    return out
+
+
 def render_md(res):
     L = ["### Complex I comparisons re-scored against fuller water sets\n",
          "Every earlier table counted a placed water as false when no water deposited with that structure lay within 1 Å. "
@@ -793,10 +902,16 @@ def render_md(res):
                     c = C[k]
                     up = lambda r: "n/a" if c[r]["gain"] is None else (f"{sum(v is not None and v > 0 for v in c[r]['gain_by_structure'].values())} of "  # noqa: E731
                                                                       f"{sum(v is not None for v in c[r]['gain_by_structure'].values())}")
-                    sd = lambda r: "–" if not c[r].get("seed_gain") or None in c[r]["seed_gain"] else f"{sg(float(np.mean(c[r]['seed_gain'])))} ± {np.std(c[r]['seed_gain']):.1f}"  # noqa: E731
+                    sd = lambda r: "–" if not c[r].get("seed_gain") or None in c[r]["seed_gain"] else f"{sg(float(np.mean(c[r]['seed_gain'])))} ± {np.std(c[r]['seed_gain'], ddof=1):.1f}"  # noqa: E731
                     L.append(f"| {name_of(rows, n)}, against {name_of(rows, b)} | " + " | ".join(sg(c[r]["gain"]) for r in REFS) +
                              f" | {up('deposited')}; {up('all')} | {sd('deposited')}; {sd('all')} | {c['verdict']['deposited']} → {c['verdict']['all']} |")
                 L.append("")
+            if grp == "stage2" and "ctx/ref" in rows:
+                L.append("The second stage's thresholds were set to match the reference pipeline's false count; by this tally its lists end at or below it (false waters, deposited: " +
+                         "; ".join(f"{rows[n]['label']} {nf(rows[n]['refs']['deposited']['false'])}" for n in ("stage2/single", "stage2/mean") if n in rows) +
+                         f"; reference pipeline {nf(rows['ctx/ref']['refs']['deposited']['false'])}).\n")
+            if grp == "ties" and "tie_orders" in S:
+                L.append(tie_text(S) + "\n")
         if "controls" in S and "ctx/ref" in rows:
             ct, t = S["controls"], rows["ctx/ref"]["refs"]
             L += ["**Random points, tallied the same way** (mean of " + str(res["settings"]["n_draws"]) + " draws, lowest–highest draw in brackets; points more than 2.4 Å apart)\n",
@@ -825,22 +940,26 @@ def render_md(res):
                 d, al = {k: v[0] for k, v in ct[cname]["deposited"].items()}, {k: v[0] for k, v in ct[cname]["all"].items()}
                 L.append(f"| {lab} | {pc(d['rec'], d['n_int'])} | {pc(d['rec15'], d['n_int'])} | {pc(al['missing_found'], al['missing_int'])} | {pc(al['missing_found15'], al['missing_int'])} |")
             L += ["", "**The reference pipeline, structure by structure**\n",
-                  "| Structure | placed | recovered, deposited | false, deposited | recovered, all five | false, all five | missing waters found |", "|---|---|---|---|---|---|---|"]
+                  "| Structure | placed | recovered, deposited | false, deposited | recovered, all five | false, all five | false waters that all five explains | missing waters found |",
+                  "|---|---|---|---|---|---|---|---|"]
             for pid in t["deposited"]["by_structure"]:
                 d, al = t["deposited"]["by_structure"][pid], t["all"]["by_structure"][pid]
-                L.append(f"| {pid} | {nf(d['placed'])} | {cell_rec(d)} | {cell_false(d)} | {cell_rec(al)} | {cell_false(al)} | "
+                L.append(f"| {pid} | {nf(d['placed'])} | {cell_rec(d)} | {cell_false(d)} | {cell_rec(al)} | {cell_false(al)} | {ex(d['false'], al['false'])} | "
                          f"{nf(al['missing_found'])} of {nf(al['missing_int'])} ({100.0 * al['missing_found'] / max(al['missing_int'], 1):.1f}%) |")
             L.append("")
         both = [k for k, c in C.items() if "n/a" not in (c["verdict"]["deposited"], c["verdict"]["all"])]
         changed = [k for k in both if C[k]["verdict"]["deposited"] != C[k]["verdict"]["all"]]
         flips = [k for k in changed if {C[k]["verdict"]["deposited"], C[k]["verdict"]["all"]} == {"gain", "loss"}]
-        L.append(f"**Readings: {len(both) - len(changed)} of {len(both)} comparisons read the same against the deposited waters and against all five; "
+        clear = [k for k in both if C[k]["verdict"]["deposited"] != "unclear"]
+        L.append(f"**Readings: {len(both) - len(changed)} of {len(both)} comparisons read the same against the deposited waters and against all five "
+                 f"({sum(k not in changed for k in clear)} of the {len(clear)} read as a gain or a loss keep that reading); "
                  f"{len(flips)} turn from a gain into a loss or back.** " +
                  ("The ones that change: " + "; ".join(f"{name_of(rows, k.split('|')[0])} against {name_of(rows, k.split('|')[1])}: {C[k]['verdict']['deposited']} → {C[k]['verdict']['all']} "
                                                        f"({sg(C[k]['deposited']['gain'])} → {sg(C[k]['all']['gain'])} points)" for k in changed) + "." if changed else "") + "\n")
     L.append(RULE + " Same-false gain = recovery minus the baseline's recovery when the baseline's list is cut at the same number of false waters, in "
              "percentage points of the set's internal waters. Seeds: the pipeline from each single-seed network against the baseline from the same seed; "
-             "for the second stage, its five refits against the reference pipeline.\n")
+             "for the second stage, its five refits against the baseline's ensemble. \"Dowser energy alone, ties ordered by the energy\" is the energy "
+             "baseline every network pipeline is also compared with; it has no seeds.\n")
     if "calibration" in res:
         L += render_calibration(res)
     L += ["#### Limits\n",
@@ -855,51 +974,75 @@ def render_md(res):
 def render_calibration(res):
     L = ["#### How many isolated false waters behave like real waters\n",
          "xstruct.py placed the isolated false waters between two rates of being found in another structure: random isolated "
-         "points (none are real) and the structure's own waters (all are real). Waters the model lacks are probably found "
-         "less often than modelled ones, which would make that share too low. The yardstick here is a set of waters known to "
-         "be missing: the related structure's waters at sites where this structure has none, and how often the remaining "
-         "structures have them. 7ZMB has no related structure and is left out of those columns.\n",
+         "points (none are real) and the structure's own waters (all are real). Three yardsticks are added here. "
+         "**Known-missing waters**: the related structure's waters at sites where this structure has none, and how often the "
+         "remaining three structures have them. **Known-missing waters the pipeline recovers** (like for like): the same waters, "
+         "kept only where the pipeline itself places a water within 1 Å. The pipeline places waters at well-conserved sites, so "
+         "the known-missing waters it recovers are found elsewhere more often than the ones it misses; a false water was placed "
+         "by the pipeline, so it is compared with real waters the pipeline places. **Own waters, same targets**: the earlier "
+         "yardstick with the related structure left out of the structures searched, because shares with different target "
+         "structures cannot be compared. 7ZMB has no related structure and is left out of those columns.\n",
          f"The range in brackets is the middle 95% of the share when every rate is drawn again from a binomial of its own "
          f"counts ({N_BOOT:,} draws). It treats waters as independent of each other, so it is too narrow where neighbouring "
-         f"waters are found together. The last column keeps only the structures with at least {BIG} known-missing waters "
-         f"to compare.\n"]
+         f"waters are found together. \"Two structures\" keeps the structures with at least {BIG} known-missing waters to "
+         f"compare; the others carry too few to give a share alone. Every share describes the isolated false waters that can "
+         f"be compared in at least one target structure.\n"]
+    pct = lambda s, k: f"{100.0 * s[k]:.0f}%" if k in s else "–"  # noqa: E731
+    fc = lambda d: f"{nf(d['found'])} of {nf(d['comparable'])} ({100.0 * d['found'] / max(d['comparable'], 1):.1f}%)"  # noqa: E731
     for split, P in res["calibration"].items():
         L += [f"**{SPLITS[split]}** (share of isolated false waters that behave like real waters, weighted by each structure's isolated false waters)\n",
-              "| Pipeline | radius | own waters, all four others, five structures (as published) | the same, four structures | own waters, without the related structure | known-missing waters | known-missing, carried twice | known-missing, large yardsticks only |",
-              "|---|---|---|---|---|---|---|---|"]
+              "| Pipeline | radius | five structures: own waters, four targets (as published) | four structures: the same | four structures: own waters, same targets | "
+              "four structures: known-missing | four structures: known-missing, carried twice | two structures: own waters, same targets | "
+              "two structures: known-missing | two structures: known-missing the pipeline recovers (like for like) |", "|---|---|---|---|---|---|---|---|---|---|"]
         for lab, Q in P.items():
             for r, q in Q.items():
                 s, iv = q["share"], q["interval"]
                 cell = lambda k: f"{100.0 * s[k]:.0f}% ({100.0 * iv[k][0]:.0f}–{100.0 * iv[k][1]:.0f}%)" if k in s else "–"  # noqa: E731
-                L.append(f"| {lab} | {r} Å | {cell('t02|five')} | {100.0 * s['t02|four']:.0f}% | {100.0 * s['own3|four']:.0f}% | {cell('missing|four')} | {100.0 * s['missing2|four']:.0f}% | {cell('missing|big')} |")
+                L.append(f"| {lab} | {r} Å | {cell('t02|five')} | {pct(s, 't02|four')} | {pct(s, 'own3|four')} | {cell('missing|four')} | {pct(s, 'missing2|four')} | "
+                         f"{cell('own3|big')} | {cell('missing|big')} | {cell('found|big')} |")
         L.append("")
         q = P["reference"]["1.0"]["by_structure"]
         big = P["reference"]["1.0"]["big"]["missing"]
         small = [p for p in CI if "missing" in q[p] and p not in big]
-        L.append(f"Large yardsticks: {', '.join(big) if big else 'none'}." + (" Too few known-missing waters to carry a share alone: " + ", ".join(
+        L.append(f"The two structures: {', '.join(big) if big else 'none'}." + (" Too few known-missing waters to carry a share alone: " + ", ".join(
             f"{p} ({q[p]['missing']['yardstick']['comparable']})" for p in small) + "." if small else "") +
             " What the yardstick is made of differs by structure (known-missing waters to compare; own waters of the related structure to compare): " +
             "; ".join(f"{p}: {nf(q[p]['missing']['yardstick']['comparable'])}; {XS.RELATED[p]} {nf(q[XS.RELATED[p]]['own3']['yardstick']['comparable'])}" for p in CI if "missing" in q[p]) +
             ". Where the two numbers are close, the structure lacks most of its relative's waters and the yardstick is nearly the relative's own-water rate.\n")
-        L += ["Reference pipeline, 1.0 Å, found in at least one of the other structures (found of comparable):\n",
-              "| Structure | isolated false waters | own waters | known-missing waters | isolated false waters found | random isolated points | share |", "|---|---|---|---|---|---|---|"]
-        fc = lambda d: f"{nf(d['found'])} of {nf(d['comparable'])} ({100.0 * d['found'] / max(d['comparable'], 1):.1f}%)"  # noqa: E731
+        L += ["Reference pipeline, 1.0 Å, found in at least one of the three unrelated structures (found of comparable):\n",
+              "| Structure | isolated false waters | of them comparable | own waters | known-missing waters | known-missing the pipeline recovers | known-missing it does not recover | "
+              "isolated false waters found | random isolated points | share: own waters; known-missing; like for like |", "|---|---|---|---|---|---|---|---|---|---|"]
         for pid in CI:
             if "missing" in q[pid]:
-                m = q[pid]["missing"]
-                L.append(f"| {pid} | {nf(q[pid]['false_isolated'])} | {fc(q[pid]['own3']['yardstick'])} | {fc(m['yardstick'])} | {fc(m['placed'])} | {fc(m['random'])} | {100.0 * m['share']:.0f}% |")
+                m, f = q[pid]["missing"], q[pid]["found"]
+                rest = {k: m["yardstick"][k] - f["yardstick"][k] for k in ("found", "comparable")}
+                L.append(f"| {pid} | {nf(q[pid]['false_isolated'])} | {nf(m['placed']['comparable'])} | {fc(q[pid]['own3']['yardstick'])} | {fc(m['yardstick'])} | {fc(f['yardstick'])} | {fc(rest)} | "
+                         f"{fc(m['placed'])} | {fc(m['random'])} | {100.0 * q[pid]['own3']['share']:.0f}%; {100.0 * m['share']:.0f}%; {100.0 * f['share']:.0f}% |")
+        L += ["", "Direct count, reference pipeline, 1.0 Å: isolated false waters with a water of the related structure within 1 Å (of all, comparable or not), and of the "
+              "others, how many are found in the three unrelated structures (found of comparable):\n",
+              "| Structure | isolated false waters: water of the related structure within 1 Å | random isolated points: the same | the others: found in the unrelated structures | random points, the others |",
+              "|---|---|---|---|---|"]
+        fn = lambda d: f"{nf(d['found'])} of {nf(d['n'])} ({100.0 * d['found'] / max(d['n'], 1):.1f}%)"  # noqa: E731
+        for pid in CI:
+            if "related" in q[pid]:
+                e = q[pid]["related"]
+                L.append(f"| {pid} | {fn(e['placed'])} | {fn(e['random'])} | {fc(e['placed']['elsewhere'])} | {fc(e['random']['elsewhere'])} |")
         L.append("")
     g = res.get("calibration_gate", {})
     if g:
         L.append("The published estimate is reproduced: " + "; ".join(f"{SPLITS[sp]}, {r} Å: {100.0 * v['here']:.1f}% here, {100.0 * v['published']:.1f}% published"
                                                                       for sp, d in g.items() for r, v in d.items()) + ".\n")
-    L += ["What pushes the known-missing share, and which way:\n",
+    L += ["What pushes the shares, and which way:\n",
+          "- Selection: the pipeline recovers the better-conserved known-missing waters, so the yardstick of all known-missing waters is too low and its share too high. "
+          "The like-for-like column removes the part of this that can be measured.",
           "- The yardstick waters are modelled in one other structure, so they are better ordered than a typical unmodelled water: too high a yardstick, share too low.",
           "- Some of them are missing here because the site differs between the two structures; such waters are found less often elsewhere: too low a yardstick, share too high.",
           "- Placed waters sit on grid points, up to about 1 Å from a site, and yardstick waters on refined positions: share too low at 1.0 Å, less so at 1.5 Å.",
           "- Random points are less water-like than points a model picks; a wrong placement may still land on another structure's water more often than a random point: share too high.",
-          "- The related structure is left out of the structures searched, so every rate is lower than in the published estimate; the three rates are affected alike.",
-          "\nThe inputs push both ways, so the known-missing share is an estimate, not a bound.\n"]
+          "- The related structure is left out of the structures searched, so every rate is lower than in the published estimate and the shares are not comparable with it; "
+          "the own-water share on the same targets is the one to compare with.",
+          "- Two structures carry the estimate; the other two with a related structure have too few known-missing waters, and 7ZMB has none.",
+          "\nThe inputs push both ways, so every column is an estimate, not a bound.\n"]
     return L
 
 
@@ -937,10 +1080,11 @@ def tally2(xa, ref):
             "missing_found15": int(within(mi, xa, R15).sum())}
 
 
-def place2(xyz, p, r, t):
-    """highest score first; a point is dropped when an accepted one lies within r. The points are sorted into cells
-    of side r, so only the 27 cells around an accepted point are looked at (plain distances, no tree)"""
-    order = np.argsort(-p)
+def place2(xyz, p, r, t, key=None):
+    """highest score first (with key: equal scores in the order of key); a point is dropped when an accepted one lies
+    within r. The points are sorted into cells of side r, so only the 27 cells around an accepted point are looked
+    at (plain distances, no tree)"""
+    order = np.argsort(-p) if key is None else np.lexsort((key, -p))
     order = order[p[order] >= t]
     X = xyz[order]
     cell = np.floor(X / r).astype(np.int64)
@@ -973,8 +1117,10 @@ def bases_of(name):
     if grp in ("train", "train64"):
         return [] if rest == "base/pub" else [f"{grp}/base/pub"]
     if grp == "ctx":
-        return [] if rest == "ref" else ["ctx/ref"] + (["ctx/ctl"] if "w" in rest and rest != "wXo" else [])
-    return ["ctx/ref"]
+        return [f"ab/Efull@{MIN_SEP}"] if rest == "ref" else ["ctx/ref"] + (["ctx/ctl"] if "w" in rest and rest != "wXo" else [])
+    if grp == "ties":
+        return [TIES[rest][2], f"ab/Efull@{TIES[rest][1]}"]
+    return ["ctx/ref"] + ([f"ab/Efull@{MIN_SEP}"] if name in ("stage2/single", "stage2/mean") else [])
 
 
 def spacing_of(name):
@@ -991,14 +1137,16 @@ def cached_scores(a, name, split):
     import wctx as W
     grp, rest = name.split("/", 1)
     if grp in ("train", "train64") and not rest.endswith("centre"):
-        return rest.split("/")[0], "h4" if grp == "train" else "h64-32", NMS_R if rest.endswith("pub") else MIN_SEP
+        return rest.split("/")[0], "h4" if grp == "train" else "h64-32", NMS_R if rest.endswith("pub") else MIN_SEP, False
     if grp == "ctx":
         kind, tag = {n: (k, t or "shellhn") for n, k, t, _ in W.PIPES}[rest]
-        return (tag, "h4", MIN_SEP) if kind == "nms" else None
+        return (tag, "h4", MIN_SEP, False) if kind == "nms" else None
     if grp == "mine":
-        return MI.TAG[rest], "h4", MIN_SEP
+        return MI.TAG[rest], "h4", MIN_SEP, False
     if grp == "ab" and rest.startswith("B_"):
-        return "base", rest[2:].split("@")[0], float(rest.split("@")[1])
+        return "base", rest[2:].split("@")[0], float(rest.split("@")[1]), False
+    if grp == "ties":
+        return TIES[rest][0], "h4", TIES[rest][1], True
     return None
 
 
@@ -1031,16 +1179,32 @@ def verdict2(c):
             out[ref] = "n/a"
             continue
         same = [v for v in c[ref]["gain_by_structure"].values() if v is not None and v * g > 0]
+        ok = abs(g) >= MIN_GAIN and len(same) >= 4
         sgn = c[ref].get("seed_gain")
-        big = True if not sgn or any(v is None for v in sgn) else abs(g) > 2 * float(np.sqrt(np.mean((np.array(sgn) - np.mean(sgn)) ** 2)))
-        out[ref] = "unclear" if (len(same) < 4 or not big) else "gain" if g > 0 else "loss"
+        if ok and sgn and all(v is not None for v in sgn):
+            m = sum(sgn) / len(sgn)
+            sd = (sum((v - m) ** 2 for v in sgn) / (len(sgn) - 1)) ** 0.5
+            ok = len([v for v in sgn if v * g > 0]) >= 4 and abs(g) > 2 * sd
+        out[ref] = ("gain" if g > 0 else "loss") if ok else "unclear"
     return out
+
+
+def tied2(ps):
+    """points with p >= 0.5 that have the same score as a neighbour in the sorted scores"""
+    n = t = 0
+    for p in ps:
+        v = np.sort(p[p >= 0.5])
+        eq, dup = v[1:] == v[:-1], np.zeros(len(v), bool)
+        dup[1:] |= eq
+        dup[:-1] |= eq
+        n, t = n + len(v), t + int(dup.sum())
+    return {"points": n, "tied": t}
 
 
 def route2_split(a, split, cand, refs, klass):
     """everything quoted for one split, from the stored placements by the second route"""
-    P, G, prob = dict(np.load(os.path.join(a.work, f"place_{split}.npz"))), published(split), {3: [], 6: [], 10: []}
-    names = list(dict.fromkeys(k.split("|")[0] for k in P if not k.startswith("ctl|")))
+    P, G, prob = dict(np.load(os.path.join(a.work, f"place_{split}.npz"))), published(split), {3: [], 6: [], 10: [], 11: []}
+    names = list(dict.fromkeys(k.split("|")[0] for k in P if not k.startswith(("ctl|", "tie|"))))
     pids = list(dict.fromkeys(k.split("|")[2] for k in P if k.startswith(names[0] + "|ens|")))
     lists = lambda n, tag: {pid: (P[f"{n}|{tag}|{pid}|i"], P[f"{n}|{tag}|{pid}|s"]) for pid in pids}  # noqa: E731
     has_seeds = lambda n: f"{n}|s0|{pids[0]}|i" in P  # noqa: E731
@@ -1075,15 +1239,33 @@ def route2_split(a, split, cand, refs, klass):
         cs = cached_scores(a, n, split)
         if cs is None:
             continue
-        L = lists(n, "ens")
+        L, ps = lists(n, "ens"), []
         for c in load_part(ns, cs[0], cs[1], split):
             idx, s = L[c["pid"]]
-            mine = place2(c["xyz"], ens_p(c["m"]), cs[2], 0.5)
+            ps.append(ens64(c["m"]) if cs[3] else ens_p(c["m"]))
+            mine = place2(c["xyz"], ps[-1], cs[2], 0.5)
             if not np.array_equal(mine, idx[s >= 0.5]):
                 prob[3].append(f"{split} {n} {c['pid']}: the second placement has {len(mine)} waters, the stored one {int((s >= 0.5).sum())}, "
                                f"{len(np.intersect1d(mine, idx[s >= 0.5]))} shared")
+        if n.startswith("ties/") or (n in TWINS and any(x.startswith("ties/") for x in names)):
+            T["rows"][n]["tied"] = tied2(ps)
         done += 1
     T["placement_rows_checked"] = done
+    # line 11: the energy baseline with each stored random tie order, placed again by plain distances
+    if f"tie|0|{pids[0]}" in P:
+        draws = []
+        for d in range(N_TIE):
+            by = {ref: [] for ref in REFS}
+            for pid in pids:
+                c, acc = cand[pid], P[f"tie|{d}|{pid}"]
+                p = p_energy32(c["E"])
+                mine = place2(c["xyz"], p, NMS_R, 0.5, key=tie_key(d, pid, len(p)))
+                if not np.array_equal(mine, acc):
+                    prob[11].append(f"{split} tie order {d} {pid}: the second placement has {len(mine)} waters, the stored one {len(acc)}, {len(np.intersect1d(mine, acc))} shared")
+                for ref in REFS:
+                    by[ref].append(tally2(c["xyz"][acc], refs[pid][ref]))
+            draws.append({ref: {k: sum(v[k] for v in by[ref]) for k in KEYS} for ref in REFS})
+        T["tie_orders"] = {ref: {k: [float(np.mean(v)), int(min(v)), int(max(v))] for k in KEYS for v in [[dr[ref][k] for dr in draws]]} for ref in REFS}
     # comparisons
     memo = {}
     for n in names:
@@ -1148,7 +1330,7 @@ def calib2(a, picks_n):
                             continue
                         others = [b for b in CI if b != pid and (which == "all4" or b != rel)]
                         cnt = {}
-                        for what, nm, pick in (("yardstick", name, None), ("placed", "placed", sel), ("random", "random", None)):
+                        for what, nm, pick in (("yardstick", name, F[f"{pid}|msel|{split}|{lab}"] if y in YSEL else None), ("placed", "placed", sel), ("random", "random", None)):
                             ok = np.stack([F[f"{pid}|{nm}|{b}|ok"] for b in others])
                             dw = np.stack([F[f"{pid}|{nm}|{b}|dw"] for b in others])
                             if pick is not None:
@@ -1161,13 +1343,32 @@ def calib2(a, picks_n):
                             cnt[what] = {"n": int(ok.shape[1]), "comparable": n_comp, "found": n_found}
                         pc = {k: 100.0 * v["found"] / v["comparable"] if v["comparable"] else float("nan") for k, v in cnt.items()}
                         row[y] = {**cnt, "share": (pc["placed"] - pc["random"]) / (pc["yardstick"] - pc["random"]) if pc["yardstick"] > pc["random"] else float("nan")}
+                    if rel is not None:
+                        far, ev = [b for b in CI if b not in (pid, rel)], {}
+                        for nm in ("placed", "random"):
+                            cols = sel if nm == "placed" else range(len(F[f"{pid}|random|{rel}|ok"]))
+                            okr, dwr = F[f"{pid}|{nm}|{rel}|ok"], F[f"{pid}|{nm}|{rel}|dw"]
+                            oks, dws = [F[f"{pid}|{nm}|{b}|ok"] for b in far], [F[f"{pid}|{nm}|{b}|dw"] for b in far]
+                            e = {"n": 0, "comparable": 0, "found": 0, "elsewhere": {"n": 0, "comparable": 0, "found": 0}}
+                            for j in cols:
+                                e["n"] += 1
+                                e["comparable"] += bool(okr[j])
+                                if okr[j] and dwr[j] <= r:
+                                    e["found"] += 1
+                                    continue
+                                e["elsewhere"]["n"] += 1
+                                if any(o[j] for o in oks):
+                                    e["elsewhere"]["comparable"] += 1
+                                    e["elsewhere"]["found"] += any(o[j] and w[j] <= r for o, w in zip(oks, dws))
+                            ev[nm] = e
+                        row["related"] = ev
                     by[pid] = row
                 big, rng_ = {}, {}
                 for y in YARDS:
                     four = [p for p in CI if p in XS.RELATED]
-                    scopes = [("five", CI), ("four", four)]
-                    if YARDS[y][0] != "own":
-                        big[y] = [p for p in four if by[p][y]["yardstick"]["comparable"] >= BIG]
+                    scopes = [("five", CI), ("four", four)] if y not in YSEL else []
+                    if YARDS[y][1] == "rest":
+                        big[y] = [p for p in four if by[p]["missing"]["yardstick"]["comparable"] >= BIG]
                         scopes.append(("big", big[y]))
                     for scope, pp in scopes:
                         if pp and all(y in by[p] for p in pp):
@@ -1215,6 +1416,21 @@ def route2(a, reuse=None, changed=("refs", "calib") + tuple(f"place_{s}" for s i
             print(f"  second route, {split}: {len(T['splits'][split]['rows'])} rows, {len(T['splits'][split]['comparisons'])} comparisons", flush=True)
     if "calib" in changed and os.path.exists(os.path.join(a.work, "calib.npz")):
         T["calibration"] = calib2(a, {s: list(CALIB) for s in a.splits})
+    if os.path.exists(os.path.join(a.work, "calib.npz")) and ("calib" in changed or "refs" in changed or any(c.startswith("place_") for c in changed)):
+        # the known-missing waters each pipeline recovers, from its stored placed waters and the stored references
+        F, bad = np.load(os.path.join(a.work, "calib.npz")), []
+        for split in a.splits:
+            P, G = np.load(os.path.join(a.work, f"place_{split}.npz")), published(split)
+            for lab, n in CALIB.items():
+                for pid in XS.RELATED:
+                    if f"{n}|ens|{pid}|i" not in P.files:
+                        continue
+                    idx, sc = P[f"{n}|ens|{pid}|i"], P[f"{n}|ens|{pid}|s"]
+                    xm = R[f"{pid}_related_add"][R[f"{pid}_related_int"]]
+                    mine = np.flatnonzero(within(xm, cand[pid]["xyz"][idx[sc >= float(G.get(n, {}).get("t", 0.5))]], MATCH_R))
+                    if not np.array_equal(mine, F[f"{pid}|msel|{split}|{lab}"]):
+                        bad.append(f"{split} {lab} {pid}: {len(mine)} known-missing waters recovered by the second route, {len(F[f'{pid}|msel|{split}|{lab}'])} stored")
+        T["_calib_problems"] = bad
     return T
 
 
@@ -1250,7 +1466,8 @@ LINES = {1: "references: built again, same waters; counts as in the result file 
          7: "calibration: rates and shares from the stored carry results; the published share is reproduced",
          8: "identities: recovered under a fuller reference = recovered + missing waters found; false never rises",
          9: "write-up: rescore.md and the README section are the result file rendered; same pipelines in the file and in the stored placements",
-         10: "stored placements: waters further apart than 2.4 Å, lists in order of score"}
+         10: "stored placements: waters further apart than 2.4 Å, lists in order of score",
+         11: "tie orders: the energy baseline placed again with each stored random order by plain distances; tallies of the draws"}
 
 
 def readme_section(path="README.md"):
@@ -1275,8 +1492,9 @@ def judge(a, T, js, md, rd=None):
     for split in a.splits:
         S, J = T["splits"][split], js.get("splits", {}).get(split, {})
         G, rows = published(split), J.get("rows", {})
-        for k in (3, 6, 10):
+        for k in (3, 6, 10, 11):
             pr[k] += S["_problems"][k]
+        same(S.get("tie_orders"), J.get("tie_orders"), f"{split}/tie orders", pr[11])
         for n, row in S["rows"].items():
             g, C = G.get(n, {}), S["comparisons"]
             bad = gate_report(n, {"gate": g, "base": row["base"]}, row, C)  # the second route's tallies against the published numbers
@@ -1284,7 +1502,7 @@ def judge(a, T, js, md, rd=None):
             if n in rows:
                 same(g, rows[n].get("gate"), f"{split}/{n}/gate", pr[2])
                 same(bad, J.get("gates", {}).get(n), f"{split}/{n}/gate report", pr[2])
-                ks = ("refs", "t", "list") + tuple(k for k in ("seeds", "seed_t") if k in row or k in rows[n])
+                ks = ("refs", "t", "list") + tuple(k for k in ("seeds", "seed_t", "tied") if k in row or k in rows[n])
                 same({k: row.get(k) for k in ks}, {k: rows[n].get(k) for k in ks}, f"{split}/{n}", pr[4])
                 same(row["base"], rows[n].get("base"), f"{split}/{n}/base", pr[5])
         same(S["comparisons"], J.get("comparisons"), f"{split}/comparisons", pr[5])
@@ -1308,6 +1526,7 @@ def judge(a, T, js, md, rd=None):
                     pr[8].append(f"{split} {n} {ref}: structures do not add up to the total")
                 if row["refs"][ref]["n_int"] != sum(js["references"][p][ref]["internal"] for p in by):
                     pr[8].append(f"{split} {n} {ref}: internal waters differ from the reference table")
+    pr[7] += T.get("_calib_problems", [])
     if "calibration" in T:
         cut = lambda C, keep: {sp: {lab: {r: {k: v for k, v in q.items() if (k == "interval") == keep} for r, q in Q.items()}  # noqa: E731
                                           for lab, Q in P.items()} for sp, P in (C or {}).items()}
@@ -1395,14 +1614,27 @@ def broken_results(js, md, rd, rng):
         mut(f"{split} {n}: pipeline removed", lambda j, n=n: j["splits"][split]["rows"].pop(n))
         mut(f"{split} {n}: gate report says it failed", lambda j, n=n: j["splits"][split]["gates"].__setitem__(n, ["placed 1 against 2"]))
         mut(f"{split}: list of pipelines not rebuilt changed", lambda j: j["splits"][split]["not_rebuilt"].append("x"))
+        if "tie_orders" in js["splits"][split]:
+            mut(f"{split}: tie orders, mean recovered +1 under all five", lambda j: j["splits"][split]["tie_orders"]["all"]["rec"].__setitem__(
+                0, j["splits"][split]["tie_orders"]["all"]["rec"][0] + 1))
+            mut(f"{split}: tie orders, highest false +1", lambda j: j["splits"][split]["tie_orders"]["deposited"]["false"].__setitem__(
+                2, j["splits"][split]["tie_orders"]["deposited"]["false"][2] + 1))
+        for n in [n for n in names if "tied" in rows[n]][:2]:
+            mut(f"{split} {n}: count of tied points +1", lambda j, n=n: j["splits"][split]["rows"][n]["tied"].__setitem__("tied", j["splits"][split]["rows"][n]["tied"]["tied"] + 1))
         if "calibration" in js:
-            lab, r, y = pick(list(CALIB)), pick(["1.0", "1.5"]), pick(["t02|five", "own3|four", "missing|four", "missing2|four"])
+            lab, r, y = pick(list(CALIB)), pick(["1.0", "1.5"]), pick(["t02|five", "own3|four", "missing|four", "missing2|four", "own3|big", "found|big"])
             mut(f"{split} calibration {lab} {r} {y}: share +0.01", lambda j, lab=lab, r=r, y=y: j["calibration"][split][lab][r]["share"].__setitem__(
                 y, j["calibration"][split][lab][r]["share"][y] + 0.01))
             p = pick([p for p in CI if p in XS.RELATED])
             mut(f"{split} calibration {lab} {r} {p}: known-missing waters found +1", lambda j, lab=lab, r=r, p=p: j["calibration"][split][lab][r]["by_structure"][p]["missing"]["yardstick"].__setitem__(
                 "found", j["calibration"][split][lab][r]["by_structure"][p]["missing"]["yardstick"]["found"] + 1))
-            y2 = pick(["t02|five", "missing|four", "missing|big"])
+            mut(f"{split} calibration {lab} {r} {p}: recovered known-missing waters found +1", lambda j, lab=lab, r=r, p=p: j["calibration"][split][lab][r]["by_structure"][p]["found"]["yardstick"].__setitem__(
+                "found", j["calibration"][split][lab][r]["by_structure"][p]["found"]["yardstick"]["found"] + 1))
+            mut(f"{split} calibration {lab} {r} {p}: direct count +1", lambda j, lab=lab, r=r, p=p: j["calibration"][split][lab][r]["by_structure"][p]["related"]["placed"].__setitem__(
+                "found", j["calibration"][split][lab][r]["by_structure"][p]["related"]["placed"]["found"] + 1))
+            mut(f"{split} calibration {lab} {r} {p}: direct count, random points found elsewhere +1", lambda j, lab=lab, r=r, p=p: j["calibration"][split][lab][r]["by_structure"][p]["related"]["random"]["elsewhere"].__setitem__(
+                "found", j["calibration"][split][lab][r]["by_structure"][p]["related"]["random"]["elsewhere"]["found"] + 1))
+            y2 = pick(["t02|five", "missing|four", "missing|big", "found|big", "own3|big"])
             mut(f"{split} calibration {lab} {r} {y2}: upper end of the range +0.03", lambda j, lab=lab, r=r, y2=y2: j["calibration"][split][lab][r]["interval"][y2].__setitem__(
                 1, j["calibration"][split][lab][r]["interval"][y2][1] + 0.03))
             mut(f"{split} calibration {lab} {r}: a small yardstick counted as large", lambda j, lab=lab, r=r: j["calibration"][split][lab][r]["big"]["missing"].append("8OM1"))
@@ -1446,8 +1678,11 @@ def check(a):
     tmp = os.path.join(a.work, "broken")
     os.makedirs(tmp, exist_ok=True)
 
+    n_data = 0
+
     def data_case(label, name, fn, changed):
-        nonlocal missed
+        nonlocal missed, n_data
+        n_data += 1
         d = dict(np.load(os.path.join(a.work, name)))
         fn(d)
         for f in os.listdir(a.work):
@@ -1481,6 +1716,9 @@ def check(a):
     data_case("a seed's placed water removed", f"place_{s0}.npz", lambda d: drop(d, f"train/shell/pub|s2|{CI[2]}"), (f"place_{s0}",))
     data_case("a random draw replaced by another draw's points", f"place_{s0}.npz",
               lambda d: d.__setitem__(f"ctl|random_like|0|{CI[0]}", d[f"ctl|random|0|{CI[0]}"]), (f"place_{s0}",))
+    data_case("a random tie order replaced by another draw's waters", f"place_{s0}.npz",
+              lambda d: d.__setitem__(f"tie|0|{CI[0]}", d[f"tie|1|{CI[0]}"]), (f"place_{s0}",))
+    data_case("a tie-free pipeline's placed water removed", f"place_{s0}.npz", lambda d: drop(d, f"ties/ref64|ens|{CI[3]}"), (f"place_{s0}",))
     data_case("an added water removed from a reference", "refs.npz",
               lambda d: (d.__setitem__(f"{CI[2]}_all_add", d[f"{CI[2]}_all_add"][1:]), d.__setitem__(f"{CI[2]}_all_int", d[f"{CI[2]}_all_int"][1:])), ("refs",) + tuple(f"place_{s}" for s in a.splits))
     if "calibration" in js:
@@ -1490,7 +1728,9 @@ def check(a):
             x[np.flatnonzero(d[k + "ok"] & (x > 2.0))[:5]] = 0.5
             d[k + "dw"] = x
         data_case("five known-missing waters marked as found", "calib.npz", flip, ("calib",))
-    n_all = n_file + 6 - ("calibration" not in js)
+        km = f"{[p for p in CI if p in XS.RELATED][-1]}|msel|{s0}|reference"
+        data_case("a recovered known-missing water dropped from the like-for-like yardstick", "calib.npz", lambda d: d.__setitem__(km, d[km][1:]), ("calib",))
+    n_all = n_file + n_data
     print(f"broken copies caught: {n_all - len(missed)} of {n_all} ({n_file} of the result file and write-up, {n_all - n_file} of the stored data)")
     for m in missed:
         print(f"  NOT caught: {m}")
@@ -1511,8 +1751,8 @@ def render_readme(res):
     """the README section, every number from the result file (`check` compares the README with it)"""
     S = res["splits"]
     o = S["ci_out"]
-    ro, co = o["rows"], o["comparisons"]
-    n_both = n_same = n_flip = 0
+    ro, co, cl = o["rows"], o["comparisons"], S["ci_loso"]["comparisons"]
+    n_both = n_same = n_flip = n_clear = n_keep = 0
     sign, ratio = [], []
     for Sp in S.values():
         for k, c in Sp["comparisons"].items():
@@ -1522,6 +1762,8 @@ def render_readme(res):
             n_both += 1
             n_same += v0 == v1
             n_flip += {v0, v1} == {"gain", "loss"}
+            n_clear += v0 != "unclear"
+            n_keep += v0 != "unclear" and v0 == v1
             g0, g1 = c["deposited"]["gain"], c["all"]["gain"]
             if g0 * g1 < 0:
                 sign.append(max(abs(g0), abs(g1)))
@@ -1533,40 +1775,50 @@ def render_readme(res):
     cal = res["calibration"]["ci_out"]["reference"]
     c10, c15 = cal["1.0"], cal["1.5"]
     rng = lambda q, k: f"{100.0 * q['share'][k]:.0f}% ({100.0 * q['interval'][k][0]:.0f}–{100.0 * q['interval'][k][1]:.0f}%)"  # noqa: E731
-    rng2 = lambda q, k: f"{100.0 * q['share'][k]:.0f}% (range {100.0 * q['interval'][k][0]:.0f}–{100.0 * q['interval'][k][1]:.0f}%)"  # noqa: E731
+    up = lambda c, r="all": f"{sum(v is not None and v > 0 for v in c[r]['gain_by_structure'].values())} of {sum(v is not None for v in c[r]['gain_by_structure'].values())}"  # noqa: E731
+    kb, kb64 = f"ab/B_h4@{NMS_R}|ab/Efull@{NMS_R}", f"ab/B_h64-32@{NMS_R}|ab/Efull@{NMS_R}"
+    kr, k2, kp = f"ctx/ref|ab/Efull@{MIN_SEP}", f"stage2/mean|ab/Efull@{MIN_SEP}", f"ab/B_h4@{NMS_R}|ab/E@{NMS_R}"
+    big = c10["big"]["missing"]
+    two = " and ".join(big)
     L = [README_HEAD, "",
-         f"**No earlier Complex I conclusion changes direction when placed waters are tallied against the waters of all five structures instead of "
-         f"each structure's own ({n_same} of {n_both} comparisons read the same; {n_flip} turn from a gain into a loss or back). The reference pipeline's "
-         f"false count falls by {100.0 * (d['false'] - al['false']) / d['false']:.0f}% ({nf(d['false'])} → {nf(al['false'])}), not by half. Measured against "
-         f"waters known to be missing, the share of isolated false waters that behave like real waters is {rng2(c10, 'missing|four')}; the earlier yardstick "
-         f"gave {100.0 * c10['share']['t02|five']:.0f}%.** Files: `results_rescore/` (`rescore.md` has every table).", "",
+         f"**Tallied against the waters of all five structures instead of each structure's own, {n_keep} of the {n_clear} earlier Complex I comparisons read as a gain "
+         f"or a loss keep that reading and {n_flip} turn into the opposite ({n_same} of {n_both} read the same, counting those unclear under both). One earlier "
+         f"conclusion changes for another reason: with the tied scores of the energy baseline ordered, Model B trained on X-ray proteins only is "
+         f"{sg(co[kb]['deposited']['gain'])} points against Dowser's energy alone on Complex I at the same false count ({up(co[kb], 'deposited')} structures with a gain); "
+         f"it was published as level ({sg(co[kp]['deposited']['gain'])}). The reference pipeline's false count falls by "
+         f"{100.0 * (d['false'] - al['false']) / d['false']:.0f}% ({nf(d['false'])} → {nf(al['false'])}), not by half. About {100.0 * c10['share']['found|big']:.0f}% of its "
+         f"isolated false waters behave like real waters by a like-for-like yardstick on {two} (range {100.0 * c10['interval']['found|big'][0]:.0f}–"
+         f"{100.0 * c10['interval']['found|big'][1]:.0f}%), against {100.0 * c10['share']['own3|big']:.0f}% ({100.0 * c10['interval']['own3|big'][0]:.0f}–"
+         f"{100.0 * c10['interval']['own3|big'][1]:.0f}%) with the earlier yardstick on the same structures" +
+         ("; the two ranges overlap" if c10['interval']['found|big'][0] <= c10['interval']['own3|big'][1] else "") + ".** "
+         f"Files: `results_rescore/` (`rescore.md` has every table).", "",
          "How it is measured. Every earlier pipeline is placed again from its stored scores and has to give its published numbers again "
          f"({sum(not Sp['gates'][n] for Sp in S.values() for n in Sp['rows'] if Sp['rows'][n]['gate'])} of "
          f"{sum(bool(Sp['rows'][n]['gate']) for Sp in S.values() for n in Sp['rows'])} do). It is then tallied against three water sets: the structure's own "
          "deposited waters, those plus the related structure's waters, and those plus the waters of all four other structures (carried over where this "
          "structure has no water within 2.4 Å). Gain = recovery minus the baseline's recovery at the same number of false waters, in points of the set's "
-         "internal waters. Reference pipeline = Model B with near-miss and hard negatives, waters 2.4 Å apart.", "",
-         "| Comparison (same-false gain, points) | held out: deposited | all five | structures with a gain | leave-one-out: deposited | all five | structures with a gain |",
-         "|---|---|---|---|---|---|---|"]
+         "internal waters. Reference pipeline = Model B with near-miss and hard negatives, waters 2.4 Å apart. " + RULE, "",
+         "| Comparison (same-false gain, points) | held out: deposited | all five | structures with a gain (all five) | reading (all five) | "
+         "leave-one-out: deposited | all five | structures with a gain (all five) | reading (all five) |",
+         "|---|---|---|---|---|---|---|---|---|"]
     for title, items in FIG:
-        L.append(f"| *{title}* | | | | | | |")
+        L.append(f"| *{title}* | | | | | | | | |")
         for key, label in items:
             cells = []
             for sp in ("ci_out", "ci_loso"):
                 c = S[sp]["comparisons"].get(key)
                 if c is None or c["all"]["gain"] is None:
-                    cells += ["–", "–", "–"]
+                    cells += ["–", "–", "–", "–"]
                 else:
-                    by = c["all"]["gain_by_structure"]
-                    cells += [sg(c["deposited"]["gain"]), f"**{sg(c['all']['gain'])}**", f"{sum(v is not None and v > 0 for v in by.values())} of {sum(v is not None for v in by.values())}"]
+                    cells += [sg(c["deposited"]["gain"]), f"**{sg(c['all']['gain'])}**", up(c), c["verdict"]["all"]]
             L.append(f"| {label} | " + " | ".join(cells) + " |")
     sd = []
     for title, items in FIG:
         for key, label in items:
             g = co.get(key, {}).get("all", {}).get("seed_gain")
             if g and None not in g:
-                sd.append(f"{label} {sg(float(np.mean(g)))} ± {np.std(g):.1f}")
-    L += ["", "Spread over the five seeds or refits (held out, all five; mean ± sd of the single-seed gains): " + "; ".join(sd) + "."]
+                sd.append(f"{label} {sg(float(np.mean(g)))} ± {np.std(g, ddof=1):.1f}")
+    L += ["", "Spread over the five seeds or refits (held out, all five; mean ± sd (n − 1) of the single-seed gains): " + "; ".join(sd) + "."]
     L += ["", f"Gains that are called a gain or a loss under both sets keep a median {100.0 * float(np.median(ratio)):.0f}% of their size in points "
           f"(the set they are a percentage of is larger). The pooled gain changes sign in {len(sign)} of {n_both} comparisons, none of them above "
           f"{max(sign):.1f} points on either side." if sign else "", "",
@@ -1586,40 +1838,59 @@ def render_readme(res):
         L.append(f"| {lab} | {nf(m('deposited', 'placed'))} | {nf(m('deposited', 'false'))} | {nf(m('all', 'false'))} | "
                  f"{nf(m('deposited', 'false') - m('all', 'false'))} ({100.0 * (m('deposited', 'false') - m('all', 'false')) / m('deposited', 'false'):.1f}%) | "
                  f"{nf(m('all', 'missing_found'))} of {nf(m('all', 'missing_int'))} ({100.0 * m('all', 'missing_found') / m('all', 'missing_int'):.1f}%) |")
-    cl = o["controls"]["random_like"]["classes"]
-    L += ["", f"Random rows: mean of {res['settings']['n_draws']} draws. \"Same surroundings\" = as many points on a deposited water ({nf(cl['0'])}), beside one "
-          f"({nf(cl['1'])}) and isolated ({nf(cl['2'])}) as the reference pipeline places. The reference pipeline finds "
-          f"{al['missing_found'] / o['controls']['random_like']['all']['missing_found'][0]:.1f} times as many missing waters as those points.", ""]
-    e, ef = ro["ab/E@2.8"]["refs"]["deposited"], ro["ab/Efull@2.8"]["refs"]["deposited"]
-    kb = "ab/B_h4@2.8|ab/Efull@2.8"
-    L += [f"**The published Dowser-energy baseline was slightly too low.** Its scores were stored in single precision, where every point below about −17 "
-          f"ties at p = 1 and tied points were placed in an arbitrary order. Ordered by the energy, energy alone recovers {100.0 * ef['rec'] / ef['n_int']:.1f}% "
-          f"instead of {100.0 * e['rec'] / e['n_int']:.1f}% on Complex I at 2.8 Å ({nf(ef['false'])} against {nf(e['false'])} false). Against that baseline "
-          f"Model B (4-2) is {sg(co[kb]['deposited']['gain'])} points at the same false count when trained on X-ray proteins only "
-          f"({sg(co[kb]['all']['gain'])} against all five) and {sg(S['ci_loso']['comparisons'][kb]['deposited']['gain'])} leave-one-out "
-          f"({sg(S['ci_loso']['comparisons'][kb]['all']['gain'])}). The X-ray energy row was not re-run here.", "",
-          "**How many isolated false waters are real.** The earlier estimate placed their rate of being found in another structure between random points and "
-          "the structure's own waters, and called it a floor because modelled waters are the best ordered. The yardstick here is waters known to be missing: "
-          "the related structure's waters at sites where this structure has none, and how often the remaining three structures have them.", "",
-          f"| Reference pipeline, held out | own waters (as published) | known-missing waters, four structures | large yardsticks only ({', '.join(c10['big']['missing'])}) |", "|---|---|---|---|",
-          f"| within 1.0 Å | {rng(c10, 't02|five')} | **{rng(c10, 'missing|four')}** | {rng(c10, 'missing|big')} |",
-          f"| within 1.5 Å | {rng(c15, 't02|five')} | **{rng(c15, 'missing|four')}** | {rng(c15, 'missing|big')} |", ""]
+    cls = o["controls"]["random_like"]["classes"]
+    bs_d, bs_a = d["by_structure"], al["by_structure"]
+    L += ["", f"Random rows: mean of {res['settings']['n_draws']} draws. \"Same surroundings\" = as many points on a deposited water ({nf(cls['0'])}), beside one "
+          f"({nf(cls['1'])}) and isolated ({nf(cls['2'])}) as the reference pipeline places. The reference pipeline finds "
+          f"{al['missing_found'] / o['controls']['random_like']['all']['missing_found'][0]:.1f} times as many missing waters as those points. "
+          "The explained share of the reference pipeline's false waters differs by structure: " +
+          "; ".join(f"{p} {nf(bs_d[p]['false'] - bs_a[p]['false'])} of {nf(bs_d[p]['false'])} ({100.0 * (bs_d[p]['false'] - bs_a[p]['false']) / bs_d[p]['false']:.1f}%)" for p in bs_d) + ".", ""]
+    e, ef = ro[f"ab/E@{NMS_R}"]["refs"]["deposited"], ro[f"ab/Efull@{NMS_R}"]["refs"]["deposited"]
+    L += [f"**The published Dowser-energy baseline was {100.0 * (ef['rec'] - e['rec']) / e['n_int']:.1f} points too low.** " + tie_text(o), "",
+          f"Against energy alone with its ties ordered, at the same false count: Model B (4-2) trained on X-ray proteins only is {sg(co[kb]['deposited']['gain'])} points "
+          f"({up(co[kb], 'deposited')} structures with a gain; {sg(co[kb]['all']['gain'])} against all five) and the 64-32-2 network {sg(co[kb64]['deposited']['gain'])}; "
+          f"leave-one-out Model B is {sg(cl[kb]['deposited']['gain'])} ({up(cl[kb], 'deposited')}). The reference pipeline is {sg(co[kr]['deposited']['gain'])} "
+          f"({up(co[kr], 'deposited')}; {sg(co[kr]['all']['gain'])} against all five) and the second stage, mean of five fits, {sg(co[k2]['deposited']['gain'])} "
+          f"({up(co[k2], 'deposited')}; {sg(co[k2]['all']['gain'])} against all five); leave-one-out {sg(cl[kr]['deposited']['gain'])} and {sg(cl[k2]['deposited']['gain'])}. "
+          "The X-ray energy row was not re-run here.", ""]
     q = c10["by_structure"]
     lo = res["calibration"]["ci_loso"]["reference"]["1.0"]
-    small = [p for p in CI if "missing" in q[p] and p not in c10["big"]["missing"]]
-    L += [f"Brackets: middle 95% when every rate is drawn again from its own counts ({N_BOOT:,} draws; waters treated as independent, so too narrow where "
-          f"neighbouring waters are found together). Leave-one-out: {rng(lo, 'missing|four')} and {rng(lo, 'missing|big')}. " +
-          ("Small yardsticks: " + ", ".join(f"{p} ({q[p]['missing']['yardstick']['found']} of {q[p]['missing']['yardstick']['comparable']} found)" for p in small) +
-           "; the last column leaves them out. " if small else "") +
-          "This is an estimate, not a bound: yardstick waters are modelled in one other structure, so better ordered than a typical unmodelled water (share "
-          "too low); some are missing here because the site differs (share too high); random points are less water-like than wrong placements (share too high).", "",
+    small = [p for p in CI if "missing" in q[p] and p not in big]
+    fc = lambda x: f"{nf(x['found'])} of {nf(x['comparable'])}"  # noqa: E731
+    notrec = lambda p: {k: q[p]["missing"]["yardstick"][k] - q[p]["found"]["yardstick"][k] for k in ("found", "comparable")}  # noqa: E731
+    n_comp, n_iso = sum(q[p]["found"]["placed"]["comparable"] for p in big), sum(q[p]["false_isolated"] for p in big)
+    L += ["**How many isolated false waters are real.** The earlier estimate placed their rate of being found in another structure between random points and "
+          "the structure's own waters, on five structures. Three yardsticks are added. *Known-missing waters*: the related structure's waters at sites where this "
+          "structure has none, searched for in the remaining three structures. *Known-missing waters the pipeline recovers* (like for like): the pipeline places "
+          "waters at well-conserved sites, and the known-missing waters it recovers are found in the other structures more often than the ones it misses (" +
+          "; ".join(f"{p}: {fc(q[p]['found']['yardstick'])} against {fc(notrec(p))}" for p in big) + "), so a false water it placed is compared with real waters it "
+          "places. *Own waters, same targets*: the earlier yardstick with the same three target structures, because shares with different targets cannot be "
+          f"compared. Only {two} have enough known-missing waters (at least {BIG}) to carry a share.", "",
+          f"| Reference pipeline, held out | five structures: own waters, four targets (as published) | {two}, three targets: own waters | known-missing waters | "
+          "known-missing waters the pipeline recovers (like for like) |", "|---|---|---|---|---|",
+          f"| within 1.0 Å | {rng(c10, 't02|five')} | {rng(c10, 'own3|big')} | {rng(c10, 'missing|big')} | **{rng(c10, 'found|big')}** |",
+          f"| within 1.5 Å | {rng(c15, 't02|five')} | {rng(c15, 'own3|big')} | {rng(c15, 'missing|big')} | **{rng(c15, 'found|big')}** |", "",
+          f"Brackets: middle 95% when every rate is drawn again from its own counts ({N_BOOT:,} draws; waters treated as independent, so too narrow where "
+          f"neighbouring waters are found together). Leave-one-out, the last three columns at 1.0 Å: {rng(lo, 'own3|big')}, {rng(lo, 'missing|big')}, "
+          f"{rng(lo, 'found|big')}. With all four structures that have a related one the known-missing share is {rng(c10, 'missing|four')}" +
+          (", but " + " and ".join(f"{p} ({q[p]['missing']['yardstick']['found']} of {q[p]['missing']['yardstick']['comparable']} found)" for p in small) +
+           " carry too few known-missing waters" if small else "") +
+          f". The shares describe the isolated false waters that can be compared in at least one target structure ({nf(n_comp)} of {nf(n_iso)} in {two}). "
+          "Direct count: " + "; ".join(f"{nf(q[p]['related']['placed']['found'])} of {nf(q[p]['related']['placed']['n'])} isolated false waters of {p} "
+                                       f"({100.0 * q[p]['related']['placed']['found'] / q[p]['related']['placed']['n']:.0f}%) have a water of the related structure within 1 Å "
+                                       f"(random isolated points: {100.0 * q[p]['related']['random']['found'] / q[p]['related']['random']['n']:.0f}%)" for p in big) + ".", "",
+          "Every column is an estimate, not a bound: yardstick waters are modelled in one other structure, so better ordered than a typical unmodelled water (share "
+          "too low); some are missing here because the site differs (share too high); random points are less water-like than wrong placements (share too high); "
+          "the like-for-like column removes only the selection that can be measured.", "",
           "**Limits.**",
           "- All five is still incomplete (false count too high), and carried waters come from other species and need not exist here (false count too low): the "
           "false count under all five is an estimate.",
           "- Seeds measure the spread of training, not of the five structures; the count of structures that agree is the more cautious guide.",
-          "- 7ZMB has no related structure and is outside the known-missing yardstick.", "",
-          "**Checked** (`rescore.py check --tamper`, " + str(len(LINES)) + " lines): every placement, tally, gain, reading, random control and calibration number by "
-          "a second route (cell lookup instead of a tree, plain-distance placement, other draws for the ranges); every pipeline against its earlier result "
+          f"- The share of isolated false waters that are real rests on two structures ({two}); 7ZMB has no related structure.",
+          "- Scores stored in single precision tie, and the order in which tied points are placed changes the result (paragraph on the energy baseline above); "
+          "the published numbers keep the published order.", "",
+          "**Checked** (`rescore.py check --tamper`, " + str(len(LINES)) + " lines): every placement, tally, gain, reading, random control, tie order and calibration "
+          "number by a second route (cell lookup instead of a tree, plain-distance placement, other draws for the ranges); every pipeline against its earlier result "
           "file; this section and `rescore.md` against the result file; broken copies of the result file, the write-up and the stored data have to fail.",
           "", README_END]
     return "\n".join(L) + "\n"
@@ -1641,7 +1912,11 @@ FIG = [("against the published pipeline or its counterpart", [
             ("mine/blk|ctx/ref", "mined negatives (placed blockers)"),
             ("stage2/single|ctx/ref", "second stage, one fit"),
             ("stage2/mean|ctx/ref", "second stage, mean of five fits"),
-            ("stage2/control|ctx/ref", "second stage, shuffled labels (control)")])]
+            ("stage2/control|ctx/ref", "second stage, shuffled labels (control)")]),
+       ("against Dowser's energy alone, ties ordered by the energy", [
+            (f"ab/B_h4@{NMS_R}|ab/Efull@{NMS_R}", "Model B, original training set, 2.8 Å (the published pipeline)"),
+            (f"ctx/ref|ab/Efull@{MIN_SEP}", "the reference pipeline, 2.4 Å"),
+            (f"stage2/mean|ab/Efull@{MIN_SEP}", "second stage, mean of five fits")])]
 INK, INK2, GRID, SHADE = "#191919", "#666666", "#e6e6e6", {"deposited": "#84b9f3", "all": "#1b64be"}  # one hue, two steps (validated as an ordinal pair)
 
 
@@ -1668,7 +1943,7 @@ def figure(a):
                         ax.plot(g, y, "o", ms=9, color=SHADE[ref], mec="white", mew=2, zorder=3)
                     right = g1 >= g0
                     ax.annotate(f"{g1:+.1f}".replace("-", "−"), (g1, y), xytext=(9 if right else -9, 0), textcoords="offset points", fontsize=9,
-                                color=INK, va="center", ha="left" if right else "right")
+                                color=INK, va="center", ha="left" if right else "right", zorder=5, bbox=dict(facecolor="white", edgecolor="none", pad=0.6))
                 ticks.append((y, label))
                 y += 1
         ax.axvline(0, color=INK2, lw=1, zorder=1)

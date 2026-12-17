@@ -15,6 +15,7 @@
 - C:sites · one table of water sites across the five structures: placed and deposited waters carried between structures and grouped at 1 A (at most one placed and one deposited water per structure), three definitions of new, chance levels from random-order lists, self-check with 30 broken copies · water_ab/scripts/sites.py, water_ab/results_sites
 - C:candidates · candidate new sites as viewer files: table per site and per water, one PDB and one PyMOL script per structure, contact counts against deposited waters, position test, self-check with broken copies and a load test · water_ab/scripts/candidates.py, water_ab/results_candidates
 - C:wires · candidate waters on the hydrogen-bond network of each structure (titratable side chains + deposited waters, 3.5 A): what each would link, firmness tests, chance level from random cavity points with the same surroundings, PyMOL script per structure, self-check with broken copies · water_ab/scripts/wires.py, water_ab/results_wires
+- C:rescore · every earlier Complex I comparison placed again, gated on its published numbers, tallied against three water sets; energy baseline with ties ordered, tie-free rows, calibration with three yardsticks, self-check by a second route · water_ab/scripts/rescore.py, water_ab/results_rescore · tasks: T-11
 - C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results* · tasks: T-01, T-02, T-03, T-04, T-05
 ## Tasks
 - T-01 · neighbour-water inputs (Model C) + swap step, evaluated against the best pipeline · 2026-12-16 · done · decided: D-01, D-02, D-03, D-04, D-05 · taught: L-01, L-02, L-03, L-04, L-05
@@ -23,10 +24,11 @@
 - T-04 · ranked water list for the five Complex I structures (probability, tier, evidence; CSV + PDB): 975 tier A/B new sites that another structure models · 2026-12-16 · done · decided: D-11, D-12 · taught: L-11
 - T-05 · mined near-miss negatives, Model B retrained: no gain (-10 points X-ray, -2 to -9 Complex I for placed blockers); position probe +2 points on X-ray as a lead · 2026-12-16 · done · decided: D-13, D-14 · taught: L-12, L-13
 - T-06 · second-stage position model ordering the placements: +3.9 points on X-ray f2-f4, +6.2 / +4.7 on Complex I at the reference's false count; far false waters unchanged · 2026-12-16 · done · decided: D-15, D-16 · taught: L-03, L-15
-- T-07 · Complex I water list in the second-stage order: 71.2% of known waters recovered against 63.4% at 259 against 262 false per 100; 1,099 tier A/B new sites another structure models; tiers C and D no better than the first stage alone · 2026-12-16 · done
-- T-08 · one table of water sites: 11,134 sites; 715 new sites placed in two or more structures against 564-584 for random-order lists; 98% of the known internal waters have a placed water within 2.4 A (misses are positional); agreement between lists is correlated evidence (+12.9 / +8.4 points at equal score) · 2026-12-16 · done
-- T-09 · candidate files for a molecular viewer: 715 new sites placed in two or more structures (564-584 for random-order lists); one PDB per structure with the 1,599 waters the structure itself places, at grid points; carried and averaged positions tried and dropped after review · 2026-12-16 · done
-- T-10 · water wires: 173 of 1,599 candidate waters would join 2+ groups of the network (10.8%), the rate of random cavity points with the same surroundings (11.1%); 8 firm joins of titratable residues in the membrane-arm core; a join is a description, not evidence · 2026-12-16 · done
+- T-07 · Complex I water list in the second-stage order: 71.2% of known waters recovered against 63.4% at 259 against 262 false per 100; 1,099 tier A/B new sites another structure models; tiers C and D no better than the first stage alone · 2026-12-16 · done · decided: D-17, D-18 · taught: L-16 · touched: C:waterlist2, C:position, C:report · fixed: C:position
+- T-08 · one table of water sites: 11,134 sites; 715 new sites placed in two or more structures against 564-584 for random-order lists; 98% of the known internal waters have a placed water within 2.4 A (misses are positional); agreement between lists is correlated evidence (+12.9 / +8.4 points at equal score) · 2026-12-16 · done · decided: D-19, D-20 · taught: L-04, L-16 · touched: C:sites, C:report · fixed: C:sites
+- T-09 · candidate files for a molecular viewer: 715 new sites placed in two or more structures (564-584 for random-order lists); one PDB per structure with the 1,599 waters the structure itself places, at grid points; carried and averaged positions tried and dropped after review · 2026-12-16 · done · decided: D-21, D-22 · taught: L-17, L-01, L-16 · touched: C:candidates, C:report
+- T-10 · water wires: 173 of 1,599 candidate waters would join 2+ groups of the network (10.8%), the rate of random cavity points with the same surroundings (11.1%); 8 firm joins of titratable residues in the membrane-arm core; a join is a description, not evidence · 2026-12-16 · done · decided: D-23, D-24 · taught: L-11, L-12, L-16 · touched: C:wires, C:report
+- T-11 · earlier Complex I comparisons re-scored against the waters of all five structures: 101 of 105 gain/loss readings kept, none reversed; false count of the reference pipeline falls 13% (10,604 -> 9,189), not by half; Model B trained on X-ray only is -1.8 points against the energy baseline once its ties are ordered; 35-47% of isolated false waters behave like real waters on two structures (39% like for like) · 2026-12-17 · done · decided: D-25, D-26, D-27 · taught: L-06, L-16, L-18 · touched: C:rescore, C:report
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -79,69 +81,48 @@
 - L-03 --applies-to--> C:position · 2026-12-16
 - L-15 --applies-to--> C:position · 2026-12-16
 - L-13 --applies-to--> C:position · 2026-12-16
-- T-07 --decided--> D-17 · 2026-12-16
 - C:waterlist2 --depends-on--> C:position · 2026-12-16
 - C:waterlist2 --depends-on--> C:waterlist · 2026-12-16
 - C:waterlist2 --depends-on--> C:mapcheck · 2026-12-16
 - C:waterlist2 --depends-on--> C:xstruct · 2026-12-16
 - C:report --depends-on--> C:waterlist2 · 2026-12-16
-- T-07 --touched--> C:waterlist2 · 2026-12-16
-- T-07 --touched--> C:position · 2026-12-16
-- T-07 --touched--> C:report · 2026-12-16
-- T-07 --fixed--> C:position · 2026-12-16
-- T-07 --decided--> D-18 · 2026-12-16
 - D-18 --governs--> C:waterlist2 · 2026-12-16
 - D-17 --governs--> C:waterlist2 · 2026-12-16
-- T-07 --taught--> L-16 · 2026-12-16
 - L-16 --applies-to--> C:waterlist2 · 2026-12-16
 - L-11 --applies-to--> C:waterlist2 · 2026-12-16
 - L-15 --applies-to--> C:waterlist2 · 2026-12-16
-- T-08 --decided--> D-19 · 2026-12-16
 - C:sites --depends-on--> C:waterlist2 · 2026-12-16
 - C:sites --depends-on--> C:xstruct · 2026-12-16
 - C:sites --depends-on--> C:placement · 2026-12-16
 - C:report --depends-on--> C:sites · 2026-12-16
-- T-08 --touched--> C:sites · 2026-12-16
-- T-08 --touched--> C:report · 2026-12-16
-- T-08 --fixed--> C:sites · 2026-12-16
-- T-08 --decided--> D-20 · 2026-12-16
 - D-19 --governs--> C:sites · 2026-12-16
 - D-20 --governs--> C:sites · 2026-12-16
-- T-08 --taught--> L-04 · 2026-12-16
-- T-08 --taught--> L-16 · 2026-12-16
 - L-04 --applies-to--> C:sites · 2026-12-16
 - L-11 --applies-to--> C:sites · 2026-12-16
 - L-16 --applies-to--> C:sites · 2026-12-16
-- T-09 --decided--> D-21 · 2026-12-16
 - C:candidates --depends-on--> C:sites · 2026-12-16
 - C:candidates --depends-on--> C:waterlist2 · 2026-12-16
 - C:candidates --depends-on--> C:mapcheck · 2026-12-16
 - C:report --depends-on--> C:candidates · 2026-12-16
-- T-09 --touched--> C:candidates · 2026-12-16
-- T-09 --touched--> C:report · 2026-12-16
-- T-09 --decided--> D-22 · 2026-12-16
 - D-21 --governs--> C:candidates · 2026-12-16
 - D-22 --governs--> C:candidates · 2026-12-16
-- T-09 --taught--> L-17 · 2026-12-16
-- T-09 --taught--> L-01 · 2026-12-16
-- T-09 --taught--> L-16 · 2026-12-16
 - L-17 --applies-to--> C:candidates · 2026-12-16
 - L-16 --applies-to--> C:candidates · 2026-12-16
 - L-11 --applies-to--> C:candidates · 2026-12-16
 - L-04 --applies-to--> C:candidates · 2026-12-16
-- T-10 --decided--> D-23 · 2026-12-16
-- T-10 --decided--> D-24 · 2026-12-16
 - C:wires --depends-on--> C:candidates · 2026-12-16
 - C:wires --depends-on--> C:waterlist2 · 2026-12-16
 - C:wires --depends-on--> C:xstruct · 2026-12-16
 - C:report --depends-on--> C:wires · 2026-12-16
-- T-10 --touched--> C:wires · 2026-12-16
-- T-10 --touched--> C:report · 2026-12-16
 - D-24 --governs--> C:wires · 2026-12-16
-- T-10 --taught--> L-11 · 2026-12-16
-- T-10 --taught--> L-12 · 2026-12-16
-- T-10 --taught--> L-16 · 2026-12-16
 - L-11 --applies-to--> C:wires · 2026-12-16
 - L-17 --applies-to--> C:wires · 2026-12-16
 - L-16 --applies-to--> C:wires · 2026-12-16
 - L-04 --applies-to--> C:wires · 2026-12-16
+- C:rescore --depends-on--> C:xstruct · 2026-12-17
+- C:rescore --depends-on--> C:placement · 2026-12-17
+- C:rescore --depends-on--> C:position · 2026-12-17
+- D-26 --governs--> C:rescore · 2026-12-17
+- D-27 --governs--> C:rescore · 2026-12-17
+- D-27 --supersedes--> D-26 (rule 1) · 2026-12-17
+- L-06 --applies-to--> C:rescore · 2026-12-17
