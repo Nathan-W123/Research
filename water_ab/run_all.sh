@@ -38,8 +38,23 @@ python scripts/ci_only.py score --runs data/runs_cionly_v2pair --split ci_pair -
 # 4. second stage, trained on Complex I only, and its shuffled-label controls (about 25 minutes)
 python scripts/ci_only.py stage2 --name v2
 python scripts/ci_only.py stage2 --name v2 --shuffle
+python scripts/ci_only.py stage2 --name v2 --targets rest --seed0 5                # a second set of five refits: how much the list depends on them
 
 # 5. tables, figure, water list, self-check
 python scripts/ci_only.py report --final-stage2 --ci-dir "$CI_DIR"                # -> results_cionly/cionly.md, cionly.json, cionly_curves.png
 python scripts/ci_only.py waters --name v2 --list stage2:stage2_v2_rest --ci-dir "$CI_DIR"   # -> results_cionly/waters/
 python scripts/ci_only.py selfcheck --ci-dir "$CI_DIR"
+
+# 6. Dowser energy as an input: accuracy, independence, bias (stored scores only, about 1 minute)
+python scripts/energy_input.py run                                                # -> results_cionly/energy/
+python scripts/energy_input.py selfcheck
+
+# 7. the manuscript's own test: points made its way, both networks trained and tested on them (about 45 minutes)
+python scripts/paper_test.py build --ci-dir "$CI_DIR"                             # needs the group's cavity files in CI_DIR
+python scripts/paper_test.py run
+python scripts/paper_test.py stored                                               # the stored networks of step 3 on the same points
+python scripts/paper_test.py report                                               # -> results_cionly/paper_test/
+python scripts/paper_test.py selfcheck --ci-dir "$CI_DIR"
+
+# 8. the tables of README.md, between its two marker lines
+python scripts/ci_only.py readme

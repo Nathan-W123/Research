@@ -17,8 +17,11 @@ Request: User, 2026-12-17 19:00 UTC: stop the HydraProt benchmark, focus on Comp
 - N3 · explore · label variants v1, v2, v3 against v0 on the same tally; pick one by rule · after: N2 · done · handoff: v2 (D-32): 64.0% deposited found, evidence recall +1.4 over v0, 5 of 5 seeds up
 - N4 · build · final models (both networks, 5 seeds), second stage on Complex I only by the pre-set rule, tables, figure, water list · after: N3 · done · handoff: second stage adopted (D-33): 71.2% deposited found, 51.1 evidence recall at 13,323 placed; results_cionly/ and results_cionly/waters/
 - N5 · build · cleanup: move shared functions, remove off-path scripts / results / model files / README sections · after: N4 · done · handoff: 85 files removed (kept in eb70401); README.md + EARLIER.md; run_all.sh Complex-I-only; kept scripts import (D-34)
-- N6 · verify · self-checks with broken copies; kept scripts import and run; independent review; one fix cycle · after: N5 · running · handoff:
-- N7 · build · README, report document, records, push · after: N6 · pending · handoff:
+- N6 · verify · self-checks with broken copies; kept scripts import and run; independent review; one fix cycle · after: N5 · running · handoff: review back 21:27 UTC: nothing blocks; three should-fix (self-check lacks the second-stage leak rule and network provenance; no energy-alone baseline; "enough" is parity, adoption of the second stage is the owner's call) and five notes; fixes being applied
+- N7 · build · README, report document, records, push · after: N6, N8, N9, N10 · pending · handoff:
+- N8 · build · the manuscript's own test rebuilt (points made its way, same-structure 20 % split and held-out structure), both networks; asked by the user 21:28 UTC · after: N5 · running · handoff:
+- N9 · build · Dowser energy as an input: accuracy, bias, independence, from stored scores; asked by the user 21:28 UTC · after: N5 · running · handoff:
+- N10 · verify · independent check of N8 and N9 and of the fixes after the first review · after: N8, N9 · pending · handoff:
 ## Progress
 - 2026-12-17 19:00 UTC · HydraProt run stopped (the processes this session started; 8OM1 and 7O71 kept; set aside as backlog 16 with a pointer)
 - 2026-12-17 19:01 UTC · Q-14 asked
@@ -38,8 +41,15 @@ Request: User, 2026-12-17 19:00 UTC: stop the HydraProt benchmark, focus on Comp
 - 2026-12-17 20:35 UTC · off-path files removed with git rm (85 files): 14 scripts, results_k30 / wctx / mine / benchmark / rescore, data/xray_candidates.csv, tracked model files of the mined-negatives capacity test. Local data folders untouched.
 - 2026-12-17 20:40 UTC · near-miss training sets rebuilt from a folder holding only the five Complex I structures: identical arrays to data/features_shellhn (the Complex-I-only path does not need the X-ray set)
 - 2026-12-17 20:41 UTC · self-check passed with a new block for the stored second-stage lists (log data/cionly/selfcheck.log). Q-15 deadline passed with no answer -> option 1 (D-33); wake-up deleted. Water list written (17,387 waters). README rewritten (tables by ci_only.py readme), EARLIER.md holds the earlier work; run_all.sh is the Complex-I-only path.
+- 2026-12-17 21:27 UTC · independent review returned (89 tool uses): leak rule, numbers, cuts and self-check hold; findings in N6
+- 2026-12-17 21:28 UTC · user, mid-turn: "can we retest on their test and can we also see if the dowser energy is a good physics input see if it adds bias and removes independancies" -> N8, N9 added
+- 2026-12-17 21:35 UTC · pilot of N9 on stored scores: Dowser energy alone (no network) finds 61.1% of deposited waters at the same number placed; networks without the energy input 45.5% / 55.3%, with it 62.2%; final list 71.2%
+- 2026-12-17 21:39 UTC · N8: paper-style points built for the five structures (6,951 Yes, 14,944 No; 1 : 2.15), point rules self-checked, 250 training runs started
+- 2026-12-17 21:46 UTC · N9: energy_input.py run on stored scores (results_cionly/energy/: energy.md, energy.json, energy_bins.png); numbers equal the pilot's. Its self-check first crashed on a broken-copy line of mine (no candidate point lies both further than 2.4 A from every placed water and worse than the last one); replaced by two broken copies that exist (a water swapped for a worse point; a water left out); self-check passed 21:49 UTC
+- 2026-12-17 21:56 UTC · N8: 125 same-structure runs done, held-out runs training (about 5 min per 20). Meanwhile: energy-alone row added to the README table step, README generator patched for the review's wording, run_all.sh gained steps 6-8 and the second refit set, run_position.sh marked as earlier work
 ## Observations
 - 19:00 UTC · the user said I had missed the point: the loop kept extending a general X-ray-trained pipeline and an outside benchmark while the research is about Complex I only. The group's manuscript, shared only today, states the aim and the Complex-I-only training choice; asking for the project's papers or aim at the start would have caught this
+- 21:40 UTC · an answer I gave the user at about 21:10 UTC said the held-out points of the Complex-I-only runs include near-miss empty points; they do not (train.py tests on data/features, near-miss points are in training only). The accuracies given (79.4% / 88.2%) stand, the description of the test was wrong: I applied the `hard` column of one points file to the predictions of another because the two files have the same length. Check which file a stored prediction belongs to before joining a column to it
 - 20:03 UTC · I wrote "55,000 X-ray waters" in the brief from memory; the points files say 3,837. Numbers in records come from files, never from memory
 ## Pending question
 ## Handoff

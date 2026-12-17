@@ -25,7 +25,8 @@ with no deposited water within 2.4 A, internal, 2.4 A apart: waters the map show
   report     every table and the figure -> <out>/cionly.json, cionly.md, cionly_curves.png
   readme     the tables of README.md, written from cionly.json
   waters     the placed waters of a list as files -> <out>/waters/<ID>_waters.pdb, complex1_waters.csv
-  selfcheck  leak rule, label builder, tally and stored second-stage lists, on made-up and broken inputs
+  selfcheck  leak rule (training sets, networks, scores, second stage), label builder, tally and stored second-stage
+             lists, on made-up and broken inputs
 
 Lists are compared at the same number of placed waters, structure by structure (N_REF), so two lists differ in where
 their waters are, not in how many there are. run_all.sh has the order of the commands.
@@ -44,7 +45,7 @@ import mapcheck as MC  # noqa: E402
 import xstruct as XS  # noqa: E402
 from evaluate import MATCH_R, nms_accept  # noqa: E402
 from followup import MIN_SEP, ens_p, greedy, margin, sig  # noqa: E402
-from train import CI_IDS, SEEDS, inputs  # noqa: E402
+from train import CI_IDS, SEEDS, block_validation, inputs, load_points, load_xyz  # noqa: E402
 
 N_POOL = 60000   # isolated cavity points per structure behind the chance levels (as mapcheck.py)
 T_MIN = 0.05     # placed lists are kept down to this probability, so that two lists can be cut to the same length
@@ -287,38 +288,53 @@ def stage2_rows(a, PO, pid, m, wat):
     return pool, np.column_stack([P["Z"][pool], PO.field(P, m, pool)]).astype(np.float32), lab
 
 
+def stage2_data(a, PO, E, outer, nested, T, wat_T=None, leak=False):
+    """rows of the second stage for held-out structure T: inputs and labels of the training structures' p >= 0.5 points, and T's own p >= 0.5 points.
+    wat_T stands in for T's deposited waters where the code handles them (they are not used: the self-check passes made-up ones).
+    leak=True adds T's own points, labelled with its own waters, to the training rows (the self-check's broken copy)"""
+    rows = []
+    for s in CI_IDS:
+        if s != T:
+            held = tuple(c for c in CI_IDS if c in (T, s))
+            rows.append(stage2_rows(a, PO, s, nested[f"{s}@{fold_name(held)}"], fold_waters(a, (T,), s)))
+    m = outer[T]
+    pool, XT, _ = stage2_rows(a, PO, T, m, E.cand[T]["water"] if wat_T is None else wat_T)  # labels of T are not used
+    if leak:
+        rows.append(stage2_rows(a, PO, T, m, E.cand[T]["water"]))
+    return np.vstack([r[1] for r in rows]), np.concatenate([r[2] for r in rows]), pool, XT, ens_p(m)
+
+
+def stage2_fit(xyz, X, lab, pool, XT, p, target, seeds, shuffle=False):
+    """q of T's points (mean of one refit per seed), the placed list in the order q x p, 2.4 A apart, and its scores"""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    import position as PO
+    use = (lab == 1) | (lab == 0) | ((lab == 2) & (target == "rest"))
+    y = (lab[use] == 1).astype(int)
+    if shuffle:
+        y = np.random.default_rng(0).permutation(y)
+    q = np.mean([HistGradientBoostingClassifier(random_state=k, **PO.HGB).fit(X[use], y).predict_proba(XT)[:, 1] for k in seeds], 0)
+    sc = q * p[pool].astype(np.float64)
+    acc = greedy(xyz, pool[np.argsort(-sc, kind="stable")], MIN_SEP)
+    pos = {int(i): k for k, i in enumerate(pool)}
+    return q, acc, sc[[pos[int(i)] for i in acc]], int(use.sum()), int(y.sum())
+
+
 def cmd_stage2(a):
     """for each held-out structure T: gradient boosting on the p >= 0.5 points of the four training structures, each
     scored by networks that saw neither it nor T (ci_pair); T's own p >= 0.5 points are then walked in the order q x p"""
-    from sklearn.ensemble import HistGradientBoostingClassifier
     import position as PO
     outer = np.load(os.path.join(a.work, "scores", f"{a.name}_B_{a.arch}.npz"))
     nested = np.load(os.path.join(a.work, "scores", f"{a.name}pair_B_{a.arch}.npz"))
     E = Evidence(a.work, a.features)
     out = {t: {} for t in a.targets}
     for T in CI_IDS:
-        rows = []
-        for s in CI_IDS:
-            if s != T:
-                held = tuple(c for c in CI_IDS if c in (T, s))
-                rows.append(stage2_rows(a, PO, s, nested[f"{s}@{fold_name(held)}"], fold_waters(a, (T,), s)))
-        X, lab = np.vstack([r[1] for r in rows]), np.concatenate([r[2] for r in rows])
-        m = outer[T]
-        p = ens_p(m)
-        pool, XT, _ = stage2_rows(a, PO, T, m, E.cand[T]["water"])  # labels of T are not used
+        X, lab, pool, XT, p = stage2_data(a, PO, E, outer, nested, T)
         for target in a.targets:
-            use = (lab == 1) | (lab == 0) | ((lab == 2) & (target == "rest"))
-            y = (lab[use] == 1).astype(int)
-            if a.shuffle:
-                y = np.random.default_rng(0).permutation(y)
-            q = np.mean([HistGradientBoostingClassifier(random_state=k, **PO.HGB).fit(X[use], y).predict_proba(XT)[:, 1] for k in range(a.refits)], 0)
-            sc = q * p[pool].astype(np.float64)
-            acc = greedy(E.cand[T]["xyz"], pool[np.argsort(-sc, kind="stable")], MIN_SEP)
-            pos = {int(i): k for k, i in enumerate(pool)}
-            out[target].update({f"{T}|i": acc, f"{T}|s": sc[[pos[int(i)] for i in acc]], f"{T}|pool": pool, f"{T}|q": q.astype(np.float32)})
-            print(T, target, "rows", int(use.sum()), "waters", int(y.sum()), "placed", len(acc), flush=True)
-    for target in a.targets:
-        np.savez_compressed(os.path.join(a.work, f"stage2_{a.name}_{target}{'_shuffled' if a.shuffle else ''}.npz"), **out[target])
+            q, acc, sc, n_rows, n_wat = stage2_fit(E.cand[T]["xyz"], X, lab, pool, XT, p, target, range(a.seed0, a.seed0 + a.refits), a.shuffle)
+            out[target].update({f"{T}|i": acc, f"{T}|s": sc, f"{T}|pool": pool, f"{T}|q": q.astype(np.float32)})
+            print(T, target, "rows", n_rows, "waters", n_wat, "placed", len(acc), flush=True)
+    for target in a.targets:  # refits other than the first set (--seed0) are stored beside it
+        np.savez_compressed(os.path.join(a.work, f"stage2_{a.name}_{target}{'_shuffled' if a.shuffle else ''}{f'_s{a.seed0}' if a.seed0 else ''}.npz"), **out[target])
 
 
 def lists_from_stage2(path):
@@ -407,17 +423,32 @@ def lists_from_place(path, key):
     return out
 
 
+def lists_from_energy(E, features):
+    """no network: lowest Dowser energy first, 2.4 A apart. The list has no probability (its score is NaN), so it only enters at a fixed number of placed waters"""
+    out = {}
+    for p in CI_IDS:
+        e, k = np.load(os.path.join(features, f"{p}_candidates.npz"))["phys"][:, 0], 32 * N_REF[p]
+        while True:  # the walk over the k best points is the start of the walk over all of them
+            acc = greedy(E.cand[p]["xyz"], np.argsort(e, kind="stable")[:k], MIN_SEP)
+            if len(acc) >= 2 * N_REF[p] or k >= len(e):
+                break
+            k *= 2
+        out[p] = (acc, np.full(len(acc), np.nan))
+    return out
+
+
 _LISTS = {}
 
 
 def load_list(E, a, src):
     """kind:args -> structure -> (indices best first, scores). scores: a file of <work>/scores; followup: tag,arch,split of the
-    X-ray-trained models' stored scores; stage2: a file of cmd_stage2; place: file,key of a stored list of the earlier pipeline"""
+    X-ray-trained models' stored scores; stage2: a file of cmd_stage2; energy: Dowser energy alone; place: file,key of a stored list of the earlier pipeline"""
     if src not in _LISTS:
         kind, arg = src.split(":", 1)
         _LISTS[src] = (lists_from_scores(E, os.path.join(a.work, "scores", arg + ".npz")) if kind == "scores" else
                        lists_from_followup(E, a.cache, *arg.split(",")) if kind == "followup" else
-                       lists_from_stage2(os.path.join(a.work, arg + ".npz")) if kind == "stage2" else lists_from_place(*arg.split(",")))
+                       lists_from_stage2(os.path.join(a.work, arg + ".npz")) if kind == "stage2" else
+                       lists_from_energy(E, a.features) if kind == "energy" else lists_from_place(*arg.split(",")))
     return _LISTS[src]
 
 
@@ -526,7 +557,7 @@ GROUPS = [
      [("X-ray proteins only", "followup:shellhn,h4,ci_out"), ("X-ray proteins + four Complex I structures", REF),
       ("four Complex I structures, labels as deposited", "scores:v0_B_h4"), ("four Complex I structures, final labels", "scores:v2_B_h4")]),
     ("inputs", "Physics inputs one at a time (Complex I only, labels as deposited, 4-2 network)", False,
-     [("70 inputs (Model A)", "scores:v0_A_h4"), ("+ Dowser energy", "scores:v0_Ae_h4"), ("+ electrostatic potential", "scores:v0_Ap_h4"),
+     [("no network: lowest Dowser energy first", "energy:"), ("70 inputs (Model A)", "scores:v0_A_h4"), ("+ Dowser energy", "scores:v0_Ae_h4"), ("+ electrostatic potential", "scores:v0_Ap_h4"),
       ("+ hydrogen-bond donors", "scores:v0_Ad_h4"), ("+ hydrogen-bond acceptors", "scores:v0_Aa_h4"), ("+ buriedness", "scores:v0_Ab_h4"),
       ("+ the four that are not Dowser energy", "scores:v0_Apdab_h4"), ("+ all five (Model B)", "scores:v0_B_h4")]),
     ("labels", "Training labels (Complex I only, 75 inputs, 4-2 network)", True,
@@ -537,6 +568,7 @@ GROUPS = [
     ("stage2", "Second stage (order of placement q x p)", False,
      [("first stage alone (75 inputs, 4-2, final labels)", "scores:v2_B_h4"), ("+ second stage: a water against the points beside one", "stage2:stage2_v2_beside"),
       ("+ second stage: a water against every other point", "stage2:stage2_v2_rest"),
+      ("the same second stage, a second set of five refits", "stage2:stage2_v2_rest_s5"),
       ("control: beside, trained on shuffled labels", "stage2:stage2_v2_beside_shuffled"), ("control: every other point, trained on shuffled labels", "stage2:stage2_v2_rest_shuffled"),
       ("X-ray-trained first and second stage (earlier pipeline)", "place:data/rescore/place_ci_out.npz,stage2/mean")]),
 ]
@@ -554,6 +586,8 @@ def there(a, src):
         return os.path.exists(os.path.join(a.work, arg + ".npz"))
     if kind == "place":
         return os.path.exists(arg.split(",")[0])
+    if kind == "energy":
+        return True
     tag, arch, split = arg.split(",")
     return all(os.path.exists(os.path.join(a.cache, f"{tag}_{arch}_{split}_{fold}.npz")) for fold in (["all"] if split == "ci_out" else CI_IDS))
 
@@ -599,6 +633,23 @@ def curves(E, ll, N, fr):
             "map_found": [100.0 * sum(int((R[p][1] < int(round(f * N[p]))).sum()) for p in CI_IDS) / n_map for f in fr]}
 
 
+def extras(E, a, N):
+    """numbers the write-up quotes that are not rows of the tables"""
+    out = {"label_waters": {}}
+    for T in CI_IDS:  # the final labels: waters of the training sets, by held-out structure
+        k = np.concatenate([np.load(os.path.join(a.work, "v2", T, f"{s}_points.npz"))["kind"] for s in CI_IDS if s != T])
+        out["label_waters"][T] = {"deposited": int((k == K_WATER).sum()), "carried": int((k == K_CARRIED).sum())}
+    f1, f2 = (os.path.join(a.work, f"stage2_v2_rest{x}.npz") for x in ("", "_s5"))
+    if os.path.exists(f1) and os.path.exists(f2):  # two disjoint sets of five second-stage refits: the share of placed waters they have in common
+        z1, z2 = np.load(f1), np.load(f2)
+        out["refit_sets_same_waters"] = float(sum(len(set(z1[f"{p}|i"][:N[p]].tolist()) & set(z2[f"{p}|i"][:N[p]].tolist())) for p in CI_IDS) / sum(N.values()))
+    f = os.path.join(os.path.dirname(a.cache), "rescore", "place_ci_loso.npz")
+    if os.path.exists(f):  # the earlier X-ray + four pipeline with its second stage: its stored list is shorter than the cut in some structures, so it is tallied at its own length
+        L = lists_from_place(f, "stage2/mean")
+        out["xray4_stage2_own_length"] = {"total": total({p: tally(E, p, L[p][0][:N[p]]) for p in CI_IDS}), "short_by": {p: max(0, N[p] - len(L[p][0])) for p in CI_IDS}}
+    return out
+
+
 def cmd_report(a):
     E = Evidence(a.work, a.features)
     os.makedirs(a.out, exist_ok=True)
@@ -628,6 +679,7 @@ def cmd_report(a):
     for lab, src in GROUPS[0][3] + [m for m in GROUPS[4][3] if a.final_stage2 and m[0] == FINAL2[1]]:
         if there(a, src):
             res["curves"][lab] = curves(E, load_list(E, a, src), N, fr)
+    res["extra"] = extras(E, a, N)
     json.dump(res, open(os.path.join(a.out, "cionly.json"), "w"), indent=1)
     write_md(a, res)
     plot(a, res)
@@ -638,7 +690,8 @@ def row(lab, r):
     pc = lambda x, n: f"{100 * x / n:.1f}%" if n else "–"  # noqa: E731
     sd = f" ± {np.std(np.array(r['seeds'])[:, 0], ddof=1):.1f}" if "seeds" in r else ""
     return (f"| {lab} | {pc(t['found'], t['n_int'])}{sd} | {pc(t['map_found'], t['n_map'])} | {ev_recall(t):.1f}% | {pc(t['deposited'], t['placed'])} | {pc(t['beside'], t['placed'])} | "
-            f"{pc(t['new_density'], t['new'])} ({100 * t['chance_density']:.0f}%) | {pc(t['new_other_any'], t['new'])} ({100 * t['chance_other']:.0f}%) | {pc(t['new_none'], t['new'])} | {r['p>=0.5']['total']['placed']:,} |")
+            f"{pc(t['new_density'], t['new'])} ({100 * t['chance_density']:.0f}%) | {pc(t['new_other_any'], t['new'])} ({100 * t['chance_other']:.0f}%) | {pc(t['new_none'], t['new'])} | "
+            + (f"{r['p>=0.5']['total']['placed']:,}" if r['p>=0.5']['total']['placed'] else "–") + " |")
 
 
 HEAD2 = ("| model | deposited internal waters found | map waters found | both sets together | placed: on a deposited water | placed: beside one | new waters on a density peak (chance) | "
@@ -679,7 +732,9 @@ def cmd_readme(a):
     G = {k: g["models"] for k, g in res["groups"].items()}
     two = res["final"][0] == "stage2"
     head = lambda first: f"| {first} " + HEAD3.replace("|---|", f"|---|---|", 1)  # noqa: E731
-    top = [("70 inputs (the DowserNN descriptor)", G["network"]["70 inputs, 4-2"]), ("75 inputs (+ 5 physics inputs)", G["network"]["75 inputs, 4-2"])]
+    en = "no network: lowest Dowser energy first"
+    top = [("no network: Dowser energy alone, lowest first", G["inputs"][en])] if en in G["inputs"] else []
+    top += [("70 inputs (the DowserNN descriptor)", G["network"]["70 inputs, 4-2"]), ("75 inputs (+ 5 physics inputs)", G["network"]["75 inputs, 4-2"])]
     top += [("75 inputs + second stage (final)", G["stage2"][FINAL2[1]])] if two else []
     old = "X-ray-trained first and second stage (earlier pipeline)"
     top += [("for comparison: the earlier pipeline, both stages trained on 233 X-ray proteins", G["stage2"][old])] if old in G["stage2"] else []
@@ -781,6 +836,32 @@ def check_set(E, a, variant, held, folder):
     return bad
 
 
+def train_set(a, runs, fold):
+    """the folder a runs folder took its training points from (run_all.sh): labels as deposited for v0, else the label variant's set of the fold"""
+    v = os.path.basename(runs)[len("runs_cionly_"):].replace("pair", "")
+    return a.base_features if v == "v0" else os.path.join(a.work, v, fold)
+
+
+def provenance(d, f, split, fold, train_ids, folder, cache):
+    """does what a stored network recorded (training and validation sizes, the mean and spread its inputs were scaled with) follow from the stored
+    training set of its own fold? Recomputed the way train.py does it. Returns the problems (empty list: none)"""
+    which, _, seed = os.path.basename(f)[:-4].split("_")
+    if folder not in cache:
+        cache[folder] = (load_points(folder), load_xyz(folder))
+    (pid, X, phys, _), xyz = cache[folder]
+    va = block_validation(pid, xyz, train_ids, np.random.default_rng([int(seed[1:]), zlib.crc32(f"{split}{fold}".encode())]))
+    tr = np.isin(pid, train_ids) & ~va
+    Z = inputs(X, phys, which)
+    mu, sd = Z[tr].mean(0), Z[tr].std(0)
+    sd[sd < 1e-8] = 1.0
+    bad = []
+    if int(d["n_train"]) != int(tr.sum()) or int(d["n_val"]) != int(va.sum()):
+        bad.append("number of training or validation points")
+    if d["mu"].shape != mu.shape or not (np.allclose(d["mu"], mu, rtol=1e-4, atol=1e-4) and np.allclose(d["sd"], sd, rtol=1e-4, atol=1e-4)):
+        bad.append("mean or spread of the inputs")
+    return bad
+
+
 def fake_evidence():
     """one made-up structure: four deposited waters (three internal), five free peaks (three high enough), two carried waters"""
     E = object.__new__(Evidence)
@@ -866,17 +947,49 @@ def cmd_selfcheck(a):
             shutil.rmtree(tmp, ignore_errors=True)
     # 4. trained models: the held-out structure is in no training or validation set
     import glob
+    cache, caught = {}, None
     for runs in sorted(glob.glob(a.runs_glob)):
         folds = {(f["split"], f["fold"]): f for f in json.load(open(os.path.join(runs, "folds.json")))}
-        n = 0
-        for f in glob.glob(os.path.join(runs, "ci_*", "*", "*.npz")):
+        n, bad = 0, []
+        for f in sorted(glob.glob(os.path.join(runs, "ci_*", "*", "*.npz"))):
             d = np.load(f)
-            fold = folds[(f.split(os.sep)[-3], f.split(os.sep)[-2])]
+            split, name = f.split(os.sep)[-3], f.split(os.sep)[-2]
+            fold = folds[(split, name)]
             good = not set(d["train_pids"]) & set(fold["test"]) and set(d["train_pids"]) == set(fold["train"]) and set(d["pid"]) == set(fold["test"]) and int(d["n_val"]) > 0
             n += 1
             if not good:
                 say(f"{f}: training structures", False)
-        say(f"{runs}: {n} models, none trained or validated on a held-out structure", n > 0)
+            bad += [f"{f}: {b}" for b in provenance(d, f, split, name, fold["train"], train_set(a, runs, name), cache)]
+            if caught is None and train_set(a, runs, name) != a.base_features:  # broken copy: a network held against the training set of another fold
+                other = next(k for (sp, k) in folds if sp == split and k != name)
+                caught = bool(provenance(d, f, split, name, fold["train"], train_set(a, runs, other), cache))
+        say(f"{runs}: {n} models, none trained or validated on a held-out structure (as the training runs recorded)", n > 0)
+        say(f"{runs}: training-set size, validation size and input scaling of every model recomputed from the stored training set of its own fold", not bad, "; ".join(bad[:2]))
+    if caught is not None:
+        say("broken copy caught: a network held against the training set of another fold", caught)
+    # 4b. stored scores: a sample of every score file against a forward pass from the weight files
+    cand, rng, wrong = {}, np.random.default_rng(0), None
+    for sf in sorted(glob.glob(os.path.join(a.work, "scores", "*.npz"))):
+        name, which, arch = os.path.basename(sf)[:-4].split("_")
+        runs, split = os.path.join(os.path.dirname(a.runs), f"runs_cionly_{name}"), "ci_pair" if name.endswith("pair") else "ci_only"
+        S, worst = np.load(sf), 0.0
+        for key in S.files:
+            pid, fold = key.split("@") if "@" in key else (key, key)
+            if pid not in cand:
+                c = np.load(os.path.join(a.features, f"{pid}_candidates.npz"))
+                pick = np.sort(rng.choice(len(c["xyz"]), 2000, replace=False))
+                cand[pid] = (pick, c["X"][pick], c["phys"][pick])
+            pick, X, phys = cand[pid]
+            Z, M = inputs(X, phys, which), S[key][:, pick]
+            for k, seed in enumerate(SEEDS):
+                d, W = model(runs, split, fold, which, arch, seed)
+                worst = max(worst, float(np.abs(margin(Z, d["mu"], d["sd"], W) - M[k]).max()))
+            if wrong is None and split == "ci_only":  # broken copy: the same scores against the weights of another fold
+                d, W = model(runs, split, next(c for c in CI_IDS if c != fold), which, arch, SEEDS[0])
+                wrong = float(np.abs(margin(Z, d["mu"], d["sd"], W) - M[0]).max())
+        say(f"scores {os.path.basename(sf)[:-4]}: forward pass from the weight files, 2,000 points per structure", worst < 5e-3, f"largest difference {worst:.1e}")
+    if wrong is not None:
+        say("broken copy caught: scores held against the weights of another fold", wrong > 0.1, f"largest difference {wrong:.1f}")
     # 5. second stage: each stored list against the stored scores, by the properties that define the walk (not by running it again)
     ER = Evidence(a.work, a.features)
     lists = {}
@@ -903,6 +1016,23 @@ def cmd_selfcheck(a):
         if tag.endswith("_shuffled") and (tag[:-len("_shuffled")], T) in lists and T == CI_IDS[0]:
             same = len(acc & lists[(tag[:-len("_shuffled")], T)]) / len(acc)
             say(f"second stage {tag}: the shuffled-label control is a different list ({T})", same < 0.9, f"{100 * same:.0f}% of its waters are in the real list")
+    # 6. second stage, leak rule: fitted again for one structure with made-up waters in place of its own
+    sf = os.path.join(a.work, "stage2_v2_rest.npz")
+    if os.path.exists(sf):
+        import position as PO
+        T, z = "6YJ4", np.load(sf)
+        outer, nested = np.load(os.path.join(a.work, "scores", f"v2_B_{a.arch}.npz")), np.load(os.path.join(a.work, "scores", f"v2pair_B_{a.arch}.npz"))
+        xyz = ER.cand[T]["xyz"]
+        made_up = xyz[np.random.default_rng(0).choice(len(xyz), len(ER.cand[T]["water"]), replace=False)]
+        same = lambda pool, q, acc: bool(np.array_equal(pool, z[f"{T}|pool"]) and np.abs(q - z[f"{T}|q"]).max() < 1e-5 and np.array_equal(acc, z[f"{T}|i"]))  # noqa: E731
+        X, lab, pool, XT, p = stage2_data(a, PO, ER, outer, nested, T, wat_T=made_up)
+        q, acc = stage2_fit(xyz, X, lab, pool, XT, p, "rest", range(a.refits))[:2]
+        say(f"second stage fitted again for {T} with made-up waters in place of its own: the stored q and the stored list", same(pool, q, acc), f"largest difference in q {np.abs(q - z[f'{T}|q']).max():.1e}")
+        X, lab, pool, XT, p = stage2_data(a, PO, ER, outer, nested, T, leak=True)
+        q, acc = stage2_fit(xyz, X, lab, pool, XT, p, "rest", range(a.refits))[:2]
+        n = N_REF[T]
+        say(f"broken copy caught: a second stage trained with {T}'s own points and waters among its rows", not same(pool, q, acc),
+            f"q differs by up to {np.abs(q - z[f'{T}|q']).max():.2f}; deposited waters found at the cut {tally(ER, T, acc[:n])['found']} against {tally(ER, T, z[f'{T}|i'][:n])['found']} stored")
     print("SELF-CHECK", "PASSED" if ok else "FAILED")
     sys.exit(0 if ok else 1)
 
@@ -917,6 +1047,7 @@ if __name__ == "__main__":
     ap.add_argument("--arch", default="h4")
     ap.add_argument("--targets", nargs="*", default=["beside", "rest"], help="second stage: a water against the points beside one / against every other point")
     ap.add_argument("--refits", type=int, default=5)
+    ap.add_argument("--seed0", type=int, default=0, help="second stage: first refit seed (5: a second, disjoint set of five refits)")
     ap.add_argument("--shuffle", action="store_true", help="second stage trained on shuffled labels (control)")
     ap.add_argument("--runs-glob", default="data/runs_cionly_*")
     ap.add_argument("--features", default="data/features")

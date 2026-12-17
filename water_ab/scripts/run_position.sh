@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# EARLIER WORK (X-ray-trained networks, see EARLIER.md). Not part of the Complex-I-only pipeline (run_all.sh).
+# The scripts named below for its inputs (run_wctx_strict.sh, run_mine.sh) were removed from the branch; they are in
+# commit eb70401. scripts/position.py is kept because scripts/ci_only.py uses its second-stage inputs and settings.
+#
 # Second stage for water placement (scripts/position.py): a classifier that tells a water site from the points
 # around it re-orders the reference model's p >= 0.5 points. No network is trained here.
 # Needs the reference pipeline's scores (data/followup/shellhn_*), the X-ray-only fold models' scores (s1x_*, from

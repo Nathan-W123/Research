@@ -1,0 +1,356 @@
+{
+ "placed": 13323,
+ "lists": {
+  "no network: lowest Dowser energy first": "energy:",
+  "network, 70 inputs": "scores:v0_A_h4",
+  "network, 70 + the four physics inputs that are not Dowser energy": "scores:v0_Apdab_h4",
+  "network, 70 + Dowser energy": "scores:v0_Ae_h4",
+  "network, 75 inputs (all five physics inputs)": "scores:v0_B_h4",
+  "final first stage (75 inputs, final labels)": "scores:v2_B_h4",
+  "final list (first and second stage)": "stage2:stage2_v2_rest"
+ },
+ "bins": [
+  "\u2264 \u221215",
+  "\u221215 to \u221212",
+  "\u221212 to \u22129",
+  "\u22129 to \u22126",
+  "> \u22126"
+ ],
+ "accuracy": {
+  "no network: lowest Dowser energy first": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2473,
+   "n_map": 4729,
+   "map_found": 1407,
+   "deposited": 2795,
+   "beside": 2733,
+   "new": 7795,
+   "new_density": 1742,
+   "new_other": 895,
+   "new_none": 5158,
+   "new_other_any": 1556,
+   "chance_density": 0.09762422823609566,
+   "chance_other": 0.07359256148251306,
+   "seed_sd_found": null
+  },
+  "network, 70 inputs": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 1842,
+   "n_map": 4729,
+   "map_found": 1160,
+   "deposited": 1992,
+   "beside": 2210,
+   "new": 9121,
+   "new_density": 1383,
+   "new_other": 731,
+   "new_none": 7007,
+   "new_other_any": 1179,
+   "chance_density": 0.10341716416710948,
+   "chance_other": 0.07385182252838902,
+   "seed_sd_found": 0.6465647914700144
+  },
+  "network, 70 + the four physics inputs that are not Dowser energy": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2239,
+   "n_map": 4729,
+   "map_found": 1291,
+   "deposited": 2449,
+   "beside": 2405,
+   "new": 8469,
+   "new_density": 1560,
+   "new_other": 839,
+   "new_none": 6070,
+   "new_other_any": 1420,
+   "chance_density": 0.10201698221742796,
+   "chance_other": 0.07403648175347796,
+   "seed_sd_found": 1.5845427720236864
+  },
+  "network, 70 + Dowser energy": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2522,
+   "n_map": 4729,
+   "map_found": 1431,
+   "deposited": 2806,
+   "beside": 2332,
+   "new": 8185,
+   "new_density": 1748,
+   "new_other": 898,
+   "new_none": 5539,
+   "new_other_any": 1538,
+   "chance_density": 0.10075287928459485,
+   "chance_other": 0.07356958767498162,
+   "seed_sd_found": 0.6074776633061852
+  },
+  "network, 75 inputs (all five physics inputs)": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2521,
+   "n_map": 4729,
+   "map_found": 1460,
+   "deposited": 2811,
+   "beside": 2377,
+   "new": 8135,
+   "new_density": 1774,
+   "new_other": 911,
+   "new_none": 5450,
+   "new_other_any": 1591,
+   "chance_density": 0.10323167571033093,
+   "chance_other": 0.07497774882462307,
+   "seed_sd_found": 0.6754338927339533
+  },
+  "final first stage (75 inputs, final labels)": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2594,
+   "n_map": 4729,
+   "map_found": 1513,
+   "deposited": 2891,
+   "beside": 2278,
+   "new": 8154,
+   "new_density": 1843,
+   "new_other": 923,
+   "new_none": 5388,
+   "new_other_any": 1636,
+   "chance_density": 0.10112252730318062,
+   "chance_other": 0.07421533137048697,
+   "seed_sd_found": 0.6294117269999414
+  },
+  "final list (first and second stage)": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2883,
+   "n_map": 4729,
+   "map_found": 1605,
+   "deposited": 3225,
+   "beside": 2236,
+   "new": 7862,
+   "new_density": 1970,
+   "new_other": 959,
+   "new_none": 4933,
+   "new_other_any": 1763,
+   "chance_density": 0.10153783346976712,
+   "chance_other": 0.07494922230199402,
+   "seed_sd_found": null
+  }
+ },
+ "independence": {
+  "random buried grid points": {
+   "near_energy_list": 12.834947083990093
+  },
+  "network, 70 inputs": {
+   "near_energy_list": 31.614501238459805,
+   "rank_corr_all": 0.6512792471896655,
+   "rank_corr_placeable": 0.1263637359471798
+  },
+  "network, 70 + the four physics inputs that are not Dowser energy": {
+   "near_energy_list": 42.79816858065001,
+   "rank_corr_all": 0.7801562002922029,
+   "rank_corr_placeable": 0.19158633208523684
+  },
+  "network, 70 + Dowser energy": {
+   "near_energy_list": 53.351347294152966,
+   "rank_corr_all": 0.9353079852991545,
+   "rank_corr_placeable": 0.41265670430905466
+  },
+  "network, 75 inputs (all five physics inputs)": {
+   "near_energy_list": 54.20701043308564,
+   "rank_corr_all": 0.9298512383065795,
+   "rank_corr_placeable": 0.3853890279949734
+  },
+  "final first stage (75 inputs, final labels)": {
+   "near_energy_list": 56.57884860767094,
+   "rank_corr_all": 0.8843372228431493,
+   "rank_corr_placeable": 0.48115638772720015
+  },
+  "final list (first and second stage)": {
+   "near_energy_list": 63.10890940478871
+  }
+ },
+ "bias": {
+  "deposited internal waters": {
+   "n": 4050,
+   "no_point_within_1A": 0,
+   "rows": [
+    {
+     "n": 886,
+     "other_structure": 583,
+     "found": {
+      "no network: lowest Dowser energy first": 683,
+      "network, 70 inputs": 403,
+      "network, 70 + the four physics inputs that are not Dowser energy": 537,
+      "network, 70 + Dowser energy": 631,
+      "network, 75 inputs (all five physics inputs)": 637,
+      "final first stage (75 inputs, final labels)": 674,
+      "final list (first and second stage)": 705
+     }
+    },
+    {
+     "n": 1226,
+     "other_structure": 710,
+     "found": {
+      "no network: lowest Dowser energy first": 845,
+      "network, 70 inputs": 570,
+      "network, 70 + the four physics inputs that are not Dowser energy": 706,
+      "network, 70 + Dowser energy": 809,
+      "network, 75 inputs (all five physics inputs)": 799,
+      "final first stage (75 inputs, final labels)": 823,
+      "final list (first and second stage)": 921
+     }
+    },
+    {
+     "n": 1246,
+     "other_structure": 650,
+     "found": {
+      "no network: lowest Dowser energy first": 743,
+      "network, 70 inputs": 587,
+      "network, 70 + the four physics inputs that are not Dowser energy": 691,
+      "network, 70 + Dowser energy": 760,
+      "network, 75 inputs (all five physics inputs)": 758,
+      "final first stage (75 inputs, final labels)": 786,
+      "final list (first and second stage)": 894
+     }
+    },
+    {
+     "n": 582,
+     "other_structure": 204,
+     "found": {
+      "no network: lowest Dowser energy first": 202,
+      "network, 70 inputs": 242,
+      "network, 70 + the four physics inputs that are not Dowser energy": 265,
+      "network, 70 + Dowser energy": 285,
+      "network, 75 inputs (all five physics inputs)": 291,
+      "final first stage (75 inputs, final labels)": 278,
+      "final list (first and second stage)": 332
+     }
+    },
+    {
+     "n": 110,
+     "other_structure": 23,
+     "found": {
+      "no network: lowest Dowser energy first": 0,
+      "network, 70 inputs": 40,
+      "network, 70 + the four physics inputs that are not Dowser energy": 40,
+      "network, 70 + Dowser energy": 37,
+      "network, 75 inputs (all five physics inputs)": 36,
+      "final first stage (75 inputs, final labels)": 33,
+      "final list (first and second stage)": 31
+     }
+    }
+   ]
+  },
+  "map waters": {
+   "n": 4729,
+   "no_point_within_1A": 0,
+   "rows": [
+    {
+     "n": 439,
+     "other_structure": 186,
+     "found": {
+      "no network: lowest Dowser energy first": 254,
+      "network, 70 inputs": 143,
+      "network, 70 + the four physics inputs that are not Dowser energy": 168,
+      "network, 70 + Dowser energy": 216,
+      "network, 75 inputs (all five physics inputs)": 208,
+      "final first stage (75 inputs, final labels)": 220,
+      "final list (first and second stage)": 255
+     }
+    },
+    {
+     "n": 823,
+     "other_structure": 298,
+     "found": {
+      "no network: lowest Dowser energy first": 443,
+      "network, 70 inputs": 261,
+      "network, 70 + the four physics inputs that are not Dowser energy": 342,
+      "network, 70 + Dowser energy": 391,
+      "network, 75 inputs (all five physics inputs)": 402,
+      "final first stage (75 inputs, final labels)": 429,
+      "final list (first and second stage)": 466
+     }
+    },
+    {
+     "n": 1163,
+     "other_structure": 355,
+     "found": {
+      "no network: lowest Dowser energy first": 495,
+      "network, 70 inputs": 329,
+      "network, 70 + the four physics inputs that are not Dowser energy": 395,
+      "network, 70 + Dowser energy": 447,
+      "network, 75 inputs (all five physics inputs)": 457,
+      "final first stage (75 inputs, final labels)": 485,
+      "final list (first and second stage)": 518
+     }
+    },
+    {
+     "n": 947,
+     "other_structure": 187,
+     "found": {
+      "no network: lowest Dowser energy first": 215,
+      "network, 70 inputs": 245,
+      "network, 70 + the four physics inputs that are not Dowser energy": 255,
+      "network, 70 + Dowser energy": 265,
+      "network, 75 inputs (all five physics inputs)": 280,
+      "final first stage (75 inputs, final labels)": 286,
+      "final list (first and second stage)": 310
+     }
+    },
+    {
+     "n": 1357,
+     "other_structure": 30,
+     "found": {
+      "no network: lowest Dowser energy first": 0,
+      "network, 70 inputs": 182,
+      "network, 70 + the four physics inputs that are not Dowser energy": 131,
+      "network, 70 + Dowser energy": 112,
+      "network, 75 inputs (all five physics inputs)": 113,
+      "final first stage (75 inputs, final labels)": 93,
+      "final list (first and second stage)": 56
+     }
+    }
+   ]
+  },
+  "random isolated cavity points": {
+   "other_structure": 4.822
+  }
+ },
+ "agreement": {
+  "network, 70 + the four physics inputs that are not Dowser energy | no network: lowest Dowser energy first": {
+   "both": {
+    "n": 3110,
+    "peak": 790,
+    "chance": 0.10458025997014544
+   },
+   "only the first": {
+    "n": 5359,
+    "peak": 770,
+    "chance": 0.10052942972424801
+   },
+   "only the second": {
+    "n": 4685,
+    "peak": 917,
+    "chance": 0.09842037763951073
+   }
+  },
+  "network, 75 inputs (all five physics inputs) | no network: lowest Dowser energy first": {
+   "both": {
+    "n": 4018,
+    "peak": 1019,
+    "chance": 0.09389964523738024
+   },
+   "only the first": {
+    "n": 4117,
+    "peak": 755,
+    "chance": 0.11233930224429155
+   },
+   "only the second": {
+    "n": 3777,
+    "peak": 706,
+    "chance": 0.10133406196085935
+   }
+  }
+ }
+}

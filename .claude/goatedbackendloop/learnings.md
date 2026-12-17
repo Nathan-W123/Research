@@ -62,6 +62,27 @@ Sessions: 0 · Last consolidated: never
 - Scope: workflow
 - Status: provisional
 - Outcomes:
+### L-21 · Ask what the work is for, which data are in scope, and for the project's papers, before building
+- Observation: over twelve tasks the loop widened a model to 233 X-ray proteins and an outside benchmark; the research is about one protein complex, and the group's manuscript (shared late) says training is kept to that complex and that "false" predictions may be real
+- Evidence: 2026-12-17 · water_ab T-13: the user, 19:00 UTC: "you have missed the point of this research"; the X-ray pipeline, its benchmark and 85 files were set aside the same day
+- Adjustment: in the first clarifying round of a research project ask three things: what the result will be used for, which data may enter training and which may not, and whether there is a paper, proposal or draft to read. Write the answers at the top of the brief. Before adding a new data source or an outside benchmark, check it against those answers
+- Scope: workflow
+- Status: provisional
+- Outcomes:
+### L-22 · A rule fixed in advance is committed before its results exist, and each control says which direction it guards against
+- Observation: an adoption rule was written into the loop's notes before the run but committed after the results; one of its conditions ("the control stays within 1 point of the baseline") was two-sided although only a gain would have been a problem, so the result broke the wording without breaking the purpose, and the reviewer could not confirm from the record that the rule came first
+- Evidence: 2026-12-17 · water_ab T-13: Q-15 (control 2.4-3.0 points below the baseline), review finding 3 (rule committed 20:34, results 20:20-20:23 UTC)
+- Adjustment: write the rule, commit it (records included), then run. For every control write the failure it guards against as a one-sided condition ("the control must not gain more than X"), and run the control once in a pilot so its natural level is known before the rule is fixed
+- Scope: workflow
+- Status: provisional
+- Outcomes:
+### L-23 · Before joining a column from one file to predictions from another, check that the rows are the same rows
+- Observation: I described a test set using a column from a different points file than the one the predictions belonged to; the two files had the same length and label order, so nothing failed
+- Evidence: 2026-12-17 · water_ab T-13, 21:40 UTC: an answer to the user called the held-out points "near-miss" points; only 175 of 423 rows shared coordinates
+- Adjustment: before using a column of file X with predictions made on file Y, compare a key both hold (coordinates, ids) row by row; equal length is not a check. Say in the answer which file a number was computed on
+- Scope: workflow
+- Status: provisional
+- Outcomes:
 ## Retired
 ## Changelog
 - 2026-12-16 · created; stated preferences copied from the user's standing preferences
@@ -78,3 +99,4 @@ Sessions: 0 · Last consolidated: never
 - 2026-12-17 · T-11: L-18 added; outcomes for L-05, L-10, L-12, L-16
 - 2026-12-17 · T-12 (blocked): L-19 added (provisional)
 - 2026-12-17 · T-12 (still blocked): L-20 added (provisional)
+- 2026-12-17 · T-13: L-21, L-22, L-23 added (provisional)
