@@ -924,6 +924,209 @@
   "inputs": {
    "title": "Physics inputs one at a time (Complex I only, labels as deposited, 4-2 network)",
    "models": {
+    "no network: lowest Dowser energy first": {
+     "p>=0.5": {
+      "total": {
+       "placed": 0,
+       "n_int": 4050,
+       "found": 0,
+       "n_map": 4729,
+       "map_found": 0,
+       "deposited": 0,
+       "beside": 0,
+       "new": 0,
+       "new_density": 0,
+       "new_other": 0,
+       "new_none": 0,
+       "new_other_any": 0,
+       "chance_density": NaN,
+       "chance_other": NaN
+      },
+      "by_structure": {
+       "8OM1": {
+        "placed": 0,
+        "n_int": 1545,
+        "found": 0,
+        "n_map": 390,
+        "map_found": 0,
+        "deposited": 0,
+        "beside": 0,
+        "new": 0,
+        "new_density": 0,
+        "new_other": 0,
+        "new_none": 0,
+        "new_other_any": 0,
+        "chance_density": NaN,
+        "chance_other": NaN
+       },
+       "7O71": {
+        "placed": 0,
+        "n_int": 914,
+        "found": 0,
+        "n_map": 1690,
+        "map_found": 0,
+        "deposited": 0,
+        "beside": 0,
+        "new": 0,
+        "new_density": 0,
+        "new_other": 0,
+        "new_none": 0,
+        "new_other_any": 0,
+        "chance_density": NaN,
+        "chance_other": NaN
+       },
+       "7R44": {
+        "placed": 0,
+        "n_int": 535,
+        "found": 0,
+        "n_map": 769,
+        "map_found": 0,
+        "deposited": 0,
+        "beside": 0,
+        "new": 0,
+        "new_density": 0,
+        "new_other": 0,
+        "new_none": 0,
+        "new_other_any": 0,
+        "chance_density": NaN,
+        "chance_other": NaN
+       },
+       "7ZMB": {
+        "placed": 0,
+        "n_int": 882,
+        "found": 0,
+        "n_map": 666,
+        "map_found": 0,
+        "deposited": 0,
+        "beside": 0,
+        "new": 0,
+        "new_density": 0,
+        "new_other": 0,
+        "new_none": 0,
+        "new_other_any": 0,
+        "chance_density": NaN,
+        "chance_other": NaN
+       },
+       "6YJ4": {
+        "placed": 0,
+        "n_int": 174,
+        "found": 0,
+        "n_map": 1214,
+        "map_found": 0,
+        "deposited": 0,
+        "beside": 0,
+        "new": 0,
+        "new_density": 0,
+        "new_other": 0,
+        "new_none": 0,
+        "new_other_any": 0,
+        "chance_density": NaN,
+        "chance_other": NaN
+       }
+      }
+     },
+     "same number placed": {
+      "total": {
+       "placed": 13323,
+       "n_int": 4050,
+       "found": 2473,
+       "n_map": 4729,
+       "map_found": 1407,
+       "deposited": 2795,
+       "beside": 2733,
+       "new": 7795,
+       "new_density": 1742,
+       "new_other": 895,
+       "new_none": 5158,
+       "new_other_any": 1556,
+       "chance_density": 0.09762422823609566,
+       "chance_other": 0.07359256148251306
+      },
+      "by_structure": {
+       "8OM1": {
+        "placed": 2706,
+        "n_int": 1545,
+        "found": 904,
+        "n_map": 390,
+        "map_found": 78,
+        "deposited": 1030,
+        "beside": 918,
+        "new": 758,
+        "new_density": 93,
+        "new_other": 31,
+        "new_none": 634,
+        "new_other_any": 44,
+        "chance_density": 0.06450542618393625,
+        "chance_other": 0.014220331178027625
+       },
+       "7O71": {
+        "placed": 2730,
+        "n_int": 914,
+        "found": 579,
+        "n_map": 1690,
+        "map_found": 333,
+        "deposited": 637,
+        "beside": 575,
+        "new": 1518,
+        "new_density": 443,
+        "new_other": 107,
+        "new_none": 968,
+        "new_other_any": 206,
+        "chance_density": 0.1605922592156492,
+        "chance_other": 0.04849112148645575
+       },
+       "7R44": {
+        "placed": 2516,
+        "n_int": 535,
+        "found": 396,
+        "n_map": 769,
+        "map_found": 365,
+        "deposited": 464,
+        "beside": 311,
+        "new": 1741,
+        "new_density": 421,
+        "new_other": 262,
+        "new_none": 1058,
+        "new_other_any": 454,
+        "chance_density": 0.08249988042825619,
+        "chance_other": 0.10042571214542347
+       },
+       "7ZMB": {
+        "placed": 2638,
+        "n_int": 882,
+        "found": 495,
+        "n_map": 666,
+        "map_found": 134,
+        "deposited": 549,
+        "beside": 696,
+        "new": 1393,
+        "new_density": 170,
+        "new_other": 132,
+        "new_none": 1091,
+        "new_other_any": 161,
+        "chance_density": 0.06427886390363007,
+        "chance_other": 0.03649638740810866
+       },
+       "6YJ4": {
+        "placed": 2733,
+        "n_int": 174,
+        "found": 99,
+        "n_map": 1214,
+        "map_found": 497,
+        "deposited": 115,
+        "beside": 233,
+        "new": 2385,
+        "new_density": 615,
+        "new_other": 363,
+        "new_none": 1407,
+        "new_other_any": 691,
+        "chance_density": 0.09858865715733162,
+        "chance_other": 0.11051775714973879
+       }
+      }
+     },
+     "source": "energy:"
+    },
     "70 inputs (Model A)": {
      "p>=0.5": {
       "total": {
@@ -4972,6 +5175,209 @@
      },
      "source": "stage2:stage2_v2_rest"
     },
+    "the same second stage, a second set of five refits": {
+     "p>=0.5": {
+      "total": {
+       "placed": 17387,
+       "n_int": 4050,
+       "found": 2934,
+       "n_map": 4729,
+       "map_found": 1807,
+       "deposited": 3295,
+       "beside": 2583,
+       "new": 11509,
+       "new_density": 2232,
+       "new_other": 1095,
+       "new_none": 8182,
+       "new_other_any": 1926,
+       "chance_density": 0.09808340790585439,
+       "chance_other": 0.07016877817314847
+      },
+      "by_structure": {
+       "8OM1": {
+        "placed": 3533,
+        "n_int": 1545,
+        "found": 1102,
+        "n_map": 390,
+        "map_found": 150,
+        "deposited": 1244,
+        "beside": 853,
+        "new": 1436,
+        "new_density": 181,
+        "new_other": 43,
+        "new_none": 1212,
+        "new_other_any": 58,
+        "chance_density": 0.06539783467340209,
+        "chance_other": 0.014044291820126778
+       },
+       "7O71": {
+        "placed": 3498,
+        "n_int": 914,
+        "found": 682,
+        "n_map": 1690,
+        "map_found": 425,
+        "deposited": 745,
+        "beside": 517,
+        "new": 2236,
+        "new_density": 592,
+        "new_other": 124,
+        "new_none": 1520,
+        "new_other_any": 242,
+        "chance_density": 0.1632280222309879,
+        "chance_other": 0.049799548503239595
+       },
+       "7R44": {
+        "placed": 3181,
+        "n_int": 535,
+        "found": 436,
+        "n_map": 769,
+        "map_found": 452,
+        "deposited": 511,
+        "beside": 312,
+        "new": 2358,
+        "new_density": 508,
+        "new_other": 327,
+        "new_none": 1523,
+        "new_other_any": 588,
+        "chance_density": 0.0884478451968074,
+        "chance_other": 0.10409241007622891
+       },
+       "7ZMB": {
+        "placed": 3554,
+        "n_int": 882,
+        "found": 605,
+        "n_map": 666,
+        "map_found": 206,
+        "deposited": 664,
+        "beside": 683,
+        "new": 2207,
+        "new_density": 254,
+        "new_other": 159,
+        "new_none": 1794,
+        "new_other_any": 206,
+        "chance_density": 0.0633362630296441,
+        "chance_other": 0.03595799635114852
+       },
+       "6YJ4": {
+        "placed": 3621,
+        "n_int": 174,
+        "found": 109,
+        "n_map": 1214,
+        "map_found": 574,
+        "deposited": 131,
+        "beside": 218,
+        "new": 3272,
+        "new_density": 697,
+        "new_other": 442,
+        "new_none": 2133,
+        "new_other_any": 832,
+        "chance_density": 0.09829145532044241,
+        "chance_other": 0.10734837212135924
+       }
+      }
+     },
+     "same number placed": {
+      "total": {
+       "placed": 13323,
+       "n_int": 4050,
+       "found": 2885,
+       "n_map": 4729,
+       "map_found": 1623,
+       "deposited": 3234,
+       "beside": 2219,
+       "new": 7870,
+       "new_density": 1986,
+       "new_other": 977,
+       "new_none": 4907,
+       "new_other_any": 1785,
+       "chance_density": 0.10122407140377435,
+       "chance_other": 0.07470071236337987
+      },
+      "by_structure": {
+       "8OM1": {
+        "placed": 2706,
+        "n_int": 1545,
+        "found": 1082,
+        "n_map": 390,
+        "map_found": 106,
+        "deposited": 1222,
+        "beside": 715,
+        "new": 769,
+        "new_density": 131,
+        "new_other": 32,
+        "new_none": 606,
+        "new_other_any": 44,
+        "chance_density": 0.06726327442450032,
+        "chance_other": 0.014210710147993605
+       },
+       "7O71": {
+        "placed": 2730,
+        "n_int": 914,
+        "found": 672,
+        "n_map": 1690,
+        "map_found": 355,
+        "deposited": 735,
+        "beside": 454,
+        "new": 1541,
+        "new_density": 489,
+        "new_other": 110,
+        "new_none": 942,
+        "new_other_any": 223,
+        "chance_density": 0.16604629811538812,
+        "chance_other": 0.0508110674443113
+       },
+       "7R44": {
+        "placed": 2516,
+        "n_int": 535,
+        "found": 436,
+        "n_map": 769,
+        "map_found": 438,
+        "deposited": 507,
+        "beside": 270,
+        "new": 1739,
+        "new_density": 487,
+        "new_other": 296,
+        "new_none": 956,
+        "new_other_any": 553,
+        "chance_density": 0.09010761149905007,
+        "chance_other": 0.1057465886023842
+       },
+       "7ZMB": {
+        "placed": 2638,
+        "n_int": 882,
+        "found": 586,
+        "n_map": 666,
+        "map_found": 166,
+        "deposited": 640,
+        "beside": 585,
+        "new": 1413,
+        "new_density": 210,
+        "new_other": 144,
+        "new_none": 1059,
+        "new_other_any": 186,
+        "chance_density": 0.06382563830256865,
+        "chance_other": 0.036209318955951295
+       },
+       "6YJ4": {
+        "placed": 2733,
+        "n_int": 174,
+        "found": 109,
+        "n_map": 1214,
+        "map_found": 558,
+        "deposited": 130,
+        "beside": 195,
+        "new": 2408,
+        "new_density": 669,
+        "new_other": 395,
+        "new_none": 1344,
+        "new_other_any": 779,
+        "chance_density": 0.10055974883765474,
+        "chance_other": 0.10947243770764263
+       }
+      }
+     },
+     "source": "stage2:stage2_v2_rest_s5"
+    },
     "control: beside, trained on shuffled labels": {
      "p>=0.5": {
       "total": {
@@ -6019,5 +6425,56 @@
  "final": [
   "stage2",
   "+ second stage: a water against every other point"
- ]
+ ],
+ "extra": {
+  "label_waters": {
+   "8OM1": {
+    "deposited": 2505,
+    "carried": 1955
+   },
+   "7O71": {
+    "deposited": 3136,
+    "carried": 2024
+   },
+   "7R44": {
+    "deposited": 3515,
+    "carried": 2018
+   },
+   "7ZMB": {
+    "deposited": 3168,
+    "carried": 2199
+   },
+   "6YJ4": {
+    "deposited": 3876,
+    "carried": 1736
+   }
+  },
+  "refit_sets_same_waters": 0.732117390978008,
+  "refit_sets_within_1A": 0.9383021841927494,
+  "xray4_stage2_own_length": {
+   "total": {
+    "placed": 13272,
+    "n_int": 4050,
+    "found": 2891,
+    "n_map": 4729,
+    "map_found": 1583,
+    "deposited": 3259,
+    "beside": 2251,
+    "new": 7762,
+    "new_density": 1941,
+    "new_other": 973,
+    "new_none": 4848,
+    "new_other_any": 1750,
+    "chance_density": 0.09794907008890134,
+    "chance_other": 0.07270569632408773
+   },
+   "short_by": {
+    "8OM1": 0,
+    "7O71": 0,
+    "7R44": 6,
+    "7ZMB": 14,
+    "6YJ4": 31
+   }
+  }
+ }
 }

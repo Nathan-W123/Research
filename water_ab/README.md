@@ -14,6 +14,7 @@ Complex I only, each structure predicted by networks that never saw it; every ro
 
 | network | deposited internal waters found | map waters found | both sets together | new waters on a density peak (chance) | new waters where another structure has one (chance) | new waters with neither |
 |---|---|---|---|---|---|---|
+| no network: Dowser energy alone, lowest first | 61.1% | 29.8% | 44.2% | 22.3% (10%) | 20.0% (7%) | 66.2% |
 | 70 inputs (the DowserNN descriptor) | 47.2% | 25.6% | 35.6% | 16.0% (10%) | 13.3% (7%) | 76.1% |
 | 75 inputs (+ 5 physics inputs) | 64.0% | 32.0% | 46.8% | 22.6% (10%) | 20.1% (7%) | 66.1% |
 | 75 inputs + second stage (final) | 71.2% | 33.9% | 51.1% | 25.1% (10%) | 22.4% (7%) | 62.7% |
@@ -34,6 +35,7 @@ Complex I only, each structure predicted by networks that never saw it; every ro
 
 |  | deposited internal waters found | map waters found | both sets together | new waters on a density peak (chance) | new waters where another structure has one (chance) | new waters with neither |
 |---|---|---|---|---|---|---|
+| no network: lowest Dowser energy first | 61.1% | 29.8% | 44.2% | 22.3% (10%) | 20.0% (7%) | 66.2% |
 | 70 inputs (Model A) | 45.5% | 24.5% | 34.2% | 15.2% (10%) | 12.9% (7%) | 76.8% |
 | + Dowser energy | 62.3% | 30.3% | 45.0% | 21.4% (10%) | 18.8% (7%) | 67.7% |
 | + electrostatic potential | 46.3% | 25.0% | 34.8% | 15.6% (10%) | 13.0% (7%) | 76.7% |
@@ -68,6 +70,7 @@ Complex I only, each structure predicted by networks that never saw it; every ro
 | first stage alone (75 inputs, 4-2, final labels) | 64.0% | 32.0% | 46.8% | 22.6% (10%) | 20.1% (7%) | 66.1% |
 | + second stage: a water against the points beside one | 67.7% | 33.0% | 49.0% | 22.0% (10%) | 19.6% (7%) | 67.4% |
 | + second stage: a water against every other point | 71.2% | 33.9% | 51.1% | 25.1% (10%) | 22.4% (7%) | 62.7% |
+| the same second stage, a second set of five refits | 71.2% | 34.3% | 51.3% | 25.2% (10%) | 22.7% (7%) | 62.4% |
 | control: beside, trained on shuffled labels | 59.9% | 31.1% | 44.4% | 21.9% (10%) | 19.5% (7%) | 66.9% |
 | control: every other point, trained on shuffled labels | 59.4% | 30.5% | 43.8% | 21.7% (10%) | 19.2% (7%) | 67.0% |
 | X-ray-trained first and second stage (earlier pipeline) | 70.8% | 32.9% | 50.4% | 25.0% (9%) | 22.5% (7%) | 62.6% |
@@ -86,10 +89,10 @@ Complex I only, each structure predicted by networks that never saw it; every ro
 
 What the tables say:
 
-- **The physics inputs carry most of the accuracy.** With the 70 inputs alone the networks find 47.2% of the deposited internal waters; with the 5 physics inputs 64.0%, at the same number of placed waters. Dowser energy alone gives 62.3% against 45.5% without it; the other four together give 55.3%.
-- **The second stage adds about 7 points** (64.0% to 71.2%), in all five structures. Trained on shuffled labels it falls to 59.4%, so the gain comes from the labels.
-- **Complex I alone is enough.** The final pipeline finds 71.2% of deposited waters and 33.9% of map waters. The earlier pipeline, with both stages trained on 233 X-ray proteins, found 70.8% and 32.9% ([EARLIER.md](EARLIER.md)).
-- **New waters are supported by the map 2.5 times as often as chance.** Of the 7,862 placed waters that are not near any deposited water, 25.1% sit on a density peak that no deposited water explains (random cavity points at the same distance from the protein: 10%). 62.7% have neither a peak nor a water in another structure. Those are unconfirmed, not shown to be wrong.
+- **Dowser energy carries most of the first stage's accuracy.** Placing waters at the lowest Dowser energy, with no network at all, finds 61.1% of the deposited internal waters. The network with the 70 inputs alone finds 45.5%, with the four physics inputs that are not Dowser energy 55.3%, with Dowser energy added 62.3%, all at the same number of placed waters. The first-stage network (labels as deposited, 62.2%) is about 1 point ahead of Dowser energy alone; cleaned labels bring it to 64.0%. More under [Dowser energy as an input](#dowser-energy-as-an-input).
+- **The second stage adds about 7 points of deposited waters found** (64.0% to 71.2%), in all five structures. Map waters found rise in 4 of the five (not in 8OM1). A second, separate set of five refits finds 71.2%; 94% of the first set's waters have a water of the second set within 1 Å (73% on the same grid point), so the refits agree on the sites and differ in the grid point chosen for them. Trained on shuffled labels the second stage falls to 59.4%, about 5 points below the first stage, so the gain comes from the labels.
+- **Complex I alone matches the X-ray-trained pipeline.** The final pipeline finds 71.2% of deposited waters and 33.9% of map waters. The earlier pipeline, with both stages trained on 233 X-ray proteins, found 70.8% and 32.9% ([EARLIER.md](EARLIER.md)); deposited waters found are higher in 3 structures and lower in 2. With X-ray proteins and the four other Complex I structures in training, the first stage alone is ahead (66.1% ± 0.3 against 64.0% ± 0.6), and with its second stage that pipeline found 71.4% and 33.5% at 13,272 placed waters.
+- **New waters are supported by the map about 2.5 times as often as chance.** Of the 7,862 placed waters that are not near any deposited water, 25.1% sit on a density peak that no deposited water explains (random cavity points at the same distance from the protein: 10%). 62.7% have neither a peak nor a water in another structure. Those are unconfirmed, not shown to be wrong.
 - **A larger network does not help**: 64-32-2 finds 63.3% against 64.0% for 4-2.
 
 Full tables with every column: [results_cionly/cionly.md](results_cionly/cionly.md).
@@ -106,7 +109,61 @@ Full tables with every column: [results_cionly/cionly.md](results_cionly/cionly.
 | where another structure has one (chance) | New waters within 1 Å of a water that another Complex I structure models at that place. Not independent here: those structures are the training set. |
 | with neither | New waters with no peak and no water in another structure. |
 
-Every row is cut to the same number of placed waters, structure by structure (13,323 in total), so rows differ in where the waters are, not in how many there are.
+Every row is cut to the same number of placed waters, structure by structure (13,323 in total), so rows differ in where the waters are, not in how many there are. A row's value is that of the five-seed average; ± is the standard deviation of the five single-seed lists, each placed on its own, so the value can lie outside the single-seed range.
+
+## The manuscript's test, rebuilt
+
+The DNN manuscript reports about 93% yes/no accuracy on test points. That measures something else than the tables above (waters found after placement), so the two cannot be set side by side. Here the points are made the manuscript's way (SI, "Training DNN") for the five structures, and both networks are trained and tested on them ([`scripts/paper_test.py`](scripts/paper_test.py)):
+
+- **Yes** (6,951): every deposited water at least 2.3 Å from the protein.
+- **No-A** (6,951): for each Yes water, the point 2.1 Å from its closest protein atom, on the line to the water.
+- **No-B** (7,993): cavity points of the group's own CavitOmix files with no water among their 10 nearest atoms, 100% / 10% / 5% of the number of Yes points at ≤ 3.5 Å / 3.5–4.5 Å / > 4.5 Å from the protein.
+- No : Yes = 2.15, and a Yes point weighs 2.15 in the loss. Same network (one hidden layer of 4, softmax), optimiser and seeds as everywhere else here. Except in the last two rows, the 10 neighbours of a point are protein atoms only, as in the rest of this repository.
+
+| network | random 20% of a structure's points: all | Yes points | No points | a whole held-out structure: all |
+|---|---|---|---|---|
+| 70 inputs, 4 hidden nodes (the manuscript's network) | 84.8% ± 0.7 | 86.5% | 83.9% | 84.8% ± 0.7 |
+| 70 inputs, 8 hidden nodes instead of 4 | 84.6% ± 0.5 | 85.8% | 84.1% | 85.6% ± 0.4 |
+| 70 + the four physics inputs that are not Dowser energy | 87.8% ± 0.6 | 87.4% | 87.9% | 88.7% ± 0.5 |
+| 70 + Dowser energy | 88.8% ± 0.8 | 91.6% | 87.4% | 89.3% ± 0.1 |
+| 75 inputs (70 + 5 physics inputs) | 90.9% ± 0.6 | 92.6% | 90.1% | 91.0% ± 0.1 |
+| 70 inputs, other deposited waters among the neighbours | 88.4% ± 0.4 | 88.6% | 88.3% | 88.3% ± 0.4 |
+| 70 inputs, other deposited waters among the neighbours of Yes points only | 89.0% ± 0.4 | 88.6% | 89.2% | 88.6% ± 0.4 |
+| the manuscript, as reported | about 93% | 92% | 95% | – |
+| every point called No | 68.3% | 0% | 100% | 68.3% |
+
+- **The physics inputs add about 6 points on the manuscript's own kind of test** (84.8% to 90.9%). Dowser energy alone adds about 4, the four other inputs about 3.
+- **A whole held-out structure gives the same accuracy as a random 20% of one structure** (84.8% and 91.0%), so neither network depends on having seen the structure it is tested on.
+- **The rebuilt 70-input network reaches 84.8%, or 89.0% in the manuscript's own reading, not the reported 93%.** With 8 hidden nodes it reaches 84.6%. The manuscript says known waters are "used only for computing descriptors of Yes-case water", and DowserNN's public code builds its Yes points that way. With other deposited waters among the 10 neighbours of Yes points only, the network reaches 89.0%; with them among the neighbours of No-A points too, 88.4%. In that reading a water among the neighbours gives part of the answer away, since no No point has one; that helps on this test but not at places where no water is known yet. The remaining 4 points to 93% are not reproduced: the manuscript's own points are not public, and which cavity points were drawn can differ from this rebuild. The comparison that holds is between the rows of this table.
+- **Most errors are empty cavity points close to the protein** (No-B at ≤ 3.5 Å: 70% right with 70 inputs, 81% with 75). A real water that the deposited model lacks would sit at such a point, so part of these errors may not be errors.
+- **The networks of this repository, without retraining**, score 89.6% on the held-out structure's points made the manuscript's way (70 inputs: 80.0%). They were trained on other points (buried waters against random and near-miss empty points), so this is a test on a kind of point they never saw.
+
+All rows, the split by point kind and by structure: [results_cionly/paper_test/paper_test.md](results_cionly/paper_test/paper_test.md).
+
+## Dowser energy as an input
+
+Dowser energy is the energy DowserPy's `placeWat` gives a water at the point, from the protein alone. Is it a good input? Three questions, each answered at the same number of placed waters (13,323) by networks that never saw the structure ([`scripts/energy_input.py`](scripts/energy_input.py)).
+
+| list | deposited internal waters found | map waters found | new waters on a density peak (chance) | placed waters within 1 Å of an energy-alone water | rank correlation of p with Dowser energy |
+|---|---|---|---|---|---|
+| Dowser energy alone, no network | 61.1% | 29.8% | 22.3% (10%) | – | – |
+| network, 70 inputs | 45.5% | 24.5% | 15.2% (10%) | 31.6% | 0.65 |
+| network, 70 + the four other physics inputs | 55.3% | 27.3% | 18.4% (10%) | 42.8% | 0.78 |
+| network, 70 + Dowser energy | 62.3% | 30.3% | 21.4% (10%) | 53.4% | 0.94 |
+| network, all 75 inputs | 62.2% | 30.9% | 21.8% (10%) | 54.2% | 0.93 |
+| final first stage (75 inputs, final labels) | 64.0% | 32.0% | 22.6% (10%) | 56.6% | 0.88 |
+| final list (first and second stage) | 71.2% | 33.9% | 25.1% (10%) | 63.1% | – |
+
+- **Accuracy: it helps, also by evidence no network was trained on.** Adding it to the 70 inputs raises deposited waters found from 45.5% to 62.3%, map waters found from 24.5% to 30.3% and the share of new waters on a density peak from 15.2% to 21.4%. The four other physics inputs together reach 55.3%.
+- **Independence: lost in the first stage.** With the energy input the network orders the candidate points almost as Dowser's energy does (rank correlation 0.94; 0.65 for the 70 inputs, 0.78 with the four other inputs), and it finds about 1 point more deposited waters than Dowser energy alone with no network (62.2% against 61.1%). A water placed by that network is therefore not a second opinion on Dowser. What adds to Dowser is the cleaned labels and the second stage (61.1% to 71.2%).
+- **Bias: the blind spot of Dowser's energy is small, and the network does not copy it in full.** At sites where Dowser's energy is poor (above −6 kcal/mol) the 75-input network finds 36 of the 110 deposited waters and the 70-input network 40; Dowser energy alone finds 0. Such sites hold 2.7% of the 4,050 deposited internal waters. At the most favourable sites (≤ −15) it finds 72% against 45%. Map peaks at poor-energy sites are found less often too (8% against 13%), but only 2.2% of those peaks have a water in another structure (random cavity points: 4.8%), so most of them are probably not waters.
+- **Agreement of an independent network with Dowser is evidence.** Of the new waters placed both by the network without the energy input and by Dowser energy alone, 25.4% sit on a density peak; of those placed by the network only, 14.4%; by energy only, 19.6%.
+
+So: on this evidence Dowser energy is worth keeping as an input, because it makes the list better by evidence that is independent of it. A statement that "the network confirms a Dowser water" needs the network without that input (stored as `v0_Apdab`), not the 75-input one. The labels are experimental waters only; none was picked by Dowser's energy.
+
+![share of waters found by site energy](results_cionly/energy/energy_bins.png)
+
+All four tables: [results_cionly/energy/energy.md](results_cionly/energy/energy.md).
 
 ## How it works
 
@@ -138,7 +195,9 @@ pip install -r requirements.txt
 DOWSER_DIR=/path/to/DowserPy/bin/dowser CI_DIR=/path/to/DowserNN/test_data ./run_all.sh
 ```
 
-`DOWSER_DIR` holds `reform`, `placeWat`, `atomdict.db` and `atomparms.db` from DowserPy. `CI_DIR` holds the five models as `<ID>.pdb` (DowserNN's `test_data/`). Every step caches under `data/` (git-ignored). [`run_all.sh`](run_all.sh) lists the commands in order.
+`DOWSER_DIR` holds `reform`, `placeWat`, `atomdict.db` and `atomparms.db` from DowserPy. `CI_DIR` holds the five models as `<ID>.pdb` and the group's cavity files (DowserNN's `test_data/`). Every step caches under `data/` (git-ignored). [`run_all.sh`](run_all.sh) lists the commands in order.
+
+The three comparison rows that involve X-ray proteins are not rebuilt by `run_all.sh`: they are read from stored scores of the earlier work (`data/followup/`, `data/rescore/`), which the scripts of commit `eb70401` make. Without those files the report leaves the rows out.
 
 | Script | Job |
 |---|---|
@@ -147,19 +206,29 @@ DOWSER_DIR=/path/to/DowserPy/bin/dowser CI_DIR=/path/to/DowserNN/test_data ./run
 | `scripts/train.py` | The networks. Splits `ci_only` (one structure held out) and `ci_pair` (two held out, for the second stage). |
 | `scripts/mapcheck.py`, `scripts/xstruct.py` | Density peaks of the five maps; waters carried from one structure into another. |
 | `scripts/ci_only.py` | Evidence, training labels, scoring, second stage, tables, figure, water list, self-check. |
+| `scripts/paper_test.py` | The manuscript's own test, rebuilt (points made its way, both networks trained and tested on them). |
+| `scripts/energy_input.py` | Dowser energy as an input: accuracy, independence, bias. |
 | `scripts/evaluate.py`, `followup.py`, `position.py` | Functions the scripts above share (placement, ensemble, second-stage inputs). |
 
-`python scripts/ci_only.py selfcheck` rebuilds every training set without the held-out structure's data and requires the same set; checks that no trained network saw its held-out structure; checks the tally on a made-up structure; checks every stored second-stage list against the stored scores; and requires that broken copies fail.
+`python scripts/ci_only.py selfcheck` checks the rule "nothing of the held-out structure enters training" at each step:
+
+- every training set is rebuilt with the held-out structure's waters and map taken away and must come out the same;
+- every network's recorded training structures, numbers of points and input scaling are recomputed from the stored training set of its fold;
+- every stored score is recomputed from the stored weight files on a sample of points;
+- the second stage is fitted again with made-up waters in place of the held-out structure's own and must give the stored scores and list;
+- every stored list is rebuilt from the stored scores, and the tally is run on a made-up structure.
+
+Each check is also run on a broken copy that it must reject (a network held against another fold's training set, weights of another fold, a second stage that has seen the held-out structure).
 
 ## Methods
 
 - **Structures and maps.** 8OM1, 7O71, 7R44, 7ZMB, 6YJ4 with their EMDB maps (EMD-16965, 12742, 14266, 14794, 10815).
 - **Training points.** Waters: the buried deposited waters. Empty points: 0.7 waters to 1 empty point; a third of the empty points lie 1.2–2.4 Å from a deposited water (beside the site), the rest are random cavity points at least 3 Å from every water.
-- **Labels cleaned with evidence** (per held-out structure; that structure's waters and map are never used). An empty point within 1.2 Å of a water another training structure models there, or of an unexplained peak of the structure's own map, is replaced by a clean point of the same kind. Buried waters of the other training structures, carried over by local superposition to places with no water within 2.4 Å, are added as waters, with empty points added to keep 0.7 : 1.
+- **Labels cleaned with evidence** (per held-out structure; that structure's waters and map are never used). An empty point within 1.2 Å of a water another training structure models there, or of an unexplained peak of the structure's own map, is replaced by a clean point of the same kind. Buried waters of the other training structures, carried over by local superposition to places with no water within 2.4 Å, are added as waters, with empty points added to keep 0.7 : 1. Carried waters are 31–44% of the waters of a training set, so a good part of what the networks learn as "water" is a water another structure models, not one deposited for that structure. The cleaned labels raise deposited waters found in 4 of the five structures (not in 7ZMB).
 - **Networks.** Dense layers with relu, then softmax over 2 classes; Adam (5e-4), binary cross-entropy, batch 32, at most 150 epochs, early stopping with patience 15. Inputs standardised on the training set. Seeds 1029–1033. Validation for early stopping: 10% of each training structure, taken as whole 20 Å blocks.
-- **Second stage.** Gradient boosting (scikit-learn `HistGradientBoostingClassifier`, 300 iterations, learning rate 0.08, five refits averaged). For held-out structure T it is trained on the p ≥ 0.5 points of the other four; each of those is scored by first-stage networks that saw neither it nor T. A point within 1 Å of a water counts as a water, every other point as not. Its inputs and settings are those of the earlier X-ray-trained second stage, unchanged.
+- **Second stage.** Gradient boosting (scikit-learn `HistGradientBoostingClassifier`, 300 iterations, learning rate 0.08, five refits averaged). For held-out structure T it is trained on the p ≥ 0.5 points of the other four; each of those is scored by first-stage networks that saw neither it nor T. A point within 1 Å of a water (deposited, or carried as above) counts as a water, a point more than 1.2 Å from every water as not; points in between are left out. Its inputs and settings are those of the earlier X-ray-trained second stage, unchanged.
 - **Density peaks.** Local maxima of the map 2–5 Å from the modelled atoms, height at least 0.4 on a scale from empty cavity (0) to local protein density (1); peaks within 1 Å of a deposited water belong to that water.
-- **Choices by rules fixed beforehand.** A change (cleaned labels, the second stage) was kept only if, at the same number of placed waters, the two recall numbers together rose by at least 1 point, at least four of five structures moved that way and deposited waters found did not fall by more than 1 point.
+- **Choice rule.** A change (cleaned labels, the second stage) was kept only if, at the same number of placed waters, the two recall numbers together rose by at least 1 point, at least four of five structures moved that way and deposited waters found did not fall by more than 1 point. The rule for the labels was committed to the repository before their results existed. The rule for the second stage was written down before its run but committed only afterwards, so the record cannot show that it came first.
 
 ## Limits
 
@@ -169,8 +238,9 @@ DOWSER_DIR=/path/to/DowserPy/bin/dowser CI_DIR=/path/to/DowserNN/test_data ./run
 - **Choices were made on the same five structures.** Each structure is predicted by networks that never saw it, but two choices used all five: the label cleaning (one of four variants) and what the second stage is trained to tell apart (a water against every other point, 51.1% on both sets together, rather than against the points beside one, 49.0%). The reported gains are somewhat optimistic for that reason.
 - **Design choices came from the earlier X-ray work.** No X-ray protein is in the training data, but the 2.4 Å spacing, the share of empty points beside a water and the second stage's inputs and settings were chosen there ([EARLIER.md](EARLIER.md)). Nothing was tuned on Complex I beyond the two choices above.
 - **Agreement with another structure is not independent** for a network trained on those structures. The density column is the independent one.
-- **The second-stage control was read one-sidedly.** The rule written beforehand said a second stage trained on shuffled labels should land within 1 point of the first stage. It landed 2.4 points below (3.0 for the second-stage variant that was kept), because shuffled scores scramble the order. That shows no gain without real labels, which is what the control is for, but it is not the wording of the rule.
-- **Dowser energy is an input.** The networks are not independent of Dowser. Their labels are experimental waters only, so no label was picked by Dowser's energy.
+- **The second stage was kept although its control did not meet the rule as written.** The rule said a second stage trained on shuffled labels should land within 1 point of the first stage. It landed 2.4 points below on both sets together (3.0 for the variant that was kept; about 5 in deposited waters found), because shuffled scores scramble the order. That shows no gain without real labels, which is what the control is for, but it is not the wording of the rule. Whether to keep the second stage on that reading is an open decision for the project's owner; without it the result is the first-stage row.
+- **Dowser energy is an input, and the first stage adds little to it.** The networks are not independent of Dowser: see [Dowser energy as an input](#dowser-energy-as-an-input). Their labels are experimental waters only, so no label was picked by Dowser's energy.
+- **The accuracy numbers are not the manuscript's.** The DNN manuscript reports yes/no accuracy on points; this README reports waters found after placement. The two are joined under [The manuscript's test, rebuilt](#the-manuscripts-test-rebuilt).
 - **Positions are grid points** (0.5 Å), and 16.8% of placed waters sit 1–2.4 Å from a deposited water: near the site but not on it.
 
 ## Earlier work

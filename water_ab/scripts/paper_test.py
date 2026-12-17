@@ -18,8 +18,10 @@ Splits:
   held     one whole structure is the test set, the network is trained on the other four
 
 Inputs: A = the 70 descriptor inputs (the manuscript's network), B = A + the 5 physics inputs, Ae / Apdab = A + Dowser
-energy only / the four others, A8 = A with 8 hidden nodes (the manuscript: 4 to 8), W = the 70 inputs with the other deposited waters among the neighbours (DowserNN
-builds its Yes points that way; its No points never have a water neighbour, by the rule above).
+energy only / the four others, A8 = A with 8 hidden nodes (the manuscript: 4 to 8), W = the 70 inputs with the other deposited waters among the neighbours of
+Yes and No-A points, Wy = the same for Yes points only. The manuscript says environment water is "used only for computing descriptors of Yes-case water", and
+DowserNN's code builds its Yes points with water neighbours and drops cavity points that have one, so Wy is the closest reading of the manuscript. With Wy a
+water among the neighbours gives the answer away: no No point has one.
 
   build      the points and their inputs -> <work>/<ID>_points.npz
   run        train and test -> <work>/runs.json
@@ -49,7 +51,7 @@ BANDS = [(0.0, 3.5, 1.00), (3.5, 4.5, 0.10), (4.5, np.inf, 0.05)]  # No-B: dista
 W_YES = 2.15  # weight of a Yes point in the loss
 KINDS = ["Yes", "No-A", "No-B <= 3.5 A", "No-B 3.5 - 4.5 A", "No-B > 4.5 A"]
 INPUTS = {"A": "70 inputs (the manuscript's network)", "A8": "70 inputs, 8 hidden nodes instead of 4", "Apdab": "70 + the four physics inputs that are not Dowser energy", "Ae": "70 + Dowser energy",
-          "B": "75 inputs (70 + 5 physics inputs)", "W": "70 inputs, other deposited waters among the neighbours"}
+          "B": "75 inputs (70 + 5 physics inputs)", "W": "70 inputs, other deposited waters among the neighbours", "Wy": "70 inputs, other deposited waters among the neighbours of Yes points only"}
 TEST_SHARE = 0.2
 
 
@@ -128,6 +130,8 @@ def load(work):
 
 
 def z_inputs(D, which):
+    if which == "Wy":  # waters among the neighbours of Yes points only (the manuscript: environment water is "used only for computing descriptors of Yes-case water")
+        return np.where((D["kind"] == 0)[:, None], D["Xw"], D["X"])
     return D["Xw"] if which == "W" else inputs(D["X"], D["phys"], "A" if which == "A8" else which)
 
 
@@ -264,6 +268,9 @@ def cmd_report(a):
         res["tables"]["stored"] = T
     os.makedirs(a.out, exist_ok=True)
     json.dump(res, open(os.path.join(a.out, "paper_test.json"), "w"), indent=1)
+    for name in ("runs.json", "stored.json"):  # the counts of every single run, so the tables can be recomputed without training
+        if os.path.exists(os.path.join(a.work, name)):
+            json.dump(json.load(open(os.path.join(a.work, name))), open(os.path.join(a.out, name), "w"))
     head = "| network | all points | Yes points | No points | No-A | No-B ≤ 3.5 Å | No-B 3.5–4.5 Å | No-B > 4.5 Å |\n|---|---|---|---|---|---|---|---|"
     line = lambda lab, r: f"| {lab} | {r['mean']['all']:.1f}% ± {r['sd']['all']:.1f} | {r['mean']['yes']:.1f}% | {r['mean']['no']:.1f}% | " + " | ".join(f"{r['mean'][k]:.1f}%" for k in KINDS[1:]) + " |"  # noqa: E731
     title = {"same": "Test set: a random 20 % of the points of a structure; trained on the other 80 % (the manuscript's kind of test)",

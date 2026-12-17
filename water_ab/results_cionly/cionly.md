@@ -15,6 +15,7 @@ Every row is cut to the same number of placed waters, structure by structure (13
 
 | model | deposited internal waters found | map waters found | both sets together | placed: on a deposited water | placed: beside one | new waters on a density peak (chance) | new waters another structure models (chance) | new waters with neither | placed at p ≥ 0.5 |
 |---|---|---|---|---|---|---|---|---|---|
+| no network: lowest Dowser energy first | 61.1% | 29.8% | 44.2% | 21.0% | 20.5% | 22.3% (10%) | 20.0% (7%) | 66.2% | – |
 | 70 inputs (Model A) | 45.5% | 24.5% | 34.2% | 15.0% | 16.6% | 15.2% (10%) | 12.9% (7%) | 76.8% | 21,762 |
 | + Dowser energy | 62.3% | 30.3% | 45.0% | 21.1% | 17.5% | 21.4% (10%) | 18.8% (7%) | 67.7% | 16,316 |
 | + electrostatic potential | 46.3% | 25.0% | 34.8% | 15.2% | 16.6% | 15.6% (10%) | 13.0% (7%) | 76.7% | 21,646 |
@@ -49,6 +50,7 @@ Every row is cut to the same number of placed waters, structure by structure (13
 | first stage alone (75 inputs, 4-2, final labels) | 64.0% | 32.0% | 46.8% | 21.7% | 17.1% | 22.6% (10%) | 20.1% (7%) | 66.1% | 17,479 |
 | + second stage: a water against the points beside one | 67.7% | 33.0% | 49.0% | 23.2% | 11.9% | 22.0% (10%) | 19.6% (7%) | 67.4% | 17,540 |
 | + second stage: a water against every other point | 71.2% | 33.9% | 51.1% | 24.2% | 16.8% | 25.1% (10%) | 22.4% (7%) | 62.7% | 17,387 |
+| the same second stage, a second set of five refits | 71.2% | 34.3% | 51.3% | 24.3% | 16.7% | 25.2% (10%) | 22.7% (7%) | 62.4% | 17,387 |
 | control: beside, trained on shuffled labels | 59.9% | 31.1% | 44.4% | 20.3% | 18.6% | 21.9% (10%) | 19.5% (7%) | 66.9% | 17,550 |
 | control: every other point, trained on shuffled labels | 59.4% | 30.5% | 43.8% | 20.2% | 18.8% | 21.7% (10%) | 19.2% (7%) | 67.0% | 17,525 |
 | X-ray-trained first and second stage (earlier pipeline) | 70.8% | 32.9% | 50.4% | 24.5% | 17.3% | 25.0% (9%) | 22.5% (7%) | 62.6% | 13,781 |

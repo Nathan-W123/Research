@@ -643,6 +643,8 @@ def extras(E, a, N):
     if os.path.exists(f1) and os.path.exists(f2):  # two disjoint sets of five second-stage refits: the share of placed waters they have in common
         z1, z2 = np.load(f1), np.load(f2)
         out["refit_sets_same_waters"] = float(sum(len(set(z1[f"{p}|i"][:N[p]].tolist()) & set(z2[f"{p}|i"][:N[p]].tolist())) for p in CI_IDS) / sum(N.values()))
+        near = lambda p: cKDTree(E.cand[p]["xyz"][z2[f"{p}|i"][:N[p]]]).query(E.cand[p]["xyz"][z1[f"{p}|i"][:N[p]]])[0] <= MATCH_R  # noqa: E731
+        out["refit_sets_within_1A"] = float(sum(int(near(p).sum()) for p in CI_IDS) / sum(N.values()))  # the same site, not necessarily the same grid point
     f = os.path.join(os.path.dirname(a.cache), "rescore", "place_ci_loso.npz")
     if os.path.exists(f):  # the earlier X-ray + four pipeline with its second stage: its stored list is shorter than the cut in some structures, so it is tallied at its own length
         L = lists_from_place(f, "stage2/mean")
@@ -849,6 +851,8 @@ def provenance(d, f, split, fold, train_ids, folder, cache):
     if folder not in cache:
         cache[folder] = (load_points(folder), load_xyz(folder))
     (pid, X, phys, _), xyz = cache[folder]
+    if not all((pid == p).any() for p in train_ids):
+        return ["a training structure has no points in this set"]
     va = block_validation(pid, xyz, train_ids, np.random.default_rng([int(seed[1:]), zlib.crc32(f"{split}{fold}".encode())]))
     tr = np.isin(pid, train_ids) & ~va
     Z = inputs(X, phys, which)
@@ -960,13 +964,15 @@ def cmd_selfcheck(a):
             if not good:
                 say(f"{f}: training structures", False)
             bad += [f"{f}: {b}" for b in provenance(d, f, split, name, fold["train"], train_set(a, runs, name), cache)]
-            if caught is None and train_set(a, runs, name) != a.base_features:  # broken copy: a network held against the training set of another fold
+            if caught is None and train_set(a, runs, name) != a.base_features:  # broken copies: a network held against the set of another fold, and against its own fold's set of another label variant
                 other = next(k for (sp, k) in folds if sp == split and k != name)
-                caught = bool(provenance(d, f, split, name, fold["train"], train_set(a, runs, other), cache))
+                swap = os.path.join(a.work, "v2" if os.path.basename(runs).endswith("_v1") else "v1", name)
+                caught = (provenance(d, f, split, name, fold["train"], train_set(a, runs, other), cache), provenance(d, f, split, name, fold["train"], swap, cache))
         say(f"{runs}: {n} models, none trained or validated on a held-out structure (as the training runs recorded)", n > 0)
         say(f"{runs}: training-set size, validation size and input scaling of every model recomputed from the stored training set of its own fold", not bad, "; ".join(bad[:2]))
     if caught is not None:
-        say("broken copy caught: a network held against the training set of another fold", caught)
+        say("broken copy caught: a network held against the training set of another fold", bool(caught[0]), "; ".join(caught[0]))
+        say("broken copy caught: a network held against its own fold's set of another label variant", bool(caught[1]), "; ".join(caught[1]))
     # 4b. stored scores: a sample of every score file against a forward pass from the weight files
     cand, rng, wrong = {}, np.random.default_rng(0), None
     for sf in sorted(glob.glob(os.path.join(a.work, "scores", "*.npz"))):
