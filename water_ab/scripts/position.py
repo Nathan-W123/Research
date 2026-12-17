@@ -43,13 +43,129 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import mine as M  # noqa: E402
-import wctx as W  # noqa: E402
 from evaluate import MATCH_R  # noqa: E402
-from followup import MIN_SEP, ens_p, greedy, load_part, place, tally  # noqa: E402
+from followup import MIN_SEP, ens_p, greedy, load_part, place, tally, total  # noqa: E402
 from train import CI_IDS, inputs  # noqa: E402
 
-REF, SHELL = M.REF, M.SHELL
+REF = "shellhn"  # the reference pipeline's training set and score tag
+SHELL = (1.2, 2.4)  # near-miss range, as in build_hardneg.py
+MINER_RUNS = {"s1x": "data/runs_s1x", "s1xci": "data/runs_s1x", "s2x": "data/runs_s2x", REF: "data/runs_shellhn"}  # models behind each score tag
+OUTER = ("xray_cv", "ci_out", "ci_loso")
+
+
+# ----------------------------------------------------------------------------- held-out scores and the leak rule
+# (these functions and the curve helpers below came with the mined-negatives and neighbour-water scripts, which are
+# no longer in the branch; the X-ray-only fold models s1x / s2x they read were trained by those scripts)
+def outer_folds(a):
+    return [f for f in json.load(open(os.path.join(a.ref_runs, "folds.json"))) if f["split"] in OUTER]
+
+
+def fold_index(folds):
+    return {p: int(f["fold"][1:]) for f in folds if f["split"] == "xray_cv" for p in f["test"]}
+
+
+def miner_for(split, fold, pid, fo):
+    """(score tag, split, fold) of the model whose held-out scores are mined for `pid` in the training set of (split, fold)"""
+    if split == "xray_cv":
+        if pid in CI_IDS:
+            return ("s1xci", "xray_only", fold)
+        j, k = sorted((fo[pid], int(fold[1:])))
+        return ("s2x", "xray_pair", f"f{j}{k}")
+    return (REF, "ci_out", "all") if pid in CI_IDS else ("s1x", "xray_only", f"f{fo[pid]}")
+
+
+_FOLDS, _SCORES = {}, {}
+
+
+def miner_train(tag, split, fold):
+    """the proteins the miner was trained on (from the folds file written beside its models)"""
+    if tag not in _FOLDS:
+        _FOLDS[tag] = {(f["split"], f["fold"]): f["train"] for f in json.load(open(os.path.join(MINER_RUNS[tag], "folds.json")))}
+    return _FOLDS[tag][(split, fold)]
+
+
+def check_leak(f, pid, key):
+    tr = set(miner_train(*key))
+    assert pid not in tr, f"{key} was trained on {pid}"
+    assert not tr & set(f["test"]), f"{key} was trained on test proteins of {f['split']}/{f['fold']}"
+
+
+def scores(a, key):
+    """held-out scores of one miner: protein -> (5 seeds, candidate points)"""
+    if key not in _SCORES:
+        tag, split, fold = key
+        d = np.load(os.path.join(a.cache, f"{tag}_{a.arch}_{split}_{fold}.npz"))
+        off, m = np.concatenate([[0], np.cumsum(d["n"])]), d["m"]  # read once: every d["m"] decompresses the whole array again
+        _SCORES[key] = {str(p): m[:, off[i]:off[i + 1]] for i, p in enumerate(d["pid"])}
+    return _SCORES[key]
+
+
+# ----------------------------------------------------------------------------- curves of a placed list (c, accepted points, scores)
+def at(A, t, folds=None):
+    return total([tally(c, acc[s >= t]) for c, acc, s in A if folds is None or c["fold"] in folds])
+
+
+def curve(A, folds=None):
+    """recovery and false waters per 100 crystal waters at every threshold"""
+    sc, fl, rs, n_pos = [], [], [], 0
+    for c, acc, s in A:
+        if folds is not None and c["fold"] not in folds:
+            continue
+        n_pos += len(c["pos"])
+        if len(acc) == 0:
+            continue
+        xa = c["xyz"][acc]
+        sc.append(s)
+        fl.append(cKDTree(c["water"]).query(xa)[0] > MATCH_R)
+        if len(c["pos"]):
+            d, i = cKDTree(xa).query(c["pos"])
+            rs.append(s[i[d <= MATCH_R]])
+    sc, fl, rs = np.concatenate(sc), np.concatenate(fl), np.sort(np.concatenate(rs))
+    o = np.argsort(-sc, kind="stable")
+    t = sc[o]
+    return {"t": t, "recovered_pct": 100 * (len(rs) - np.searchsorted(rs, t, side="left")) / n_pos,
+            "false_per_100": 100 * np.cumsum(fl[o]) / n_pos}
+
+
+def t_at_false(cv, false_per_100):
+    """threshold at which the pipeline has placed this many false waters (lowest threshold if it never does)"""
+    k = np.searchsorted(cv["false_per_100"], false_per_100, side="right") - 1
+    return float(cv["t"][max(k, 0)])
+
+
+def by_neighbours(A, t, folds=None):
+    """% of internal crystal waters recovered within 1 A, by number of other crystal waters within 3.5 A (0, 1, 2+)"""
+    hit, grp = [], []
+    for c, acc, s in A:
+        if len(c["pos"]) == 0 or (folds is not None and c["fold"] not in folds):
+            continue
+        acc = acc[s >= t]
+        d = cKDTree(c["xyz"][acc]).query(c["pos"])[0] if len(acc) else np.full(len(c["pos"]), np.inf)
+        nb = np.array([len(x) - 1 for x in cKDTree(c["water"]).query_ball_point(c["pos"], 3.5)])
+        hit.append(d <= MATCH_R)
+        grp.append(np.minimum(nb, 2))
+    hit, grp = np.concatenate(hit), np.concatenate(grp)
+    return [100 * float(hit[grp == k].mean()) for k in range(3)]
+
+
+def paired(A, t, R, folds=None, n_boot=2000):
+    """recovery minus the reference's (R, at p >= 0.5), protein by protein: the difference in points, a 95% interval
+    from resampling proteins, and how many proteins gain / lose a water"""
+    rows = [(c["pid"], tally(c, acc[s >= t]), tally(cr, ar[sr >= 0.5]))
+            for (c, acc, s), (cr, ar, sr) in zip(A, R) if folds is None or c["fold"] in folds]
+    assert all(c["pid"] == cr["pid"] for (c, _, _), (cr, _, _) in zip(A, R))
+    d = np.array([x["rec"] - y["rec"] for _, x, y in rows], float)
+    n = np.array([x["n_pos"] for _, x, _ in rows], float)
+    rng = np.random.default_rng(0)
+    k = rng.integers(0, len(d), (n_boot, len(d)))
+    b = 100 * d[k].sum(1) / np.maximum(n[k].sum(1), 1)
+    out = {"delta": 100 * d.sum() / n.sum(), "delta_ci95": [float(np.percentile(b, 2.5)), float(np.percentile(b, 97.5))],
+           "proteins_up_down": [int((d > 0).sum()), int((d < 0).sum())]}
+    if len(rows) <= 6:
+        out["delta_by_protein"] = {pid: 100 * (x["rec"] - y["rec"]) / max(x["n_pos"], 1) for pid, x, y in rows}
+    return out
+
+
 RADII = (1.0, 1.5, 2.4)  # neighbourhoods of the field inputs
 N_X, N_OWN, N_FIELD = 75, 3, 5 * len(RADII) + 4
 FSETS = {"x": ("the 75 inputs of Model B", list(range(N_X))), "xs": ("+ Model B's own score", list(range(N_X + N_OWN))),
@@ -126,7 +242,7 @@ def pool_rows(a, pid, key, m=None):
     (1 on a site, 0 beside one, 2 further than 2.4 A from any crystal water, -1 in the 1.0-1.2 A gap)"""
     if (pid, key) not in _F:
         P = protein(a, pid)
-        m = M.scores(a, key)[pid] if m is None else m
+        m = scores(a, key)[pid] if m is None else m
         assert m.shape[1] == len(P["xyz"])
         pool = np.flatnonzero(ens_p(m) >= 0.5)
         dw = P["dw"][pool]
@@ -142,8 +258,8 @@ def train_rows(a, f, fo, ci_train=False):
     for pid in f["train"]:
         if pid in CI_IDS and not ci_train:
             continue
-        key = M.miner_for(f["split"], f["fold"], pid, fo)
-        M.check_leak(f, pid, key)
+        key = miner_for(f["split"], f["fold"], pid, fo)
+        check_leak(f, pid, key)
         assert pid not in f["test"]
         rows.append((pid, key))
     return rows
@@ -196,18 +312,18 @@ def reference(c, p):
 def summary(A, R, fs=None, curves=False):
     """the second stage against the reference: every placed water, and with the threshold on q^a x p moved until
     the false count equals the reference's at p >= 0.5"""
-    r0, r = W.at(R, 0.5, fs), W.at(A, 0.0, fs)
-    cv = W.curve(A, fs)
-    t = W.t_at_false(cv, r0["false_per_100"])
-    rm = W.at(A, t, fs)
+    r0, r = at(R, 0.5, fs), at(A, 0.0, fs)
+    cv = curve(A, fs)
+    t = t_at_false(cv, r0["false_per_100"])
+    rm = at(A, t, fs)
     out = {"n_internal": r0["n_pos"],
            "reference": {"recovered_pct": r0["recovered_pct"], "false_per_100": r0["false_per_100"], "placed": r0["placed"],
-                         "beside_pct": beside(R, 0.5, fs), "by_neighbours": W.by_neighbours(R, 0.5, fs)},
+                         "beside_pct": beside(R, 0.5, fs), "by_neighbours": by_neighbours(R, 0.5, fs)},
            "second": {"recovered_pct": r["recovered_pct"], "false_per_100": r["false_per_100"], "placed": r["placed"],
-                      "unmatched": W.paired(A, 0.0, R, fs),
+                      "unmatched": paired(A, 0.0, R, fs),
                       "matched": {"t": t, "recovered_pct": rm["recovered_pct"], "false_per_100": rm["false_per_100"], "placed": rm["placed"],
-                                  "beside_pct": beside(A, t, fs), "by_neighbours": W.by_neighbours(A, t, fs), **W.paired(A, t, R, fs)}}}
-    c0 = W.curve(R, fs)
+                                  "beside_pct": beside(A, t, fs), "by_neighbours": by_neighbours(A, t, fs), **paired(A, t, R, fs)}}}
+    c0 = curve(R, fs)
     half = r0["false_per_100"] / 2  # the same comparison further up the curve, and the false count at equal recovery
     rec_at = lambda v, f: float(v["recovered_pct"][max(np.searchsorted(v["false_per_100"], f, side="right") - 1, 0)])  # noqa: E731
     k = int(np.searchsorted(cv["recovered_pct"], r0["recovered_pct"], side="left"))
@@ -243,8 +359,8 @@ def auc(labs, qs):
 
 
 def xfolds(a):
-    folds = M.outer_folds(a)
-    return folds, M.fold_index(folds)
+    folds = outer_folds(a)
+    return folds, fold_index(folds)
 
 
 # ----------------------------------------------------------------------------- tune
@@ -453,7 +569,7 @@ def rec_at(cv, f):
 
 
 def matched_t(A, R, fs):
-    return W.t_at_false(W.curve(A, fs), W.at(R, 0.5, fs)["false_per_100"])
+    return t_at_false(curve(A, fs), at(R, 0.5, fs)["false_per_100"])
 
 
 def paired2(A, ta, B, tb, fs=None, n_boot=2000):
@@ -519,18 +635,18 @@ def cmd_extra(a):
         for sp, fs, label in PARTS:
             if sp != split:
                 continue
-            r0, t0 = W.at(R, 0.5, fs), matched_t(A0, R, fs)
+            r0, t0 = at(R, 0.5, fs), matched_t(A0, R, fs)
             out["ablation"][label] = {}
             for k, A in alt.items():
                 t = matched_t(A, R, fs)
-                out["ablation"][label][k] = {**{x: W.paired(A, t, R, fs)[x] for x in ("delta", "delta_ci95")}, "chosen_minus_this": paired2(A0, t0, A, t, fs)}
-            ds = {k: W.paired(A, matched_t(A, R, fs), R, fs) for k, A in sd.items()}
+                out["ablation"][label][k] = {**{x: paired(A, t, R, fs)[x] for x in ("delta", "delta_ci95")}, "chosen_minus_this": paired2(A0, t0, A, t, fs)}
+            ds = {k: paired(A, matched_t(A, R, fs), R, fs) for k, A in sd.items()}
             out["seeds"][label] = {"delta": [ds[k]["delta"] for k in SEEDS2]}
             if "delta_by_protein" in ds[0]:
                 out["seeds"][label]["by_structure"] = {pid: [ds[k]["delta_by_protein"][pid] for k in SEEDS2] for pid in ds[0]["delta_by_protein"]}
             half = r0["false_per_100"] / 2
-            cvs = {"reference": W.curve(R, fs), "reference positions, ranked by q x p": W.curve(Rq, fs),
-                   "second-stage positions, ranked by p": W.curve(Ap, fs), "second stage": W.curve(A0, fs)}
+            cvs = {"reference": curve(R, fs), "reference positions, ranked by q x p": curve(Rq, fs),
+                   "second-stage positions, ranked by p": curve(Ap, fs), "second stage": curve(A0, fs)}
             lab, sp_, sq_ = [], [], []
             for (c, acc0, p0), (_, _, sq) in zip(R, Rq):
                 if (fs is None or c["fold"] in fs) and len(acc0):
@@ -554,7 +670,7 @@ def cmd_extra(a):
             out["waters"][label] = {"gained": g, "lost": l, "kept": both, "lost_pct_of_reference": 100.0 * l / max(l + both, 1), "proteins": n_prot, "proteins_unchanged": unchanged,
                                     "far_placed": [far0, far1], "far_pct_of_placed": [100.0 * far0 / max(n0, 1), 100.0 * far1 / max(n1, 1)]}
             out["radius"][label] = {str(r): by_radius(A0, R, fs, r) for r in RADII_M}
-            out["permuted"][label] = [W.paired(A, matched_t(A, R, fs), R, fs)["delta"] for A in perm.values()]
+            out["permuted"][label] = [paired(A, matched_t(A, R, fs), R, fs)["delta"] for A in perm.values()]
             x = out["ablation"][label]
             print(f"{label}: seeds {' '.join(f'{v:+.2f}' for v in out['seeds'][label]['delta'])} | " + " | ".join(f"{k} {v['delta']:+.2f} (chosen minus it {v['chosen_minus_this']['delta']:+.2f}, "
                   f"{v['chosen_minus_this']['delta_ci95'][0]:+.2f} to {v['chosen_minus_this']['delta_ci95'][1]:+.2f})" for k, v in x.items()), flush=True)
@@ -594,8 +710,8 @@ def stored_seeds(a, name):
 
 def gain(A, R, fs):
     """recovery at the reference's false count minus the reference's recovery, in points"""
-    r0 = W.at(R, 0.5, fs)
-    return W.at(A, W.t_at_false(W.curve(A, fs), r0["false_per_100"]), fs)["recovered_pct"] - r0["recovered_pct"]
+    r0 = at(R, 0.5, fs)
+    return at(A, t_at_false(curve(A, fs), r0["false_per_100"]), fs)["recovered_pct"] - r0["recovered_pct"]
 
 
 def r32(q):
@@ -687,7 +803,7 @@ def cmd_selfcheck(a):
             R.append(reference(c, p))
             same += int(set(A[-1][1]) == set(R[-1][1]))
             n += 1
-        x, y = W.at(A, 0.0), W.at(R, 0.5)
+        x, y = at(A, 0.0), at(R, 0.5)
         tl[split] = (x["recovered_pct"], x["false_per_100"], y["recovered_pct"], y["false_per_100"])
         assert abs(x["rec"] - y["rec"]) <= 2 and abs(x["false"] - y["false"]) <= 2, (split, x, y)
     print(f"q = 1 through the new code: identical placed sets in {same} of {n} proteins; recovered %; false per 100 (new code · reference routine):",
@@ -698,7 +814,7 @@ def cmd_selfcheck(a):
     sample = [(pid, (REF, "xray_cv", f["fold"])) for f in xr for pid in f["test"][:1]] + [(CI_IDS[0], (REF, "ci_out", "all"))]
     for pid, key in sample:
         P = protein(a, pid)
-        m = M.scores(a, key)[pid]
+        m = scores(a, key)[pid]
         p = ens_p(m).astype(np.float64)
         pool = np.flatnonzero(p >= 0.5)
         pick = rng.choice(pool, min(40, len(pool)), replace=False)
@@ -720,7 +836,7 @@ def cmd_selfcheck(a):
     for f in folds:
         for ci in (False, True) if f["split"] == "ci_loso" else (False,):
             for pid, key in train_rows(a, f, fo, ci):
-                tr = set(M.miner_train(*key))
+                tr = set(miner_train(*key))
                 assert pid not in f["test"] and pid not in tr and not tr & set(f["test"])
                 n_pair += 1
     print(f"leak rule: {n_pair} (test fold, training protein) pairs; no scoring model was trained on the protein it scores or on the fold's test proteins,"

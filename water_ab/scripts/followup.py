@@ -313,9 +313,10 @@ _ENV = {}
 def local_b(a, pid, xa):
     """mean B-factor of protein atoms within 6 A, as a z-score within the structure"""
     if pid not in _ENV:
-        from diagnose_false import load_env
-        exyz, _, bz = load_env(os.path.join(a.features, "tmp"), pid)
-        _ENV[pid] = (cKDTree(exyz), bz)
+        import common as C
+        st = C.read_structure(os.path.join(a.features, "tmp", f"{pid}_clean.pdb"))
+        b = np.array([float(line[60:66]) for line in st["lines"]])
+        _ENV[pid] = (cKDTree(st["xyz"]), (b - b.mean()) / (b.std() if b.std() > 0 else 1.0))
     tree, bz = _ENV[pid]
     return np.array([bz[i].mean() if len(i) else 0.0 for i in tree.query_ball_point(xa, 6.0)])
 

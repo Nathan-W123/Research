@@ -46,6 +46,8 @@ VARIANTS = {"v1": "empty points replaced where another training structure models
             "v2": "v1, and the waters of the other training structures added as waters",
             "v3": "v2, and the map waters of the own map added as waters"}
 K_WATER, K_CARRIED, K_MAP, K_RANDOM, K_NEAR = 0, 1, 2, 10, 12  # `kind` of a training point
+HELD = [(c,) for c in CI_IDS] + [(c, c2) for i, c in enumerate(CI_IDS) for c2 in CI_IDS[i + 1:]]  # folds of train.py: ci_only, then ci_pair
+fold_name = "_".join
 
 
 # ----------------------------------------------------------------------------- evidence that needs no network
@@ -188,28 +190,29 @@ def build_one(E, base, cand, s, src, variant, rng):
     return out, stat
 
 
-def cmd_build(a, E=None, variants=None, out_root=None, quiet=False):
-    E = E or Evidence(a.work, a.features)
-    stats = {}
-    for variant in variants or a.variants:
-        for T in CI_IDS:
-            train = [s for s in CI_IDS if s != T]
-            dst = os.path.join(out_root or a.work, variant, T)
+def set_seed(variant, held, s):
+    return np.random.default_rng(zlib.crc32(f"{variant}{fold_name(held)}{s}".encode()))
+
+
+def cmd_build(a):
+    """one folder per fold: the training structures' points, built without any data of the held-out structure(s)"""
+    E = Evidence(a.work, a.features)
+    for variant in a.variants:
+        tot = {}
+        for held in HELD:
+            train = [s for s in CI_IDS if s not in held]
+            dst = os.path.join(a.work, variant, fold_name(held))
             os.makedirs(dst, exist_ok=True)
             for s in train:
                 src = [b for b in train if b != s]
-                assert T not in src and T != s
                 base = dict(np.load(os.path.join(a.base_features, f"{s}_points.npz")))
                 cand = np.load(os.path.join(a.features, f"{s}_candidates.npz"))
-                rng = np.random.default_rng(zlib.crc32(f"{variant}{T}{s}".encode()))
-                out, stat = build_one(E, base, {"X": cand["X"], "phys": cand["phys"], "xyz": cand["xyz"]}, s, src, variant, rng)
-                meta = {**json.loads(str(base["meta"])), "variant": variant, "held_out": T, "sources": src, **stat}
+                out, stat = build_one(E, base, {"X": cand["X"], "phys": cand["phys"], "xyz": cand["xyz"]}, s, src, variant, set_seed(variant, held, s))
+                meta = {**json.loads(str(base["meta"])), "variant": variant, "held_out": list(held), "sources": src, **stat}
                 np.savez_compressed(os.path.join(dst, f"{s}_points.npz"), meta=json.dumps(meta), **out)
-                stats[f"{variant}|{T}|{s}"] = stat
-        if not quiet:
-            tot = {k: sum(v[k] for n, v in stats.items() if n.startswith(variant + "|")) for k in next(iter(stats.values()))}
-            print(variant, "(20 structure x fold sets):", tot, flush=True)
-    return stats
+                if len(held) == 1:
+                    tot = {k: tot.get(k, 0) + v for k, v in stat.items()}
+        print(variant, "(one structure held out, 20 structure x fold sets):", tot, flush=True)
 
 
 # ----------------------------------------------------------------------------- scores and placement
@@ -228,22 +231,21 @@ def cmd_score(a):
         for arch in a.archs:
             out, worst = {}, 0.0
             for f in folds:
-                (pid,) = f["test"]
-                assert pid not in f["train"]
-                c = np.load(os.path.join(a.features, f"{pid}_candidates.npz"))
-                Z, M = inputs(c["X"], c["phys"], which), []
-                tp = np.load(os.path.join(a.features, f"{pid}_points.npz"))
-                Zp = inputs(tp["X"], tp["phys"], which)
-                for seed in SEEDS:
-                    d, W = model(a.runs, a.split, f["fold"], which, arch, seed)
-                    if "train_pids" in d.files:  # leak rule, from what the training run itself recorded
-                        assert pid not in set(d["train_pids"]) and set(d["train_pids"]) <= set(f["train"])
-                    worst = max(worst, float(np.abs(sig(margin(Zp, d["mu"], d["sd"], W)) - d["p"]).max()))  # this forward pass against the saved Keras one
-                    M.append(margin(Z, d["mu"], d["sd"], W))
-                out[pid] = np.stack(M).astype(np.float32)
+                mods = [model(a.runs, a.split, f["fold"], which, arch, seed) for seed in SEEDS]
+                for pid in f["test"]:
+                    assert pid not in f["train"]
+                    c = np.load(os.path.join(a.features, f"{pid}_candidates.npz"))
+                    Z, M = inputs(c["X"], c["phys"], which), []
+                    tp = np.load(os.path.join(a.features, f"{pid}_points.npz"))
+                    Zp = inputs(tp["X"], tp["phys"], which)
+                    for d, W in mods:
+                        assert not set(d["train_pids"]) & set(f["test"]) and set(d["train_pids"]) <= set(f["train"])  # leak rule, from what the training run recorded
+                        worst = max(worst, float(np.abs(sig(margin(Zp, d["mu"], d["sd"], W)) - d["p"][d["pid"] == pid]).max()))  # this forward pass against the saved Keras one
+                        M.append(margin(Z, d["mu"], d["sd"], W))
+                    out[pid if len(f["test"]) == 1 else f"{pid}@{f['fold']}"] = np.stack(M).astype(np.float32)
             assert worst < 1e-4, worst
             np.savez(os.path.join(a.work, "scores", f"{a.name}_{which}_{arch}.npz"), **out)
-            print(f"{a.name} {which} {arch}: scored", {p: m.shape[1] for p, m in out.items()}, f"(forward pass within {worst:.1e} of the saved predictions)", flush=True)
+            print(f"{a.name} {which} {arch}: {len(out)} structure x fold sets scored (forward pass within {worst:.1e} of the saved predictions)", flush=True)
 
 
 def placed_list(xyz, p):
@@ -254,10 +256,80 @@ def placed_list(xyz, p):
 
 def cut(L, t=None, n=None):
     idx, s = L
+    if n is not None and len(idx) < n:
+        raise ValueError(f"the list holds {len(idx)} waters, {n} are asked for")
     return idx[s >= t] if n is None else idx[:n]
 
 
+# ----------------------------------------------------------------------------- second stage (position.py), on Complex I only
+def fold_waters(a, held, s):
+    """the waters of training structure s as the labels of fold `held` have them: deposited, plus those carried from the other training structures"""
+    d = np.load(os.path.join(a.work, a.labels, fold_name(held), f"{s}_points.npz"))
+    return np.vstack([np.load(os.path.join(a.features, f"{s}_candidates.npz"))["water_xyz"].astype(np.float64), d["xyz"][d["kind"] == K_CARRIED].astype(np.float64)])
+
+
+def stage2_rows(a, PO, pid, m, wat):
+    """the p >= 0.5 points of a structure under the scores m: second-stage inputs, and labels against the waters `wat`
+    (1 on a water, 0 beside one, 2 further than 2.4 A from all of them, -1 in the 1.0-1.2 A gap)"""
+    P = PO.protein(a, pid)
+    pool = np.flatnonzero(ens_p(m) >= 0.5)
+    dw = cKDTree(wat).query(P["xyz"][pool])[0]
+    lab = np.where(dw <= MATCH_R, 1, np.where(dw < SHELL[0], -1, np.where(dw <= SHELL[1], 0, 2)))
+    return pool, np.column_stack([P["Z"][pool], PO.field(P, m, pool)]).astype(np.float32), lab
+
+
+def cmd_stage2(a):
+    """for each held-out structure T: gradient boosting on the p >= 0.5 points of the four training structures, each
+    scored by networks that saw neither it nor T (ci_pair); T's own p >= 0.5 points are then walked in the order q x p"""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    import position as PO
+    outer = np.load(os.path.join(a.work, "scores", f"{a.name}_B_{a.arch}.npz"))
+    nested = np.load(os.path.join(a.work, "scores", f"{a.name}pair_B_{a.arch}.npz"))
+    E = Evidence(a.work, a.features)
+    out = {t: {} for t in a.targets}
+    for T in CI_IDS:
+        rows = []
+        for s in CI_IDS:
+            if s != T:
+                held = tuple(c for c in CI_IDS if c in (T, s))
+                rows.append(stage2_rows(a, PO, s, nested[f"{s}@{fold_name(held)}"], fold_waters(a, (T,), s)))
+        X, lab = np.vstack([r[1] for r in rows]), np.concatenate([r[2] for r in rows])
+        m = outer[T]
+        p = ens_p(m)
+        pool, XT, _ = stage2_rows(a, PO, T, m, E.cand[T]["water"])  # labels of T are not used
+        for target in a.targets:
+            use = (lab == 1) | (lab == 0) | ((lab == 2) & (target == "rest"))
+            y = (lab[use] == 1).astype(int)
+            if a.shuffle:
+                y = np.random.default_rng(0).permutation(y)
+            q = np.mean([HistGradientBoostingClassifier(random_state=k, **PO.HGB).fit(X[use], y).predict_proba(XT)[:, 1] for k in range(a.refits)], 0)
+            sc = q * p[pool].astype(np.float64)
+            acc = greedy(E.cand[T]["xyz"], pool[np.argsort(-sc, kind="stable")], MIN_SEP)
+            pos = {int(i): k for k, i in enumerate(pool)}
+            out[target].update({f"{T}|i": acc, f"{T}|s": sc[[pos[int(i)] for i in acc]], f"{T}|pool": pool, f"{T}|q": q.astype(np.float32)})
+            print(T, target, "rows", int(use.sum()), "waters", int(y.sum()), "placed", len(acc), flush=True)
+    for target in a.targets:
+        np.savez_compressed(os.path.join(a.work, f"stage2_{a.name}_{target}{'_shuffled' if a.shuffle else ''}.npz"), **out[target])
+
+
+def lists_from_stage2(path):
+    z = np.load(path)
+    return {p: (z[f"{p}|i"], np.ones(len(z[f"{p}|i"]))) for p in CI_IDS}  # every water of the list was placed at p >= 0.5; stored best first
+
+
 # ----------------------------------------------------------------------------- tally
+CLASSES = ["deposited", "beside a deposited water", "new: density peak", "new: other structure", "new: no evidence"]
+
+
+def classify(E, pid, idx, sources=None):
+    """class of each placed water (index into CLASSES), whether it lies on a free density peak, whether another structure models a water there"""
+    cd = E.cand[pid]
+    xa = cd["xyz"][idx]
+    k = XS.klass(cd["dw"][idx])
+    pk, ot = E.peak(pid, xa) >= E.h_min, E.other(pid, xa, sources)
+    return np.where(k < 2, k, np.where(pk, 2, np.where(ot, 3, 4))), pk, ot
+
+
 def tally(E, pid, idx, sources=None):
     """the classes of the module text for the placed waters `idx` (indices of candidate points) of structure pid"""
     cd, s = E.cand[pid], E.S[pid]
@@ -326,26 +398,47 @@ def lists_from_place(path, key):
     return out
 
 
-def cmd_tally(a):
-    E = Evidence(a.work, a.features)
-    L = {}
-    for spec in a.models:  # label=kind:args
-        label, src = spec.split("=", 1)
+_LISTS = {}
+
+
+def load_list(E, a, src):
+    """kind:args -> structure -> (indices best first, scores). scores: a file of <work>/scores; followup: tag,arch,split of the
+    X-ray-trained models' stored scores; stage2: a file of cmd_stage2; place: file,key of rescore.py's stored lists"""
+    if src not in _LISTS:
         kind, arg = src.split(":", 1)
-        if kind == "scores":
-            L[label] = lists_from_scores(E, os.path.join(a.work, "scores", arg + ".npz"))
-        elif kind == "followup":
-            L[label] = lists_from_followup(E, a.cache, *arg.split(","))
-        else:
-            L[label] = lists_from_place(*arg.split(","))
-    ref = L[a.match] if a.match else None
-    res = {"h_min": E.h_min, "models": {}}
+        _LISTS[src] = (lists_from_scores(E, os.path.join(a.work, "scores", arg + ".npz")) if kind == "scores" else
+                       lists_from_followup(E, a.cache, *arg.split(",")) if kind == "followup" else
+                       lists_from_stage2(os.path.join(a.work, arg + ".npz")) if kind == "stage2" else lists_from_place(*arg.split(",")))
+    return _LISTS[src]
+
+
+# Lists are compared at the same number of placed waters, structure by structure. The number is what the earlier
+# reference (Model B trained on X-ray proteins + the four other Complex I structures) placed at p >= 0.5. It is
+# written here so that the tables do not need that model; cmd_report checks it against the stored scores when
+# they are there.
+N_REF = {"8OM1": 2706, "7O71": 2730, "7R44": 2516, "7ZMB": 2638, "6YJ4": 2733}
+
+
+def n_ref(ref):
+    return {p: int((ref[p][1] >= 0.5).sum()) for p in CI_IDS}
+
+
+def tally_models(E, L, N=None):
+    res = {}
     for label, ll in L.items():
         r = {}
-        for mode in ("p>=0.5",) + (("same number placed",) if ref else ()):
-            by = {p: tally(E, p, cut(ll[p], t=0.5) if mode == "p>=0.5" else cut(ll[p], n=int((ref[p][1] >= 0.5).sum()))) for p in CI_IDS}
+        for mode in ("p>=0.5",) + (("same number placed",) if N else ()):
+            by = {p: tally(E, p, cut(ll[p], t=0.5) if mode == "p>=0.5" else cut(ll[p], n=N[p])) for p in CI_IDS}
             r[mode] = {"total": total(by), "by_structure": by}
-        res["models"][label] = r
+        res[label] = r
+    return res
+
+
+def cmd_tally(a):
+    E = Evidence(a.work, a.features)
+    L = {spec.split("=", 1)[0]: load_list(E, a, spec.split("=", 1)[1]) for spec in a.models}  # label=kind:args
+    ref = dict(N_REF) if a.match == "ref" else n_ref(L[a.match]) if a.match else None
+    res = {"h_min": E.h_min, "models": tally_models(E, L, ref)}
     json.dump(res, open(os.path.join(a.work, f"tally_{a.tag}.json"), "w"), indent=1)
     md = []
     for mode in ("p>=0.5", "same number placed"):
@@ -359,32 +452,258 @@ def cmd_tally(a):
     print("\n".join(md))
 
 
+# ----------------------------------------------------------------------------- water list
+B_CODE = [0.0, 10.0, 20.0, 30.0, 40.0]  # B-factor column of the PDB files, by class
+W_CHAIN = "w"                           # chain of the placed waters: a letter none of the five deposited models uses
+W_FIELDS = ["structure", "rank", "p", "order_score", "x", "y", "z", "class", "density_peak", "other_structures", "dist_deposited_water", "nearest_residue", "dist_nearest_atom"]
+
+
+def cmd_waters(a):
+    """the waters placed in each structure by networks that never saw it -> <out>/waters/<ID>_waters.pdb, complex1_waters.csv"""
+    import csv
+    import textwrap
+    import common as C
+    E = Evidence(a.work, a.features)
+    L = load_list(E, a, a.list)
+    P = np.load(os.path.join(a.work, "scores", f"{a.name}_B_{a.arch}.npz"))
+    kind, arg = a.list.split(":", 1)
+    S2 = np.load(os.path.join(a.work, arg + ".npz")) if kind == "stage2" else None  # the second stage's score (q x p) orders the list
+    dst = os.path.join(a.out, "waters")
+    os.makedirs(dst, exist_ok=True)
+    rows, summ = [], {}
+    for pid in CI_IDS:
+        idx = cut(L[pid], t=0.5)
+        cd = E.cand[pid]
+        xa, p = cd["xyz"][idx], ens_p(P[pid])[idx]
+        assert (p >= 0.5).all()
+        score = p if S2 is None else S2[f"{pid}|s"]
+        assert len(score) == len(idx) and (np.diff(score) <= 1e-12).all(), "the list is not in the order of its score"
+        cls, pk, _ = classify(E, pid, idx)
+        hits = {b: cKDTree(x).query(xa)[0] <= MATCH_R for b, x in E.S[pid]["carried"].items() if len(x)}
+        st = C.read_structure(os.path.join(a.ci_dir, f"{pid}.pdb"))
+        if W_CHAIN in {ln[21] for ln in st["lines"]}:
+            raise ValueError(f"{pid}: the deposited model already uses chain {W_CHAIN}")
+        hl = [ln for ln, w in zip(st["lines"], st["is_water"]) if not w]
+        da, ia = cKDTree(st["xyz"][~st["is_water"]]).query(xa)
+        mine = []
+        for i in range(len(idx)):
+            ln = hl[ia[i]]
+            mine.append({"structure": pid, "rank": i + 1, "p": f"{p[i]:.4f}", "order_score": f"{score[i]:.4f}", "x": f"{xa[i, 0]:.3f}", "y": f"{xa[i, 1]:.3f}", "z": f"{xa[i, 2]:.3f}",
+                         "class": CLASSES[cls[i]], "density_peak": int(pk[i]), "other_structures": " ".join(b for b, h in hits.items() if h[i]),
+                         "dist_deposited_water": f"{cd['dw'][idx[i]]:.2f}", "dist_nearest_atom": f"{da[i]:.2f}",
+                         "nearest_residue": f"{ln[21].strip() or '_'}:{ln[17:20].strip()}{ln[22:27].strip()}:{ln[12:16].strip()}"})
+        notes = [f"Waters placed in {pid} by the water-site network trained on the other four Complex I structures only. Same coordinate frame as the deposited model.",
+                 "Positions are points of the 0.5 A search grid, not refined coordinates.",
+                 "Residue number = rank within the structure (order of placement" + (", by the second stage's score" if S2 is not None else "") + "). Occupancy = network probability.",
+                 "B-factor = class: " + "; ".join(f"{b:.0f} {c}" for b, c in zip(B_CODE, CLASSES)) + "."]
+        out = ["REMARK   " + t for note in notes for t in textwrap.wrap(note, 70)]
+        out += ["HETATM%5d  O   HOH %s%4d    %8.3f%8.3f%8.3f%6.2f%6.2f           O" % (n % 100000, W_CHAIN, n, *xa[n - 1], min(float(p[n - 1]), 1.0), B_CODE[cls[n - 1]])
+                for n in range(1, len(idx) + 1)]
+        open(os.path.join(dst, f"{pid}_waters.pdb"), "w").write("\n".join(out + ["END"]) + "\n")
+        rows += mine
+        summ[pid] = {"placed": len(idx), **{c: int((cls == k).sum()) for k, c in enumerate(CLASSES)}}
+        print(pid, summ[pid], flush=True)
+    with open(os.path.join(dst, "complex1_waters.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=W_FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+    json.dump({"list": a.list, "classes": CLASSES, "h_min": E.h_min, "structures": summ}, open(os.path.join(dst, "waters.json"), "w"), indent=1)
+
+
+# ----------------------------------------------------------------------------- report
+REF = "followup:shellhn,h4,ci_loso"  # every list is also cut to this model's number of placed waters (p >= 0.5), structure by structure
+GROUPS = [
+    ("training", "Training data (75 inputs, 4-2 network)", True,
+     [("X-ray proteins only", "followup:shellhn,h4,ci_out"), ("X-ray proteins + four Complex I structures", REF),
+      ("four Complex I structures, labels as deposited", "scores:v0_B_h4"), ("four Complex I structures, final labels", "scores:v2_B_h4")]),
+    ("inputs", "Physics inputs one at a time (Complex I only, labels as deposited, 4-2 network)", False,
+     [("70 inputs (Model A)", "scores:v0_A_h4"), ("+ Dowser energy", "scores:v0_Ae_h4"), ("+ electrostatic potential", "scores:v0_Ap_h4"),
+      ("+ hydrogen-bond donors", "scores:v0_Ad_h4"), ("+ hydrogen-bond acceptors", "scores:v0_Aa_h4"), ("+ buriedness", "scores:v0_Ab_h4"),
+      ("+ the four that are not Dowser energy", "scores:v0_Apdab_h4"), ("+ all five (Model B)", "scores:v0_B_h4")]),
+    ("labels", "Training labels (Complex I only, 75 inputs, 4-2 network)", True,
+     [("v0: as deposited", "scores:v0_B_h4"), ("v1: empty points cleaned", "scores:v1_B_h4"),
+      ("v2: v1 + waters of the other training structures (final)", "scores:v2_B_h4"), ("v3: v2 + map waters as waters", "scores:v3_B_h4")]),
+    ("network", "Inputs and network size (Complex I only, final labels)", True,
+     [("70 inputs, 4-2", "scores:v2_A_h4"), ("75 inputs, 4-2", "scores:v2_B_h4"), ("70 inputs, 64-32-2", "scores:v2_A_h64-32"), ("75 inputs, 64-32-2", "scores:v2_B_h64-32")]),
+    ("stage2", "Second stage (order of placement q x p)", False,
+     [("first stage alone (75 inputs, 4-2, final labels)", "scores:v2_B_h4"), ("+ second stage: a water against the points beside one", "stage2:stage2_v2_beside"),
+      ("+ second stage: a water against every other point", "stage2:stage2_v2_rest"),
+      ("control: beside, trained on shuffled labels", "stage2:stage2_v2_beside_shuffled"), ("control: every other point, trained on shuffled labels", "stage2:stage2_v2_rest_shuffled"),
+      ("X-ray-trained first and second stage (earlier pipeline)", "place:data/rescore/place_ci_out.npz,stage2/mean")]),
+]
+MODE = "same number placed"
+FINAL1 = ("training", "four Complex I structures, final labels")           # the final first-stage model
+FINAL2 = ("stage2", "+ second stage: a water against every other point")  # the final list when the second stage is adopted
+
+
+def there(a, src):
+    """is the file behind a list present? (the X-ray-trained rows are comparisons; their stored scores are not rebuilt by this script)"""
+    kind, arg = src.split(":", 1)
+    if kind == "scores":
+        return os.path.exists(os.path.join(a.work, "scores", arg + ".npz"))
+    if kind == "stage2":
+        return os.path.exists(os.path.join(a.work, arg + ".npz"))
+    if kind == "place":
+        return os.path.exists(arg.split(",")[0])
+    tag, arch, split = arg.split(",")
+    return all(os.path.exists(os.path.join(a.cache, f"{tag}_{arch}_{split}_{fold}.npz")) for fold in (["all"] if split == "ci_out" else CI_IDS))
+
+
+def ev_recall(r):
+    return 100.0 * (r["found"] + r["map_found"]) / (r["n_int"] + r["n_map"])
+
+
+def seed_spread(E, a, src, N):
+    """deposited found and evidence recall of each seed's own list, cut to the reference's number of placed waters"""
+    kind, arg = src.split(":", 1)
+    if kind == "scores":
+        z = np.load(os.path.join(a.work, "scores", arg + ".npz"))
+        M = {p: z[p] for p in CI_IDS}
+    else:
+        tag, arch, split = arg.split(",")
+        M = {}
+        for fold in (["all"] if split == "ci_out" else CI_IDS):
+            d = np.load(os.path.join(a.cache, f"{tag}_{arch}_{split}_{fold}.npz"))
+            off, m = np.concatenate([[0], np.cumsum(d["n"])]), d["m"]
+            M.update({str(p): m[:, off[i]:off[i + 1]] for i, p in enumerate(d["pid"])})
+    out = []
+    for k in range(len(SEEDS)):
+        t = total({p: tally(E, p, cut(placed_list(E.cand[p]["xyz"], sig(M[p][k].astype(np.float32)).astype(np.float32)), n=N[p])) for p in CI_IDS})
+        out.append([100.0 * t["found"] / t["n_int"], ev_recall(t)])
+    return np.array(out)
+
+
+def first_rank(xa, pts):
+    """for each point, the position in the list xa of the first placed water within 1 A (len(xa) if none)"""
+    if not len(xa) or not len(pts):
+        return np.full(len(pts), len(xa))
+    return np.array([min(j) if len(j) else len(xa) for j in cKDTree(xa).query_ball_point(pts, MATCH_R)])
+
+
+def curves(E, ll, N, fr):
+    """% of deposited internal waters and of map waters found against the number of placed waters (fr x the reference's number, per structure)"""
+    R = {p: (first_rank(E.cand[p]["xyz"][ll[p][0]], E.cand[p]["pos"]), first_rank(E.cand[p]["xyz"][ll[p][0]], E.S[p]["map_waters"])) for p in CI_IDS}
+    fr = fr[[all(int(round(f * N[p])) <= len(ll[p][0]) for p in CI_IDS) for f in fr]]
+    n_int, n_map = sum(len(R[p][0]) for p in CI_IDS), sum(len(R[p][1]) for p in CI_IDS)
+    return {"placed": [int(sum(int(round(f * N[p])) for p in CI_IDS)) for f in fr],
+            "found": [100.0 * sum(int((R[p][0] < int(round(f * N[p]))).sum()) for p in CI_IDS) / n_int for f in fr],
+            "map_found": [100.0 * sum(int((R[p][1] < int(round(f * N[p]))).sum()) for p in CI_IDS) / n_map for f in fr]}
+
+
+def cmd_report(a):
+    E = Evidence(a.work, a.features)
+    os.makedirs(a.out, exist_ok=True)
+    N = dict(N_REF)
+    if there(a, REF):
+        assert n_ref(load_list(E, a, REF)) == N, "N_REF is not what the stored reference places at p >= 0.5"
+    spread_file = os.path.join(a.work, "seed_spread.json")
+    spread = json.load(open(spread_file)) if os.path.exists(spread_file) else {}
+    res = {"h_min": E.h_min, "reference": REF, "placed_reference": N, "classes": CLASSES, "groups": {}, "curves": {}}
+    for key, title, with_seeds, models in GROUPS:
+        missing = [lab for lab, src in models if not there(a, src)]
+        if missing:
+            print(key, "- left out, no stored list:", missing)
+        models = [(lab, src) for lab, src in models if there(a, src)]
+        T = tally_models(E, {lab: load_list(E, a, src) for lab, src in models}, N)
+        for lab, src in models:
+            if with_seeds:
+                if src not in spread:
+                    spread[src] = seed_spread(E, a, src, N).tolist()
+                    json.dump(spread, open(spread_file, "w"))
+                T[lab]["seeds"] = spread[src]
+            T[lab]["source"] = src
+        res["groups"][key] = {"title": title, "models": T}
+        print(key, "done", flush=True)
+    fr = np.round(np.arange(0.1, 1.61, 0.05), 2)
+    res["final"] = list(FINAL2 if a.final_stage2 else FINAL1)
+    for lab, src in GROUPS[0][3] + [m for m in GROUPS[4][3] if a.final_stage2 and m[0] == FINAL2[1]]:
+        if there(a, src):
+            res["curves"][lab] = curves(E, load_list(E, a, src), N, fr)
+    json.dump(res, open(os.path.join(a.out, "cionly.json"), "w"), indent=1)
+    write_md(a, res)
+    plot(a, res)
+
+
+def row(lab, r):
+    t = r[MODE]["total"]
+    pc = lambda x, n: f"{100 * x / n:.1f}%" if n else "–"  # noqa: E731
+    sd = f" ± {np.std(np.array(r['seeds'])[:, 0], ddof=1):.1f}" if "seeds" in r else ""
+    return (f"| {lab} | {pc(t['found'], t['n_int'])}{sd} | {pc(t['map_found'], t['n_map'])} | {ev_recall(t):.1f}% | {pc(t['deposited'], t['placed'])} | {pc(t['beside'], t['placed'])} | "
+            f"{pc(t['new_density'], t['new'])} ({100 * t['chance_density']:.0f}%) | {pc(t['new_other_any'], t['new'])} ({100 * t['chance_other']:.0f}%) | {pc(t['new_none'], t['new'])} | {r['p>=0.5']['total']['placed']:,} |")
+
+
+HEAD2 = ("| model | deposited internal waters found | map waters found | both sets together | placed: on a deposited water | placed: beside one | new waters on a density peak (chance) | "
+         "new waters another structure models (chance) | new waters with neither | placed at p ≥ 0.5 |\n|---|---|---|---|---|---|---|---|---|---|")
+
+
+def write_md(a, res):
+    n = sum(res["placed_reference"].values())
+    L = ["# Complex I only: results", "",
+         f"Every row is cut to the same number of placed waters, structure by structure ({n:,} over the five structures: what the X-ray + four reference places at p ≥ 0.5), "
+         "so rows differ in where waters are put, not in how many. Each structure is predicted by networks that never saw it. "
+         f"\"New\" waters lie more than 2.4 Å from every deposited water. Density peak: a peak of the structure's own cryo-EM map (height ≥ {res['h_min']:g}) within 1 Å that no deposited water explains. "
+         "Chance: the same test on random cavity points at the same distance from the protein. ± is the standard deviation over the five seeds, each seed placed on its own.", ""]
+    for key, g in res["groups"].items():
+        L += [f"## {g['title']}", "", HEAD2] + [row(lab, r) for lab, r in g["models"].items()] + [""]
+    final = res["groups"][res["final"][0]]["models"][res["final"][1]]
+    L += [f"## The final list ({'first and second stage' if res['final'][0] == 'stage2' else 'first stage'}), structure by structure", "", HEAD2] + [row(p, {MODE: {"total": final[MODE]["by_structure"][p]}, "p>=0.5": {"total": final["p>=0.5"]["by_structure"][p]}}) for p in CI_IDS] + [""]
+    open(os.path.join(a.out, "cionly.md"), "w").write("\n".join(L))
+    print("wrote", os.path.join(a.out, "cionly.md"))
+
+
+def plot(a, res):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    col = ["#257de0", "#f47230", "#00b894", "#f2a600", "#6a4ce2"]
+    short = {"X-ray proteins + four Complex I structures": "X-ray proteins + four Complex I", "four Complex I structures, labels as deposited": "Complex I only, labels as deposited",
+             "four Complex I structures, final labels": "Complex I only, final labels", FINAL2[1]: "Complex I only, final labels + second stage"}
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6), sharex=True)
+    for ax, k, title in ((axes[0], "found", "Deposited internal waters found (%)"), (axes[1], "map_found", "Map waters found (%)")):
+        for c, (lab, cv) in zip(col, res["curves"].items()):
+            ax.plot(cv["placed"], cv[k], color=c, lw=2, label=short.get(lab, lab))
+        ax.set_title(title, fontsize=11, loc="left")
+        ax.set_xlabel("placed waters, five structures together")
+        ax.grid(color="#e6e6e6", lw=0.8)
+        ax.set_axisbelow(True)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        ax.axvline(sum(res["placed_reference"].values()), color="#888888", lw=1, ls=":")
+    axes[0].legend(frameon=False, fontsize=9, loc="lower right")
+    axes[1].annotate("tables are read here", (sum(res["placed_reference"].values()), axes[1].get_ylim()[0]), xytext=(6, 8), textcoords="offset points", fontsize=8.5, color="#555555")
+    fig.tight_layout()
+    fig.savefig(os.path.join(a.out, "cionly_curves.png"), dpi=200)
+    print("wrote", os.path.join(a.out, "cionly_curves.png"))
+
+
 # ----------------------------------------------------------------------------- self-check
-def blind(E, T):
-    """the evidence with everything of structure T taken out: its waters carried elsewhere, its map, the waters carried into it"""
+def blind(E, held):
+    """the evidence with everything of the held-out structures taken out: their waters carried elsewhere, their maps, the waters carried into them"""
     import copy
     B = copy.copy(E)
     B.S = {p: dict(v) for p, v in E.S.items()}
     for p in CI_IDS:
-        if p != T:
-            B.S[p]["carried"] = {b: (np.zeros((0, 3)) if b == T else x) for b, x in E.S[p]["carried"].items()}
-    B.S[T].update({"carried": {b: np.zeros((0, 3)) for b in E.S[T]["carried"]}, "peak_pos": np.zeros((0, 3)), "peak_h": np.zeros(0), "map_waters": np.zeros((0, 3))})
+        if p in held:
+            B.S[p].update({"carried": {b: np.zeros((0, 3)) for b in E.S[p]["carried"]}, "peak_pos": np.zeros((0, 3)), "peak_h": np.zeros(0), "map_waters": np.zeros((0, 3))})
+        else:
+            B.S[p]["carried"] = {b: (np.zeros((0, 3)) if b in held else x) for b, x in E.S[p]["carried"].items()}
     return B
 
 
-def check_set(E, a, variant, T, folder):
+def check_set(E, a, variant, held, folder):
     """problems found in the stored training sets of one fold (empty list: none)"""
-    bad, train = [], [s for s in CI_IDS if s != T]
+    T = fold_name(held)
+    bad, train = [], [s for s in CI_IDS if s not in held]
     if sorted(f[:4] for f in os.listdir(folder) if f.endswith("_points.npz")) != sorted(train):
-        return [f"{variant}/{T}: the folder does not hold exactly the four training structures"]
-    Eb = blind(E, T)
+        return [f"{variant}/{T}: the folder does not hold exactly the training structures"]
+    Eb = blind(E, held)
     for s in train:
         src = [b for b in train if b != s]
         d = np.load(os.path.join(folder, f"{s}_points.npz"))
         base = dict(np.load(os.path.join(a.base_features, f"{s}_points.npz")))
         cand = np.load(os.path.join(a.features, f"{s}_candidates.npz"))
         cx = {"X": cand["X"], "phys": cand["phys"], "xyz": cand["xyz"]}
-        ref, _ = build_one(Eb, base, cx, s, src, variant, np.random.default_rng(zlib.crc32(f"{variant}{T}{s}".encode())))
+        ref, _ = build_one(Eb, base, cx, s, src, variant, set_seed(variant, held, s))
         if any(not np.array_equal(ref[k], d[k]) for k in ref):
             bad.append(f"{variant}/{T}/{s}: differs from the set rebuilt without any data of {T}")
         xyz, y, kind, ci = d["xyz"].astype(np.float64), d["y"], d["kind"], d["cand"]
@@ -458,8 +777,9 @@ def cmd_selfcheck(a):
     if os.path.exists(os.path.join(a.work, "evidence.npz")):
         E = Evidence(a.work, a.features)
         for variant in a.variants:
-            bad = [b for T in CI_IDS for b in check_set(E, a, variant, T, os.path.join(a.work, variant, T))]
-            say(f"{variant}: 20 stored sets rebuilt without the held-out structure, label rules", not bad, "; ".join(bad[:3]))
+            have = [h for h in HELD if len(h) == 1 or os.path.isdir(os.path.join(a.work, variant, fold_name(h)))]  # two-out folds exist for the final labels only
+            bad = [b for held in have for b in check_set(E, a, variant, held, os.path.join(a.work, variant, fold_name(held)))]
+            say(f"{variant}: the stored sets of {len(have)} folds rebuilt without the held-out structure(s), label rules", not bad, "; ".join(bad[:3]))
         import shutil
         import tempfile
         T, s = "8OM1", "7R44"
@@ -472,7 +792,7 @@ def cmd_selfcheck(a):
                 d = dict(np.load(f))
                 change(d)
                 np.savez_compressed(f, **d)
-                bad = check_set(E, a, variant, T, dst)
+                bad = check_set(E, a, variant, (T,), dst)
                 say(f"broken copy caught: {name}", bool(bad), bad[0] if bad else "not caught")
 
             def onto_evidence(d):
@@ -484,7 +804,7 @@ def cmd_selfcheck(a):
                 base = dict(np.load(os.path.join(a.base_features, f"{s}_points.npz")))
                 cand = np.load(os.path.join(a.features, f"{s}_candidates.npz"))
                 out, _ = build_one(E, base, {"X": cand["X"], "phys": cand["phys"], "xyz": cand["xyz"]}, s, [b for b in train if b != s] + [T], "v2",
-                                   np.random.default_rng(zlib.crc32(f"v2{T}{s}".encode())))
+                                   set_seed("v2", (T,), s))
                 d.update(out)
 
             def flip(d):
@@ -498,23 +818,31 @@ def cmd_selfcheck(a):
     # 4. trained models: the held-out structure is in no training or validation set
     import glob
     for runs in sorted(glob.glob(a.runs_glob)):
-        folds = {f["fold"]: f for f in json.load(open(os.path.join(runs, "folds.json"))) if f["split"] == "ci_only"}
+        folds = {(f["split"], f["fold"]): f for f in json.load(open(os.path.join(runs, "folds.json")))}
         n = 0
-        for f in glob.glob(os.path.join(runs, "ci_only", "*", "*.npz")):
+        for f in glob.glob(os.path.join(runs, "ci_*", "*", "*.npz")):
             d = np.load(f)
-            fold = os.path.basename(os.path.dirname(f))
-            good = fold not in set(d["train_pids"]) and set(d["train_pids"]) == set(folds[fold]["train"]) and set(d["pid"]) == {fold} and int(d["n_val"]) > 0
+            fold = folds[(f.split(os.sep)[-3], f.split(os.sep)[-2])]
+            good = not set(d["train_pids"]) & set(fold["test"]) and set(d["train_pids"]) == set(fold["train"]) and set(d["pid"]) == set(fold["test"]) and int(d["n_val"]) > 0
             n += 1
             if not good:
                 say(f"{f}: training structures", False)
-        say(f"{runs}: {n} models, none trained or validated on its held-out structure", n > 0)
+        say(f"{runs}: {n} models, none trained or validated on a held-out structure", n > 0)
     print("SELF-CHECK", "PASSED" if ok else "FAILED")
     sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["evidence", "build", "score", "tally", "selfcheck"])
+    ap.add_argument("cmd", choices=["evidence", "build", "score", "stage2", "tally", "waters", "report", "selfcheck"])
+    ap.add_argument("--out", default="results_cionly")
+    ap.add_argument("--list", default="scores:v2_B_h4", help="waters: the placed list written out")
+    ap.add_argument("--final-stage2", action="store_true", help="report: the second stage is part of the final pipeline (drawn in the figure)")
+    ap.add_argument("--labels", default="v2", help="label variant whose waters the second stage is trained on")
+    ap.add_argument("--arch", default="h4")
+    ap.add_argument("--targets", nargs="*", default=["beside", "rest"], help="second stage: a water against the points beside one / against every other point")
+    ap.add_argument("--refits", type=int, default=5)
+    ap.add_argument("--shuffle", action="store_true", help="second stage trained on shuffled labels (control)")
     ap.add_argument("--runs-glob", default="data/runs_cionly_*")
     ap.add_argument("--features", default="data/features")
     ap.add_argument("--ci-dir", default="/home/user/wang-py/dowsernn/test_data")
@@ -529,7 +857,8 @@ if __name__ == "__main__":
     ap.add_argument("--inputs", nargs="*", default=["A", "B"])
     ap.add_argument("--archs", nargs="*", default=["h4"])
     ap.add_argument("--models", nargs="*", default=[])
-    ap.add_argument("--match", default=None, help="label of the model whose number of placed waters (p >= 0.5) every list is also cut to")
+    ap.add_argument("--match", default=None, help="label of the model whose number of placed waters (p >= 0.5) every list is also cut to; ref: the numbers in N_REF")
     ap.add_argument("--tag", default="pilot")
     a = ap.parse_args()
-    {"evidence": cmd_evidence, "build": cmd_build, "score": cmd_score, "tally": cmd_tally, "selfcheck": cmd_selfcheck}[a.cmd](a)
+    {"evidence": cmd_evidence, "build": cmd_build, "score": cmd_score, "stage2": cmd_stage2, "tally": cmd_tally, "waters": cmd_waters, "report": cmd_report,
+     "selfcheck": cmd_selfcheck}[a.cmd](a)

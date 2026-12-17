@@ -221,3 +221,11 @@
 - Alternatives considered: also delete the local data (option 2, needs an explicit yes); show the file list first (option 3).
 - Source: recommended and approved (Q-14c, 19:05 UTC)
 - Revisit if: the user wants the X-ray-trained comparison kept in the branch, or the data folders removed.
+
+### D-32 · Complex-I-only training labels: empty points cleaned, waters of the other training structures added (2026-12-17)
+- Decision: the Complex-I-only models train on label variant v2: an "empty" point is replaced when a water of another training structure (carried over) or a free density peak of the structure's own map lies within 1.2 A, and the internal waters of the other training structures, carried over, are added as waters (with empty points added to keep the 0.7 : 1 ratio). The held-out structure's waters and map are used nowhere. Models are compared at the same number of placed waters (the X-ray + four reference's count at p >= 0.5), on evidence recall = deposited internal waters found + map waters found over both sets.
+- Why: rule fixed at 19:32 UTC before any variant was trained (current.md). v1 +0.46 points over labels as deposited (below 1 point: no change); v2 +1.44 (four of five structures up, five of five seeds up, deposited found +1.8); v3 (map waters also added as waters) +1.85 but within 1 point of v2 (+0.17 by seed mean), read as a tie under D-27, and ties go to the lower number. v2 also never uses a map peak as a water label, so "on a density peak" stays a test the labels did not shape.
+- Alternatives considered: labels as deposited (v0); v1; v3; negatives dropped without replacement (changes the water share, so p >= 0.5 would mean something else).
+- Source: assumption, unconfirmed (chosen by the pre-set rule)
+- Revisit if: the user prefers labels exactly as deposited, or wants density peaks used as training waters (v3).
+
