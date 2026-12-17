@@ -200,3 +200,24 @@
 - Source: auto-picked, no answer in 15 min (Q-13, deadline 02:28 UTC)
 - Revisit if: the user prefers another next step or another outside method.
 
+
+### D-29 · Train on Complex I only, four structures in, the fifth held out (2026-12-17)
+- Decision: the Complex I water NN is trained on Complex I structures only. Each of the five structures is predicted by models trained on the other four (leave one structure out); no X-ray protein enters training. D-28's benchmark is set aside (backlog 16).
+- Why: the user, 2026-12-17 19:00 UTC: the research is for Complex I only ("you have missed the point"); the group's manuscript trains its DNN on Complex I alone to avoid mixing hydration patterns of different protein classes. Leaving a whole structure out keeps every test unseen.
+- Alternatives considered: the manuscript's split (other subunits of 8OM1 in, ND5 / ND4 / ND2 of 8OM1 out: train and test share one map and one modelling); keeping X-ray training (the original spec; strictest independence, but not the user's aim).
+- Source: recommended and approved (Q-14a, 19:05 UTC)
+- Revisit if: Complex-I-only training is clearly worse than the X-ray-trained models at the same evidence level, or the user wants the manuscript's split as well.
+
+### D-30 · Accuracy is judged on evidence, not on a false count to minimise (2026-12-17)
+- Decision: every Complex I result is reported per structure as three numbers: deposited internal waters found (within 1 A); placed waters with other evidence (a water another Complex I structure models there, or a cryo-EM density peak within 1 A); placed waters with no evidence. Comparisons are read on found and supported together, not on the deposited "false" count alone.
+- Why: the user, 2026-12-17: the waters the NN predicts may be real waters the experiment misses, so chasing the false count down is the wrong target; the group's manuscript argues up to three times the waters may be missing in ND5.
+- Alternatives considered: deposited waters only (as before; counts every missing real water as an error).
+- Source: recommended and approved (Q-14b, 19:05 UTC)
+- Revisit if: half maps or another independent source of evidence becomes available (backlog 3).
+
+### D-31 · Repository cleanup: branch only, local data kept (2026-12-17)
+- Decision: code, results folders and README sections off the Complex I water path are removed from the branch (git history keeps them); shared functions they hold are moved into the kept scripts first; the local data folders (12 GB, git-ignored) are not deleted.
+- Why: the user, 2026-12-17 19:00 UTC: remove anything not needed for the Complex I water NN. Deleting the data folders cannot be undone without a rebuild and was not chosen.
+- Alternatives considered: also delete the local data (option 2, needs an explicit yes); show the file list first (option 3).
+- Source: recommended and approved (Q-14c, 19:05 UTC)
+- Revisit if: the user wants the X-ray-trained comparison kept in the branch, or the data folders removed.
