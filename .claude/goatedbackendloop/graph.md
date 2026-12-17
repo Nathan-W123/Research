@@ -4,20 +4,17 @@
 - C:negatives · hard / near-miss negative sampling · water_ab/scripts/build_hardneg.py · tasks: T-01
 - C:train · Keras training by protein split, 5 seeds · water_ab/scripts/train.py · tasks: T-01, T-05
 - C:placement · scoring cache, greedy placement, tally, sweep, compare · water_ab/scripts/followup.py, evaluate.py
-- C:wctx · neighbour-water inputs (Model C), two-pass / one-at-a-time placement, diagnostics, report · water_ab/scripts/wctx.py · tasks: T-01
-- C:swap · swap step in placement (one placed water replaced by two) · water_ab/scripts/joint.py · tasks: T-01
 - C:xstruct · carries points between Complex I structures by local superposition; fuller water reference, support by modelled waters elsewhere, threshold tally · water_ab/scripts/xstruct.py · tasks: T-02
 - C:mapcheck · samples the deposited cryo-EM maps at placed waters and anchor points · water_ab/scripts/mapcheck.py · tasks: T-03
 - C:waterlist · writes the placed waters of each Complex I structure with tier and evidence · water_ab/scripts/waterlist.py, water_ab/results_waters · tasks: T-04
-- C:mine · mined near-miss training sets (held-out miners, leak rule), retraining, oracle, fit check, position probe, report · water_ab/scripts/mine.py, run_mine.sh, water_ab/results_mine · tasks: T-05
 - C:position · second-stage classifier for the exact position (site against the other high-scoring points), placement in the order q x p, controls, refit seeds, report · water_ab/scripts/position.py, run_position.sh, water_ab/results_position
 - C:waterlist2 · water list in the second-stage order (mean of five refits), random-order control, comparison with the reference-order list, self-check proven on a tampered copy · water_ab/scripts/waterlist2.py, water_ab/results_waters_stage2
 - C:sites · one table of water sites across the five structures: placed and deposited waters carried between structures and grouped at 1 A (at most one placed and one deposited water per structure), three definitions of new, chance levels from random-order lists, self-check with 30 broken copies · water_ab/scripts/sites.py, water_ab/results_sites
 - C:candidates · candidate new sites as viewer files: table per site and per water, one PDB and one PyMOL script per structure, contact counts against deposited waters, position test, self-check with broken copies and a load test · water_ab/scripts/candidates.py, water_ab/results_candidates
 - C:wires · candidate waters on the hydrogen-bond network of each structure (titratable side chains + deposited waters, 3.5 A): what each would link, firmness tests, chance level from random cavity points with the same surroundings, PyMOL script per structure, self-check with broken copies · water_ab/scripts/wires.py, water_ab/results_wires
-- C:rescore · every earlier Complex I comparison placed again, gated on its published numbers, tallied against three water sets; energy baseline with ties ordered, tie-free rows, calibration with three yardsticks, self-check by a second route · water_ab/scripts/rescore.py, water_ab/results_rescore · tasks: T-11
 - C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results* · tasks: T-01, T-02, T-03, T-04, T-05
-- C:benchmark · outside predictors tallied with the project's rules · water_ab/scripts/benchmark.py, hydraprot_run.py, data/benchmark
+- C:cionly · Complex-I-only pipeline: evidence cache (carried waters, density peaks), training labels per held-out structure, scoring, nested second stage, evidence tally at equal numbers placed, report, README tables, water list, self-check · water_ab/scripts/ci_only.py, run_all.sh, water_ab/results_cionly · tasks: T-13
+- (removed from the branch 2026-12-17, kept in commit eb70401: C:wctx, C:swap, C:mine, C:rescore, C:benchmark and the dataset selection; their tasks T-01, T-05, T-11, T-12 stay listed below)
 ## Tasks
 - T-01 · neighbour-water inputs (Model C) + swap step, evaluated against the best pipeline · 2026-12-16 · done · decided: D-01, D-02, D-03, D-04, D-05 · taught: L-01, L-02, L-03, L-04, L-05
 - T-02 · are Complex I false waters real: cross-structure comparison and fuller-reference tally · 2026-12-16 · done · decided: D-06, D-07, D-08 · taught: L-06
@@ -29,23 +26,13 @@
 - T-08 · one table of water sites: 11,134 sites; 715 new sites placed in two or more structures against 564-584 for random-order lists; 98% of the known internal waters have a placed water within 2.4 A (misses are positional); agreement between lists is correlated evidence (+12.9 / +8.4 points at equal score) · 2026-12-16 · done · decided: D-19, D-20 · taught: L-04, L-16 · touched: C:sites, C:report · fixed: C:sites
 - T-09 · candidate files for a molecular viewer: 715 new sites placed in two or more structures (564-584 for random-order lists); one PDB per structure with the 1,599 waters the structure itself places, at grid points; carried and averaged positions tried and dropped after review · 2026-12-16 · done · decided: D-21, D-22 · taught: L-17, L-01, L-16 · touched: C:candidates, C:report
 - T-10 · water wires: 173 of 1,599 candidate waters would join 2+ groups of the network (10.8%), the rate of random cavity points with the same surroundings (11.1%); 8 firm joins of titratable residues in the membrane-arm core; a join is a description, not evidence · 2026-12-16 · done · decided: D-23, D-24 · taught: L-11, L-12, L-16 · touched: C:wires, C:report
-- T-11 · earlier Complex I comparisons re-scored against the waters of all five structures: 101 of 105 gain/loss readings kept, none reversed; false count of the reference pipeline falls 13% (10,604 -> 9,189), not by half; Model B trained on X-ray only is -1.8 points against the energy baseline once its ties are ordered; 35-47% of isolated false waters behave like real waters on two structures (39% like for like) · 2026-12-17 · done · decided: D-25, D-26, D-27 · taught: L-06, L-16, L-18 · touched: C:rescore, C:report
 - T-12 · benchmark a published deep water predictor (HydraProt) on Complex I; gate passed on 30 of its test structures; 2 of 5 Complex I structures run; set aside by the user 2026-12-17 19:00 UTC (backlog 16) · 2026-12-17 · blocked
-- T-13 · Complex I only: retrain on Complex I structures alone, judge on evidence, clean the repository · 2026-12-17 · running
+- T-13 · Complex I only: networks and second stage trained on four Complex I structures, tested on the fifth: 71.2% of deposited internal waters and 33.9% of map waters found at 13,323 placed (earlier X-ray-trained pipeline 70.8% / 32.9%); 25% of new waters on a density peak (chance 10%); repository cleaned to the Complex I path · 2026-12-17 · verifying · decided: D-29..D-34
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
-- C:wctx --depends-on--> C:placement · 2026-12-16
-- C:wctx --depends-on--> C:negatives · 2026-12-16
-- C:wctx --depends-on--> C:swap · 2026-12-16
-- C:report --depends-on--> C:wctx · 2026-12-16
-- D-01 --governs--> C:wctx · 2026-12-16
 - D-02 --governs--> C:negatives · 2026-12-16
-- D-03 --governs--> C:wctx · 2026-12-16
 - D-04 --governs--> C:train · 2026-12-16
-- D-05 --governs--> C:swap · 2026-12-16
-- L-02 --applies-to--> C:wctx · 2026-12-16
-- L-03 --applies-to--> C:swap · 2026-12-16
 - L-04 --applies-to--> C:report · 2026-12-16
 - D-07 --governs--> C:xstruct · 2026-12-16
 - C:xstruct --depends-on--> C:placement · 2026-12-16
@@ -64,19 +51,10 @@
 - D-12 --governs--> C:waterlist · 2026-12-16
 - L-11 --applies-to--> C:waterlist · 2026-12-16
 - C:report --depends-on--> C:waterlist · 2026-12-16
-- C:mine --depends-on--> C:train · 2026-12-16
-- C:mine --depends-on--> C:placement · 2026-12-16
-- C:mine --depends-on--> C:negatives · 2026-12-16
-- C:report --depends-on--> C:mine · 2026-12-16
 - D-14 --governs--> C:negatives · 2026-12-16
-- D-14 --governs--> C:mine · 2026-12-16
-- L-13 --applies-to--> C:mine · 2026-12-16
-- L-04 --applies-to--> C:mine · 2026-12-16
-- C:position --depends-on--> C:mine · 2026-12-16
 - C:position --depends-on--> C:placement · 2026-12-16
 - C:position --depends-on--> C:xstruct · 2026-12-16
 - T-06 --touched--> C:position · 2026-12-16
-- T-06 --fixed--> C:mine · 2026-12-16
 - T-06 --fixed--> C:placement · 2026-12-16
 - C:report --depends-on--> C:position · 2026-12-16
 - T-06 --touched--> C:report · 2026-12-16
@@ -122,21 +100,35 @@
 - L-17 --applies-to--> C:wires · 2026-12-16
 - L-16 --applies-to--> C:wires · 2026-12-16
 - L-04 --applies-to--> C:wires · 2026-12-16
-- C:rescore --depends-on--> C:xstruct · 2026-12-17
-- C:rescore --depends-on--> C:placement · 2026-12-17
-- C:rescore --depends-on--> C:position · 2026-12-17
-- D-26 --governs--> C:rescore · 2026-12-17
-- D-27 --governs--> C:rescore · 2026-12-17
 - D-27 --supersedes--> D-26 (rule 1) · 2026-12-17
-- L-06 --applies-to--> C:rescore · 2026-12-17
-- T-12 --touched--> C:benchmark · 2026-12-17
 - T-12 --decided--> D-28 · 2026-12-17
 - T-12 --taught--> L-19 · 2026-12-17
 - T-12 --taught--> L-20 · 2026-12-17
-- C:benchmark --depends-on--> C:rescore · 2026-12-17
 - T-13 --decided--> D-29 · 2026-12-17
 - T-13 --decided--> D-30 · 2026-12-17
 - T-13 --decided--> D-31 · 2026-12-17
 - D-29 --supersedes--> D-28 · 2026-12-17
 - D-29 --governs--> C:train · 2026-12-17
-- D-30 --governs--> C:rescore · 2026-12-17
+- T-13 --decided--> D-32 · 2026-12-17
+- T-13 --decided--> D-33 · 2026-12-17
+- T-13 --decided--> D-34 · 2026-12-17
+- T-13 --touched--> C:cionly · 2026-12-17
+- T-13 --touched--> C:train · 2026-12-17
+- T-13 --touched--> C:position · 2026-12-17
+- T-13 --touched--> C:placement · 2026-12-17
+- T-13 --touched--> C:report · 2026-12-17
+- C:cionly --depends-on--> C:train · 2026-12-17
+- C:cionly --depends-on--> C:xstruct · 2026-12-17
+- C:cionly --depends-on--> C:mapcheck · 2026-12-17
+- C:cionly --depends-on--> C:position · 2026-12-17
+- C:cionly --depends-on--> C:negatives · 2026-12-17
+- C:report --depends-on--> C:cionly · 2026-12-17
+- D-29 --governs--> C:cionly · 2026-12-17
+- D-30 --governs--> C:cionly · 2026-12-17
+- D-32 --governs--> C:cionly · 2026-12-17
+- D-33 --governs--> C:cionly · 2026-12-17
+- D-31 --governs--> C:report · 2026-12-17
+- D-34 --governs--> C:report · 2026-12-17
+- L-11 --applies-to--> C:cionly · 2026-12-17
+- L-16 --applies-to--> C:cionly · 2026-12-17
+- L-06 --applies-to--> C:cionly · 2026-12-17
