@@ -30,3 +30,4 @@ data/runs_s64/
 data/*.log
 data/position/
 data/sites/
+data/rescore/
