@@ -67,4 +67,9 @@ Request: Re-score the earlier Complex I comparisons (Model A against B, the pipe
 - 01:30 UTC · the second route crashed on a key I had added to the stored placements an hour earlier; I looked at the log only after six minutes. A background check gets a first look after one minute, when a crash at start-up would already show.
 - 01:35 UTC · the reviewer's direct count (401 of 1,763 isolated false waters of 7R44 on a water of the related structure) and mine (436) differ: theirs uses the related-structure reference set (thinned at 2.4 A), mine the nearest water of the related structure after carrying the point. Both are stated with their definition; not a disagreement about the data.
 ## Pending question
+- Q-13 · what's next after T-11 · asked 2026-12-17 02:13 UTC · deadline 02:28 UTC · wake-up trig_01VCNiBRTDWdnpaA2sxoxXmC
+  1. (Recommended) benchmark a published deep water predictor (HydraProt first, GalaxyWater-CNN if it installs) on the five Complex I structures with the same tally (backlog 16)
+  2. re-run the X-ray Dowser-energy baseline with ties ordered by the energy (backlog 17)
+  3. refine candidate positions against the cryo-EM maps (backlog 12)
+  4. Done for now
 ## Handoff
