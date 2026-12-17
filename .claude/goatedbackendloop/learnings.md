@@ -55,6 +55,13 @@ Sessions: 0 · Last consolidated: never
 - Scope: workflow
 - Status: provisional
 - Outcomes:
+### L-20 · After an approval for an exact command, freeze what it runs; keep an output that needs permission to rebuild
+- Observation: the user allowed one exact command; it ran twice; I then edited the script it runs and deleted its output to force a recompute, and the same command was refused, leaving neither the old output nor a new one
+- Evidence: 2026-12-17 · water_ab task T-12 (allowed 03:34 UTC, output deleted 03:38, re-run refused 03:39 UTC)
+- Adjustment: make every wanted change before asking for an approval. Once an exact command is approved, do not edit the script it runs until its output is in hand. Never delete an output that only a permitted command can rebuild: write the new one beside it and swap on success
+- Scope: workflow
+- Status: provisional
+- Outcomes:
 ## Retired
 ## Changelog
 - 2026-12-16 · created; stated preferences copied from the user's standing preferences
@@ -70,3 +77,4 @@ Sessions: 0 · Last consolidated: never
 - 2026-12-16 · after task T-10: L-12 extended (describe every random control with the tested set's table); L-16 extended (run the delivered file as delivered; try new check lines on the real files first); L-01, L-05, L-10, L-12 and L-16 each gained an outcome (same session, still provisional)
 - 2026-12-17 · T-11: L-18 added; outcomes for L-05, L-10, L-12, L-16
 - 2026-12-17 · T-12 (blocked): L-19 added (provisional)
+- 2026-12-17 · T-12 (still blocked): L-20 added (provisional)

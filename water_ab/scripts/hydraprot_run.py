@@ -8,6 +8,8 @@ with three differences that do not change what is predicted:
   - the last step, which turns scored points into waters, is repeated for several score cut-offs ("final cap");
     `postprocess` below is a copy of that step from prediction/mlp_prediction.py. `gate` runs HydraProt's own
     function at its default cut-off on the same scored points and compares the two outputs.
+HydraProt's own evaluation keeps the default output (cap 0.05) and drops waters below a score; benchmark.py does the
+same, so the waters at cap 0.05 with their scores are the main output and the other caps are a side check.
 
 Input: each structure with its water records removed (HydraProt keeps waters apart from the atoms it reads, the
 removal only makes that certain). It reads C, N, O and S atoms of the protein and of hetero groups.
@@ -29,7 +31,7 @@ import zlib
 import numpy as np
 
 WATER_RES = {"HOH", "WAT", "DOD", "H2O", "SOL", "TIP", "TIP3"}
-CAPS = (0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95)
+CAPS = (0.05, 0.11, 0.19, 0.3, 0.5)  # 0.05 is HydraProt's default; 0.11 and 0.19 are the other two caps of its own evaluation
 COMMIT = "20fa6c05799c8008d34d5decb0bbd5f29538ca0a"
 
 
@@ -67,7 +69,7 @@ def setup(hp, threads):
     return config, unet.eval(), mlp.eval()
 
 
-def score_points(path, config, unet, mlp, seed):
+def score_points(path, config, unet, mlp, seed, emb_batch=3000):
     """HydraProt up to the scored points: U-Net proposals (three random orientations), embedding, MLP score, first cut-off"""
     import torch
     from prediction.unet_prediction import unet_prediction_pass
@@ -79,11 +81,14 @@ def score_points(path, config, unet, mlp, seed):
     pdb = PDB(path)
     pdb, xyz, atype = preprocess_pdb_for_unet(pdb, config.radius, include_hetatm=config.include_hetatm)
     torch.set_num_threads(config.threads)
+    print(f"  {len(xyz)} atoms read; U-Net ...", flush=True)
     prop, _ = unet_prediction_pass(xyz, atype, unet, config)
     t1 = time.time()
+    print(f"  U-Net: {len(prop)} points in {t1 - t0:.0f} s; embedding ...", flush=True)
     torch.set_num_threads(1)  # as predict.py: the embedding runs in several processes
     pdb = PDB(path)
-    pdb, emb = embedding_multiprocess(pdb, prop, 3000, threads=config.threads, distance=config.radius, need_labels=False)
+    # emb_batch = points per job (3000 in HydraProt); a smaller batch only lowers the memory of a large structure
+    pdb, emb = embedding_multiprocess(pdb, prop, emb_batch, threads=config.threads, distance=config.radius, need_labels=False)
     atoms = np.concatenate((pdb.coords, pdb.HETATM_coords), axis=0) if len(pdb.HETATM_coords) and config.include_hetatm else np.copy(pdb.coords)
     emb[:, 1] /= 4
     emb[:, 2:5] /= np.pi
@@ -97,20 +102,29 @@ def score_points(path, config, unet, mlp, seed):
     s[s > 1] = 1
     s = 1 - s
     t3 = time.time()
+    print(f"  embedding {t2 - t1:.0f} s, MLP {t3 - t2:.0f} s: {len(pts)} points scored", flush=True)
     return {"prop": np.asarray(prop), "pts": pts, "score": s, "atoms": atoms, "emb": emb, "sec": (t1 - t0, t2 - t1, t3 - t2)}
 
 
-def postprocess(pts, score, atoms, config, final_cap):
+def first_merge(pts, score, config):
+    """the part of the last step that does not depend on the final cap: first cut-off and first merge at 1.4 A"""
+    from utils.utils import remove_and_refine_duplicates
+    low = np.where(score < config.initial_cap)[0]
+    w_i, s_i = np.delete(pts, low, 0), np.delete(score, low, 0)
+    w, s, drop = remove_and_refine_duplicates(w_i, s_i, config.initial_distance_to_water)
+    if len(drop):
+        w, s = np.delete(w, drop, 0), np.delete(s, drop, 0)
+    return w_i, s_i, w, s
+
+
+def postprocess(pts, score, atoms, config, final_cap, first=None):
     """Copy of the last step of HydraProt's mlp_prediction (prediction/mlp_prediction.py): scored points -> waters.
-    Only the names differ; `gate` compares it with the original."""
+    Only the names differ, and a cap that leaves no water gives an empty list where the original stops with an error;
+    `gate` compares it with the original at the default cap."""
     from utils.utils import batchify_dmatrix_computation_for_dmin as dmin
     from utils.utils import remove_and_refine_duplicates, remove_duplicates
     d0, d1 = config.initial_distance_to_water, config.final_distance_to_water
-    low = np.where(score < config.initial_cap)[0]
-    w_i, s_i = np.delete(pts, low, 0), np.delete(score, low, 0)
-    w, s, drop = remove_and_refine_duplicates(w_i, s_i, d0)
-    if len(drop):
-        w, s = np.delete(w, drop, 0), np.delete(s, drop, 0)
+    w_i, s_i, w, s = first if first is not None else first_merge(pts, score, config)
     low = np.where(s < final_cap)[0]
     if len(low):
         w, s = np.delete(w, low, 0), np.delete(s, low, 0)
@@ -123,16 +137,19 @@ def postprocess(pts, score, atoms, config, final_cap):
     low = np.where(s_i < final_cap)[0]
     if len(low):
         w_i, s_i = np.delete(w_i, low, 0), np.delete(s_i, low, 0)
-    gaps = np.where(dmin(w, w_i) >= d1)[0]
+    if len(w) and len(w_i):
+        gaps = np.where(dmin(w, w_i) >= d1)[0]
+    else:  # the original stops with an error when no water is left at this cap; here every point above the cap fills the gap
+        gaps = np.arange(len(w_i))
     if len(gaps):
-        w, s = np.concatenate((w, w_i[gaps])), np.concatenate((s, s_i[gaps]))
+        w, s = np.concatenate((w.reshape(-1, 3), w_i[gaps])), np.concatenate((s, s_i[gaps]))
         w, s, drop = remove_and_refine_duplicates(w, s, d0)
         if len(drop):
             w, s = np.delete(w, drop, 0), np.delete(s, drop, 0)
         drop = remove_duplicates(w, s, d1)
         if len(drop):
             w, s = np.delete(w, drop, 0), np.delete(s, drop, 0)
-    close = np.where(dmin(atoms, w) < config.distance_to_protein)[0]
+    close = np.where(dmin(atoms, w) < config.distance_to_protein)[0] if len(w) else []
     if len(close):
         w, s = np.delete(w, close, 0), np.delete(s, close, 0)
     return np.asarray(w, float).reshape(-1, 3), np.asarray(s, float)
@@ -146,6 +163,9 @@ def cmd_run(a):
     os.makedirs(os.path.join(a.out, "input"), exist_ok=True)
     config, unet, mlp = setup(a.hp, a.threads)
     for pid in a.ids.split(","):
+        if not os.path.exists(os.path.join(a.pdb_dir, f"{pid}.pdb")):
+            print(f"{pid}: no PDB file, skipped", flush=True)
+            continue
         dst = os.path.join(a.out, f"{pid}.npz")
         if os.path.exists(dst) and not a.redo:
             print(f"{pid}: already there", flush=True)
@@ -153,11 +173,17 @@ def cmd_run(a):
         clean = os.path.join(a.out, "input", f"{pid}.pdb")
         n_w = strip_waters(os.path.join(a.pdb_dir, f"{pid}.pdb"), clean)
         t0 = time.time()
-        R = score_points(clean, config, unet, mlp, seed_of(pid))
+        print(f"{pid}: {n_w} water records removed", flush=True)
+        try:
+            R = score_points(clean, config, unet, mlp, seed_of(pid), a.emb_batch)
+        except Exception as e:  # reported; the other structures still run
+            print(f"{pid}: stopped with {type(e).__name__}: {e}", flush=True)
+            continue
+        first = first_merge(R["pts"], R["score"], config)
         out = {"cand": R["pts"].astype(np.float32), "cand_score": R["score"].astype(np.float32), "n_unet": len(R["prop"]),
                "n_atoms": len(R["atoms"]), "sec": np.array(R["sec"]), "waters_removed": n_w, "commit": COMMIT}
         for c in CAPS:
-            w, s = postprocess(R["pts"], R["score"], R["atoms"], config, c)
+            w, s = postprocess(R["pts"], R["score"], R["atoms"], config, c, first)
             out[cap_key(c) + "_xyz"], out[cap_key(c) + "_score"] = w.astype(np.float32), s.astype(np.float32)
         np.savez_compressed(dst, **out)
         print(f"{pid}: {len(R['atoms'])} atoms, {len(R['prop'])} U-Net points, {len(R['pts'])} scored, "
@@ -165,50 +191,52 @@ def cmd_run(a):
               f"U-Net {R['sec'][0]:.0f} s, embedding {R['sec'][1]:.0f} s, MLP {R['sec'][2]:.0f} s, all {time.time() - t0:.0f} s", flush=True)
 
 
-def read_waters(path):
-    xyz, b = [], []
-    for line in open(path):
-        if line.startswith("HETATM"):
-            xyz.append([float(line[30:38]), float(line[38:46]), float(line[46:54])])
-            b.append(float(line[60:66]))
-    return np.array(xyz).reshape(-1, 3), np.array(b)
-
-
 def cmd_gate(a):
-    """HydraProt's own last step (mlp_prediction, default cut-off) on the same scored points, against `postprocess`"""
+    """HydraProt's own last step (mlp_prediction, default cut-off) on the same scored points, against `postprocess`.
+    Its function is run unchanged except for the file it writes at the end: numpy 2 refuses the format argument of
+    its write_pdb_waters, so the waters it hands to that function are taken instead (unrounded)."""
     import h5py
     import torch
     from torch.utils.data import DataLoader
     config, unet, mlp = setup(a.hp, a.threads)
+    import prediction.mlp_prediction as MP
     from datasets.mlp_dataset import PredictionEmbeddingLoader
-    from prediction.mlp_prediction import mlp_prediction
     from utils.utils import save_embedding_dataset
+    got = {}
+    MP.write_pdb_waters = lambda w, s, filename: got.update(w=np.asarray(w, float).reshape(-1, 3), s=np.asarray(s, float))
     ok = True
     for pid in a.ids.split(","):
-        work = os.path.join(a.out, "gate", pid)
-        os.makedirs(work, exist_ok=True)
-        clean = os.path.join(a.out, "input", f"{pid}.pdb")
-        R = score_points(clean, config, unet, mlp, seed_of(pid))
-        mine_w, mine_s = postprocess(R["pts"], R["score"], R["atoms"], config, config.final_cap)
-        h5 = os.path.join(work, "embeddings.h5")
-        if os.path.exists(h5):
-            os.remove(h5)
-        with h5py.File(h5, "a") as f:
-            save_embedding_dataset(f, pid, (R["emb"], R["pts"], R["atoms"]), range(3))
-        config.pdb_list, config.results_dir = [pid], work + os.sep
-        np.random.seed(seed_of(pid) + 1)
-        loader = DataLoader(PredictionEmbeddingLoader(h5, [pid], shuffle=True), batch_size=1, shuffle=False, num_workers=0)
-        torch.set_num_threads(config.threads)
-        mlp_prediction(loader, mlp, config)
-        theirs_w, theirs_s = read_waters(os.path.join(work, f"{pid}_waters.pdb"))
-        same_n = len(theirs_w) == len(mine_w)
-        dx = float(np.abs(theirs_w - np.round(mine_w, 3)).max()) if same_n and len(mine_w) else float("nan")
-        ds = float(np.abs(theirs_s - mine_s).max()) if same_n and len(mine_w) else float("nan")
-        good = same_n and dx <= 2e-3 and ds <= 6e-3
+        try:
+            work = os.path.join(a.out, "gate", pid)
+            os.makedirs(os.path.join(a.out, "input"), exist_ok=True)
+            os.makedirs(work, exist_ok=True)
+            clean = os.path.join(a.out, "input", f"{pid}.pdb")
+            if not os.path.exists(clean):
+                strip_waters(os.path.join(a.pdb_dir, f"{pid}.pdb"), clean)
+            R = score_points(clean, config, unet, mlp, seed_of(pid), a.emb_batch)
+            mine_w, mine_s = postprocess(R["pts"], R["score"], R["atoms"], config, config.final_cap)
+            h5 = os.path.join(work, "embeddings.h5")
+            if os.path.exists(h5):
+                os.remove(h5)
+            with h5py.File(h5, "a") as f:
+                save_embedding_dataset(f, pid, (R["emb"], R["pts"], R["atoms"]), range(3))
+            config.pdb_list, config.results_dir = [pid], work + os.sep
+            np.random.seed(seed_of(pid) + 1)  # another order of each point's neighbours than in the run above
+            loader = DataLoader(PredictionEmbeddingLoader(h5, [pid], shuffle=True), batch_size=1, shuffle=False, num_workers=0)
+            torch.set_num_threads(config.threads)
+            got.clear()
+            MP.mlp_prediction(loader, mlp, config)
+            same_n = "w" in got and len(got["w"]) == len(mine_w)
+            dx = float(np.abs(got["w"] - mine_w).max()) if same_n and len(mine_w) else float("nan")
+            ds = float(np.abs(got["s"] - mine_s).max()) if same_n and len(mine_w) else float("nan")
+            good = bool(same_n and dx <= 1e-4 and ds <= 1e-4)
+            print(f"{pid}: HydraProt's own last step {len(got.get('w', []))} waters, the copy {len(mine_w)}; largest coordinate "
+                  f"difference {dx:.2e} A, largest score difference {ds:.2e} -> {'same' if good else 'DIFFERENT'}", flush=True)
+        except Exception as e:  # reported, so that a run started after the gate still starts
+            good = False
+            print(f"{pid}: gate stopped with {type(e).__name__}: {e}", flush=True)
         ok &= good
-        print(f"{pid}: HydraProt's own last step {len(theirs_w)} waters, the copy {len(mine_w)}; largest coordinate difference "
-              f"{dx:.4f} A, largest score difference {ds:.4f} (file holds two decimals) -> {'same' if good else 'DIFFERENT'}", flush=True)
-    print("gate:", "PASS" if ok else "FAIL")
+    print("gate:", "PASS" if ok else "FAIL", flush=True)
     return 0 if ok else 1
 
 
@@ -220,6 +248,7 @@ def main():
     ap.add_argument("--ids", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--emb-batch", type=int, default=3000, help="points per embedding job (HydraProt: 3000)")
     ap.add_argument("--redo", action="store_true")
     a = ap.parse_args()
     a.hp, a.out = os.path.abspath(a.hp), os.path.abspath(a.out)

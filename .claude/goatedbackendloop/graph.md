@@ -30,7 +30,7 @@
 - T-09 · candidate files for a molecular viewer: 715 new sites placed in two or more structures (564-584 for random-order lists); one PDB per structure with the 1,599 waters the structure itself places, at grid points; carried and averaged positions tried and dropped after review · 2026-12-16 · done · decided: D-21, D-22 · taught: L-17, L-01, L-16 · touched: C:candidates, C:report
 - T-10 · water wires: 173 of 1,599 candidate waters would join 2+ groups of the network (10.8%), the rate of random cavity points with the same surroundings (11.1%); 8 firm joins of titratable residues in the membrane-arm core; a join is a description, not evidence · 2026-12-16 · done · decided: D-23, D-24 · taught: L-11, L-12, L-16 · touched: C:wires, C:report
 - T-11 · earlier Complex I comparisons re-scored against the waters of all five structures: 101 of 105 gain/loss readings kept, none reversed; false count of the reference pipeline falls 13% (10,604 -> 9,189), not by half; Model B trained on X-ray only is -1.8 points against the energy baseline once its ties are ordered; 35-47% of isolated false waters behave like real waters on two structures (39% like for like) · 2026-12-17 · done · decided: D-25, D-26, D-27 · taught: L-06, L-16, L-18 · touched: C:rescore, C:report
-- T-12 · benchmark a published deep water predictor (HydraProt) on Complex I; runner and tally written, run not permitted without the user · 2026-12-17 · blocked
+- T-12 · benchmark a published deep water predictor (HydraProt) on Complex I; runner, tally and gate written; HydraProt ran once on one test structure (28 s on CPU), every further run needs the user · 2026-12-17 · blocked
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -131,4 +131,5 @@
 - T-12 --touched--> C:benchmark · 2026-12-17
 - T-12 --decided--> D-28 · 2026-12-17
 - T-12 --taught--> L-19 · 2026-12-17
+- T-12 --taught--> L-20 · 2026-12-17
 - C:benchmark --depends-on--> C:rescore · 2026-12-17

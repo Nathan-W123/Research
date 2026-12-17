@@ -9,17 +9,22 @@ rescore.py:
   false     = counted water with no reference water of any kind within 1 A
 under the structure's deposited waters and under the waters of all five structures.
 
-The predictor's score cut-off ("cap") gives one point per cap. Each pipeline of the project is compared with it at
-the same number of false waters:
+The predictor's default output is cut at a score ("cap"), as HydraProt's own evaluation does (its notebook keeps the
+waters of the default run, cap 0.05, with score >= cap); each cap gives one point. Each pipeline of the project is
+compared with it at the same number of false waters:
   - where the predictor's caps bracket the pipeline's false count, the predictor's recovery is interpolated there
   - otherwise the pipeline's ordered list is cut at the predictor's nearest false count
 gain = predictor's recovery minus the pipeline's, in points of the internal reference waters (positive: the outside
 predictor recovers more). Read as a gain or a loss only when it is at least 1 point and at least four of the five
 structures move that way (the rule of rescore.py, without seeds).
 
-Input: <pred>/<ID>.npz as written by hydraprot_run.py (cap_<c>_xyz, cap_<c>_score).
+Input: <pred>/<ID>.npz as written by hydraprot_run.py (cap_005_xyz, cap_005_score: the default output and its scores;
+cap_<c>_xyz for other caps: the last step of the predictor run again at that cap, shown beside the cut as a side check).
 
   python scripts/benchmark.py tally --pred data/benchmark/hp --name HydraProt
+  python scripts/benchmark.py gate  --pred data/benchmark/hp_test --test-pdb data/benchmark/test_pdb
+                                         # HydraProt on structures of its own test list, with its own evaluation rules,
+                                         # beside the numbers of its notebook (test_sets_evaluation.ipynb)
   python scripts/benchmark.py selftest   # the project's reference pipeline written out as an outside predictor:
                                          # has to give the numbers of results_rescore/rescore.json; broken copies have to fail
 """
@@ -44,16 +49,26 @@ OURS = {"train/base/pub": "published pipeline (Model B, 2.8 Å apart)",
         "stage2/mean": "second stage, mean of five fits",
         "ab/Efull@2.4": "Dowser's energy alone, 2.4 Å apart, ties ordered by the energy"}
 MIN_GAIN, SPLIT = RS.MIN_GAIN, "ci_out"
+CUTS = (0.05, 0.08, 0.11, 0.15, 0.19, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95)
+# HydraProt's notebook, 600 test structures, waters within 4 A of the protein: cap -> match radius -> (recall, precision)
+PUBLISHED = {0.05: {1.5: (0.777, 0.469), 1.0: (0.679, 0.409), 0.5: (0.454, 0.274)},
+             0.11: {1.5: (0.598, 0.621), 1.0: (0.547, 0.568), 0.5: (0.400, 0.416)},
+             0.19: {1.5: (0.425, 0.747), 1.0: (0.401, 0.705), 0.5: (0.319, 0.560)}}
+GATE_TOL = 0.05  # recall and precision at 1 A within 5 points of the notebook's (30 structures against 600)
+AA = {"ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "ILE", "LEU", "LYS", "MET", "PHE", "PRO", "SER", "THR", "TRP", "TYR", "VAL"}
 
 
-def load_pred(folder):
-    """structure -> cap -> coordinates of the predicted waters"""
-    P = {}
+def load_pred(folder, cuts=CUTS):
+    """structure -> cap -> coordinates of the predicted waters: the default output cut at each score;
+    and the same for the caps at which the predictor's last step was run again"""
+    P, again = {}, {}
     for pid in CI:
         z = np.load(os.path.join(folder, f"{pid}.npz"))
-        P[pid] = {int(k[4:7]) / 100.0: z[k].astype(np.float64).reshape(-1, 3) for k in z.files if k.startswith("cap_") and k.endswith("_xyz")}
-    caps = sorted(set.intersection(*(set(v) for v in P.values())))
-    return P, caps
+        xyz, sc = z["cap_005_xyz"].astype(np.float64).reshape(-1, 3), z["cap_005_score"].astype(np.float64)
+        P[pid] = {c: xyz[sc >= c] for c in cuts}
+        again[pid] = {int(k[4:7]) / 100.0: z[k].astype(np.float64).reshape(-1, 3) for k in z.files if k.startswith("cap_") and k.endswith("_xyz") and k != "cap_005_xyz"}
+    common = sorted(set.intersection(*(set(v) for v in again.values()))) if again else []
+    return P, list(cuts), {pid: {c: v[c] for c in common} for pid, v in again.items()}, common
 
 
 def tally_pred(w, cand, ref):
@@ -148,12 +163,15 @@ def load_project(a):
     return cand, refs, place, res["splits"][SPLIT]
 
 
-def run_tally(a, pred, name):
+def run_tally(a, pred, name, cuts=CUTS):
     cand, refs, place, S = load_project(a)
-    P, caps = load_pred(pred)
+    P, caps, again, caps2 = load_pred(pred, cuts)
     pts = pred_points(P, caps, cand, refs)
+    pts2 = pred_points(again, caps2, cand, refs) if caps2 else {}
+    strip = lambda t: {k: v for k, v in t.items() if k != "by_structure"}  # noqa: E731
     return {"predictor": name, "split": RS.SPLITS[SPLIT], "region_radius": XS.G_INT, "match_radius": MATCH_R, "caps": caps,
-            "points": {f"{c:.2f}": pts[c] for c in caps}, "comparisons": compare(pts, caps, cand, refs, place, S["rows"])}
+            "points": {f"{c:.2f}": pts[c] for c in caps}, "comparisons": compare(pts, caps, cand, refs, place, S["rows"]),
+            "last_step_again": {f"{c:.2f}": {ref: strip(pts2[c][ref]) for ref in SETS} for c in caps2}}
 
 
 def nf(x):
@@ -187,7 +205,79 @@ def render(J):
             p = g["pooled"]
             L.append(f"| {C['label']} | {RS.SETS[ref]} | {nf(int(round(p['at_false'])))} | {p['predictor']:.1f}% | {p['pipeline']:.1f}% | {p['gain']:+.1f} | "
                      f"{g['structures_predictor_ahead']} of 5 | {g['reading']} | {h['pooled']['gain']:+.1f} | {p['how']} |")
+    if J["last_step_again"]:
+        L += ["", f"## Side check: the cut of the default output against {name}'s last step run again at that cap", "",
+              "| cap | in the region, cut | in the region, run again | recovered, deposited: cut | run again | false, deposited: cut | run again |", "|---|---|---|---|---|---|---|"]
+        for c, v in J["last_step_again"].items():
+            if c not in J["points"]:
+                continue
+            x, y = J["points"][c]["deposited"], v["deposited"]
+            L.append(f"| {c} | {nf(x['in_region'])} | {nf(y['in_region'])} | {nf(x['rec'])} | {nf(y['rec'])} | {nf(x['false'])} | {nf(y['false'])} |")
     return "\n".join(L) + "\n"
+
+
+def read_pdb(path):
+    """waters (oxygen), and the atoms HydraProt's evaluation measures the 4 A from: standard residues, no hydrogens, first conformer"""
+    W, A = [], []
+    for line in open(path):
+        if line.startswith("ENDMDL"):
+            break
+        if not line.startswith(("ATOM", "HETATM")):
+            continue
+        xyz = [float(line[30:38]), float(line[38:46]), float(line[46:54])]
+        res, el = line[17:20], (line[76:78].strip() or line[12:14].strip()).upper()
+        if line.startswith("HETATM") and res in ("HOH", "WAT", "TIP") and line[13] == "O":
+            W.append(xyz)
+        elif line.startswith("ATOM") and res in AA and el != "H" and line[16] in " A":
+            A.append(xyz)
+    return np.array(W).reshape(-1, 3), np.array(A).reshape(-1, 3)
+
+
+def one_to_one(pred, true, r):
+    """pairs within r, closest pairs first, every water used once"""
+    if not len(pred) or not len(true):
+        return 0
+    d = cKDTree(pred).sparse_distance_matrix(cKDTree(true), r, output_type="coo_matrix")
+    used_p, used_t, n = set(), set(), 0
+    for k in np.argsort(d.data, kind="stable"):
+        i, j = int(d.row[k]), int(d.col[k])
+        if i not in used_p and j not in used_t:
+            used_p.add(i)
+            used_t.add(j)
+            n += 1
+    return n
+
+
+def cmd_gate(a):
+    """HydraProt on structures of its own test list, by the rules of its notebook: crystal and predicted waters within
+    4 A of the protein, one-to-one matches, counts pooled over the structures"""
+    ids = sorted(f[:-4] for f in os.listdir(a.pred) if f.endswith(".npz") and os.path.exists(os.path.join(a.test_pdb, f[:-4] + ".pdb")))
+    tot = {c: {r: [0, 0, 0] for r in (1.5, 1.0, 0.5)} for c in PUBLISHED}
+    for pid in ids:
+        z = np.load(os.path.join(a.pred, f"{pid}.npz"))
+        W, A = read_pdb(os.path.join(a.test_pdb, f"{pid}.pdb"))
+        t = cKDTree(A)
+        W = W[t.query(W)[0] <= 4.0]
+        xyz, sc = z["cap_005_xyz"].astype(float).reshape(-1, 3), z["cap_005_score"].astype(float)
+        for c in PUBLISHED:
+            p = xyz[sc >= c]
+            p = p[t.query(p)[0] <= 4.0] if len(p) else p
+            for r in tot[c]:
+                m = tot[c][r]
+                m[0], m[1], m[2] = m[0] + one_to_one(p, W, r), m[1] + len(p), m[2] + len(W)
+    print(f"HydraProt on {len(ids)} structures of its own test list ({tot[0.05][1.0][2]:,} crystal waters within 4 Å of the protein)")
+    print("| cap | match radius | recall, here | recall, its notebook (600 structures) | precision, here | precision, its notebook |")
+    print("|---|---|---|---|---|---|")
+    ok = len(ids) > 0
+    for c in PUBLISHED:
+        for r in (1.5, 1.0, 0.5):
+            tp, npred, ntrue = tot[c][r]
+            rec, pre = tp / max(ntrue, 1), tp / max(npred, 1)
+            print(f"| {c:.2f} | {r} Å | {rec:.3f} | {PUBLISHED[c][r][0]:.3f} | {pre:.3f} | {PUBLISHED[c][r][1]:.3f} |")
+            if r == 1.0:
+                ok &= abs(rec - PUBLISHED[c][r][0]) <= GATE_TOL and abs(pre - PUBLISHED[c][r][1]) <= GATE_TOL
+    print(f"gate (recall and precision at 1 Å within {GATE_TOL:.2f} of the notebook at every cap):", "PASS" if ok else "FAIL")
+    return 0 if ok else 1
 
 
 def cmd_tally(a):
@@ -203,14 +293,12 @@ def write_as_predictor(folder, cand, place, name, caps, shift=0.0, drop=None):
     """a pipeline of the project written in the outside predictor's file format: its waters with score >= cap"""
     for pid in CI:
         idx, s = place[f"{name}|ens|{pid}|i"], place[f"{name}|ens|{pid}|s"]
-        out = {}
-        for c in caps:
-            on = s >= c
-            xyz = cand[pid]["xyz"][idx[on]] + np.array([shift, 0.0, 0.0])
-            if drop == (pid, c):
-                xyz = xyz[:0]
-            out[f"cap_{int(round(100 * c)):03d}_xyz"], out[f"cap_{int(round(100 * c)):03d}_score"] = xyz.astype(np.float32), s[on].astype(np.float32)
-        np.savez_compressed(os.path.join(folder, f"{pid}.npz"), **out)
+        on = s >= caps[0]
+        xyz, sc = cand[pid]["xyz"][idx[on]] + np.array([shift, 0.0, 0.0]), s[on]
+        if drop == pid:
+            xyz, sc = xyz[:0], sc[:0]
+        # the scores are written in double precision: a cut at 0.5 of single-precision scores would not be the pipeline's cut
+        np.savez_compressed(os.path.join(folder, f"{pid}.npz"), cap_005_xyz=xyz.astype(np.float32), cap_005_score=sc.astype(np.float64))
 
 
 def selftest_once(a, cand, place, S, shift=0.0, drop=None):
@@ -218,7 +306,7 @@ def selftest_once(a, cand, place, S, shift=0.0, drop=None):
     name, caps, bad = "ctx/ref", [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95], []
     with tempfile.TemporaryDirectory() as tmp:
         write_as_predictor(tmp, cand, place, name, caps, shift, drop)
-        J = run_tally(a, tmp, "self")
+        J = run_tally(a, tmp, "self", caps)
     for ref in SETS:
         got, want = J["points"]["0.50"][ref], S["rows"][name]["refs"][ref]
         for k in ("placed", "false", "rec", "n_int"):
@@ -248,7 +336,7 @@ def cmd_selftest(a):
     print(f"reference pipeline written out as an outside predictor: {'same numbers as rescore.json' if not bad else 'DIFFERENT'} "
           f"(tallies under both water sets, the gain over the energy baseline pooled and per structure, the gain against itself)")
     ok = not bad
-    for label, kw in (("every water moved by 0.6 Å", {"shift": 0.6}), ("the waters of 7R44 removed at cap 0.5", {"drop": ("7R44", 0.5)})):
+    for label, kw in (("every water moved by 0.6 Å", {"shift": 0.6}), ("the waters of 7R44 removed", {"drop": "7R44"})):
         b, _ = selftest_once(a, cand, place, S, **kw)
         print(f"broken copy, {label}: {'caught (' + str(len(b)) + ' differences)' if b else 'NOT CAUGHT'}")
         ok &= bool(b)
@@ -258,15 +346,16 @@ def cmd_selftest(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["tally", "selftest"])
+    ap.add_argument("cmd", choices=["tally", "selftest", "gate"])
     ap.add_argument("--pred", default="data/benchmark/hp")
     ap.add_argument("--name", default="HydraProt")
+    ap.add_argument("--test-pdb", default="data/benchmark/test_pdb")
     ap.add_argument("--features", default="data/features")
     ap.add_argument("--work", default="data/rescore")
     ap.add_argument("--rescore", default="results_rescore")
     ap.add_argument("--out", default="results_benchmark")
     a = ap.parse_args()
-    return cmd_tally(a) if a.cmd == "tally" else cmd_selftest(a)
+    return {"tally": cmd_tally, "selftest": cmd_selftest, "gate": cmd_gate}[a.cmd](a)
 
 
 if __name__ == "__main__":
