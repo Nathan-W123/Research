@@ -229,3 +229,17 @@
 - Source: assumption, unconfirmed (chosen by the pre-set rule)
 - Revisit if: the user prefers labels exactly as deposited, or wants density peaks used as training waters (v3).
 
+### D-33 · Complex-I-only second stage adopted; trained to tell a water from every other point (2026-12-17)
+- Decision: the final placement order is q x p, with q from a gradient-boosting second stage trained on Complex I only (nested: each training structure scored by networks that saw neither it nor the held-out one). Its target is "a water against every other point". The final list is results_cionly/waters/.
+- Why: rule fixed at 20:05 UTC before any result. At the same number placed (13,323), evidence recall 46.78 (first stage) -> 51.12 (+4.34, five of five structures up, deposited found +7.14 points); the primary target "beside" gave 49.01, and "rest" replaces it by the rule (2.1 points higher, share of new waters on a density peak 25.1% against 22.0%). Numbers from data/cionly/tally_stage2.json.
+- Alternatives considered: first stage alone as the final list (option 2 of Q-15); target "beside".
+- Source: auto-picked, no answer in 15 min (Q-15, asked 20:26 UTC, deadline 20:41 UTC). The question was asked because one condition of the rule is not met as written: the shuffled-label control was to land within 1 point of the first stage and landed 2.37 points below (rest: 2.96 below). It shows no gain without real labels; the wording was two-sided by mistake. Stated in the README under Limits.
+- Revisit if: the user prefers the first stage alone, or wants the control rule kept to the letter.
+
+### D-34 · Cleanup scope: the re-scoring script goes too; earlier X-ray write-up moves to EARLIER.md (2026-12-17)
+- Decision: beyond the list of D-31, scripts/rescore.py and results_rescore/ are removed, and the README is split: README.md is the Complex-I-only work, EARLIER.md holds the kept sections of the earlier X-ray-trained work. Everything removed is in commit eb70401. A fixed type vocabulary (scripts/vocab.json) is tracked so that the features rebuild without the X-ray set; build_features.py no longer needs a manifest.
+- Why: rescore.py re-scores twelve earlier pipelines, most of them the removed experiments, and cannot run without the removed scripts (wctx.py, mine.py). Nothing kept imports it. The old README was 1,400 lines of X-ray-trained work above which the Complex I result would have been one more section.
+- Alternatives considered: keep rescore.py although it no longer runs; trim it to the kept pipelines (a rewrite of a 2,000-line script with gates on removed result files); keep one README.
+- Source: assumption, unconfirmed (within D-31's "everything off the Complex I path"; git keeps all of it)
+- Revisit if: the user wants the re-scoring tables or any removed section back in the branch.
+

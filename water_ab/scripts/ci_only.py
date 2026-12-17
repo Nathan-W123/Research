@@ -18,8 +18,17 @@ with no deposited water within 2.4 A, internal, 2.4 A apart: waters the map show
   evidence   everything that does not depend on a network -> <work>/evidence.npz
   build      training sets with labels cleaned by evidence, one per held-out structure -> <work>/<variant>/<held-out>/
   score      candidate points of each held-out structure scored by a runs folder -> <work>/scores/<name>.npz
+  stage2     second stage on Complex I only: for a held-out structure T, gradient boosting on the p >= 0.5 points of the
+             four training structures, each scored by networks that saw neither it nor T (train.py, split ci_pair);
+             T's p >= 0.5 points are then placed in the order q x p, 2.4 A apart -> <work>/stage2_<name>_<target>.npz
   tally      the classes above for scored models and stored lists -> <work>/tally_<tag>.json and a table
-  selfcheck  leak rule, label builder and tally on made-up and broken inputs
+  report     every table and the figure -> <out>/cionly.json, cionly.md, cionly_curves.png
+  readme     the tables of README.md, written from cionly.json
+  waters     the placed waters of a list as files -> <out>/waters/<ID>_waters.pdb, complex1_waters.csv
+  selfcheck  leak rule, label builder, tally and stored second-stage lists, on made-up and broken inputs
+
+Lists are compared at the same number of placed waters, structure by structure (N_REF), so two lists differ in where
+their waters are, not in how many there are. run_all.sh has the order of the commands.
 """
 import argparse
 import json
@@ -389,7 +398,7 @@ def lists_from_followup(E, cache, tag, arch, split):
 
 
 def lists_from_place(path, key):
-    """a stored placed list (rescore.py): every water of it was placed at p >= 0.5; its own score orders it"""
+    """a stored placed list of the earlier X-ray-trained pipeline (written by the re-scoring script, no longer in the branch): every water of it was placed at p >= 0.5; its own score orders it"""
     z, out = np.load(path), {}
     for p in CI_IDS:
         i, s = z[f"{key}|ens|{p}|i"], z[f"{key}|ens|{p}|s"]
@@ -403,7 +412,7 @@ _LISTS = {}
 
 def load_list(E, a, src):
     """kind:args -> structure -> (indices best first, scores). scores: a file of <work>/scores; followup: tag,arch,split of the
-    X-ray-trained models' stored scores; stage2: a file of cmd_stage2; place: file,key of rescore.py's stored lists"""
+    X-ray-trained models' stored scores; stage2: a file of cmd_stage2; place: file,key of a stored list of the earlier pipeline"""
     if src not in _LISTS:
         kind, arg = src.split(":", 1)
         _LISTS[src] = (lists_from_scores(E, os.path.join(a.work, "scores", arg + ".npz")) if kind == "scores" else
@@ -651,6 +660,46 @@ def write_md(a, res):
     print("wrote", os.path.join(a.out, "cionly.md"))
 
 
+MARK = ("<!-- tables written by scripts/ci_only.py readme from results_cionly/cionly.json -->", "<!-- end of the tables written by scripts/ci_only.py readme -->")
+HEAD3 = ("| deposited internal waters found | map waters found | both sets together | new waters on a density peak (chance) | new waters where another structure has one (chance) | new waters with neither |\n"
+         "|---|---|---|---|---|---|")
+
+
+def row3(lab, r, n_placed=False):
+    t = r[MODE]["total"]
+    pc = lambda x, n: f"{100 * x / n:.1f}%" if n else "–"  # noqa: E731
+    sd = f" ± {np.std(np.array(r['seeds'])[:, 0], ddof=1):.1f}" if "seeds" in r else ""
+    return (f"| {lab} | " + (f"{t['placed']:,} | " if n_placed else "") + f"{pc(t['found'], t['n_int'])}{sd} | {pc(t['map_found'], t['n_map'])} | {ev_recall(t):.1f}% | "
+            f"{pc(t['new_density'], t['new'])} ({100 * t['chance_density']:.0f}%) | {pc(t['new_other_any'], t['new'])} ({100 * t['chance_other']:.0f}%) | {pc(t['new_none'], t['new'])} |")
+
+
+def cmd_readme(a):
+    """the tables of README.md, between the two marker lines, from the result file"""
+    res = json.load(open(os.path.join(a.out, "cionly.json")))
+    G = {k: g["models"] for k, g in res["groups"].items()}
+    two = res["final"][0] == "stage2"
+    head = lambda first: f"| {first} " + HEAD3.replace("|---|", f"|---|---|", 1)  # noqa: E731
+    top = [("70 inputs (the DowserNN descriptor)", G["network"]["70 inputs, 4-2"]), ("75 inputs (+ 5 physics inputs)", G["network"]["75 inputs, 4-2"])]
+    top += [("75 inputs + second stage (final)", G["stage2"][FINAL2[1]])] if two else []
+    old = "X-ray-trained first and second stage (earlier pipeline)"
+    top += [("for comparison: the earlier pipeline, both stages trained on 233 X-ray proteins", G["stage2"][old])] if old in G["stage2"] else []
+    n = sum(res["placed_reference"].values())
+    L = [MARK[0], "", f"Complex I only, each structure predicted by networks that never saw it; every row at the same number of placed waters ({n:,} over the five structures).", "",
+         head("network")] + [row3(lab, {k: v for k, v in r.items() if k != "seeds"}) for lab, r in top]
+    L += ["", "![deposited waters and map waters found against the number of placed waters](results_cionly/cionly_curves.png)", ""]
+    for key, g in res["groups"].items():
+        L += [f"**{g['title']}**", "", head("")] + [row3(lab, r) for lab, r in g["models"].items()] + [""]
+    final = G[res["final"][0]][res["final"][1]]
+    L += [f"**The final list ({'first and second stage' if two else 'first stage'}), structure by structure**", "", "| structure | placed " + HEAD3.replace("|---|", "|---|---|---|", 1)]
+    L += [row3(p, {MODE: {"total": final[MODE]["by_structure"][p]}}, n_placed=True) for p in CI_IDS] + ["", MARK[1]]
+    path = os.path.join(os.path.dirname(os.path.abspath(a.out)), "README.md")
+    s = open(path).read()
+    assert s.count(MARK[0]) == 1 and s.count(MARK[1]) == 1, "README.md needs the two marker lines once each"
+    i, j = s.index(MARK[0]), s.index(MARK[1]) + len(MARK[1])
+    open(path, "w").write(s[:i] + "\n".join(L) + s[j:])
+    print("wrote the tables of", path)
+
+
 def plot(a, res):
     import matplotlib
     matplotlib.use("Agg")
@@ -763,7 +812,7 @@ def cmd_selfcheck(a):
     idx = np.array([at(5.0), at(10.5), at(16.5), at(20.0), at(25.0), at(30.0), at(40.0), at(48.0)])
     t = tally(E, "FAKE", idx)
     want = {"placed": 8, "n_int": 3, "found": 2, "n_map": 3, "map_found": 2, "deposited": 2, "beside": 1, "new": 5, "new_density": 2, "new_other": 1, "new_none": 2, "new_other_any": 2}
-    say("tally on a made-up structure", all(t[k] == v for k, v in want.items()), str({k: t[k] for k in want if t[k] != want[k]}) or "")
+    say("tally on a made-up structure", all(t[k] == v for k, v in want.items()), str({k: t[k] for k in want if t[k] != want[k]}) if any(t[k] != v for k, v in want.items()) else "")
     moved = np.array([at(5.0, 0.5), at(11.0), at(16.5), at(21.0), at(26.0), at(30.0), at(41.5), at(48.0)])  # broken copy: waters moved by 0.5 - 1.5 A
     t2 = tally(E, "FAKE", moved)
     say("a moved list changes the tally", sum(t2[k] != want[k] for k in want) >= 4, f"{sum(t2[k] != want[k] for k in want)} of {len(want)} counts differ")
@@ -828,13 +877,39 @@ def cmd_selfcheck(a):
             if not good:
                 say(f"{f}: training structures", False)
         say(f"{runs}: {n} models, none trained or validated on a held-out structure", n > 0)
+    # 5. second stage: each stored list against the stored scores, by the properties that define the walk (not by running it again)
+    ER = Evidence(a.work, a.features)
+    lists = {}
+    for f in sorted(glob.glob(os.path.join(a.work, "stage2_*.npz"))):
+        z, tag = np.load(f), os.path.basename(f)[len("stage2_"):-4]
+        P = np.load(os.path.join(a.work, "scores", f"{tag.split('_')[0]}_B_{a.arch}.npz"))
+        bad = []
+        for T in CI_IDS:
+            xyz, p = ER.cand[T]["xyz"], ens_p(P[T])
+            pool, q, acc, sc = z[f"{T}|pool"], z[f"{T}|q"], z[f"{T}|i"], z[f"{T}|s"]
+            s_all = q.astype(np.float64) * p[pool]
+            pos = {int(i): k for k, i in enumerate(pool)}
+            placed = np.zeros(len(pool), bool)
+            placed[[pos[int(i)] for i in acc]] = True
+            near, rest = cKDTree(xyz[acc]).query_ball_point(xyz[pool[~placed]], MIN_SEP), s_all[~placed]
+            blocked = all(len(j) and sc[j].max() >= rest[k] - 1e-6 for k, j in enumerate(near))
+            good = (np.array_equal(pool, np.flatnonzero(p >= 0.5)) and np.allclose(sc, s_all[placed][np.argsort(-s_all[placed], kind="stable")], atol=1e-6) and (np.diff(sc) <= 1e-12).all()
+                    and not len(cKDTree(xyz[acc]).query_pairs(MIN_SEP)) and blocked)
+            if not good:
+                bad.append(T)
+            lists[(tag, T)] = set(acc.tolist())
+        say(f"second stage {tag}: every p >= 0.5 point is in the pool, score = q x p, best first, 2.4 A apart, every point left out lies within 2.4 A of a placed one that scores at least as high", not bad, str(bad) if bad else "")
+    for (tag, T), acc in sorted(lists.items()):
+        if tag.endswith("_shuffled") and (tag[:-len("_shuffled")], T) in lists and T == CI_IDS[0]:
+            same = len(acc & lists[(tag[:-len("_shuffled")], T)]) / len(acc)
+            say(f"second stage {tag}: the shuffled-label control is a different list ({T})", same < 0.9, f"{100 * same:.0f}% of its waters are in the real list")
     print("SELF-CHECK", "PASSED" if ok else "FAILED")
     sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["evidence", "build", "score", "stage2", "tally", "waters", "report", "selfcheck"])
+    ap.add_argument("cmd", choices=["evidence", "build", "score", "stage2", "tally", "waters", "report", "readme", "selfcheck"])
     ap.add_argument("--out", default="results_cionly")
     ap.add_argument("--list", default="scores:v2_B_h4", help="waters: the placed list written out")
     ap.add_argument("--final-stage2", action="store_true", help="report: the second stage is part of the final pipeline (drawn in the figure)")
@@ -861,4 +936,4 @@ if __name__ == "__main__":
     ap.add_argument("--tag", default="pilot")
     a = ap.parse_args()
     {"evidence": cmd_evidence, "build": cmd_build, "score": cmd_score, "stage2": cmd_stage2, "tally": cmd_tally, "waters": cmd_waters, "report": cmd_report,
-     "selfcheck": cmd_selfcheck}[a.cmd](a)
+     "readme": cmd_readme, "selfcheck": cmd_selfcheck}[a.cmd](a)

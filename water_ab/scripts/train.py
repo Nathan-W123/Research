@@ -86,9 +86,9 @@ def make_folds(pid, split_seed=0, n_folds=5):
     folds.append(("ci_out", "all", xray, CI_IDS))
     for c in CI_IDS:
         folds.append(("ci_loso", c, xray + [c2 for c2 in CI_IDS if c2 != c], [c]))
-    for k in range(n_folds):  # not run by default: X-ray folds with no Complex I in training (wctx.py strict check)
+    for k in range(n_folds):  # not run by default: X-ray folds with no Complex I in training (an earlier experiment, see EARLIER.md)
         folds.append(("xray_only", f"f{k}", [p for p in xray if fold_of[p] != k], [p for p in xray if fold_of[p] == k]))
-    for j in range(n_folds):  # not run by default: X-ray proteins minus two folds, no Complex I (mine.py: miners for the X-ray folds)
+    for j in range(n_folds):  # not run by default: X-ray proteins minus two folds, no Complex I (position.py: held-out scores for the X-ray folds)
         for k in range(j + 1, n_folds):
             folds.append(("xray_pair", f"f{j}{k}", [p for p in xray if fold_of[p] not in (j, k)],
                           [p for p in xray if fold_of[p] in (j, k)]))

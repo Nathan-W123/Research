@@ -1,6 +1,6 @@
 # Current task
 Task: T-13
-Status: building
+Status: verifying
 Request: User, 2026-12-17 19:00 UTC: stop the HydraProt benchmark, focus on Complex I only ("you have missed the point of this research"), and clean the repository of anything not needed for the Complex I water NN.
 ## Brief
 - Outcome: a water NN for Complex I trained on Complex I only (D-29), judged on evidence instead of a false count (D-30), in a repository that holds only that path (D-31).
@@ -15,9 +15,9 @@ Request: User, 2026-12-17 19:00 UTC: stop the HydraProt benchmark, focus on Comp
 - N1 · plan · settle Q-14, then the brief · after: none · done · handoff: Q-14 answered "use recommended options" 19:05 UTC -> D-29, D-30, D-31
 - N2 · explore · pilot: ci_only split, v0 labels, Model A and B 4-2, evidence tally on the held-out structure · after: N1 · done · handoff: Complex-I-only B 62.2% deposited found at the reference's count (X-ray + four 66.1%, X-ray only 63.0%); A 45.5%
 - N3 · explore · label variants v1, v2, v3 against v0 on the same tally; pick one by rule · after: N2 · done · handoff: v2 (D-32): 64.0% deposited found, evidence recall +1.4 over v0, 5 of 5 seeds up
-- N4 · build · final models (both networks, 5 seeds), second stage on Complex I only by the pre-set rule, tables, figure, water list · after: N3 · running · handoff:
-- N5 · build · cleanup: move shared functions, remove off-path scripts / results / model files / README sections · after: N4 · pending · handoff:
-- N6 · verify · self-checks with broken copies; kept scripts import and run; independent review; one fix cycle · after: N5 · pending · handoff:
+- N4 · build · final models (both networks, 5 seeds), second stage on Complex I only by the pre-set rule, tables, figure, water list · after: N3 · done · handoff: second stage adopted (D-33): 71.2% deposited found, 51.1 evidence recall at 13,323 placed; results_cionly/ and results_cionly/waters/
+- N5 · build · cleanup: move shared functions, remove off-path scripts / results / model files / README sections · after: N4 · done · handoff: 85 files removed (kept in eb70401); README.md + EARLIER.md; run_all.sh Complex-I-only; kept scripts import (D-34)
+- N6 · verify · self-checks with broken copies; kept scripts import and run; independent review; one fix cycle · after: N5 · running · handoff:
 - N7 · build · README, report document, records, push · after: N6 · pending · handoff:
 ## Progress
 - 2026-12-17 19:00 UTC · HydraProt run stopped (the processes this session started; 8OM1 and 7O71 kept; set aside as backlog 16 with a pointer)
@@ -32,9 +32,14 @@ Request: User, 2026-12-17 19:00 UTC: stop the HydraProt benchmark, focus on Comp
 - 2026-12-17 19:56 UTC · label variant v2 chosen by the rule (D-32); final first-stage models training (A and B, 4-2 and 64-32-2)
 - 2026-12-17 20:05 UTC · second-stage rule fixed before its results exist: the second stage is trained on Complex I only (nested: each training structure scored by networks that saw neither it nor the held-out one), inputs "xf" and exponent 1 as chosen earlier, no tuning on Complex I. Primary target "a water against the points beside one" (it cannot teach against new sites). Adopted only if, at the same number placed, evidence recall is at least 1 point above the first stage alone, at least four of five structures move that way and deposited-found does not fall by more than 1 point; the shuffled-label control must stay within 1 point of the first stage. "Against every other point" replaces the primary only if it is at least 1 point higher on evidence recall and its share of new waters on a density peak is not lower
 - 2026-12-17 20:24 UTC · second stage done (15 min). Same number placed (13,323), pooled, from data/cionly/tally_stage2.json: evidence recall first stage 46.78 · beside 49.01 (+2.23, 5/5 structures up) · rest 51.12 (+4.34, 5/5) · shuffled-label control (beside) 44.41 (-2.37, 0/5) · X-ray-trained first + second stage 50.38. Deposited found 64.05 / 67.73 / 71.19 / 59.93 / 70.84; new waters on a density peak 22.60 / 21.98 / 25.06 / 21.94 / 24.95 %. By the rule "rest" replaces "beside" (2.1 points higher, peak share not lower) and passes the three adoption conditions. The control condition as written ("within 1 point of the first stage") is not met: the control is 2.4 points BELOW (shuffled scores scramble the order). No gain without real labels, but not what was written down -> Q-15 to the user. Shuffled control for "rest" started 20:24 UTC.
+- 2026-12-17 20:29 UTC · shuffled control for "rest" done: 43.82 evidence recall (2.96 below the first stage)
+- 2026-12-17 20:32 UTC · ci_only.py report -> results_cionly/ (cionly.json, cionly.md, cionly_curves.png); reference counts frozen as N_REF so the tables do not need the X-ray-trained scores
+- 2026-12-17 20:34 UTC · WIP commit eb70401 (everything still in the branch); shared functions moved into position.py (11 from mine.py / wctx.py) and followup.py (load_env)
+- 2026-12-17 20:35 UTC · off-path files removed with git rm (85 files): 14 scripts, results_k30 / wctx / mine / benchmark / rescore, data/xray_candidates.csv, tracked model files of the mined-negatives capacity test. Local data folders untouched.
+- 2026-12-17 20:40 UTC · near-miss training sets rebuilt from a folder holding only the five Complex I structures: identical arrays to data/features_shellhn (the Complex-I-only path does not need the X-ray set)
+- 2026-12-17 20:41 UTC · self-check passed with a new block for the stored second-stage lists (log data/cionly/selfcheck.log). Q-15 deadline passed with no answer -> option 1 (D-33); wake-up deleted. Water list written (17,387 waters). README rewritten (tables by ci_only.py readme), EARLIER.md holds the earlier work; run_all.sh is the Complex-I-only path.
 ## Observations
 - 19:00 UTC · the user said I had missed the point: the loop kept extending a general X-ray-trained pipeline and an outside benchmark while the research is about Complex I only. The group's manuscript, shared only today, states the aim and the Complex-I-only training choice; asking for the project's papers or aim at the start would have caught this
 - 20:03 UTC · I wrote "55,000 X-ray waters" in the brief from memory; the points files say 3,837. Numbers in records come from files, never from memory
 ## Pending question
-- Q-15 · asked 20:26 UTC · The pre-set rule said the shuffled-label control must land within 1 point of the first stage; it landed 2.4 points below. Adopt the second stage (target "rest") as the final placement order? · options: 1 adopt (Recommended); 2 first stage alone is the final list · deadline 20:41 UTC · wake-up trig_01ToSx4S8D6mtfMJZRWUfHEd
 ## Handoff

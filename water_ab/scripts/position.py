@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Second stage for water placement: which candidate point is on the water site?
 
+This script is the X-ray-trained second stage of the earlier pipeline (EARLIER.md). The Complex-I-only second stage
+is ci_only.py stage2, which uses this script's inputs (protein, field) and its settings (HGB). "mine.py" below is the
+mined-negatives experiment, no longer in the branch; the functions this script took from it now live here.
+
 The reference pipeline (Model B trained on the shellhn set, 4-2 network, 5-seed ensemble, 2.4 A spacing) places a
 water at its highest-scoring point, then at the next one at least 2.4 A from those placed. One placed water in five
 sits 1-2.4 A from a crystal water and blocks that water's site (mine.py oracle). Training Model B on those points
@@ -178,7 +182,7 @@ TARGETS = {"beside": "site against the points beside one", "rest": "site against
 EXPONENTS = (1.0, 2.0)
 GRID = [(fs, tg, e) for fs in GRID_FSETS for tg in TARGETS for e in EXPONENTS]
 TUNE = ("f0", "f1")
-HGB = dict(max_iter=300, learning_rate=0.08)  # as the probe in mine.py; not tuned. random_state 0 unless a seed is given:
+HGB = dict(max_iter=300, learning_rate=0.08)  # as in the earlier probe; not tuned. random_state 0 unless a seed is given:
 # with more than 10,000 rows sklearn holds 10% out for early stopping, and the seed picks that 10%
 PARTS = [("xray_cv", TUNE, "X-ray folds f0-f1 (used to choose)"), ("xray_cv", ("f2", "f3", "f4"), "X-ray folds f2-f4"),
          ("xray_cv", None, "X-ray, all five folds"), ("ci_out", None, "Complex I, held out"),
@@ -555,7 +559,7 @@ def cmd_importance(a):
 
 
 # ----------------------------------------------------------------------------- further checks (added after the independent review)
-ALT = {"probe": ("the mine.py probe: 75 inputs, beside points as negatives", {"inputs": "x", "negatives": "beside", "exponent": 1.0}),
+ALT = {"probe": ("the earlier probe: 75 inputs, beside points as negatives", {"inputs": "x", "negatives": "beside", "exponent": 1.0}),
        "nofield": ("75 inputs only (no score or grid inputs)", {"inputs": "x", "negatives": "rest", "exponent": 1.0}),
        "fieldonly": ("Model B's score and the grid inputs only", {"inputs": "f", "negatives": "rest", "exponent": 1.0}),
        "noatoms": ("without the 70 atom descriptors", {"inputs": "pf", "negatives": "rest", "exponent": 1.0})}

@@ -1,15 +1,45 @@
 #!/usr/bin/env bash
-# Full reproduction. Needs DowserPy's bin/dowser (reform, placeWat, atomdict.db, atomparms.db)
-# and DowserNN's test_data/ (the 5 Complex I PDBs).
+# The Complex I water-site network, start to finish: trained on Complex I structures only.
+# Needs DowserPy's bin/dowser (reform, placeWat, atomdict.db, atomparms.db) and the five Complex I models
+# (8OM1, 7O71, 7R44, 7ZMB, 6YJ4 as <ID>.pdb; DowserNN's test_data/).
 #   DOWSER_DIR=/path/to/DowserPy/bin/dowser CI_DIR=/path/to/DowserNN/test_data ./run_all.sh
+# 4 CPUs, no GPU. The slow steps are the candidate grids (Dowser energy at every cavity point) and the map download.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${DOWSER_DIR:?set DOWSER_DIR to DowserPy/bin/dowser}"
 : "${CI_DIR:?set CI_DIR to DowserNN/test_data}"
 export DOWSER_DIR
-python scripts/select_dataset.py                                   # -> data/xray_candidates.csv
-python scripts/build_features.py --part vocab      --ci-dir "$CI_DIR"
-python scripts/build_features.py --part points     --ci-dir "$CI_DIR"   # train/test point sets
-python scripts/train.py                                            # 3 splits x 2 inputs x 2 archs x 5 seeds
-python scripts/build_features.py --part candidates --ci-dir "$CI_DIR"   # all grid points (slow: Dowser)
-python scripts/evaluate.py                                         # -> results/
+T="--features data/features --workers 4"
+
+# 1. inputs of every point: the 70-number descriptor and the 5 physics inputs
+mkdir -p data/features
+cp scripts/vocab.json data/features/vocab.json                                    # fixed numbering of atom and residue names
+python scripts/build_features.py --part points     --only-ci --ci-dir "$CI_DIR"   # deposited internal waters + random empty points
+python scripts/build_features.py --part candidates --only-ci --ci-dir "$CI_DIR"   # every cavity grid point (slow)
+python scripts/build_hardneg.py --dst data/features_shellhn --frac 0 --shell-frac 0.33   # a third of the empty points -> points beside a water
+
+# 2. evidence, used for the training labels and for judging: waters of the other structures, density peaks of each map
+python scripts/mapcheck.py fetch --ci-dir "$CI_DIR"                               # the five EMDB maps -> data/maps (3.5 GB)
+python scripts/ci_only.py evidence --ci-dir "$CI_DIR"                             # -> data/cionly/evidence.npz
+python scripts/ci_only.py build                                                   # training sets per held-out structure (labels v1, v2, v3)
+
+# 3. first stage: four structures in, the fifth held out, five seeds each (about 5 minutes per 50 networks)
+python scripts/train.py $T --train-features data/features_shellhn --runs data/runs_cionly_v0 --splits ci_only --archs h4 --inputs A B Ae Ap Ad Aa Ab Apdab
+for v in v1 v3; do
+  python scripts/train.py $T --train-features "data/cionly/$v/{fold}" --runs data/runs_cionly_$v --splits ci_only --archs h4 --inputs B
+done
+python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_v2 --splits ci_only --archs h4 h64-32 --inputs A B
+python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_v2pair --splits ci_pair --archs h4 --inputs B   # two held out: for the second stage
+python scripts/ci_only.py score --runs data/runs_cionly_v0 --name v0 --inputs A B Ae Ap Ad Aa Ab Apdab
+for v in v1 v3; do python scripts/ci_only.py score --runs data/runs_cionly_$v --name $v --inputs B; done
+python scripts/ci_only.py score --runs data/runs_cionly_v2 --name v2 --inputs A B --archs h4 h64-32
+python scripts/ci_only.py score --runs data/runs_cionly_v2pair --split ci_pair --name v2pair --inputs B --archs h4
+
+# 4. second stage, trained on Complex I only, and its shuffled-label controls (about 25 minutes)
+python scripts/ci_only.py stage2 --name v2
+python scripts/ci_only.py stage2 --name v2 --shuffle
+
+# 5. tables, figure, water list, self-check
+python scripts/ci_only.py report --final-stage2 --ci-dir "$CI_DIR"                # -> results_cionly/cionly.md, cionly.json, cionly_curves.png
+python scripts/ci_only.py waters --name v2 --list stage2:stage2_v2_rest --ci-dir "$CI_DIR"   # -> results_cionly/waters/
+python scripts/ci_only.py selfcheck --ci-dir "$CI_DIR"

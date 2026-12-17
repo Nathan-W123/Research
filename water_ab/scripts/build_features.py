@@ -33,7 +33,7 @@ CI_IDS = ["8OM1", "7O71", "7R44", "7ZMB", "6YJ4"]
 def get_args():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--part", choices=["vocab", "points", "candidates"], required=True)
-    ap.add_argument("--manifest", default="data/xray_candidates.csv")
+    ap.add_argument("--manifest", default=None, help="CSV with a pdb_id column: further structures to fetch from the PDB (the earlier X-ray set, see EARLIER.md)")
     ap.add_argument("--ci-dir", default="../../wang-py/dowsernn/test_data",
                     help="folder with the 5 Complex I PDBs from DowserNN")
     ap.add_argument("--dowser-dir", required=False, default=os.environ.get("DOWSER_DIR"),
@@ -76,7 +76,7 @@ def structures(a):
     out = []
     if not a.skip_ci:
         out += [(i, os.path.join(a.ci_dir, f"{i}.pdb"), True) for i in CI_IDS]
-    if not a.only_ci:
+    if a.manifest and not a.only_ci:
         with open(a.manifest) as f:
             out += [(r["pdb_id"], None, False) for r in csv.DictReader(f)]
     if a.only:
