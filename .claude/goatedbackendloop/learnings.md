@@ -48,6 +48,13 @@ Sessions: 0 · Last consolidated: never
 - Scope: workflow
 - Status: provisional
 - Outcomes:
+### L-19 · A step offered as "recommended" has to be one the loop can carry out alone
+- Observation: the recommended next step needed code downloaded from an outside repository to be run; the 15-minute deadline picked it while the user was away and the session's permission mode stopped the first run, so the loop halted minutes into the task
+- Evidence: 2026-12-17 · water_ab task T-12 (Q-13 auto-picked at 02:28 UTC, first run refused at 02:33 UTC)
+- Adjustment: before marking an option "(Recommended)" in a question that can be auto-picked, list what it needs beyond the project's own code and data (downloaded code to execute, installs, new hosts, credentials, GPU). If it needs any, say so in the option, do not mark it recommended for auto-pick, and recommend the best option that needs none
+- Scope: workflow
+- Status: provisional
+- Outcomes:
 ## Retired
 ## Changelog
 - 2026-12-16 · created; stated preferences copied from the user's standing preferences
@@ -62,3 +69,4 @@ Sessions: 0 · Last consolidated: never
 - 2026-12-16 · after task T-09: L-01 extended (pilot on the population the rule is applied to); L-16 extended (survive broken input; load in the consuming program); L-01, L-05, L-10, L-12 and L-16 each gained an outcome (same session, still provisional); graph.md pruned (decided / taught edges of T-01 to T-06 folded into the task lines)
 - 2026-12-16 · after task T-10: L-12 extended (describe every random control with the tested set's table); L-16 extended (run the delivered file as delivered; try new check lines on the real files first); L-01, L-05, L-10, L-12 and L-16 each gained an outcome (same session, still provisional)
 - 2026-12-17 · T-11: L-18 added; outcomes for L-05, L-10, L-12, L-16
+- 2026-12-17 · T-12 (blocked): L-19 added (provisional)

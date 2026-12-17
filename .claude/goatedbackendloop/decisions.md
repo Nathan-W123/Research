@@ -192,3 +192,11 @@
 - Alternatives considered: keep 48% with a caveat (rejected: selection pushes it one way and it rests on two tiny yardsticks); quote only the own-water share on the same targets (rejected: that modelled waters are better ordered is itself only an argument; all three are given and their ranges overlap); replace the published energy row by the tie-ordered one (rejected: the gate needs the published numbers; both are shown).
 - Source: assumption, unconfirmed (recommended by the independent review; applied in the fix cycle)
 - Revisit if: the user wants another threshold than 1 point, another headline yardstick, or the X-ray energy row re-run with ties ordered (backlog 16).
+
+### D-28 · Next task: benchmark a published deep water predictor on Complex I (2026-12-17)
+- Decision: T-12 runs HydraProt (published 3D U-Net + MLP, pretrained weights, MIT licence, public repository) on the five Complex I structures and tallies its waters with the project's rules (internal region, 1 A, deposited waters and the waters of all five structures), beside the published pipeline, the reference pipeline and the second stage at the same false count. GalaxyWater-CNN only if HydraProt cannot be run.
+- Why: the user asked on 2026-12-17 whether a U-Net or GNN would do better and whether 71.2% is poor; the project holds no outside number (backlog 16, the only P2 item).
+- Alternatives considered: re-run the X-ray energy baseline with ties ordered (15 min, backlog 17); refine candidate positions against the maps (backlog 12); stop.
+- Source: auto-picked, no answer in 15 min (Q-13, deadline 02:28 UTC)
+- Revisit if: the user prefers another next step or another outside method.
+
