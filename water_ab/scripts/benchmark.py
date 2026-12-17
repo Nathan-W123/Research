@@ -142,8 +142,11 @@ def compare(pts, caps, cand, refs, place, rows):
             continue
         L, t = our_lists(place, rows, name)
         T = RS.tallies(L, t, cand, refs)
-        out[name] = {"label": OURS[name], "t": t}
+        out[name] = {"label": OURS[name], "t": t, "curve": {}}
         for ref in SETS:
+            cv = RS.curve(L, cand, refs, ref)
+            k = np.unique(np.linspace(0, len(cv["false"]) - 1, 400).astype(int)) if len(cv["false"]) else np.array([], int)
+            out[name]["curve"][ref] = {"false": cv["false"][k].tolist(), "rec": (100.0 * cv["rec"][k] / cv["n_int"]).tolist()}  # for the figure
             o = {"pipeline": {k: v for k, v in T[ref].items() if k != "by_structure"}}
             for key, tag in (("rec", "region"), ("rec_any", "any")):
                 g = same_false([pts[c][ref] for c in caps], T[ref], RS.curve(L, cand, refs, ref), key)
@@ -280,6 +283,61 @@ def cmd_gate(a):
     return 0 if ok else 1
 
 
+INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
+FIG_SERIES = (("HydraProt", "#257de0"), ("stage2/mean", "#f47230"), ("ctx/ref", "#00b894"), ("ab/Efull@2.4", "#f2a600"))  # fixed slot order
+
+
+def figure(a):
+    """recovery against false waters: the predictor at each score cut-off, the pipelines along their ordered lists"""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    J = json.load(open(os.path.join(a.out, "benchmark.json")))
+    name = J["predictor"]
+    fig, axs = plt.subplots(1, 2, figsize=(13, 6.2), sharey=True)
+    words = {"deposited": "the deposited waters of each structure", "all": "the waters of all five structures"}
+    for ax, ref in zip(axs, SETS):
+        right = 0
+        for key, col in FIG_SERIES:
+            if key == "HydraProt":
+                P = [J["points"][f"{c:.2f}"][ref] for c in J["caps"]]
+                x, y = [p["false"] for p in P], [100.0 * p["rec"] / p["n_int"] for p in P]
+                lab = f"{name}, one dot per score cut ({J['caps'][0]:.2f} to {J['caps'][-1]:.2f})"
+                ax.plot(x, y, "-", color=col, lw=2, zorder=3)
+                ax.plot(x, y, "o", ms=8, color=col, mec="white", mew=2, zorder=4)
+                ax.annotate(f"cut {J['caps'][0]:.2f}", (x[0], y[0]), xytext=(9, -4), textcoords="offset points", ha="left", va="top", fontsize=9, color=INK)
+                right = max(right, max(x))
+            else:
+                if key not in J["comparisons"]:
+                    continue
+                C = J["comparisons"][key]
+                x, y, lab = C["curve"][ref]["false"], C["curve"][ref]["rec"], C["label"]
+                ax.plot(x, y, "-", color=col, lw=2, zorder=2)
+                pt = C[ref]["pipeline"]
+                ax.plot(pt["false"], 100.0 * pt["rec"] / pt["n_int"], "o", ms=8, color=col, mec="white", mew=2, zorder=4)
+                right = max(right, pt["false"])
+            ax.plot([], [], "-o", color=col, lw=2, ms=8, mec="white", mew=2, label=lab)
+        ax.set_xlim(0, 1.25 * right)  # the energy list runs on far past every operating point
+        ax.set_ylim(0, None)
+        ax.set_title(f"tallied against {words[ref]}", fontsize=10.5, loc="left", color=INK)
+        ax.set_xlabel("false waters placed in the five structures (no reference water within 1 Å)", fontsize=9.5, color=INK2)
+        ax.grid(color=GRID, lw=0.8)
+        ax.set_axisbelow(True)
+        ax.tick_params(length=0, labelcolor=INK2)
+        ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        for sp in ("left", "bottom"):
+            ax.spines[sp].set_color(GRID)
+    axs[0].set_ylabel("internal reference waters recovered within 1 Å (%)", fontsize=9.5, color=INK2)
+    h, l = axs[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=2, frameon=False, fontsize=9.5, labelcolor=INK)
+    fig.suptitle(a.title or f"{name} against the project's pipelines on the five Complex I structures (dot = operating point)", x=0.01, ha="left", fontsize=12, color=INK)
+    fig.tight_layout(rect=(0, 0.1, 1, 0.96))
+    fig.savefig(os.path.join(a.out, "benchmark_curves.png"), dpi=200, facecolor="white")
+    print("wrote", os.path.join(a.out, "benchmark_curves.png"))
+
+
 def cmd_tally(a):
     J = run_tally(a, a.pred, a.name)
     text = render(J)  # rendered before any file is opened
@@ -346,7 +404,8 @@ def cmd_selftest(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["tally", "selftest", "gate"])
+    ap.add_argument("cmd", choices=["tally", "selftest", "gate", "figure"])
+    ap.add_argument("--title", default="")
     ap.add_argument("--pred", default="data/benchmark/hp")
     ap.add_argument("--name", default="HydraProt")
     ap.add_argument("--test-pdb", default="data/benchmark/test_pdb")
@@ -355,7 +414,7 @@ def main():
     ap.add_argument("--rescore", default="results_rescore")
     ap.add_argument("--out", default="results_benchmark")
     a = ap.parse_args()
-    return {"tally": cmd_tally, "selftest": cmd_selftest, "gate": cmd_gate}[a.cmd](a)
+    return {"tally": cmd_tally, "selftest": cmd_selftest, "gate": cmd_gate, "figure": figure}[a.cmd](a)
 
 
 if __name__ == "__main__":
