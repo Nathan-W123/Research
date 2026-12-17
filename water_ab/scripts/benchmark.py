@@ -251,34 +251,82 @@ def one_to_one(pred, true, r):
     return n
 
 
+def _pairs_round(idx, dmin, darg, matched):
+    """port of HydraProt's matching_points (utils/utils.py): each crystal water takes its nearest prediction; when several
+    take the same one, the closest keeps it and the others look again in the next round"""
+    dup, settled = [], []
+    for i in idx:
+        if i in dup or i in settled:
+            continue
+        same = np.where(darg == darg[i])[0]
+        if len(same) == 1:
+            matched.append([i, darg[i]])
+            continue
+        k = same[np.argmin(dmin[same])]
+        matched.append([k, darg[k]])
+        dup += same[same != k].tolist()
+        settled.append(k)
+    return matched, dup
+
+
+def authors_match(true, pred, r):
+    """port of HydraProt's match_waters (utils/utils.py), written here from its source, for its evaluation's counts"""
+    if not len(true) or not len(pred):
+        return 0
+    d = np.sqrt(((true[:, None, :] - pred[None, :, :]) ** 2).sum(-1))
+    dmin, darg = d.min(1), d.argmin(1).copy()
+    darg[dmin > r] = -1
+    matched, dup = _pairs_round(np.where(dmin <= r)[0], dmin, darg, [])
+    while len(dup):
+        m = np.array(matched)
+        dr = d.copy()
+        dr[m[:, 0], :], dr[:, m[:, 1]] = 100, 100
+        dmin, darg = dr.min(1), dr.argmin(1)
+        if not (dmin <= r).any():
+            break
+        darg[dmin > r] = -1
+        matched, dup = _pairs_round(np.where(dmin <= r)[0], dmin, darg, matched)
+    return len(matched)
+
+
 def cmd_gate(a):
     """HydraProt on structures of its own test list, by the rules of its notebook: crystal and predicted waters within
     4 A of the protein, one-to-one matches, counts pooled over the structures"""
     ids = sorted(f[:-4] for f in os.listdir(a.pred) if f.endswith(".npz") and os.path.exists(os.path.join(a.test_pdb, f[:-4] + ".pdb")))
     tot = {c: {r: [0, 0, 0] for r in (1.5, 1.0, 0.5)} for c in PUBLISHED}
+    mine = {c: {r: 0 for r in (1.5, 1.0, 0.5)} for c in PUBLISHED}  # second route: closest pairs first
+    per = []  # per structure at cap 0.05 and 1 A: what the pooled numbers are made of
     for pid in ids:
         z = np.load(os.path.join(a.pred, f"{pid}.npz"))
         W, A = read_pdb(os.path.join(a.test_pdb, f"{pid}.pdb"))
         t = cKDTree(A)
         W = W[t.query(W)[0] <= 4.0]
-        xyz, sc = z["cap_005_xyz"].astype(float).reshape(-1, 3), z["cap_005_score"].astype(float)
+        # as the authors' evaluation reads them back from the PDB file HydraProt writes: coordinates to 3 decimals, scores to 2
+        xyz, sc = np.round(z["cap_005_xyz"].astype(float).reshape(-1, 3), 3), np.round(z["cap_005_score"].astype(float), 2)
         for c in PUBLISHED:
             p = xyz[sc >= c]
             p = p[t.query(p)[0] <= 4.0] if len(p) else p
             for r in tot[c]:
                 m = tot[c][r]
-                m[0], m[1], m[2] = m[0] + one_to_one(p, W, r), m[1] + len(p), m[2] + len(W)
+                m[0], m[1], m[2] = m[0] + authors_match(W, p, r), m[1] + len(p), m[2] + len(W)
+                mine[c][r] += one_to_one(p, W, r)
+                if c == 0.05 and r == 1.0:
+                    tp = authors_match(W, p, r)
+                    per.append((pid, len(A), len(W), len(p), tp))
     print(f"HydraProt on {len(ids)} structures of its own test list ({tot[0.05][1.0][2]:,} crystal waters within 4 Å of the protein)")
-    print("| cap | match radius | recall, here | recall, its notebook (600 structures) | precision, here | precision, its notebook |")
-    print("|---|---|---|---|---|---|")
+    print("| cap | match radius | recall, here | recall, its notebook (600 structures) | precision, here | precision, its notebook | matches, authors' rule | matches, closest pairs first |")
+    print("|---|---|---|---|---|---|---|---|")
     ok = len(ids) > 0
     for c in PUBLISHED:
         for r in (1.5, 1.0, 0.5):
             tp, npred, ntrue = tot[c][r]
             rec, pre = tp / max(ntrue, 1), tp / max(npred, 1)
-            print(f"| {c:.2f} | {r} Å | {rec:.3f} | {PUBLISHED[c][r][0]:.3f} | {pre:.3f} | {PUBLISHED[c][r][1]:.3f} |")
+            print(f"| {c:.2f} | {r} Å | {rec:.3f} | {PUBLISHED[c][r][0]:.3f} | {pre:.3f} | {PUBLISHED[c][r][1]:.3f} | {tp:,} | {mine[c][r]:,} |")
             if r == 1.0:
                 ok &= abs(rec - PUBLISHED[c][r][0]) <= GATE_TOL and abs(pre - PUBLISHED[c][r][1]) <= GATE_TOL
+    print("\nPer structure, cap 0.05, 1 Å:\n| structure | protein atoms | crystal waters within 4 Å | per 100 atoms | predicted within 4 Å | recall | precision |\n|---|---|---|---|---|---|---|")
+    for pid, na, nw, npred, tp in per:
+        print(f"| {pid} | {na:,} | {nw:,} | {100 * nw / max(na, 1):.1f} | {npred:,} | {tp / max(nw, 1):.3f} | {tp / max(npred, 1):.3f} |")
     print(f"gate (recall and precision at 1 Å within {GATE_TOL:.2f} of the notebook at every cap):", "PASS" if ok else "FAIL")
     return 0 if ok else 1
 
