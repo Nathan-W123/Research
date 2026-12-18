@@ -243,3 +243,10 @@
 - Source: assumption, unconfirmed (within D-31's "everything off the Complex I path"; git keeps all of it)
 - Revisit if: the user wants the re-scoring tables or any removed section back in the branch.
 
+### D-35 · Next task: a second, Dowser-independent water list (2026-12-18)
+- Decision: T-14 builds a second Complex I water list from a network that never sees Dowser's energy (the 70 inputs + electrostatic potential, hydrogen-bond donors, acceptors, buriedness; final labels; its own second stage without any energy-derived input) and adds to each list a column saying whether the other list places the water. The final list stays the final list whatever the comparison shows.
+- Why: the Dowser-energy analysis of T-13 showed that about half of the final list is the energy-alone list, that map peaks at sites Dowser's energy dislikes are found less often with the energy input, and that new waters placed by both an energy-free network and Dowser energy alone sit on a density peak more often (25.4%) than those placed by one alone (14.4% / 19.6%). A list that is independent of Dowser makes "confirmed by a second predictor" a statement that holds.
+- Alternatives considered: a stronger first stage (gradient boosting in place of the 4-node network; backlog 23); the site table, viewer files and water wires made again from the Complex-I-only list (backlog 19); stopping.
+- Source: auto-picked, no answer in 15 min (Q-16, asked 00:01 UTC, deadline 00:16 UTC)
+- Revisit if: the user picks another next step; work done by then stays in the branch.
+
