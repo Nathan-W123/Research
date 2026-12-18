@@ -5,7 +5,7 @@ Candidates are the sites of the site table (sites.py) with class "new" (no depos
 water more than 2.4 A from the deposited waters of its structure) that two or more structures place.
 
 A PDB file holds the waters that its own structure's list places in those sites, at the list's coordinates (the same
-atoms as in results_waters_stage2/<ID>_waters.pdb). Nothing is transferred from other structures and no position is
+atoms as in <list>/<ID>_waters.pdb; results_waters_stage2 by default). Nothing is transferred from other structures and no position is
 averaged: both were tried and dropped (candidates.md says why). Where a structure does not place a site, the table
 repeats the site table's cell for it (room, no room, not comparable) and nothing is written to the PDB file.
 
@@ -14,7 +14,7 @@ Coding of a PDB file
                  t = the site has a tier A or B water and a density peak (not always in this structure),
                  u = a tier A or B water, v = tiers C and D only.
                  0 = a deposited water of another structure lies within 2.4 A (any group).
-  residue number site number of results_sites/complex1_sites.csv (S00341 -> 341)
+  residue number site number of the site table's complex1_sites.csv (S00341 -> 341)
   occupancy      this water's own score in this structure
   B-factor       number of structures that place the site
 
@@ -54,6 +54,7 @@ LINEAGE = {"MUS MUSCULUS": "mammal", "BOS TAURUS": "mammal", "YARROWIA LIPOLYTIC
 R_POLAR, R_CARBON = 3.5, 3.0
 SITE = ("site", "group", "group_name", "chain", "n_placed", "placed_in", "n_lineages", "far_from_any_deposited", "nearest_deposited", "best_tier", "best_score",
         "n_density_peak", "n_AB_with_own_peak", "spread", "near_candidate")
+NAMES = {"list": "results_waters_stage2", "sites": "results_sites", "note": ""}  # names in the pages and file headers; main() sets them from the arguments
 CELL = ("state", "rank", "tier", "score", "density_peak", "nearest_atom")
 WATER = ("site", "group", "structure", "state", "room", "chain", "resnum", "x", "y", "z", "rank", "tier", "score", "density_peak", "peak_height", "nearest_atom",
          "nearest_is_hetero", "dist_protein", "dist_carbon", "n_polar", "to_placed", "to_deposited", "n_placed", "far_from_any_deposited")
@@ -306,14 +307,21 @@ def summary(sites, waters):
 
 
 # ----------------------------------------------------------------------------- files
+def example_site(rows):
+    """the site number used as the example in the viewer files: the first water of the PDB file. Pages of the older list (no --list-note) keep 341."""
+    rows = sorted(rows, key=lambda r: (CHAINS.index(r["chain"]) if r["chain"] in CHAINS else 9, int(r["resnum"])))
+    return int(rows[0]["resnum"]) if NAMES["note"] and rows else 341
+
+
 def pdb_text(pid, rows):
-    notes = [f"Candidate new water sites of {pid}: waters that this structure's list (DowserPy water-site network, results_waters_stage2) places in sites that two or more "
+    ex = example_site(rows)
+    notes = [f"Candidate new water sites of {pid}: waters that this structure's list (DowserPy water-site network, {NAMES['list']}) places in sites that two or more "
              "of the five Complex I structures place and where no structure has a deposited water in the site. water_ab/scripts/candidates.py. Same coordinate frame "
              "and same positions as the list; not refined against a map.",
              "Chain t, u, v: no deposited water of any structure within 2.4 A of the site. The letter is the group of the SITE, not of this water: t = the site has a "
              "tier A or B water and a density peak (possibly in another structure), u = a tier A or B water, v = tiers C and D only. "
              f"Chain {NEAR}: a deposited water of another structure lies within 2.4 A of the site.",
-             "Residue number = site number of results_sites/complex1_sites.csv (S00341 -> 341); not the rank used in the list's own PDB file. "
+             f"Residue number = site number of {NAMES['sites']}/complex1_sites.csv (S{ex:05d} -> {ex}); not the rank used in the list's own PDB file. "
              "Occupancy = this water's own score in this structure. B-factor = number of structures that place the site.",
              "This water's own tier and density peak are in candidate_waters.csv."]
     L = ["REMARK 999 " + ln for note in notes for ln in textwrap.wrap(note, 68)]
@@ -323,7 +331,7 @@ def pdb_text(pid, rows):
     return "\n".join(L + ["END"]) + "\n"
 
 
-def pml_text(pid):
+def pml_text(pid, ex=341):
     L = [f"# PyMOL: candidate new water sites of {pid} next to the deposited model. Run in this folder: pymol {pid}_candidates.pml",
          f"fetch {pid}, deposited, async=0", f"# or: load /your/path/{pid}.pdb, deposited",
          f"load {pid}_candidates.pdb, cand", "hide everything, cand", "show spheres, cand", "set sphere_scale, 0.35, cand"]
@@ -332,7 +340,7 @@ def pml_text(pid):
           "# v (yellow) = tiers C and D only. 0 (cyan) = a deposited water of another structure within 2.4 A. The letter describes the site, not this water.",
           "# always select with 'cand and ...': chains T, U, V of the deposited model differ only by case",
           "# this water's own score is the occupancy:  select own_strong, cand and q > 0.5",
-          "# one site, e.g. S00341:  zoom cand and resi 341, 12;  show sticks, byres (deposited within 5 of (cand and resi 341))", "zoom cand"]
+          f"# one site, e.g. S{ex:05d}:  zoom cand and resi {ex}, 12;  show sticks, byres (deposited within 5 of (cand and resi {ex}))", "zoom cand"]
     return "\n".join(L) + "\n"
 
 
@@ -342,20 +350,29 @@ def rng_(v):
 
 def render_md(sites, waters, J):
     T, P, Ch, Ref, Pk = J["tables"], J["position_test"], J["chance"], J["reference"], J["peak_chance"]
+    # a page for a list given with --list-note: sentences that were worded for the older list's numbers give the numbers instead,
+    # and the example figure (a site number of the older table) is left out. Without the note the page is the older one, word for word.
+    v2 = bool(NAMES["note"])
     pl, rm, ri = T["placed"], T["room"], Ref["internal"]
     exp_peaks = sum(pl["by_tier"][t]["n"] * Pk[t] / 100 for t in "ABCD")
     n_peaks = sum(pl["by_tier"][t]["density_peak"] for t in "ABCD")
     L = ["# Candidate new water sites of Complex I, as files for a molecular viewer", "",
          f"**{T['sites']} sites that two or more of the five structures place and where no structure has a deposited water in the site** (class `new` of the site table, "
-         f"`results_sites/`). Each `<ID>_candidates.pdb` holds the waters that the structure's own list places in these sites, at the list's positions: {pl['n']} over the five files. "
+         f"`{NAMES['sites']}/`). Each `<ID>_candidates.pdb` holds the waters that the structure's own list places in these sites, at the list's positions: {pl['n']} over the five files. "
          "These are candidates to look at next to a map, not confirmed waters.", "",
+         *([NAMES["note"], ""] if NAMES["note"] else []),
          "## How much of this is chance", "",
          "| | seen | same grouping with random-order lists |", "|---|---|---|",
          f"| sites placed in 2 or more structures | {T['sites']} | {rng_(Ch['sites']['2+'])} |",
          f"| ... in 3 or more | {T['three_plus']} | {rng_(Ch['sites']['3+'])} |",
          f"| no deposited water of any structure within 2.4 A, placed in 2 or more | {T['far_from_any_deposited']} | {rng_(Ch['far_from_any_deposited']['2+'])} |",
          f"| ... in 3 or more | {T['far_three_plus']} | {rng_(Ch['far_from_any_deposited']['3+'])} |", "",
-         "Most of the agreement between structures comes from cavities having the same shape: a list that places waters in the same cavities in a random order agrees almost as often. "
+         ("Most of the agreement between structures comes from cavities having the same shape: a list that places waters in the same cavities in a random order agrees almost as often. "
+          if not v2 else
+          "The random-order lists place the same points as the list (the first stage's p >= 0.5 points, 2.4 A apart) in a random order, so they show what the first stage's choice "
+          f"of points gives before any ordering: {rng_(Ch['sites']['2+'])} sites placed in 2 or more structures against {T['sites']} with the list's order, which is "
+          f"{100 * Ch['sites']['2+'][0] / T['sites']:.0f} to {100 * Ch['sites']['2+'][-1] / T['sites']:.0f}% of the list's number. This is a level for the order, not for the "
+          "shape of the cavities: no list of points chosen without the networks was grouped. ") +
          "The groups below order the sites by the other evidence (tier, density). No chance level exists for the groups: random-order lists have no tiers.", "",
          f"Density: {n_peaks} of the {pl['n']} waters ({100 * n_peaks / pl['n']:.1f}%) sit on a peak of their own structure's map; about {exp_peaks:.0f} "
          f"({100 * exp_peaks / pl['n']:.1f}%) would by chance (the list's chance level for random cavity points at the same distance from the protein, by tier).", "",
@@ -393,27 +410,40 @@ def render_md(sites, waters, J):
           f"{100 * ri['no_polar_within_3.5'] / ri['n']:.1f}% ({100 * Ref['all']['no_polar_within_3.5'] / Ref['all']['n']:.1f}%) |",
           f"| candidates in the PDB files | {pl['n']} | {100 * pl['carbon_within_3'] / pl['n']:.1f}% | {100 * pl['no_polar_within_3.5'] / pl['n']:.1f}% |",
           f"| carried positions where a structure has room but no water (table only) | {rm['n']} | {100 * rm['carbon_within_3'] / rm['n']:.1f}% | {100 * rm['no_polar_within_3.5'] / rm['n']:.1f}% |", "",
-          f"A candidate is more often next to a carbon and more often without a polar partner than a deposited water. The closest protein atom to any candidate is "
+          ("A candidate is more often next to a carbon and more often without a polar partner than a deposited water. " if not v2 else
+           f"Next to a carbon: {100 * pl['carbon_within_3'] / pl['n']:.1f}% of the candidates against {100 * ri['carbon_within_3'] / ri['n']:.1f}% of the deposited waters inside a "
+           f"cavity. Without a protein N or O within {R_POLAR} A: {100 * pl['no_polar_within_3.5'] / pl['n']:.1f}% against {100 * ri['no_polar_within_3.5'] / ri['n']:.1f}%. ")
+          + "The closest protein atom to any candidate is "
           f"{pl['closest_protein']:.2f} A away and the closest other water of its structure {pl['closest_water']:.2f} A (the list's own rules). For {pl['nearest_is_hetero']} "
           "the nearest atom belongs to a lipid, detergent, cofactor or modified residue (`nearest_is_hetero`).", "",
-          f"**Why positions from other structures are not in the PDB files.** A first version wrote, for a structure that does not place a site, the position carried over from the "
-          f"structures that do. Of the {rm['n']} room cells, {rm['carbon_within_2.6']} have a carbon within 2.6 A and {rm['carbon_within_3']} within {R_CARBON:.0f} A; a deposited water almost "
+          "**Why positions from other structures are not in the PDB files.** " + (
+              "A first version wrote, for a structure that does not place a site, the position carried over from the structures that do. " if not v2 else
+              "For a structure that does not place a site, the position carried over from the structures that do is left out of its PDB file. ") +
+          f"Of the {rm['n']} room cells, {rm['carbon_within_2.6']} have a carbon within 2.6 A and {rm['carbon_within_3']} within {R_CARBON:.0f} A; a deposited water almost "
           "never does. Why the structure has no water there: " + ", ".join(f"{k} {v}" for k, v in rm["by_reason"].items())
-          + ". Outside the search grid means the structure has no cavity point there. An independent review also found the map level at such positions to be that of random points "
-          "(its own measurement, not repeated here). They are places to compare, not waters.", "",
+          + ". Outside the search grid means the structure has no cavity point there. " + (
+              "An independent review also found the map level at such positions to be that of random points (its own measurement, not repeated here). " if not v2 else
+              "The map level at such positions was not measured. ") + "They are places to compare, not waters.", "",
           "## Positions", "",
           "The positions are the list's grid points (0.5 A grid). Averaging a site over structures was tested and not used:", "",
           "| Test waters (sites placed in 2 or more structures) | waters | grid point, median A | mean over structures, median A | within 1 A: grid / mean, % | mean closer, % |",
           "|---|---|---|---|---|---|"]
+    def gain(row):
+        v = P[list(P)[row]]
+        return round(v["grid point"], 2) - round(v["mean"], 2)
+
     for k in list(P)[:5]:
         v = P[k]
         L.append(f"| {k.strip()} | {v['n']} | {v['grid point']:.2f} | {v['mean']:.2f} | {v['grid_within_1']:.0f} / {v['mean_within_1']:.0f} | {v['mean_closer_pct']:.0f} |")
     L += ["", "Distance to the deposited water; mean = the structure's grid point averaged with the site's placed waters of the other structures carried into it. Rows 1-3 take the "
           "deposited water of the site, rows 4-5 the nearest one to the grid point (which favours the grid point). By structure (row 1): "
           + ", ".join(f"{p} {v['grid point']:.2f} -> {v['mean']:.2f}" for p, v in P["by_structure"].items()) + ".", "",
-          f"- The gain on modelled waters is real but small: {P['deposited water in the site']['grid point'] - P['deposited water in the site']['mean']:.2f} A in the median, "
-          f"{P['deposited water in the site']['mean_within_1'] - P['deposited water in the site']['grid_within_1']:.0f} points more within 1 A. It is the same where only one other "
-          f"structure is averaged in (rows 2 and 5), which is the case for {P['one_other_pct']['candidates']:.0f}% of the candidate waters and {P['one_other_pct']['test']:.0f}% of the test waters.",
+          (f"- The gain on modelled waters is real but small: {P['deposited water in the site']['grid point'] - P['deposited water in the site']['mean']:.2f} A in the median, "
+           f"{P['deposited water in the site']['mean_within_1'] - P['deposited water in the site']['grid_within_1']:.0f} points more within 1 A. It is the same where only one other "
+           f"structure is averaged in (rows 2 and 5), which is the case for" if not v2 else
+           f"- The gain on modelled waters (row 1, from the rounded numbers of the table): {gain(0):.2f} A in the median, "
+           f"{round(P['deposited water in the site']['mean_within_1']) - round(P['deposited water in the site']['grid_within_1'])} points more within 1 A. Where only one other "
+           f"structure is averaged in (rows 2 and 5) the median gain is {gain(1):.2f} and {gain(4):.2f} A; that is the case for") + f" {P['one_other_pct']['candidates']:.0f}% of the candidate waters and {P['one_other_pct']['test']:.0f}% of the test waters.",
           f"- Where the mean comes closer than 2.4 A to the protein it is no better than the grid point (row 3). The list keeps every water 2.4 A from every atom; the mean would "
           f"break that for {P['candidates_mean_within_2.4_of_protein']} of {P['candidates']} candidate waters."]
     if P["maps"]:
@@ -423,7 +453,7 @@ def render_md(sites, waters, J):
                  f"({m['candidates']['lo']:.1f}-{m['candidates']['hi']:.1f}, n = {m['candidates']['n']}): little or no gain where it would be used.")
     else:
         L.append("- The comparison on the maps was not run (maps not downloaded; `mapcheck.py fetch`).")
-    L += ["- Grid points are the same atoms as in `results_waters_stage2/<ID>_waters.pdb`, so the two files can be loaded together.", "",
+    L += [f"- Grid points are the same atoms as in `{NAMES['list']}/<ID>_waters.pdb`, so the two files can be loaded together.", "",
           "## The same place twice", "",
           f"A site is a group at the 1 A scale. {T['near_pairs']['pairs']} pairs of candidate sites ({T['near_pairs']['sites']} sites) lie within 2.4 A of each other in some "
           f"structure's frame, so they are probably one place seen as two sites; column `near_candidate` names the other site. {T['spread_over_1.5']} sites have a spread above 1.5 A.", "",
@@ -441,8 +471,9 @@ def render_md(sites, waters, J):
           "N and O atoms within 3.5 A, distance to the nearest other placed and deposited water of the structure.",
           "- `<ID>_candidates.pdb`: chain = t, u, v or 0 (above), residue number = site number (in `<ID>_waters.pdb` it is the rank), occupancy = the water's own score, "
           "B-factor = number of structures that place the site. `<ID>_candidates.pml`: PyMOL script that fetches the entry and colours the chains.",
-          "- `example_S00341_7O71.png` (`candidates.py figure`): site S00341 in 7O71, large sphere; smaller spheres are other candidates in chain colours, blue spheres deposited "
-          "waters, dashes N and O atoms within 3.5 A. This water is tier A and on a peak of the 7O71 map; the site is placed in all five structures.",
+          *([] if v2 else [
+              "- `example_S00341_7O71.png` (`candidates.py figure`): site S00341 in 7O71, large sphere; smaller spheres are other candidates in chain colours, blue spheres deposited "
+              "waters, dashes N and O atoms within 3.5 A. This water is tier A and on a peak of the 7O71 map; the site is placed in all five structures."]),
           "- `candidates.json`: every number above."]
     return "\n".join(L) + "\n"
 
@@ -458,7 +489,7 @@ def write_out(d, sites, waters, J, pdb=None, md=None):
     for p in IDS:
         rows = [w for w in waters if w["structure"] == p and w["state"] == "placed"]
         open(os.path.join(d, f"{p}_candidates.pdb"), "w").write(pdb_text(p, rows) if pdb is None or p not in pdb else pdb[p])
-        open(os.path.join(d, f"{p}_candidates.pml"), "w").write(pml_text(p))
+        open(os.path.join(d, f"{p}_candidates.pml"), "w").write(pml_text(p, example_site(rows)))
     open(os.path.join(d, "candidates.md"), "w").write(render_md(sites, waters, J) if md is None else md)
 
 
@@ -628,7 +659,7 @@ def run_checks(a, d, G, F):
         ba = {(ch.id, res.id[1]): at.coord.tolist() for ch in b[0] for res in ch for at in res}
         bad["two readers"] += set(ga) != set(atoms) or set(ba) != set(atoms) or any(
             max(abs(x - y) for x, y in zip(ga[k], atoms[k][:3])) > 1e-3 or max(abs(x - y) for x, y in zip(ba[k], atoms[k][:3])) > 1e-3 for k in atoms if k in ga and k in ba)
-        bad["script"] += open(os.path.join(d, f"{p}_candidates.pml")).read() != pml_text(p)
+        bad["script"] += open(os.path.join(d, f"{p}_candidates.pml")).read() != pml_text(p, example_site(rows.values()))
     say("the PDB files hold exactly the placed rows of the table, at the table's coordinates, with chain, number, occupancy and B-factor as stated, sorted by chain; two other "
         "readers see the same atoms; chain letters are unused by the deposited model and by the water list's file [a file out of step with the table; a chain that collides]",
         sum(bad.values()) == 0 and used_ok, "; ".join(f"{k}: {v}" for k, v in bad.items() if v) or f"{n_atoms} atoms in {len(IDS)} files")
@@ -877,5 +908,8 @@ if __name__ == "__main__":
     ap.add_argument("--tamper", action="store_true", help="check: also build broken copies of the files and require the check to fail on each")
     ap.add_argument("--site", default="S00341", help="figure: the site to draw")
     ap.add_argument("--structure", default="7O71", help="figure: the structure to draw it in")
+    ap.add_argument("--list-name", default="", help="the list's name in the pages and file headers (default: --list)")
+    ap.add_argument("--list-note", default="", help="a paragraph about the list, printed under the page's first paragraph")
     a = ap.parse_args()
+    NAMES.update(list=a.list_name or a.list, sites=a.sites.rstrip("/"), note=a.list_note)
     {"run": cmd_run, "check": cmd_check, "figure": cmd_figure}[a.cmd](a)

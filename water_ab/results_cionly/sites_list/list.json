@@ -1,0 +1,364 @@
+{
+ "settings": {
+  "label": "trained on Complex I only: each structure by networks and a second stage that never saw it",
+  "scores": "data/cionly/scores/v2_B_h4.npz",
+  "stage2": "data/cionly/stage2_v2_rest.npz",
+  "published_list": "results_cionly/waters",
+  "H_MIN": 0.4,
+  "score_cutoffs": {
+   "A": 0.6382306108858984,
+   "B": 0.35278048729537304,
+   "C": 0.08951023669501623
+  },
+  "tier_sizes_reference_list": {
+   "A": 1972,
+   "B": 4796,
+   "C": 5434,
+   "D": 5277
+  }
+ },
+ "chance_other_structure_by_structure_pct": {
+  "8OM1": 1.45,
+  "7O71": 2.8,
+  "7R44": 6.95,
+  "7ZMB": 2.75,
+  "6YJ4": 7.7
+ },
+ "structures": {
+  "8OM1": {
+   "placed": 3538,
+   "placed_reference": 3554,
+   "modelled_internal": 1545,
+   "modelled_all": 2945
+  },
+  "7O71": {
+   "placed": 3493,
+   "placed_reference": 3537,
+   "modelled_internal": 914,
+   "modelled_all": 1616
+  },
+  "7R44": {
+   "placed": 3178,
+   "placed_reference": 3204,
+   "modelled_internal": 535,
+   "modelled_all": 905
+  },
+  "7ZMB": {
+   "placed": 3555,
+   "placed_reference": 3571,
+   "modelled_internal": 882,
+   "modelled_all": 1593
+  },
+  "6YJ4": {
+   "placed": 3623,
+   "placed_reference": 3613,
+   "modelled_internal": 174,
+   "modelled_all": 275
+  }
+ },
+ "tally_deposited": {
+  "reference order": {
+   "placed": 17479,
+   "recovered_pct": 66.81481481481481,
+   "false_per_100": 356.8888888888889,
+   "n_internal": 4050
+  },
+  "second-stage order": {
+   "placed": 17387,
+   "recovered_pct": 72.54320987654322,
+   "false_per_100": 347.9259259259259,
+   "n_internal": 4050
+  }
+ },
+ "found_again": {
+  "first-stage list": {
+   "placed": 17479,
+   "found": 2706,
+   "n_internal": 4050,
+   "found_pct": 66.81481481481481
+  },
+  "final list": {
+   "placed": 17387,
+   "found": 2938,
+   "n_internal": 4050,
+   "found_pct": 72.54320987654322
+  },
+  "random order": [
+   {
+    "placed": 18017,
+    "found": 1913,
+    "n_internal": 4050,
+    "found_pct": 47.23456790123457
+   },
+   {
+    "placed": 18034,
+    "found": 1938,
+    "n_internal": 4050,
+    "found_pct": 47.851851851851855
+   },
+   {
+    "placed": 17976,
+    "found": 1913,
+    "n_internal": 4050,
+    "found_pct": 47.23456790123457
+   }
+  ]
+ },
+ "by_tier": {
+  "reference order": {
+   "A": {
+    "n": 1972,
+    "own model": 783,
+    "new: other structure + density peak": 197,
+    "new: other structure": 152,
+    "new: density peak": 125,
+    "beside a modelled water": 320,
+    "new: no support": 395,
+    "beside_supported": 129,
+    "new": 869,
+    "new_other": 349,
+    "new_peak": 322,
+    "chance_matched": 8.867550032404205,
+    "new_no_other": 520,
+    "new_no_other_peak": 125,
+    "new_flagged": 474,
+    "chance_other_weighted": 5.826121979286536
+   },
+   "B": {
+    "n": 4796,
+    "own model": 1384,
+    "new: other structure + density peak": 322,
+    "new: other structure": 387,
+    "new: density peak": 417,
+    "beside a modelled water": 863,
+    "new: no support": 1423,
+    "beside_supported": 258,
+    "new": 2549,
+    "new_other": 709,
+    "new_peak": 739,
+    "chance_matched": 9.89296170385753,
+    "new_no_other": 1840,
+    "new_no_other_peak": 417,
+    "new_flagged": 1126,
+    "chance_other_weighted": 5.216280894468419
+   },
+   "C": {
+    "n": 5434,
+    "own model": 662,
+    "new: other structure + density peak": 172,
+    "new: other structure": 331,
+    "new: density peak": 476,
+    "beside a modelled water": 931,
+    "new: no support": 2862,
+    "beside_supported": 181,
+    "new": 3841,
+    "new_other": 503,
+    "new_peak": 648,
+    "chance_matched": 10.243926745196397,
+    "new_no_other": 3338,
+    "new_no_other_peak": 476,
+    "new_flagged": 979,
+    "chance_other_weighted": 4.757302785732882
+   },
+   "D": {
+    "n": 5277,
+    "own model": 196,
+    "new: other structure + density peak": 49,
+    "new: other structure": 193,
+    "new: density peak": 367,
+    "beside a modelled water": 785,
+    "new: no support": 3687,
+    "beside_supported": 115,
+    "new": 4296,
+    "new_other": 242,
+    "new_peak": 416,
+    "chance_matched": 9.920674989297417,
+    "new_no_other": 4054,
+    "new_no_other_peak": 367,
+    "new_flagged": 609,
+    "chance_other_weighted": 4.545402700186219
+   },
+   "All": {
+    "n": 17479,
+    "own model": 3025,
+    "new: other structure + density peak": 740,
+    "new: other structure": 1063,
+    "new: density peak": 1385,
+    "beside a modelled water": 2899,
+    "new: no support": 8367,
+    "beside_supported": 683,
+    "new": 11555,
+    "new_other": 1803,
+    "new_peak": 2125,
+    "chance_matched": 9.942812872662326,
+    "new_no_other": 9752,
+    "new_no_other_peak": 1385,
+    "new_flagged": 3188,
+    "chance_other_weighted": 4.860151449588923
+   }
+  },
+  "second-stage order": {
+   "A": {
+    "n": 1972,
+    "own model": 933,
+    "new: other structure + density peak": 276,
+    "new: other structure": 175,
+    "new: density peak": 126,
+    "beside a modelled water": 172,
+    "new: no support": 290,
+    "beside_supported": 90,
+    "new": 867,
+    "new_other": 451,
+    "new_peak": 402,
+    "chance_matched": 7.551395822830204,
+    "new_no_other": 416,
+    "new_no_other_peak": 126,
+    "new_flagged": 577,
+    "chance_other_weighted": 5.854671280276817
+   },
+   "B": {
+    "n": 4796,
+    "own model": 1470,
+    "new: other structure + density peak": 345,
+    "new: other structure": 438,
+    "new: density peak": 448,
+    "beside a modelled water": 795,
+    "new: no support": 1300,
+    "beside_supported": 273,
+    "new": 2531,
+    "new_other": 783,
+    "new_peak": 793,
+    "chance_matched": 9.990966267022786,
+    "new_no_other": 1748,
+    "new_no_other_peak": 448,
+    "new_flagged": 1231,
+    "chance_other_weighted": 5.361615962070328
+   },
+   "C": {
+    "n": 5434,
+    "own model": 746,
+    "new: other structure + density peak": 154,
+    "new: other structure": 335,
+    "new: density peak": 529,
+    "beside a modelled water": 1048,
+    "new: no support": 2622,
+    "beside_supported": 218,
+    "new": 3640,
+    "new_other": 489,
+    "new_peak": 683,
+    "chance_matched": 10.757023193004164,
+    "new_no_other": 3151,
+    "new_no_other_peak": 529,
+    "new_flagged": 1018,
+    "chance_other_weighted": 4.850453296703297
+   },
+   "D": {
+    "n": 5185,
+    "own model": 147,
+    "new: other structure + density peak": 35,
+    "new: other structure": 143,
+    "new: density peak": 302,
+    "beside a modelled water": 563,
+    "new: no support": 3995,
+    "beside_supported": 59,
+    "new": 4475,
+    "new_other": 178,
+    "new_peak": 337,
+    "chance_matched": 9.456831271978906,
+    "new_no_other": 4297,
+    "new_no_other_peak": 302,
+    "new_flagged": 480,
+    "chance_other_weighted": 4.403340782122905
+   },
+   "All": {
+    "n": 17387,
+    "own model": 3296,
+    "new: other structure + density peak": 810,
+    "new: other structure": 1091,
+    "new: density peak": 1405,
+    "beside a modelled water": 2578,
+    "new: no support": 8207,
+    "beside_supported": 640,
+    "new": 11513,
+    "new_other": 1901,
+    "new_peak": 2215,
+    "chance_matched": 9.841837936668917,
+    "new_no_other": 9612,
+    "new_no_other_peak": 1405,
+    "new_flagged": 3306,
+    "chance_other_weighted": 4.864661686788847
+   }
+  }
+ },
+ "by_structure": {
+  "8OM1": {
+   "A": 314,
+   "B": 878,
+   "C": 1150,
+   "D": 1196
+  },
+  "7O71": {
+   "A": 295,
+   "B": 1019,
+   "C": 1155,
+   "D": 1024
+  },
+  "7R44": {
+   "A": 435,
+   "B": 961,
+   "C": 902,
+   "D": 880
+  },
+  "7ZMB": {
+   "A": 434,
+   "B": 965,
+   "C": 1120,
+   "D": 1036
+  },
+  "6YJ4": {
+   "A": 494,
+   "B": 973,
+   "C": 1107,
+   "D": 1049
+  }
+ },
+ "tie_to_published_list": {
+  "waters": 17387,
+  "structure": 0,
+  "rank": 0,
+  "x": 0,
+  "y": 0,
+  "z": 0,
+  "p": 0,
+  "score": 0,
+  "dist": 0,
+  "nearest_residue": 0,
+  "dist_nearest_atom": 0,
+  "density_unexplained": 0,
+  "class_unexplained": 0,
+  "evidence_not_from_flags": 0,
+  "density_own_peak": 2967,
+  "class_other_structure": 106,
+  "other_set": 437,
+  "other_flag": 250,
+  "rows": 0,
+  "published_deposited": 3296,
+  "published_deposited_with_peak": 17,
+  "class_here_other_structure": 64,
+  "class_here_no_evidence": 42,
+  "causes_yes_no": {
+   "near": 70,
+   "no_fit": 54,
+   "no_room": 40,
+   "not_carried": 72,
+   "other": 14
+  },
+  "causes_class": {
+   "near": 31,
+   "no_fit": 16,
+   "no_room": 13,
+   "not_carried": 39,
+   "other": 7
+  }
+ }
+}

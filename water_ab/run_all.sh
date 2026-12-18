@@ -113,5 +113,23 @@ python scripts/paper_test.py boost --ci-dir "$CI_DIR"                           
 python scripts/paper_test.py report --ci-dir "$CI_DIR"                            # -> results_cionly/paper_test/
 python scripts/paper_test.py selfcheck --ci-dir "$CI_DIR"
 
-# 10. the tables of README.md, between its two marker lines
+# 10. the final list across the five structures: sites, candidate new sites as viewer files, what each candidate would link (about 10 minutes;
+#     the three checks with --tamper take about an hour). Run the commands one after another. The scripts were written for the earlier list
+#     (EARLIER.md); ci_sites.py writes the final list in the layout they read. The earlier folders are not touched.
+python scripts/ci_sites.py compat --ci-dir "$CI_DIR"                              # -> data/cionly/sites_list, results_cionly/sites_list/
+python scripts/ci_sites.py check --tamper --rebuild --ci-dir "$CI_DIR"            # the same waters as results_cionly/waters, row by row
+NOTE="$(python scripts/ci_sites.py note)"                                         # the paragraph about the list that the three pages print
+L=(--ci-dir "$CI_DIR" --list data/cionly/sites_list --list-name results_cionly/waters --list-note "$NOTE")
+SI=("${L[@]}" --store data/cionly/sites_store --out results_cionly/sites --ci-scores data/cionly/scores/v2_B_h4.npz)
+CA=("${L[@]}" --sites results_cionly/sites --store data/cionly/sites_store --out results_cionly/candidates)
+WI=("${L[@]}" --candidates results_cionly/candidates --out results_cionly/wires)
+python scripts/sites.py carry "${SI[@]}"                                          # every water carried into the other four structures
+python scripts/sites.py run "${SI[@]}"                                            # -> results_cionly/sites/
+python scripts/candidates.py run "${CA[@]}"                                       # -> results_cionly/candidates/
+python scripts/wires.py run "${WI[@]}"                                            # -> results_cionly/wires/
+python scripts/sites.py check --tamper "${SI[@]}"
+python scripts/candidates.py check --tamper "${CA[@]}"
+python scripts/wires.py check --tamper "${WI[@]}"
+
+# 11. the tables of README.md, between its two marker lines
 python scripts/ci_only.py readme

@@ -5,7 +5,7 @@ The ranked water list (waterlist2.py) has one row per placed water and structure
 is listed twice. Here every water is carried into the other four structures with the local C-alpha fit of xstruct.py,
 and waters that land on each other are grouped into one site.
 
-  water    a placed water of the second-stage list (results_waters_stage2), or a deposited water of a structure
+  water    a placed water of the second-stage list (--list; results_waters_stage2 by default), or a deposited water of a structure
   link     two waters of different structures: one, carried into the other's structure, lies within 1 A of it
            (LINK_R); a placed and a deposited water of the same structure within 1 A
   site     a group of linked waters. Links are added shortest first, and a link that would put two placed waters, or
@@ -425,13 +425,21 @@ def tested_carry(N, Cy, s):
 
 
 def first_stage(a):
+    if getattr(a, "ci_scores", ""):  # the networks trained on Complex I only (ci_sites.py), instead of the stored X-ray-trained ones
+        import ci_sites
+        return {c["pid"]: c for c in ci_sites.parts(a.features, a.ci_scores)}
     return {c["pid"]: c for c in load_part(SimpleNamespace(runs=a.base_runs, cache=a.cache, features=a.features), a.tag, a.arch, "ci_out")}
 
 
-def random_order(c, pid, j):
-    """the first stage's p >= 0.5 points of one structure placed in a random order (the same draws as waterlist2.py)"""
+def random_acc(c, pid, j):
+    """the first stage's p >= 0.5 points of one structure placed in a random order (the same draws as waterlist2.py) -> their indices"""
     pool = np.flatnonzero(ens_p(c["m"]) >= 0.5)
-    return c["xyz"][greedy(c["xyz"], pool[np.random.default_rng(zlib.crc32(f"{pid}random{j}".encode())).permutation(len(pool))], MIN_SEP)].astype(np.float64)
+    return greedy(c["xyz"], pool[np.random.default_rng(zlib.crc32(f"{pid}random{j}".encode())).permutation(len(pool))], MIN_SEP)
+
+
+def random_order(c, pid, j):
+    """those points' coordinates"""
+    return c["xyz"][random_acc(c, pid, j)].astype(np.float64)
 
 
 def random_nodes(X, N, Cy, parts, j):
@@ -650,7 +658,8 @@ def cmd_run(a):
     Cy, parts = load_carry(a), first_stage(a)
     ctx = context(N, Cy, parts)
     S, W = build(N, Cy, ctx, all_links(N, Cy))
-    J = {"settings": {"link_radius": LINK_R, "list": a.list, "n_null": N_NULL, "n_random": N_RANDOM, "draws": DRAWS}, "controls": controls(a, X, N, Cy, parts)}
+    J = {"settings": {"link_radius": LINK_R, "list": a.list_name or a.list, **({"list_note": a.list_note, "page": 2, "list_folder": a.list, "first_stage_scores": a.ci_scores} if a.list_note else {}), "n_null": N_NULL, "n_random": N_RANDOM,
+                      "draws": DRAWS}, "controls": controls(a, X, N, Cy, parts)}
     write_out(a.out, S, W, J, md="")
     J["tables"] = tables(*read_out(a.out), J["controls"])
     write_out(a.out, S, W, J)
@@ -917,9 +926,13 @@ def render_md(S, W, J):
         return ""
     T, D = J["tables"], J["controls"]
     lk, cl = D["links"], T["classes"]
+    # page 2 (a list given with --list-note): three sentences that were worded for the older list's numbers give the numbers instead.
+    # Pages without the mark keep their sentences, so the older folders still equal their rendering.
+    v2 = J["settings"].get("page", 1) >= 2
     L = ["# Water sites across the five Complex I structures", "",
          f"{D['waters']['placed']} placed waters (the second-stage list, `{J['settings']['list']}`) and {D['waters']['deposited']} deposited waters, "
          f"grouped into **{D['sites']} sites**. A site holds at most one placed and one deposited water per structure.", "",
+         *([J["settings"]["list_note"], ""] if J["settings"].get("list_note") else []),
          f"Two waters are linked when one, carried into the other's structure by a local C-alpha fit, lies within {J['settings']['link_radius']:.0f} A of it "
          f"(or a placed and a deposited water of one structure within {J['settings']['link_radius']:.0f} A). {lk['n']} links. Linked without a rule, "
          f"{lk['plain_sites_with_two_of_a_kind']} groups ({lk['waters_in_them']} waters) would hold two waters of one structure; adding links shortest "
@@ -967,8 +980,11 @@ def render_md(S, W, J):
           f"| cannot be compared (no fit) | {sn['cells'].get('not comparable', 0)} |", f"| no room (a protein atom within 2 A) | {sn['cells'].get('no room', 0)} |",
           f"| room | {rtot} |"] + [f"| - {k} | {v} ({pct(v, rtot)}%) |" for k, v in sn["room"].items()]
     L += ["", f"{sn['sites_with_a_water_near_elsewhere']} of these sites have a water of another structure within 2.4 A of the carried position; "
-          f"{sn['sites_not_comparable']} cannot be compared with any other structure. 'Room without a water' is rarely a disagreement: the place is mostly outside the other "
-          "structure's search grid, or its water sits 1 to 2.4 A away."]
+          f"{sn['sites_not_comparable']} cannot be compared with any other structure. " + (
+              "'Room without a water' is rarely a disagreement: the place is mostly outside the other structure's search grid, or its water sits 1 to 2.4 A away." if not v2 else
+              f"In {pct(rtot - sn['room'].get('scored below 0.5', 0) - sn['room'].get('open', 0), rtot)}% of the room cells the place is outside the other structure's search "
+              f"grid or a water of that structure lies within 2.4 A; in {pct(sn['room'].get('scored below 0.5', 0) + sn['room'].get('open', 0), rtot)}% that structure's own "
+              "networks score the place below 0.5 or leave it open, which is a disagreement between the two lists.")]
     m = T["modelled_elsewhere"]
     L += ["", "## New waters that another structure models, per water and per site", "",
           "| | waters (rows of the list) | sites | of those sites, placed in 2+ structures |", "|---|---|---|---|"]
@@ -1001,7 +1017,9 @@ def render_md(S, W, J):
           "|---|---|---|---|"]
     L += [f"| {r} A | {v['tested']:.1f} | {v['random order']:.1f} | {v['random cavity points']:.1f} |" for r, v in T["by_radius"].items()]
     sd = T["site_vs_direct"]
-    L += ["", "The lists agree on where water is; the order adds agreement on the exact position (within 1 A), and nothing at 2 A.", "",
+    L += ["", "The lists agree on where water is; the order adds agreement on the exact position (within 1 A), and nothing at 2 A." if not v2 else
+          "The lists minus the random order of the same structure, in points (from the rounded numbers of the table): "
+          + ", ".join(f"{round(v['tested'], 1) - round(v['random order'], 1):+.1f} at {r} A" for r, v in T["by_radius"].items()) + ".", "",
           f"Counted by site instead (the table files): {pct(sd['site_placed_1'], sd['site_comparable'])}% of {sd['site_comparable']} comparable waters share their site with a "
           f"placed water of another structure (direct count above: {pct(sd['direct_placed_1'], sd['direct_comparable'])}% of {sd['direct_comparable']}). A site also joins waters "
           "through a deposited water or a third structure, so it counts more.", "",
@@ -1055,7 +1073,10 @@ def render_md(S, W, J):
     for k, name in (("internal", "inside a cavity (the waters the model is scored on)"), ("other", "outside the cavities")):
         L.append(f"| {name} | {d[k]['all']} | " + " | ".join(f"{d[k].get(x, 0)} ({pct(d[k].get(x, 0), d[k]['all'])}%)" for x in kinds) + " |")
     ti = d["tied"]
-    L += ["", "Misses are positional, not absences. By site the same waters read:", "",
+    miss = d["internal"]["all"] - d["internal"].get("within 1 A", 0)
+    L += ["", "Misses are positional, not absences. By site the same waters read:" if not v2 else
+          f"Of the {miss} deposited waters inside a cavity that are not recovered, {d['internal'].get('1 to 2.4 A', 0)} ({pct(d['internal'].get('1 to 2.4 A', 0), miss)}%) have a "
+          "placed water of their structure 1 to 2.4 A away. By site the same waters read:", "",
           "| Deposited waters | placed water of the structure in the site, within 1 A | in the site, further | site placed only in another structure | site placed nowhere |",
           "|---|---|---|---|---|"]
     for k, name in (("internal", "inside a cavity"), ("other", "outside the cavities")):
@@ -1501,5 +1522,9 @@ if __name__ == "__main__":
     ap.add_argument("--tag", default="shellhn")
     ap.add_argument("--arch", default="h4")
     ap.add_argument("--tamper", action="store_true", help="check: also build broken copies of the files and require the check to fail on each")
+    ap.add_argument("--ci-scores", default="", help="first-stage scores of the networks trained on Complex I only (data/cionly/scores/v2_B_h4.npz), for the room test "
+                                                    "and the random-order lists; default: the stored scores of --tag and --arch")
+    ap.add_argument("--list-name", default="", help="the list's name in the pages and file headers (default: --list)")
+    ap.add_argument("--list-note", default="", help="a paragraph about the list, printed under the page's first paragraph")
     a = ap.parse_args()
     {"carry": cmd_carry, "pilot": cmd_pilot, "run": cmd_run, "report": cmd_report, "check": cmd_check}[a.cmd](a)

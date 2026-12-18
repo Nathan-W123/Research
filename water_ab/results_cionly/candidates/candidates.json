@@ -1,0 +1,333 @@
+{
+ "settings": {
+  "sites": "results_cionly/sites",
+  "list": "data/cionly/sites_list",
+  "min_sep": 2.4,
+  "r_polar": 3.5,
+  "r_carbon": 3.0
+ },
+ "chance": {
+  "sites": {
+   "2+": [
+    1164,
+    1209,
+    1226
+   ],
+   "3+": [
+    259,
+    266,
+    273
+   ],
+   "seen_3+": 317
+  },
+  "far_from_any_deposited": {
+   "2+": [
+    963,
+    1008,
+    1012
+   ],
+   "3+": [
+    221,
+    221,
+    226
+   ],
+   "seen_3+": 269
+  }
+ },
+ "peak_chance": {
+  "A": 7.551395822830204,
+  "B": 9.990966267022786,
+  "C": 10.757023193004164,
+  "D": 9.456831271978906
+ },
+ "reference": {
+  "internal": {
+   "n": 4050,
+   "carbon_within_3": 71,
+   "no_polar_within_3.5": 216
+  },
+  "all": {
+   "n": 7334,
+   "carbon_within_3": 145,
+   "no_polar_within_3.5": 369
+  }
+ },
+ "position_test": {
+  "deposited water in the site": {
+   "n": 3170,
+   "grid point": 0.6131276135785768,
+   "mean": 0.5364617695230915,
+   "grid_within_1": 85.55205047318613,
+   "mean_within_1": 89.81072555205047,
+   "mean_closer_pct": 61.703470031545734
+  },
+  "... one other structure averaged in": {
+   "n": 975,
+   "grid point": 0.6261653136353061,
+   "mean": 0.5392001887091838,
+   "grid_within_1": 89.53846153846153,
+   "mean_within_1": 92.71794871794872,
+   "mean_closer_pct": 62.46153846153846
+  },
+  "... the mean lies closer than 2.4 A to the protein": {
+   "n": 136,
+   "grid point": 0.6357122662255736,
+   "mean": 0.6270846487341573,
+   "grid_within_1": 88.23529411764706,
+   "mean_within_1": 82.35294117647058,
+   "mean_closer_pct": 48.529411764705884
+  },
+  "nearest deposited water within 2.4 A of the grid point": {
+   "n": 4179,
+   "grid point": 0.7521043810536124,
+   "mean": 0.6738524027291116,
+   "grid_within_1": 65.35056233548696,
+   "mean_within_1": 68.10241684613544,
+   "mean_closer_pct": 55.27638190954774
+  },
+  "... one other structure averaged in ": {
+   "n": 1497,
+   "grid point": 0.8439105402825623,
+   "mean": 0.7765796280267204,
+   "grid_within_1": 58.517034068136276,
+   "mean_within_1": 60.45424181696727,
+   "mean_closer_pct": 54.90981963927856
+  },
+  "by_structure": {
+   "8OM1": {
+    "n": 1095,
+    "grid point": 0.5932309836817228,
+    "mean": 0.5213198750604453,
+    "grid_within_1": 87.76255707762557,
+    "mean_within_1": 91.5068493150685,
+    "mean_closer_pct": 61.278538812785385
+   },
+   "7O71": {
+    "n": 773,
+    "grid point": 0.5832203700146329,
+    "mean": 0.5153429476068915,
+    "grid_within_1": 87.45148771021992,
+    "mean_within_1": 91.97930142302717,
+    "mean_closer_pct": 61.83699870633894
+   },
+   "7R44": {
+    "n": 552,
+    "grid point": 0.5755436369730909,
+    "mean": 0.49821137616493294,
+    "grid_within_1": 87.31884057971014,
+    "mean_within_1": 91.12318840579711,
+    "mean_closer_pct": 61.59420289855072
+   },
+   "7ZMB": {
+    "n": 596,
+    "grid point": 0.6781190162332656,
+    "mean": 0.6233354919785304,
+    "grid_within_1": 80.87248322147651,
+    "mean_within_1": 84.73154362416108,
+    "mean_closer_pct": 61.241610738255034
+   },
+   "6YJ4": {
+    "n": 154,
+    "grid point": 0.8035532594334103,
+    "mean": 0.6926715266832661,
+    "grid_within_1": 72.07792207792207,
+    "mean_within_1": 81.81818181818183,
+    "mean_closer_pct": 66.23376623376623
+   }
+  },
+  "one_other_pct": {
+   "test": 30.757097791798106,
+   "candidates": 66.79209783631232
+  },
+  "candidates_mean_within_2.4_of_protein": 181,
+  "candidates": 3189,
+  "maps": {
+   "test": {
+    "n": 3170,
+    "mean_higher_pct": 59.968454258675074,
+    "lo": 58.26280767974803,
+    "hi": 61.67410083760212
+   },
+   "candidates": {
+    "n": 3189,
+    "mean_higher_pct": 50.642834744434,
+    "lo": 48.907581281227394,
+    "hi": 52.378088207640594
+   }
+  }
+ },
+ "tables": {
+  "sites": 1371,
+  "groups": {
+   "1": 225,
+   "2": 251,
+   "3": 895
+  },
+  "chains": {
+   "t": 189,
+   "u": 208,
+   "v": 765,
+   "0": 209
+  },
+  "near_by_group": {
+   "1": 36,
+   "2": 43,
+   "3": 130
+  },
+  "tier_AB": 476,
+  "far_from_any_deposited": 1162,
+  "three_plus": 317,
+  "far_three_plus": 269,
+  "by_n_placed": {
+   "2": 1054,
+   "3": 210,
+   "4": 68,
+   "5": 39
+  },
+  "by_n_lineages": {
+   "1": 829,
+   "2": 430,
+   "3": 112
+  },
+  "group_1_by_n_lineages": {
+   "1": 144,
+   "2": 58,
+   "3": 23
+  },
+  "one_lineage": {
+   "7O71+6YJ4": 513,
+   "8OM1+7R44": 316
+  },
+  "group_1_peak_in_another_structure": 36,
+  "spread_over_1.5": 25,
+  "near_pairs": {
+   "pairs": 94,
+   "sites": 175
+  },
+  "by_structure": {
+   "8OM1": {
+    "placed": 547,
+    "t": 66,
+    "u": 76,
+    "v": 338,
+    "0": 67,
+    "tier_AB": 90,
+    "density_peak": 63,
+    "tier_AB_and_peak": 16,
+    "score_0.5": 45,
+    "room": 266,
+    "no room": 173,
+    "not comparable": 385
+   },
+   "7O71": {
+    "placed": 854,
+    "t": 135,
+    "u": 135,
+    "v": 451,
+    "0": 133,
+    "tier_AB": 208,
+    "density_peak": 209,
+    "tier_AB_and_peak": 79,
+    "score_0.5": 99,
+    "room": 265,
+    "no room": 95,
+    "not comparable": 157
+   },
+   "7R44": {
+    "placed": 549,
+    "t": 73,
+    "u": 80,
+    "v": 321,
+    "0": 75,
+    "tier_AB": 123,
+    "density_peak": 60,
+    "tier_AB_and_peak": 45,
+    "score_0.5": 72,
+    "room": 309,
+    "no room": 177,
+    "not comparable": 336
+   },
+   "7ZMB": {
+    "placed": 423,
+    "t": 54,
+    "u": 75,
+    "v": 221,
+    "0": 73,
+    "tier_AB": 104,
+    "density_peak": 49,
+    "tier_AB_and_peak": 20,
+    "score_0.5": 55,
+    "room": 493,
+    "no room": 258,
+    "not comparable": 197
+   },
+   "6YJ4": {
+    "placed": 832,
+    "t": 129,
+    "u": 128,
+    "v": 434,
+    "0": 141,
+    "tier_AB": 241,
+    "density_peak": 119,
+    "tier_AB_and_peak": 64,
+    "score_0.5": 133,
+    "room": 275,
+    "no room": 108,
+    "not comparable": 156
+   }
+  },
+  "placed": {
+   "n": 3205,
+   "by_chain": {
+    "t": 457,
+    "u": 494,
+    "v": 1765,
+    "0": 489
+   },
+   "score_below_0.5_by_chain": {
+    "t": 270,
+    "u": 326,
+    "v": 1765,
+    "0": 440
+   },
+   "chain_t_own_tier_AB_and_peak": 188,
+   "chain_t_own_tier_AB": 332,
+   "closest_protein": 2.40011,
+   "closest_water": 2.406,
+   "carbon_within_3": 986,
+   "no_polar_within_3.5": 146,
+   "nearest_is_hetero": 88,
+   "by_tier": {
+    "A": {
+     "n": 173,
+     "density_peak": 60
+    },
+    "B": {
+     "n": 593,
+     "density_peak": 164
+    },
+    "C": {
+     "n": 974,
+     "density_peak": 183
+    },
+    "D": {
+     "n": 1465,
+     "density_peak": 93
+    }
+   }
+  },
+  "room": {
+   "n": 1608,
+   "by_reason": {
+    "placed water within 2.4 A": 511,
+    "scored below 0.5": 460,
+    "outside the search grid": 448,
+    "deposited water within 2.4 A": 162,
+    "open": 27
+   },
+   "carbon_within_3": 1252,
+   "carbon_within_2.6": 653,
+   "no_polar_within_3.5": 204
+  }
+ }
+}

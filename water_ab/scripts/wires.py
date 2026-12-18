@@ -6,7 +6,7 @@ Network of one structure: titratable side chains (Asp, Glu, His, Lys, Arg, Tyr: 
 the deposited waters. Two of them are linked when two such atoms lie within 3.5 A. The models carry no hydrogens, so
 a link is a distance, not a proven hydrogen bond. A group is a connected part of this network.
 
-Every candidate water (results_candidates: the waters a structure itself places in the 715 candidate sites) is tested
+Every candidate water (--candidates: the waters a structure itself places in the candidate sites) is tested
 alone against the network of its structure:
   apart            no link
   one group        links to one group
@@ -91,6 +91,8 @@ TCOUNT = ("joins at 3.5 A",) + TESTS[:2] + ("all three cut-offs",) + TESTS[2:] +
 SURR = ("n", "carbon within 3 A", "no polar atom within 3.5 A", "a polar atom within 3.0 A", "no deposited water within 3.5 A")
 NEWLIST = ("new: no support", "new: density peak")  # list evidence of a new placed water that no structure models
 MERGED = ("groups", "groups that hold a titratable residue", "groups that hold a titratable residue of the membrane-arm core")
+# names in the pages and file headers; main() sets them from the arguments
+NAMES = {"list": "results_waters_stage2", "candidates": "results_candidates", "wires": "results_wires", "cand_rel": "../results_candidates", "note": ""}
 WATER = ("site", "structure", "chain", "resnum", "site_group", "x", "y", "z", "score", "tier", "density_peak", "protein_chain", "subunit", "molecule", "arm_core",
          "n_links", "links", "n_groups", "n_titr_groups", "class", "joins_titratable", "lone_groups", "second_group", "group_sizes", "residues_linked", "chain_with",
          "class_3.2", "class_3.8", "class_groups_4.0", "class_other_polar", "firm", "firm_titratable", "joins_titratable_DEHK", "class_extended",
@@ -767,6 +769,19 @@ def where(x, lo, hi):
     return "inside" if lo <= x <= hi else ("above" if x > hi else "below")
 
 
+def headline(side, old=False):
+    """the short answer's second point, by where the candidates' rate lies in the range of the same-surroundings points -> (first sentence, conclusion).
+    old: the page of the older list (no --list-note), whose rate was inside the range; kept word for word."""
+    if old:
+        return ("That is the rate of any cavity point with the same surroundings.",
+                "So the candidate sites hold no more linking positions than their surroundings predict, and a join is not evidence that the water is there.")
+    first = {"inside": "That is the rate of cavity points with the same surroundings.", "below": "That is below the rate of cavity points with the same surroundings.",
+             "above": "That is above the rate of cavity points with the same surroundings."}[side]
+    return first, {"above": "So the candidate sites hold more linking positions than their surroundings predict; that alone is not evidence that a water is there.",
+                   "below": "So the candidate sites hold fewer linking positions than their surroundings predict, and a join is not evidence that the water is there.",
+                   "inside": "So the candidate sites hold no more linking positions than their surroundings predict, and a join is not evidence that the water is there."}[side]
+
+
 def weighted(ref, cand, k):
     """the rate of the reference row (column k: 1 joins, 2 joins titratable) at the candidates' mix of nearby waters, %"""
     n = sum(r[0] for r in cand)
@@ -796,8 +811,9 @@ def render_md(W, S, J):
     su, ch, f, ts, rt, bw = t["surroundings"], t["chemistry"], t["extended"], t["tests"], t["residue_types"], t["by_nearby_waters"]
     m = J["position"]["matrix"]
     L = ["# Water wires: which candidate waters would link parts of the hydrogen-bond network", "",
-         f"Made by `scripts/wires.py run` from `results_candidates` (the {ca[0]:,} waters that the five Complex I structures place in the "
+         f"Made by `scripts/wires.py run` from `{NAMES['candidates']}` (the {ca[0]:,} waters that the five Complex I structures place in the "
          f"{t['sites']['sites']} candidate sites) and the five deposited models. All counts are recomputed by `scripts/wires.py check`.", "",
+         *([NAMES["note"], ""] if NAMES["note"] else []),
          "## What is measured", "",
          f"- **Network of a structure:** its titratable side chains ({st['residues']}; side-chain N and O atoms) and its deposited waters. "
          f"Two of them are linked when two such atoms lie within {st['cut-off']} A. The models have no hydrogens: a link is a distance, not a proven hydrogen bond.",
@@ -808,7 +824,7 @@ def render_md(W, S, J):
          "- **Reference rows.** *Deposited waters, each left out*: taken out of the network and tested at its own position; *deposited internal waters* are those "
          "inside a cavity (the positives of the training data). *Real waters at the list's grid points*: placed waters that sit on a deposited water (list evidence "
          "\"own model\"), tested at the list's grid point with that water taken out. *New placed waters outside the candidate sites*: the list's other new waters, "
-         "placed by one structure only.",
+         + ("placed by one structure only." if not NAMES["note"] else "placed by one structure only or in a site that holds a deposited water."),
          f"- **Random rows.** *Random cavity points*: grid points under the candidates' rules ({st['spacing']} A from every model atom and every deposited water, "
          f"{st['spacing']} A apart), one per candidate in the same structure and region, {st['draws']} draws. *Same number of polar atoms*: also the candidate's number "
          f"of N and O atoms within {R_POLAR} A. *Same surroundings*: also the same carbon contact (a carbon within {R_CARBON} A or not), a polar atom within {R_CLOSE} A "
@@ -818,10 +834,13 @@ def render_md(W, S, J):
          f"{R_GROUPS} A (the water's own links stay at {st['cut-off']} A); other polar atoms of the model (backbone, other side chains, ligands) counted as connectors "
          "between the nodes they lie within 3.5 A of.",
          "- A call says that a water at this grid point could link the groups. It does not show that the water is there or that protons move along it.",
-         f"- The cut-off ({st['cut-off']} A) and the residue set were fixed before the first run. The same-surroundings row, the firmness tests and Tables 2, 6 and 7 "
-         "were added after an independent review of the first version.", "",
+         f"- The cut-off ({st['cut-off']} A) and the residue set were fixed before the first run. " + (
+             "The same-surroundings row, the firmness tests and Tables 2, 6 and 7 were added after an independent review of the first version." if not NAMES["note"] else
+             "The rows, tests and tables are the script's as it stands; none was added or changed for this list."), "",
          "## Short answer", ""]
     ra, rm = rns["all"], rns[ARM]
+    side = where(float(f1(ca, 3)), *ra["mid95_joins"])
+    hl = headline(side, old=not NAMES["note"])
     fa, fm = ts[CAND]["all"], ts[CAND][ARM]
     sa = su[CAND]["all"]
     sr, sg = su[RND]["all"], su[GRID]["all"]
@@ -829,18 +848,23 @@ def render_md(W, S, J):
     site = t["sites"]
     L += [f"- **{ca[3]} of {ca[0]:,} candidate waters ({f1(ca, 3)}%) would join two or more groups; {cm[3]} of {cm[0]} ({f1(cm, 3)}%) in the membrane-arm core.** "
           f"{ca[4]} join titratable residues ({cm[4]} in the core).",
-          f"- **That is the rate of any cavity point with the same surroundings.** Random cavity points with the same carbon contact, polar atoms and nearby waters "
+          f"- **{hl[0]}** Random cavity points with the same carbon contact, polar atoms and nearby waters "
           f"join at {f1(ra['counts'], 3)}% ({ra['mid95_joins'][0]}-{ra['mid95_joins'][1]}); in the membrane-arm core {f1(rm['counts'], 3)}% "
           f"({rm['mid95_joins'][0]}-{rm['mid95_joins'][1]}). The candidates' {f1(ca, 3)}% is {where(float(f1(ca, 3)), *ra['mid95_joins'])} that range, "
-          f"and their {f1(cm, 3)}% in the core is {where(float(f1(cm, 3)), *rm['mid95_joins'])} the core's range. So the candidate sites hold no more linking positions than their surroundings predict, "
-          "and a join is not evidence that the water is there. The list says what each candidate would link if it is a water.",
+          f"and their {f1(cm, 3)}% in the core is {where(float(f1(cm, 3)), *rm['mid95_joins'])} the core's range. {hl[1]} "
+          "The list says what each candidate would link if it is a water.",
           f"- Unmatched random cavity points join at {f1(rnd['all']['counts'], 3)}% ({rnd['all']['mid95_joins'][0]}-{rnd['all']['mid95_joins'][1]}), but they are not places "
           f"a water would sit: {pct(sr[1], sr[0])}% have a carbon within {R_CARBON} A, against {pct(sa[1], sa[0])}% of the candidates (Table 2). "
-          "The first version of this analysis compared with them and read the difference as a signal.",
-          f"- Real waters at the list's grid points join at {f1(grd['all']['counts'], 3)}%. Most of the gap is the number of modelled waters around them: "
+          + ("The first version of this analysis compared with them and read the difference as a signal." if not NAMES["note"] else
+             "They are not the comparison used here."),
+          f"- Real waters at the list's grid points join at {f1(grd['all']['counts'], 3)}%. " + ("Most of the gap is the number of modelled waters around them: " if not NAMES["note"] else
+             f"Of the gap to the candidates ({float(f1(grd['all']['counts'], 3)) - float(f1(ca, 3)):.1f} points), {float(f1(grd['all']['counts'], 3)) - round(wj, 1):.1f} points go "
+             "with the number of modelled waters around them: ") +
           f"{100 - pct(sg[4], sg[0]):.1f}% have a deposited water within {R_POLAR} A, against {100 - pct(sa[4], sa[0]):.1f}% of the candidates. At the candidates' mix of nearby waters "
           f"the real waters would join at {wj:.1f}% (Table 6). New placed waters outside the candidate sites join at {f1(new['all']['counts'], 3)}%: "
-          "agreement between structures does not raise the rate.",
+          + ("agreement between structures does not raise the rate." if not NAMES["note"] else
+             f"the candidates' {f1(ca, 3)}% is {'higher' if float(f1(ca, 3)) > float(f1(new['all']['counts'], 3)) else 'not higher'}, so being placed by two or more structures "
+             f"{'goes with a higher rate' if float(f1(ca, 3)) > float(f1(new['all']['counts'], 3)) else 'does not raise the rate'}."),
           f"- **Firm joins: {fa['joins'][6]} of the {fa['joins'][0]}** ({fm['joins'][6]} of {fm['joins'][0]} in the membrane-arm core); {fa['titratable'][6]} of them join "
           f"titratable residues ({fm['titratable'][6]} in the core, {rt[ARM]['firm, joins titratable residues, also without Arg and Tyr']} of these also when Arg and Tyr are "
           f"not counted). Same-surroundings points: {ts[RNS]['all']['joins'][6]:.1f} firm joins ({ts[RNS]['all']['mid95 firm, joins'][0]}-{ts[RNS]['all']['mid95 firm, joins'][1]}) "
@@ -1001,7 +1025,7 @@ def render_md(W, S, J):
                  f"{pct(e['density peak by chance'], e['n'])} | {pct(e['own score 0.5 or more'], e['n'])} | {pct(e['tier A or B'], e['n'])} |")
     ref = t["reference"]
     L += [f"| deposited internal waters | {ref['n']:,} | {pct(ref['carbon within 3 A'], ref['n'])} | {pct(ref['no polar atom within 3.5 A'], ref['n'])} | | | | |", "",
-          "Density peak by chance: the water list's level for random cavity points, by tier, weighted to these waters (results_waters_stage2). "
+          f"Density peak by chance: the water list's level for random cavity points, by tier, weighted to these waters ({NAMES['list']}). "
           "The rows overlap: firm joins and joins of titratable residues are among the joins.", "",
           "## Membrane-arm core: candidate waters that would join titratable residues", "",
           "Firm joins first, then chain t, u, v, 0 and the number of structures in which the site joins. The full list is `wire_waters.csv`. "
@@ -1016,19 +1040,22 @@ def render_md(W, S, J):
           f"{w['group_sizes'].replace(' | ', ' / ')} | {'yes' if w['firm_titratable'] else 'no'} | {fails(w)} | {'yes' if w['joins_titratable_DEHK'] else 'no'} | "
           f"{'yes' if w['class_extended'] == KLASS[2] else 'no'} |" for w in top]
     L += ["", "## Files", "",
-          "- `wire_waters.csv`: one row per candidate water: site, structure, chain letter and residue number in `results_candidates/<ID>_candidates.pdb`, "
+          f"- `wire_waters.csv`: one row per candidate water: site, structure, chain letter and residue number in `{NAMES['candidates']}/<ID>_candidates.pdb`, "
           "subunit, every link with its distance, the groups it touches and their sizes, class, class under each test, `firm`, `firm_titratable`, "
           "`joins_titratable_DEHK` (without Arg and Tyr), class with the extended network, and its surroundings (`n_waters_near`: deposited waters within 3.5 A, 2 = two or more). "
           "`site_group` is the candidate files' evidence group of the site (1-3), not a group of the network.",
           "- `wire_sites.csv`: one row per candidate site: in which structures its water joins groups, and in which the join is firm.",
           "- `<ID>_wires.pml`: PyMOL script; shows the joining candidates of the structure with the residues and waters they link (selection `firm`: larger spheres). "
           "Dashes go to every network atom within 3.5 A; the table lists one link per residue, to its closest atom.",
-          "- `example_<site>_<ID>.png`: one firm membrane-arm join drawn with `wires.py figure`.",
+          *([] if NAMES["note"] else ["- `example_<site>_<ID>.png`: one firm membrane-arm join drawn with `wires.py figure`."]),
           "- `wires.json`: every number of this file.", "",
           "## Limits", "",
           "- Links are distances between heavy atoms at grid positions; no hydrogens, no angles, no energies.",
           "- The same-surroundings points share four properties with the candidates. They were not scored by the network and may differ in others "
-          "(for example the Dowser energy), so the comparison says that these four properties are enough to give the candidates' rate, not that nothing else matters.",
+          "(for example the Dowser energy), so the comparison says " + (
+              "that these four properties are enough to give the candidates' rate, not that nothing else matters." if not NAMES["note"] or side == "inside" else
+              f"that points with these four properties join {'more' if side == 'below' else 'less'} often than the candidates, not why: something the four properties do not "
+              f"capture goes with the candidates' {'lower' if side == 'below' else 'higher'} rate."),
           "- The deposited networks differ in how many waters they hold (Table 4). In a sparse model a candidate has fewer waters to link to and more groups are left "
           "apart; the extended-network row of Table 9 shows how much that moves the calls.",
           "- Only titratable side chains and waters are nodes. Backbone atoms and other polar side chains enter only in the fourth test; Table 9 shows the rates with "
@@ -1038,7 +1065,7 @@ def render_md(W, S, J):
           "- Agreement between lineages is limited by the site table: its sequence match (xstruct.py) leaves these ND subunits without a partner chain "
           "(structure > structure): " + (", ".join(st["not paired by the sequence match"]) or "none") + ". Sites there are compared across those structures only "
           "through the C-alpha atoms of neighbouring chains.",
-          "- Candidate waters are predictions; most have no support beyond the model and the agreement between structures (results_candidates). "
+          f"- Candidate waters are predictions; most have no support beyond the model and the agreement between structures ({NAMES['candidates']}). "
           "Nothing here adds support for a single one of them."]
     return "\n".join(L) + "\n"
 
@@ -1052,9 +1079,9 @@ def pml_text(pid, W):
         return " or ".join(f"(chain {c} and resi {'+'.join(str(n) for n in sorted(v))})" for c, v in sorted(by.items())) or "none"
     titr = " or ".join(f"(resn {r} and name {'+'.join(n)})" for r, n in TITR.items())
     first = ([w for w in ww if w["arm_core"] and w["firm_titratable"]] or [w for w in ww if w["arm_core"] and w["firm"]] or [w for w in ww if w["arm_core"]] or ww or [None])[0]
-    L = [f"# PyMOL: candidate waters of {pid} that would join two or more groups of the hydrogen-bond network (results_wires/wires.md).",
+    L = [f"# PyMOL: candidate waters of {pid} that would join two or more groups of the hydrogen-bond network ({NAMES['wires']}/wires.md).",
          f"# Run in this folder: pymol {pid}_wires.pml", f"fetch {pid}, deposited, async=0", f"# or: load /your/path/{pid}.pdb, deposited",
-         f"load ../results_candidates/{pid}_candidates.pdb, cand", "hide everything, cand",
+         f"load {NAMES['cand_rel']}/{pid}_candidates.pdb, cand", "hide everything, cand",
          f"select joins, cand and ({sel(ww)})",
          f"select joins_titr, cand and ({sel([w for w in ww if w['joins_titratable'] == 1])})",
          f"select joins_arm, cand and ({sel([w for w in ww if w['arm_core']])})",
@@ -1429,7 +1456,7 @@ def diff(x, y, path=""):
 def local_paths(a, p, text):
     """the script with the deposited model and the candidate file read from disk instead of fetched"""
     model, cand = os.path.abspath(os.path.join(a.ci_dir, p + ".pdb")), os.path.abspath(a.candidates) + os.sep
-    return text.replace(f"fetch {p}, deposited, async=0", f"load {model}, deposited").replace("load ../results_candidates/", f"load {cand}")
+    return text.replace(f"fetch {p}, deposited, async=0", f"load {model}, deposited").replace(f"load {NAMES['cand_rel']}/", f"load {cand}")
 
 
 def pymol_run(a, p, text):
@@ -1491,11 +1518,11 @@ def run_checks(a, d, F):
     keys = ("site", "structure", "chain", "resnum", "x", "y", "z", "score", "tier", "density_peak", "n_polar", "dist_carbon")
     bad = [] if same else [f"{len(W)} water rows, {len(cand)} candidate waters"]
     n = sum(any(str(w[k]) != str(r[k]) for k in keys) or str(w["site_group"]) != str(r["group"]) for w, r in zip(W, cand))
-    bad += [f"{n} water rows differ from results_candidates"] if n else []
+    bad += [f"{n} water rows differ from {NAMES['candidates']}"] if n else []
     n = (len(S) != len(G["sites"])) + sum(any(str(s[k]) != str(c[k]) for k in ("site", "chain", "n_placed", "placed_in", "n_lineages")) or str(s["site_group"]) != str(c["group"])
                                           for s, c in zip(S, G["sites"]))
-    bad += [f"{n} site rows differ from results_candidates"] if n else []
-    add("one row per candidate water and per candidate site, copied columns equal to results_candidates", "; ".join(bad), f"{len(W)} waters, {len(S)} sites")
+    bad += [f"{n} site rows differ from {NAMES['candidates']}"] if n else []
+    add(f"one row per candidate water and per candidate site, copied columns equal to {NAMES['candidates']}", "; ".join(bad), f"{len(W)} waters, {len(S)} sites")
     if not same:
         return res + [("the other lines need one row per candidate water", False, "not run")]
 
@@ -1850,6 +1877,13 @@ def cmd_check(a):
     for k, (name, ok, detail) in enumerate(res):
         print(f"{k + 1:2d} [{'ok' if ok else 'FAIL'}] {name}" + (f" - {detail}" if detail else ""), flush=True)
     good = all(ok for _, ok, _ in res)
+    hd = {side: headline(side) for side in ("inside", "below", "above")}
+    ok_h = (where(5.0, 4.0, 6.0), where(3.9, 4.0, 6.0), where(6.1, 4.0, 6.0)) == ("inside", "below", "above") and len({h[0] for h in hd.values()}) == 3 \
+        and "below" in hd["below"][0] and "above" in hd["above"][0] and "no more" in hd["inside"][1] and "fewer" in hd["below"][1] and "hold more" in hd["above"][1] and len({h[1] for h in hd.values()}) == 3 \
+        and headline("below", old=True) == headline("above", old=True)
+    print(f"   [{'ok' if ok_h else 'FAIL'}] the short answer's second point has its own first sentence for a rate inside, below and above the range of the same-surroundings "
+          "points, and says 'more linking positions' only above it and 'fewer' only below it [made-up numbers]", flush=True)
+    good = good and ok_h
     if a.tamper:
         W, S, J = read_out(a.out)
         print("\nbroken copies (each has to fail):")
@@ -1916,5 +1950,8 @@ if __name__ == "__main__":
     ap.add_argument("--tamper", action="store_true", help="check: also build broken copies of the files and require the check to fail on each")
     ap.add_argument("--site", default="", help="figure: the site to draw (default: the strongest membrane-arm site that joins titratable residues)")
     ap.add_argument("--structure", default="", help="figure: the structure to draw it in")
+    ap.add_argument("--list-name", default="", help="the list's name in the pages and file headers (default: --list)")
+    ap.add_argument("--list-note", default="", help="a paragraph about the list, printed under the page's first paragraph")
     a = ap.parse_args()
+    NAMES.update(list=a.list_name or a.list, candidates=a.candidates.rstrip("/"), wires=a.out.rstrip("/"), cand_rel=os.path.relpath(a.candidates, a.out), note=a.list_note)
     {"run": cmd_run, "check": cmd_check, "figure": cmd_figure}[a.cmd](a)

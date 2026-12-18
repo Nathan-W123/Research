@@ -302,6 +302,48 @@ All tables: [results_cionly/names/names.md](results_cionly/names/names.md).
 
 The final list holds every water placed at p ≥ 0.5 (17,387 over the five structures). Rank orders them; a shorter list is the top of this one. Positions are 0.5 Å grid points, not refined coordinates. The tables of this README use the first 13,323 waters of each list (8OM1 2,706, 7O71 2,730, 7R44 2,516, 7ZMB 2,638, 6YJ4 2,733); the partner columns cover the whole lists (13,863 waters have a partner within 1 Å).
 
+## Sites, viewer files and water wires from the final list
+
+The final list has one row per water and structure. Three scripts read it across the five structures: which waters are the same place, which new places two or more structures agree on, and what a water there would link. They were written for the earlier X-ray-trained list ([EARLIER.md](EARLIER.md)); `scripts/ci_sites.py` writes the final list in the layout they read. New files only: the earlier folders are unchanged.
+
+| Folder | Content |
+|---|---|
+| [`results_cionly/sites_list/`](results_cionly/sites_list/list.md) | How the list the three scripts read ties to the published one, and its tiers. |
+| [`results_cionly/sites/`](results_cionly/sites/sites.md) | Every placed and deposited water grouped into sites: waters of different structures within 1 Å after a local fit. `complex1_sites.csv` has one row per site. |
+| [`results_cionly/candidates/`](results_cionly/candidates/candidates.md) | The new sites that two or more structures place, as `<ID>_candidates.pdb` and a PyMOL script per structure. |
+| [`results_cionly/wires/`](results_cionly/wires/wires.md) | What each candidate water would link in the hydrogen-bond network of its structure (titratable side chains and deposited waters, 3.5 Å). |
+
+| | Final list | Same points, random order (3 draws) |
+|---|---|---|
+| Placed waters | 17,387 | 17,976–18,034 |
+| Sites | 13,369 | 15,288–15,386 |
+| Another structure places a water within 1 Å, % of the waters that can be compared | 60.4 | 47.7 |
+| ... tier A (the first 1,972 waters by score) | 88.0 | 47.6 |
+| ... tier D (the last 5,185) | 43.4 | 47.6 |
+| New sites placed in two or more structures | 1,371 | 1,164–1,226 |
+| ... in three or more | 317 | 259–273 |
+| Sites without a deposited water, placed in two or more (the loosest definition of new) | 1,874 | 1,866–1,909 |
+
+Random order: in all five structures the same points (the first stage's points with p ≥ 0.5, 2.4 Å apart) placed in a random order. It is the level the first stage's choice of points reaches before any ordering, so it is a floor for the order, not for the shape of the cavities; random cavity points chosen without the networks agree at 20.3%. A new site has no deposited water in it and no placed water within 2.4 Å of a deposited water of its structure. Tiers are parts of the list's order, not probabilities.
+
+| Candidate waters (in the 1,371 new sites that two or more structures place) | n | Carbon within 3 Å, % | On a density peak, % | Random cavity points, % | Would join two or more groups, % | Random points with the same surroundings, % |
+|---|---|---|---|---|---|---|
+| the water itself tier A or B | 766 | 4.8 | 29.2 | 9.4 | 10.6 | 12.1 (10.4–14.1) |
+| the water itself tier C or D | 2,439 | 38.9 | 11.3 | 10.0 | 5.5 | 7.9 (7.1–8.6) |
+| all | 3,205 | 30.8 | 15.6 | 9.8 | 6.7 | 8.9 (8.2–9.7) |
+| deposited waters inside a cavity | 4,050 | 1.8 | | | 29.0 | |
+
+Would join: the water, tested alone, lies within 3.5 Å of two or more parts of the network that the deposited model leaves apart. For a deposited water: taken out and tested at its own position. The models have no hydrogens, so a link is a distance.
+
+- **Structures agree on new sites more often than the same points in a random order, by a small margin.** 1,371 new sites are placed in two or more structures, against 1,164–1,226 for the random-order lists (12–18% more). That it would lie above all three draws was written down before the run; a list no better than a random order would also lie above all three 1 time in 4, so this is weak support. By the loosest definition of a new site the list is inside the random range (1,874 against 1,866–1,909).
+- **The agreement sits at the top of the list.** In tier A another structure places a water within 1 Å for 88.0% of the waters, in tier D for 43.4%, which is below the random order (47.6%). The 4,475 new waters of tier D are on a density peak in 7.5% of cases (random cavity points: 9.5%) and another structure models a water there for 4.0% (4.4%): the new waters at the end of the list have no support beyond chance.
+- **Among the candidates, the tier A and B waters are the ones to look at.** 766 of the 3,205 candidate waters are tier A or B themselves: 4.8% have a carbon within 3 Å and 29.2% sit on a density peak (random cavity points: 9.4%). The 2,439 tier C and D ones have a carbon within 3 Å in 38.9% of cases, which a deposited water almost never has (1.8%), and their density peaks are at the level of random points (11.3% against 10.0%). In the PDB files the chain letter describes the site (t and u: some structure has a tier A or B water there); each water's own tier is in `candidate_waters.csv`.
+- **A water that would link parts of the network is not evidence that the water is there.** 214 of 3,205 candidates (6.7%) would join two or more groups; random cavity points with the same surroundings do at 8.9% (8.2–9.7), so the candidates join less often, not more. In the membrane-arm core (ND1–ND6, ND4L): 38 of 1,162 (3.3%) against 6.2% (5.2–7.5). 68 joins hold under four stricter tests (same-surroundings points: 87, 71–100). 21 candidates in the membrane-arm core would join titratable residues, 3 of them firmly; `wires.md` lists them.
+- **The grid adds false joins.** Real waters tested at the list's 0.5 Å grid point instead of their deposited position: of those that do not join at the deposited position, 4.1% join at the grid point. If the candidates err the same way, about 40% of their joins would be joins at the true position, and none in the membrane-arm core, where their rate (3.3%) is below that 4.1%. For the candidates no true position is known, so this is an estimate.
+- **Deposited waters over the whole list.** Of the 4,050 deposited waters inside a cavity, the list of 17,387 has a water within 1 Å of 2,938 (72.5%; the first-stage order: 66.8%; the same points in a random order: 47.2–47.9%), 1–2.4 Å from 1,068 and none within 2.4 Å of 44 (1.1%). The tables above this section count the first 13,323 waters.
+- **Where the list read here differs from the published one.** The waters, ranks, p and scores are the same in all 17,387 rows. Two columns follow the three scripts' older rules: a deposited water's own density peak counts as a peak (2,967 waters), and "another structure models a water here" is asked by carrying the water into that structure instead of that structure's waters here. The two answers differ for 250 waters, and 106 new waters (0.6%) have another class than in `results_cionly/waters/`, so the classes of the two lists do not agree in every row. Measured cause for those 106: 31 within 0.25 Å of the 1 Å limit, 29 no fit or no room in the other structure, 39 no water of the other structure carried to within 2.4 Å, 7 other ([`class_differences.csv`](results_cionly/sites_list/class_differences.csv)). Neither rule was tested against the other.
+- **Limits.** A site is a group at the 1 Å scale, and positions are grid points. Whether agreement with other structures raises the chance of a density peak rests on 6YJ4: at equal score and region the gain is +4.4 points (+2.4 to +6.3) with it and +1.5 (-0.7 to +3.8) without; the same test against the random-order lists of the other structures gives +1.3 to +2.2. The random points of the wires table were not scored by the networks. The number of candidates with a carbon within 3 Å is 986 in `candidates.md` (distances rounded to 0.01 Å) and 984 in `wires.md` (not rounded). Not made for this list: the PyMOL figures, and a match of the ND4, ND5 and ND6 chains across lineages by name (the sequence match leaves some of them without a partner, listed in `wires.md`).
+
 ## Reproduce
 
 ```bash
@@ -325,7 +367,9 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 | `scripts/independent.py` | The final list and the no-energy list read against each other. |
 | `scripts/boost1.py` | Gradient boosting in place of the network at the first stage; both pipelines trained twice for the noise level. |
 | `scripts/names1.py` | The neighbours' names as one input each: networks on each half of the 70 inputs, the new coding at the first stage, both pipelines trained three times. |
-| `scripts/evaluate.py`, `followup.py`, `position.py` | Functions the scripts above share (placement, ensemble, second-stage inputs). |
+| `scripts/ci_sites.py` | The final list in the layout of the three scripts below, tied row by row to the published list. |
+| `scripts/sites.py`, `candidates.py`, `wires.py` | Sites across the five structures, candidate new sites as viewer files, what each candidate would link. |
+| `scripts/evaluate.py`, `followup.py`, `position.py`, `waterlist.py`, `waterlist2.py` | Functions the scripts above share (placement, ensemble, second-stage inputs, the older list's row builder). |
 
 `python scripts/ci_only.py selfcheck` checks the rule "nothing of the held-out structure enters training" at each step:
 

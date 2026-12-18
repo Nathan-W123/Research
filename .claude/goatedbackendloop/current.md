@@ -1,6 +1,6 @@
 # Current task
 Task: T-17
-Status: building
+Status: verifying
 Request: Q-19 auto-picked at its deadline (2026-12-18 08:11 UTC, D-41): the site table, viewer files and water wires made again from the Complex-I-only final list (backlog 19). New files only; nothing is removed.
 ## Brief
 - Outcome: for the final list (networks and second stage trained on Complex I only) the three files a structural biologist works from: one table of water sites across the five structures (which new waters two or more structures place), viewer files of the candidate sites, and the water wires those candidates close. Today these exist only for the X-ray-trained list (EARLIER.md).
@@ -14,17 +14,35 @@ Request: Q-19 auto-picked at its deadline (2026-12-18 08:11 UTC, D-41): the site
 - Success: (1) the adapter's list is the published list, water by water (every structure: same points, order, p and score; classes agree after renaming); (2) the scripts' own check --tamper runs pass on the new folders, broken copies rejected; (3) no sentence in the new pages names the X-ray-trained list or its numbers; (4) every rate has its chance level beside it (L-11); (5) the earlier results folders are byte-identical after the runs; (6) independent review; one fix cycle.
 - Assumptions (unconfirmed, the user is away): tiers by the older rule; output under results_cionly/; the earlier folders stay.
 ## Graph
-- N1 · plan · brief and expectation committed before any run · after: none · running · handoff:
-- N2 · build · ci_sites.py (parts from the Complex-I-only scores; compat list; row-by-row tie to the published list) and the --ci-scores / --list-name arguments · after: N1 · pending · handoff:
-- N3 · build · sites.py carry + run -> results_cionly/sites · after: N2 · pending · handoff:
-- N4 · build · candidates.py run -> results_cionly/candidates · after: N3 · pending · handoff:
-- N5 · build · wires.py run -> results_cionly/wires · after: N4 · pending · handoff:
-- N6 · verify · the three check --tamper runs one at a time; wording read; independent review; one fix cycle · after: N5 · pending · handoff:
+- N1 · plan · brief and expectation committed before any run · after: none · done · handoff: brief, D-41 and P1 in commit 19fac4c (08:15:57 UTC), before any run
+- N2 · build · ci_sites.py (parts from the Complex-I-only scores; compat list; row-by-row tie to the published list) and the --ci-scores / --list-name arguments · after: N1 · done · handoff: scripts/ci_sites.py (compat, check, note; parts()); sites.py --ci-scores, all three --list-name / --list-note; the list's waters equal the published list in all 17,387 rows (structure, rank, position, p, score, distance); evidence columns follow the older rules: density flag differs for 2,967 deposited waters, class for 106 new waters; ci_sites check --tamper passed 08:30 UTC (9 broken copies caught); --rebuild not run yet
+- N3 · build · sites.py carry + run -> results_cionly/sites · after: N2 · done · handoff: 13,369 sites; new sites placed in 2+ structures 1,371 against 1,164-1,226 (P1 holds); loosest definition 1,874 against 1,866-1,909 (inside); three fixed sentences now print numbers (settings.page 2); re-run 08:39-08:40 UTC gave byte-identical tables
+- N4 · build · candidates.py run -> results_cionly/candidates · after: N3 · done · handoff: 1,371 candidate sites, 3,205 waters; tier A/B 766 (carbon within 3 A 4.8%, density peak 29.2%), tier C/D 2,439 (38.9%, 11.3% = chance); three fixed sentences rewritten for pages with a list note (one was false on the new numbers)
+- N5 · build · wires.py run -> results_cionly/wires · after: N4 · done · handoff: 214 of 3,205 candidates join 2+ groups (6.7%), below same-surroundings points 8.9% (8.2-9.7); core 38 of 1,162 (3.3%) against 6.2% (5.2-7.5); headline sentence now follows the range (function headline, self-check line)
+- N6 · verify · the three check --tamper runs one at a time; wording read; independent review; one fix cycle · after: N5 · running · handoff:
 - N7 · build · README, report document, records, push · after: N6 · pending · handoff:
 ## Progress
 - 2026-12-18 08:11 UTC · Q-19 deadline passed with no answer -> option 1 (D-41); wake-up fired
-- 2026-12-18 08:25 UTC · the three scripts and the older list builder read (an Explore agent's map, then the entry points myself): they need tier, q, own_water, peak_height, n_polar_3.5 and two keys of waters.json; sites.py takes first-stage scores through one function (first_stage)
+- 2026-12-18 08:15 UTC · the three scripts and the older list builder read (an Explore agent's map, then the entry points myself): they need tier, q, own_water, peak_height, n_polar_3.5 and two keys of waters.json; sites.py takes first-stage scores through one function (first_stage)
+- 2026-12-18 08:26 UTC · first adapter run: waters identical to the published list, but class differs in 106 rows, density flag in 2,967, other structures in 437. Cause read in the code: the published list counts only peaks no deposited water owns and carries the other structures' waters here; the older row builder counts a deposited water's own peak and carries the point there. Kept the older rules (the three scripts and their chance levels are built on them), counted and listed the rows (class_differences.csv), check allows no other difference
+- 2026-12-18 08:30 UTC · ci_sites.py check --tamper: SELF-CHECK PASSED
+- 2026-12-18 08:33-08:38 UTC · first runs of sites, candidates, wires on the new list; pages read as a sceptic: sites "rarely a disagreement" (19.2% of room cells), candidates "more often without a polar partner" (4.6% against 5.3%: false), wires "That is the rate of ..." (the rate is below the range), two example-figure lines for files that do not exist. All made to print numbers on pages with a list note; pages without the note keep the old words
+- 2026-12-18 08:39-08:42 UTC · the three runs again with the final wording; site tables byte-identical to the first run; earlier folders unchanged (git status)
+- 2026-12-18 08:42 UTC · chain of the three check --tamper runs started (sites, candidates, wires; one at a time)
+- 2026-12-18 08:46 UTC · independent review started (fresh subagent: brief, criteria, diff, pages; read only, no heavy jobs); README section and run_all.sh step 10 written, held until the review returns
+- 2026-12-18 09:01-09:03 UTC · sites check --tamper passed (16 lines ok, 30 broken copies caught), candidates check --tamper passed (22 caught); both on code the fix cycle then changed, so they are run again
+- 2026-12-18 09:04 UTC · independent review returned: no wrong number; two blockers (wires Limits sentence contradicts the headline; the cause "near the 1 A limit" stated for the 106 class differences is true for 31 of them, and "flag 0 for every deposited water" is false for 17 rows), five should-fix (rates without a floor, the random-order floor called "cavity shape", an example site number of the older table in the new viewer files, a comparison with the earlier list confounded by list length, checks that pass consistent edits without --rebuild)
+- 2026-12-18 09:05-09:08 UTC · each finding confirmed on the files; my running wires check and its chain stopped (my own processes); the one fix cycle started
+- 2026-12-18 09:12-09:17 UTC · ci_sites.py: causes of every yes/no difference measured from the structures (class rows: 31 near the limit, 16 no fit, 13 no room, 39 not carried, 7 other; the reviewer's numbers), deposited waters found again by the first-stage order (66.8%) and three random orders (47.2-47.9%) beside the 72.5%, nearest residue and its distance tied too, tolerance 6e-5, PDB chain / occupancy / B-factor checked, a NOT RUN line without --rebuild. compat then check --tamper --rebuild: SELF-CHECK PASSED 09:17 UTC (14 lines, 26 broken copies caught, rows built again identical)
+- 2026-12-18 09:17 UTC · sites / candidates / wires: sentences that stated a cause or a conclusion as fixed text now follow the numbers on pages with a list note (wires Limits and "fewer linking positions", candidates random-order sentence, example site from the data, gains from the rounded table values); chain of three runs and three check --tamper runs started
 ## Observations
+- L-23 (same rows before joining) paid off at the first adapter run: the row-by-row tie showed two evidence rules in the repo before any table was built on the list
+- L-12 (sceptic read) found one false fixed sentence and two overstated ones in pages the scripts print; fixed conclusion sentences go stale when a script is run on other data
+- reading sites.json while its run was rewriting it gave a KeyError: wait for the run's done line before reading its files (L-18)
+- a clock time written from memory was 10 minutes off (08:25 for 08:15): times come from date -u or a log
+- a new block in the README generator reused a name (ag) the generator already had; the run caught it
+- the review's second blocker was a cause I had written without measuring it (L-01): 31 of 106, not all. Measured in code now and printed as a table
+- fixed conclusion sentences were wrong three more times on the new list (wires Limits, "hold no more", "cavity shape"): a sentence that states a conclusion has to be computed from the numbers it rests on
 ## Pending question
 - Open with the owner, never auto-picked: G1 (switch the final list to the boosted list of T-15; rule met on thin evidence, recommendation: not yet, D-38); deleting the 12 GB of local data folders
 ## Handoff

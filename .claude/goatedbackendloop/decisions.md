@@ -292,3 +292,9 @@
 - Source: auto-picked, no answer in 15 min (Q-19, asked 07:56 UTC, deadline 08:11 UTC)
 - Revisit if: the user picks another next step; work done by then stays in the branch.
 
+### D-42 · The rebuilt site files keep the site scripts' older evidence rules (2026-12-18)
+- Decision: in the list that sites.py, candidates.py and wires.py read (scripts/ci_sites.py), a deposited water's own density peak counts as a peak, and "another structure models a water here" is asked by carrying the place into that structure. The published list (results_cionly/waters) keeps its own two rules. The waters, ranks, p and scores are identical in all 17,387 rows; the density flag differs for 2,967 deposited waters and the class for 106 new waters (0.6%), each with its measured cause in results_cionly/sites_list/class_differences.csv. The brief's clause "classes agree after renaming" is therefore not met for those 106 rows; this is stated in the README.
+- Why: the three scripts' chance levels (random cavity points, random-order lists, matched pools) were built on the older rules, so a list with the published rules would be compared against levels made with other rules. Neither rule has been tested against the other.
+- Alternatives considered: rewrite the adapter to copy the published list's flags (levels and flags would then follow different rules); change the published list to the older rules (would move its README tables).
+- Source: assumption, unconfirmed (the user was away; made during T-17 at the first adapter run, 08:26 UTC)
+- Revisit if: one carry-over rule and one density rule are chosen for the whole repository (backlog 28), or the group prefers the published list's classes in the site files.

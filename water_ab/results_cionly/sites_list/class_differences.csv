@@ -1,0 +1,107 @@
+structure,rank,x,y,z,class_published_list,class_here,other_structures_published_list,other_structures_here,cause
+8OM1,302,216.665,250.739,238.191,new: other structure,new: no evidence,6YJ4,,no_room
+8OM1,573,280.165,204.239,314.191,new: no evidence,new: other structure,,7ZMB,near
+8OM1,1748,193.165,256.239,258.191,new: no evidence,new: other structure,,7ZMB,not_carried
+8OM1,2002,242.665,211.239,311.691,new: other structure,new: no evidence,7O71,,near
+8OM1,2968,219.665,204.739,278.691,new: other structure,new: no evidence,7ZMB,,no_fit
+8OM1,3068,230.165,248.239,185.191,new: other structure,new: no evidence,7O71,,near
+8OM1,3100,192.165,277.239,238.691,new: other structure,new: no evidence,7ZMB,,near
+8OM1,3204,209.665,221.239,279.691,new: no evidence,new: other structure,,7O71 7ZMB,not_carried
+7O71,281,139.105,239.096,138.328,new: no evidence,new: other structure,,8OM1,not_carried
+7O71,356,138.105,178.596,173.328,new: no evidence,new: other structure,,7ZMB,not_carried
+7O71,633,240.605,108.596,53.328,new: no evidence,new: other structure,,8OM1,near
+7O71,638,139.105,158.596,212.328,new: other structure,new: no evidence,8OM1,,near
+7O71,690,157.605,120.596,84.828,new: other structure,new: no evidence,8OM1 7ZMB,,no_room
+7O71,826,189.105,155.596,123.828,new: no evidence,new: other structure,,8OM1 7R44,not_carried
+7O71,1098,164.605,157.096,72.828,new: other structure,new: no evidence,7ZMB,,no_room
+7O71,1121,161.605,162.596,126.328,new: no evidence,new: other structure,,7ZMB,near
+7O71,1156,164.105,227.096,120.328,new: other structure,new: no evidence,6YJ4,,no_room
+7O71,1312,156.105,129.596,90.328,new: no evidence,new: other structure,,8OM1,near
+7O71,1395,203.605,126.596,61.328,new: no evidence,new: other structure,,8OM1,near
+7O71,1550,193.605,158.096,90.328,new: no evidence,new: other structure,,7R44,near
+7O71,1813,172.105,136.096,118.328,new: no evidence,new: other structure,,7ZMB,near
+7O71,1882,216.605,118.096,47.328,new: no evidence,new: other structure,,7R44,not_carried
+7O71,1979,129.605,214.596,157.828,new: other structure,new: no evidence,7ZMB,,no_fit
+7O71,2562,135.105,226.096,151.328,new: no evidence,new: other structure,,7ZMB,near
+7O71,2631,132.605,152.596,233.828,new: other structure,new: no evidence,7ZMB,,no_room
+7O71,2729,179.105,201.096,91.828,new: other structure,new: no evidence,8OM1,,no_fit
+7O71,3007,176.105,123.596,66.328,new: other structure,new: no evidence,8OM1 7R44,,near
+7O71,3091,186.605,174.096,73.328,new: other structure,new: no evidence,8OM1 7R44,,no_fit
+7O71,3120,189.605,174.096,81.828,new: other structure,new: no evidence,7ZMB,,near
+7O71,3287,161.605,183.096,196.328,new: no evidence,new: other structure,,7ZMB,not_carried
+7O71,3382,154.105,191.596,145.828,new: no evidence,new: other structure,,8OM1 7ZMB,near
+7R44,325,264.126,248.237,177.789,new: other structure,new: no evidence,8OM1,,near
+7R44,480,249.126,216.237,285.289,new: no evidence,new: other structure,,8OM1,other
+7R44,515,206.126,244.737,253.789,new: other structure,new: no evidence,8OM1,,no_room
+7R44,635,262.126,275.237,289.289,new: other structure,new: no evidence,8OM1,,near
+7R44,693,266.626,224.737,280.789,new: other structure,new: no evidence,7ZMB,,near
+7R44,737,235.126,239.737,266.289,new: no evidence,new: other structure,,7O71,not_carried
+7R44,776,236.626,247.237,319.289,new: other structure,new: no evidence,8OM1,,no_room
+7R44,1025,228.126,223.737,214.289,new: other structure,new: no evidence,8OM1,,no_room
+7R44,1051,217.626,250.737,282.289,new: no evidence,new: other structure,,8OM1,near
+7R44,1067,269.626,265.237,281.789,new: no evidence,new: other structure,,7ZMB,near
+7R44,1120,188.626,285.737,260.289,new: no evidence,new: other structure,,7ZMB,not_carried
+7R44,1242,193.126,290.737,246.789,new: other structure,new: no evidence,7ZMB,,no_fit
+7R44,1661,243.126,260.737,170.289,new: other structure,new: no evidence,7O71,,near
+7R44,1897,226.126,256.237,208.289,new: no evidence,new: other structure,,7O71,near
+7R44,2026,197.126,273.737,261.289,new: no evidence,new: other structure,,8OM1,near
+7R44,2318,236.126,239.237,288.789,new: no evidence,new: other structure,,7ZMB,not_carried
+7R44,2437,273.126,167.237,358.789,new: no evidence,new: other structure,,8OM1,not_carried
+7R44,2719,233.126,225.237,216.789,new: no evidence,new: other structure,,8OM1,near
+7R44,2776,219.626,274.737,185.789,new: no evidence,new: other structure,,8OM1,other
+7R44,2875,257.126,249.737,177.289,new: no evidence,new: other structure,,7O71,not_carried
+7R44,2949,228.126,261.737,256.289,new: no evidence,new: other structure,,7O71,not_carried
+7ZMB,97,258.610,248.807,183.218,new: other structure,new: no evidence,7O71,,other
+7ZMB,568,225.610,282.307,275.218,new: no evidence,new: other structure,,7O71,not_carried
+7ZMB,662,256.610,307.307,232.718,new: no evidence,new: other structure,,8OM1,not_carried
+7ZMB,823,260.110,211.307,307.718,new: no evidence,new: other structure,,8OM1,other
+7ZMB,1235,226.110,253.307,278.218,new: other structure,new: no evidence,8OM1,,no_room
+7ZMB,1259,239.610,237.807,261.218,new: other structure,new: no evidence,8OM1,,no_fit
+7ZMB,1375,265.110,227.807,285.218,new: other structure,new: no evidence,8OM1,,no_fit
+7ZMB,1610,244.110,316.307,225.718,new: other structure,new: no evidence,8OM1 7R44,,no_fit
+7ZMB,1670,264.610,214.307,318.218,new: no evidence,new: other structure,,8OM1 7O71,not_carried
+7ZMB,2290,278.110,227.307,295.718,new: no evidence,new: other structure,,8OM1,not_carried
+7ZMB,2460,256.610,322.307,228.218,new: no evidence,new: other structure,,8OM1,not_carried
+7ZMB,2843,236.110,238.807,339.218,new: no evidence,new: other structure,,8OM1,not_carried
+7ZMB,3100,267.610,261.307,255.718,new: other structure,new: no evidence,8OM1,,no_room
+7ZMB,3426,258.610,232.807,257.718,new: no evidence,new: other structure,,8OM1,not_carried
+7ZMB,3520,236.610,229.807,363.218,new: no evidence,new: other structure,,7R44,not_carried
+6YJ4,116,282.648,186.076,347.457,new: no evidence,new: other structure,,8OM1,not_carried
+6YJ4,203,266.648,239.076,295.957,new: no evidence,new: other structure,,8OM1,near
+6YJ4,212,254.648,267.576,308.457,new: no evidence,new: other structure,,7ZMB,not_carried
+6YJ4,298,256.648,221.076,306.457,new: no evidence,new: other structure,,7ZMB,not_carried
+6YJ4,309,235.148,255.576,225.457,new: other structure,new: no evidence,8OM1,,no_room
+6YJ4,442,214.648,242.576,311.457,new: no evidence,new: other structure,,7ZMB,not_carried
+6YJ4,539,267.648,196.576,329.457,new: no evidence,new: other structure,,8OM1,not_carried
+6YJ4,588,312.148,229.576,296.957,new: no evidence,new: other structure,,8OM1,near
+6YJ4,600,275.148,192.076,324.957,new: no evidence,new: other structure,,7ZMB,not_carried
+6YJ4,715,254.648,253.076,177.957,new: other structure,new: no evidence,7O71,,near
+6YJ4,725,209.148,232.076,297.457,new: no evidence,new: other structure,,7O71,not_carried
+6YJ4,815,189.148,271.076,281.457,new: other structure,new: no evidence,8OM1,,no_fit
+6YJ4,880,178.148,274.076,285.457,new: other structure,new: no evidence,7ZMB,,no_fit
+6YJ4,1077,253.648,276.576,291.457,new: no evidence,new: other structure,,7ZMB,not_carried
+6YJ4,1205,246.148,192.576,336.957,new: no evidence,new: other structure,,8OM1,near
+6YJ4,1278,240.148,197.076,288.457,new: other structure,new: no evidence,8OM1 7R44,,near
+6YJ4,1303,186.648,267.576,246.957,new: no evidence,new: other structure,,7ZMB,not_carried
+6YJ4,1385,238.148,218.076,313.957,new: no evidence,new: other structure,,8OM1 7ZMB,not_carried
+6YJ4,1428,247.148,240.076,319.457,new: no evidence,new: other structure,,7O71,not_carried
+6YJ4,1500,239.648,234.076,230.957,new: no evidence,new: other structure,,7O71,near
+6YJ4,1616,231.648,261.076,167.957,new: other structure,new: no evidence,7O71,,no_room
+6YJ4,1679,246.148,243.576,321.957,new: no evidence,new: other structure,,8OM1,other
+6YJ4,1765,257.148,235.076,313.957,new: no evidence,new: other structure,,8OM1,near
+6YJ4,1803,284.148,211.076,324.957,new: no evidence,new: other structure,,8OM1 7ZMB,not_carried
+6YJ4,1861,256.648,264.576,295.957,new: no evidence,new: other structure,,8OM1,not_carried
+6YJ4,1920,205.148,255.076,173.957,new: no evidence,new: other structure,,7ZMB,not_carried
+6YJ4,1925,280.148,240.576,298.457,new: no evidence,new: other structure,,7ZMB,not_carried
+6YJ4,1926,256.648,275.576,289.957,new: no evidence,new: other structure,,8OM1,other
+6YJ4,1938,253.148,253.076,291.957,new: no evidence,new: other structure,,8OM1,other
+6YJ4,2076,215.148,254.576,277.457,new: other structure,new: no evidence,8OM1,,no_room
+6YJ4,2303,220.648,210.576,274.457,new: no evidence,new: other structure,,8OM1,not_carried
+6YJ4,2384,225.648,236.576,233.457,new: other structure,new: no evidence,7ZMB,,no_fit
+6YJ4,2422,176.148,276.076,275.957,new: other structure,new: no evidence,7R44,,no_fit
+6YJ4,2511,188.648,267.076,280.457,new: other structure,new: no evidence,7ZMB,,no_fit
+6YJ4,2774,217.648,251.076,305.457,new: no evidence,new: other structure,,7ZMB,not_carried
+6YJ4,2860,178.648,274.076,278.957,new: other structure,new: no evidence,8OM1,,no_fit
+6YJ4,2889,236.148,229.576,331.457,new: other structure,new: no evidence,8OM1,,no_fit
+6YJ4,3258,218.648,220.576,317.457,new: other structure,new: no evidence,7R44,,no_fit
+6YJ4,3436,216.148,240.076,248.457,new: no evidence,new: other structure,,8OM1,not_carried
