@@ -263,3 +263,10 @@
 - Alternatives considered: the site table, viewer files and water wires from the Complex-I-only list (backlog 19); a model for a new Complex I structure (backlog 20); stopping.
 - Source: auto-picked, no answer in 15 min (Q-17, asked 01:46 UTC, deadline 02:01 UTC)
 - Revisit if: the user picks another next step; work done by then stays in the branch.
+
+### D-38 · The boosted list is kept beside the final list; the final list is not switched (2026-12-18)
+- Decision: the rule committed before T-15's results is met (P2 and P3 hold as written), so the boosted list is written to results_cionly/waters (`*_boost*`) and reported as qualifying. The final list stays the 4-node network + second stage; no downstream file is switched. Recommendation to the owner: do not switch on this evidence (gate G1 stays the owner's).
+- Why: pooled, the boosted pipeline finds +48 deposited waters (1.2 points; 72.8% / 71.8% against 71.2% / 71.0%). P2's by-structure clause rests on +7.5 waters in 8OM1, where two runs of either pipeline differ by 10 and 25 waters; with two runs per pipeline "both above both" alone fires one time in six with no difference; the boosted list is lower in 6YJ4 (61.2% against 64.1%). A boosted first stage is not a neural network, which is what the manuscript describes, and every later analysis would have to be redone.
+- Alternatives considered: switch the final list now (the rule is met); five runs per pipeline first (about 1 h) so that the rule carries weight.
+- Source: assumption, unconfirmed (the user is away; a gate on the final list is never auto-picked)
+- Revisit if: the owner prefers the higher count whatever the model, or more runs show the gain in at least four structures beyond the run-to-run difference.
