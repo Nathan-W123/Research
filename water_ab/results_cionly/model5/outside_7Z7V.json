@@ -1,0 +1,315 @@
+{
+ "K": 437,
+ "waters": 1297,
+ "lists": {
+  "model": {
+   "placed": 1413,
+   "found": 349,
+   "found_first_K": 238,
+   "classes": [
+    411,
+    239,
+    763
+   ],
+   "classes_first_K": [
+    274,
+    79,
+    84
+   ]
+  },
+  "first stage": {
+   "placed": 1440,
+   "found": 318,
+   "found_first_K": 203,
+   "classes": [
+    382,
+    279,
+    779
+   ],
+   "classes_first_K": [
+    232,
+    105,
+    100
+   ]
+  },
+  "random order 1": {
+   "placed": 1485,
+   "found": 228,
+   "found_first_K": 94,
+   "classes": [
+    272,
+    438,
+    775
+   ],
+   "classes_first_K": [
+    108,
+    176,
+    153
+   ]
+  },
+  "random points 1": {
+   "placed": 1413,
+   "found": 66,
+   "found_first_K": 20,
+   "classes": [
+    72,
+    305,
+    1036
+   ],
+   "classes_first_K": [
+    23,
+    96,
+    318
+   ]
+  },
+  "random order 2": {
+   "placed": 1472,
+   "found": 236,
+   "found_first_K": 97,
+   "classes": [
+    288,
+    412,
+    772
+   ],
+   "classes_first_K": [
+    107,
+    169,
+    161
+   ]
+  },
+  "random points 2": {
+   "placed": 1413,
+   "found": 63,
+   "found_first_K": 24,
+   "classes": [
+    69,
+    291,
+    1053
+   ],
+   "classes_first_K": [
+    27,
+    106,
+    304
+   ]
+  },
+  "random order 3": {
+   "placed": 1500,
+   "found": 220,
+   "found_first_K": 91,
+   "classes": [
+    253,
+    457,
+    790
+   ],
+   "classes_first_K": [
+    102,
+    174,
+    161
+   ]
+  },
+  "random points 3": {
+   "placed": 1413,
+   "found": 51,
+   "found_first_K": 19,
+   "classes": [
+    65,
+    306,
+    1042
+   ],
+   "classes_first_K": [
+    24,
+    101,
+    312
+   ]
+  }
+ },
+ "tiers": {
+  "A": {
+   "n": 248,
+   "ranks": [
+    1,
+    248
+   ],
+   "on_a_water": {
+    "model": 179,
+    "first stage": 152,
+    "random order 1": 53,
+    "random points 1": 16,
+    "random order 2": 57,
+    "random points 2": 18,
+    "random order 3": 62,
+    "random points 3": 16
+   },
+   "n_at_these_ranks": {
+    "model": 248,
+    "first stage": 248,
+    "random order 1": 248,
+    "random points 1": 248,
+    "random order 2": 248,
+    "random points 2": 248,
+    "random order 3": 248,
+    "random points 3": 248
+   }
+  },
+  "B": {
+   "n": 379,
+   "ranks": [
+    249,
+    627
+   ],
+   "on_a_water": {
+    "model": 168,
+    "first stage": 149,
+    "random order 1": 98,
+    "random points 1": 21,
+    "random order 2": 97,
+    "random points 2": 15,
+    "random order 3": 93,
+    "random points 3": 17
+   },
+   "n_at_these_ranks": {
+    "model": 379,
+    "first stage": 379,
+    "random order 1": 379,
+    "random points 1": 379,
+    "random order 2": 379,
+    "random points 2": 379,
+    "random order 3": 379,
+    "random points 3": 379
+   }
+  },
+  "C": {
+   "n": 372,
+   "ranks": [
+    628,
+    999
+   ],
+   "on_a_water": {
+    "model": 58,
+    "first stage": 70,
+    "random order 1": 76,
+    "random points 1": 17,
+    "random order 2": 81,
+    "random points 2": 17,
+    "random order 3": 60,
+    "random points 3": 12
+   },
+   "n_at_these_ranks": {
+    "model": 372,
+    "first stage": 372,
+    "random order 1": 372,
+    "random points 1": 372,
+    "random order 2": 372,
+    "random points 2": 372,
+    "random order 3": 372,
+    "random points 3": 372
+   }
+  },
+  "D": {
+   "n": 414,
+   "ranks": [
+    1000,
+    1413
+   ],
+   "on_a_water": {
+    "model": 6,
+    "first stage": 10,
+    "random order 1": 41,
+    "random points 1": 18,
+    "random order 2": 52,
+    "random points 2": 19,
+    "random order 3": 36,
+    "random points 3": 20
+   },
+   "n_at_these_ranks": {
+    "model": 414,
+    "first stage": 414,
+    "random order 1": 414,
+    "random points 1": 414,
+    "random order 2": 414,
+    "random points 2": 414,
+    "random order 3": 414,
+    "random points 3": 414
+   }
+  }
+ },
+ "name": "7Z7V",
+ "note": "E. coli, 2.29 A. No bacterial structure is among the training structures",
+ "summary": {
+  "input": "7Z7V.pdb",
+  "model": {
+   "what": "Complex I water model: the pipeline of ci_only.py trained on all five structures (nothing held out)",
+   "trained_on": [
+    "8OM1",
+    "7O71",
+    "7R44",
+    "7ZMB",
+    "6YJ4"
+   ],
+   "tier_cutoffs": {
+    "A": 0.6382306108858984,
+    "B": 0.35278048729537304,
+    "C": 0.08951023669501623
+   }
+  },
+  "model_selftest": {
+   "networks": 0.0,
+   "second stage": 0.0,
+   "rows": 256
+  },
+  "atoms": 37809,
+  "cavity_points": 189506,
+  "points_p_0.5_or_more": 35168,
+  "placed": 1413,
+  "by_tier": {
+   "A": 248,
+   "B": 379,
+   "C": 372,
+   "D": 414
+  },
+  "water_chain_in_pdb_file": "w",
+  "names_the_model_never_saw": {
+   "atom": {},
+   "residue": {
+    "LFA": 60,
+    "C14": 14
+   }
+  },
+  "atoms_with_such_a_name": 74,
+  "placed_waters_with_such_an_atom_among_the_10_nearest": 2,
+  "waters_in_the_file": 1297,
+  "of_them_in_a_cavity": 437,
+  "placed_by_class": {
+   "deposited": 411,
+   "beside a deposited water": 239,
+   "new": 763
+  },
+  "placed_by_tier_and_class": {
+   "A": {
+    "deposited": 179,
+    "beside a deposited water": 32,
+    "new": 37
+   },
+   "B": {
+    "deposited": 168,
+    "beside a deposited water": 84,
+    "new": 127
+   },
+   "C": {
+    "deposited": 58,
+    "beside a deposited water": 80,
+    "new": 234
+   },
+   "D": {
+    "deposited": 6,
+    "beside a deposited water": 43,
+    "new": 365
+   }
+  }
+ },
+ "model_files": {
+  "first_stage.npz": "c8bfa566c9b3d603a4cc697d850659f8c61addebfaa13a651485d38e3dc9548e",
+  "second_stage.npz": "57312a917b5aa1a50b19e3101c46f71492c907adb3750a837d3f34d645237460",
+  "selftest.npz": "603b5079998b7e42b112006ff55dd372f99db88154b3ea20efaa8b38c19a8a68"
+ }
+}

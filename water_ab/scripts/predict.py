@@ -257,6 +257,12 @@ def summary(M, rows, L, cand_file, chain, source):
     return S
 
 
+def names_text(names):
+    """the names the vocabulary does not hold, as a line: 'residue names ARO (12 atoms), CHD (29 atoms)'; 'none' if there are none"""
+    parts = [f"{kind} names " + ", ".join(f"{n} ({c:,} atom{'s' if c != 1 else ''})" for n, c in sorted(names.get(kind, {}).items())) for kind in ("atom", "residue") if names.get(kind)]
+    return "; ".join(parts) if parts else "none"
+
+
 def run(M, path, out, name=None, dowser_dir=None, workers=4, say=print):
     """file -> list. Returns the summary, the rows and the placed list."""
     name = name or os.path.basename(path).split(".")[0]
@@ -293,7 +299,7 @@ def main():
         print(f"the file has {S['waters_in_the_file']:,} waters of its own ({S['of_them_in_a_cavity']:,} in a cavity): {c[CLASSES[0]]:,} placed waters lie within 1 A of one, "
               f"{c[CLASSES[1]]:,} are 1-2.4 A from one, {c[CLASSES[2]]:,} are further away (new)")
     if S["atoms_with_such_a_name"]:
-        print(f"names the model never saw: {S['names_the_model_never_saw']} ({S['atoms_with_such_a_name']:,} atoms); "
+        print(f"names the model never saw: {names_text(S['names_the_model_never_saw'])}; "
               f"{S['placed_waters_with_such_an_atom_among_the_10_nearest']:,} placed waters have such an atom among their 10 nearest (column unknown_names): treat them with care")
     print(f"wrote {out}/{name}_waters.csv, {name}_waters.pdb, {name}_summary.json")
 

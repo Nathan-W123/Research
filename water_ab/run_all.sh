@@ -131,5 +131,18 @@ python scripts/sites.py check --tamper "${SI[@]}"
 python scripts/candidates.py check --tamper "${CA[@]}"
 python scripts/wires.py check --tamper "${WI[@]}"
 
-# 11. the tables of README.md, between its two marker lines
+# 11. a model for a Complex I structure outside the five: the final pipeline trained on all five, stored in model/ as plain arrays
+#     (about 5 minutes; the check about 45 minutes, most of it the cavity grid of 7R44 built again from its PDB file).
+#     Use: python scripts/predict.py NEW.pdb --out out_dir   (15 to 30 minutes for a Complex I model). The final list is not changed.
+python scripts/model5.py labels                                                   # training points with nothing held out -> data/cionly/v2/all
+python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_all --splits ci_all --archs h4 --inputs B
+python scripts/model5.py build                                                    # second stage on all five; -> model/
+python scripts/model5.py check --tamper --equiv all --rebuild 7R44 --ci-dir "$CI_DIR"
+# two structures outside the five (mmCIF or PDB files from the PDB, here in data/outside/): results_cionly/model5/outside.md
+#   python scripts/predict.py data/outside/9SMI.cif.gz --out data/outside/9SMI_out --name 9SMI
+#   python scripts/model5.py outside --run-dir data/outside/9SMI_out --name 9SMI --note "bovine, 2.01 A; bovine 7R44 is in training"
+#   python scripts/predict.py data/outside/7Z7V.pdb --out data/outside/7Z7V_out --name 7Z7V
+#   python scripts/model5.py outside --run-dir data/outside/7Z7V_out --name 7Z7V --note "E. coli, 2.29 A; no bacterial structure in training"
+
+# 12. the tables of README.md, between its two marker lines
 python scripts/ci_only.py readme

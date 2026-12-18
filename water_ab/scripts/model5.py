@@ -181,6 +181,7 @@ def cmd_build(a):
 
 # ----------------------------------------------------------------------------- a structure outside the five, with waters of its own
 N_DRAWS = 3  # random orders and random point sets each list is held against
+SMALLER_LEAD = ("7Z7V", "9SMI")  # written down before the runs: the lead over the random order is smaller on the first (no structure of its lineage in training) than on the second
 
 
 def found(wat, pts, r=MATCH_R):
@@ -259,6 +260,17 @@ def verdict(x, others, at_least=False):
     return "holds" if all((x >= o) if at_least else (x > o) for o in others) else "does not hold"
 
 
+def tiers_below(tiers):
+    """the tiers whose share on a deposited water is below that of the same ranks of every random-order list"""
+    rate = lambda b, k: b["on_a_water"][k] / max(b["n_at_these_ranks"][k], 1)  # noqa: E731
+    return [t for t, b in tiers.items() if b["n"] and all(rate(b, "model") < rate(b, f"random order {j + 1}") for j in range(N_DRAWS))]
+
+
+def lead(J, key):
+    """points (of the deposited cavity waters) by which the model lies above the best of the random orders"""
+    return 100 * (J["lists"]["model"][key] - max(J["lists"][f"random order {j + 1}"][key] for j in range(N_DRAWS))) / J["K"]
+
+
 def render_outside(folder):
     """outside.md from every outside_<name>.json of the folder"""
     files = sorted(f for f in os.listdir(folder) if f.startswith("outside_") and f.endswith(".json"))
@@ -271,7 +283,8 @@ def render_outside(folder):
         ro, rp = [R[f"random order {j + 1}"] for j in range(N_DRAWS)], [R[f"random points {j + 1}"] for j in range(N_DRAWS)]
         L += [f"## {J['name']}" + (f": {J['note']}" if J["note"] else ""), "",
               f"{S['atoms']:,} atoms, {S['cavity_points']:,} cavity points, {S['points_p_0.5_or_more']:,} of them with p >= 0.5; {S['placed']:,} waters placed. "
-              f"The deposited model has {J['waters']:,} waters, {K:,} of them in a cavity (K).", "",
+              f"The deposited model has {J['waters']:,} waters, {K:,} of them in a cavity (K): more than 3.5 A below the surface and 2.4 A from every atom, the places the cavity grid covers. "
+              "\"Found\" counts those K; the last three columns count a placed water against every deposited water.", "",
               f"| List | Waters placed | Deposited cavity waters found within 1 A, whole list (% of {K:,}) | In the first {K:,} placed (%) | Of the first {K:,}: on a deposited water | beside one (1-2.4 A) | further away |",
               "|---|---|---|---|---|---|---|"]
         one = lambda r: (f"{r['placed']:,} | {r['found']:,} ({100 * r['found'] / K:.1f}) | {r['found_first_K']:,} ({100 * r['found_first_K'] / K:.1f}) | "  # noqa: E731
@@ -287,15 +300,27 @@ def render_outside(folder):
                 rnd = [100 * b["on_a_water"][f"random order {j + 1}"] / max(b["n_at_these_ranks"][f"random order {j + 1}"], 1) for j in range(N_DRAWS)]
                 L.append(f"| {t} | {b['ranks'][0]:,}-{b['ranks'][1]:,} | {b['n']:,} | {100 * b['on_a_water']['model'] / b['n']:.1f} | {min(rnd):.1f}-{max(rnd):.1f} |")
         m, fs = R["model"], R["first stage"]
-        unk = "none" if not S["atoms_with_such_a_name"] else f"{S['names_the_model_never_saw']} ({S['atoms_with_such_a_name']:,} atoms)"
-        L += ["", f"- Written down before the run: the model finds more deposited cavity waters than each random order, in the whole list and in the first {K:,}. "
+        unk = PR.names_text(S["names_the_model_never_saw"])
+        below = tiers_below(J["tiers"])
+        L += ["", ("- " + (f"Tier {below[0]} lies" if len(below) == 1 else "Tiers " + " and ".join(below) + " lie") + " below the same ranks of every random order: an order that takes the "
+                   "likeliest points first leaves the least likely for last. A tier is a part of the order, and here its last part is worse than no order."
+                   if below else "- No tier lies below the same ranks of every random order.")]
+        L += [f"- Written down before the run: the model finds more deposited cavity waters than each random order, in the whole list and in the first {K:,}. "
               f"Whole list: {m['found']:,} against {span([r['found'] for r in ro])}: {verdict(m['found'], [r['found'] for r in ro])}. "
               f"First {K:,}: {m['found_first_K']:,} against {span([r['found_first_K'] for r in ro])}: {verdict(m['found_first_K'], [r['found_first_K'] for r in ro])}. "
               f"With {N_DRAWS} draws a list no better than a random order would also lie above all of them 1 time in {N_DRAWS + 1}.",
               f"- The second stage's order against the first stage's in the first {K:,}: {m['found_first_K']:,} against {fs['found_first_K']:,} "
               f"(at least as many: {verdict(m['found_first_K'], [fs['found_first_K']], at_least=True)}).",
-              f"- Names the model never saw: {unk}; "
-              f"{S['placed_waters_with_such_an_atom_among_the_10_nearest']:,} of the {S['placed']:,} placed waters have such an atom among their 10 nearest.", ""]
+              f"- Names the model never saw: {unk}. "
+              f"{S['placed_waters_with_such_an_atom_among_the_10_nearest']:,} of the {S['placed']:,} placed waters have such an atom among their 10 nearest (column `unknown_names`).", ""]
+    JS = {J["name"]: J for J in (json.load(open(os.path.join(folder, f))) for f in files)}
+    if all(n in JS for n in SMALLER_LEAD):
+        x, y = SMALLER_LEAD
+        L += [f"## {x} against {y}", "",
+              f"Written down before the runs: the model's lead over the random order is smaller on {x}, which has no structure of its lineage among the training structures, than on {y}. "
+              "Lead over the best of the random orders, in points of the deposited cavity waters: "
+              + "; ".join(f"{label} {lead(JS[x], k):+.1f} on {x} against {lead(JS[y], k):+.1f} on {y}: {verdict(lead(JS[y], k), [lead(JS[x], k)])}"
+                          for label, k in (("whole list", "found"), ("first K", "found_first_K"))) + ".", ""]
     L += ["A deposited water counts as found when a placed water lies within 1 A of it. A placed water that is not on a deposited water is not thereby wrong: "
           "the deposited models are incomplete, and nothing here tests those waters. The whole lists differ in length, so the first-K columns are the like-for-like comparison.", ""]
     return "\n".join(L)
@@ -519,14 +544,20 @@ def cmd_check(a):
     say("a name outside the vocabulary gets the number after the last one, is counted and marks its atom; known names keep common.encode_env's codes [made-up atoms]", "" if good else "wrong")
 
     # 8 the counts of the outside page on made-up points
+    mk = lambda m, ro, n=10: {"n": n, "on_a_water": {"model": m, **{f"random order {j + 1}": v for j, v in enumerate(ro)}},  # noqa: E731
+                              "n_at_these_ranks": {"model": n, **{f"random order {j + 1}": n for j in range(len(ro))}}}
     wat = np.array([[0.0, 0, 0], [10.0, 0, 0], [20.0, 0, 0], [30.0, 0, 0]])
     pts = np.array([[0.9, 0, 0], [11.1, 0, 0], [22.4, 0, 0], [26.0, 0, 0], [50.0, 0, 0]])
     good = (found(wat, pts) == 1 and found(wat[:2], pts[:1]) == 1 and found(wat, pts[1:]) == 0 and classes(wat, pts) == [1, 2, 2] and classes(wat[:0], pts) == [0, 0, 5]
             and found(wat, np.array([[1.0, 0, 0]])) == 1 and classes(wat, np.array([[2.4, 0, 0], [2.41, 0, 0]])) == [0, 1, 1]
             and [PR.tier_of(x, cut) for x in (cut["A"], cut["A"] - 1e-9, cut["B"], cut["C"], cut["C"] - 1e-9)] == list("ABBCD")
             and verdict(5, [4, 3]) == "holds" and verdict(4, [4, 3]) == "does not hold" and verdict(4, [4], at_least=True) == "holds" and verdict(3, [4], at_least=True) == "does not hold"
-            and span([3, 3]) == "3" and span([1200, 3]) == "3-1,200" and span([1, 2], 4) == "25.0-50.0")
-    say("counts and words of the outside page: found, the three classes at their limits, tiers at their cut-offs, both verdict words [made-up points]", "" if good else "wrong")
+            and span([3, 3]) == "3" and span([1200, 3]) == "3-1,200" and span([1, 2], 4) == "25.0-50.0"
+            and abs(lead({"K": 50, "lists": {"model": {"found": 30}, "random order 1": {"found": 10}, "random order 2": {"found": 20}, "random order 3": {"found": 15}}}, "found") - 20.0) < 1e-12
+            and tiers_below({"A": mk(9, [3, 4, 5]), "B": mk(4, [5, 4, 6]), "C": mk(3, [4, 5, 6]), "D": mk(0, [0, 0, 0], n=0)}) == ["C"]
+            and PR.names_text({"atom": {}, "residue": {"ZZ9": 2, "AA1": 1}}) == "residue names AA1 (1 atom), ZZ9 (2 atoms)" and PR.names_text({"atom": {}, "residue": {}}) == "none")
+    say("counts and words of the outside page: found, the three classes at their limits, tiers at their cut-offs, both verdict words, a tier below every random order (a tie is not below), "
+        "the lead over the best random order, the line of unknown names [made-up points]", "" if good else "wrong")
 
     if a.tamper:
         print("\nbroken copies (each has to fail):")

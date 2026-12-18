@@ -15,8 +15,8 @@ Request: Q-21 auto-picked at its deadline (2026-12-18 12:00 UTC, D-44): a model 
 - Assumptions (unconfirmed, the user is away; D-45): the model is the final pipeline as published (with Dowser energy; not the boosted list, G1 is the owner's); small binary model files are committed to the branch; tiers by the T-17 rule applied inside the one structure.
 ## Graph
 - N1 · plan · brief, outside structures and expectations committed before any run · after: none · done · handoff: brief, D-45 and P1-P3 in commit 8b89cfd (12:05 UTC), before any run
-- N2 · build · labels with no structure held out; first stage on all five (train.py split ci_all); second stage on all five; export to model/ · after: N1 · pending · handoff:
-- N3 · build · scripts/predict.py: file -> list; unknown names; self-test at load · after: N1 · pending · handoff:
+- N2 · build · labels with no structure held out; first stage on all five (train.py split ci_all); second stage on all five; export to model/ · after: N1 · done · handoff: model/ (4 files, 1.2 MB): 5 networks (epochs 57/64/87/49/74), second stage 417,927 rows, 5 refits, 1,500 trees, 91,500 nodes; walker = scikit-learn on every row (difference 0.0); file self-test passed; commit 0531ec6
+- N3 · build · scripts/predict.py: file -> list; unknown names; self-test at load · after: N1 · done · handoff: scripts/predict.py written and compiled (commit 0531ec6); first full run is N5; scripts/model5.py holds labels / build / outside / check (outside and check not yet run)
 - N4 · verify · one of the five from its PDB file with its leave-one-out model = the published list; walker = scikit-learn; forward pass = Keras · after: N2, N3 · pending · handoff:
 - N5 · verify · outside structures 9SMI and 7Z7V: run, count, floors · after: N2, N3 · pending · handoff:
 - N6 · verify · check with broken copies; independent review; one fix cycle · after: N4, N5 · pending · handoff:
@@ -25,7 +25,13 @@ Request: Q-21 auto-picked at its deadline (2026-12-18 12:00 UTC, D-44): a model 
 - 2026-12-18 12:01 UTC · Q-21 deadline passed with no answer -> option 1 (D-44); wake-up fired
 - 2026-12-18 12:01-12:05 UTC · code read (train.py, build_features.py, common.py, ci_only.py build / score / stage2 / waters, position.py field): the candidate grid and all inputs are independent of the deposited waters; a name outside the vocabulary raises an error today; candidate grids took 939-1,703 s per Complex I structure
 - 2026-12-18 12:03 UTC · PDB search for outside structures (29 entries); 9SMI and 7Z7V chosen by the rule in the brief
+- 2026-12-18 12:10 UTC · labels v2 with nothing held out (4,050 deposited internal waters + 2,963 carried); 12:10:33-12:11:32 five networks trained on all five (train.py split ci_all)
+- 2026-12-18 12:12:21-12:15:55 UTC · second stage fitted on all five (417,927 rows, 102,628 on a water, 97 inputs), exported to model/; numpy walker against scikit-learn on every row: 0.0; self-test of the written files passed
+- 2026-12-18 12:16:16 UTC · outside runs started (9SMI, then 7Z7V); the machine restarted before 9SMI left the Dowser step (uptime 1 min at 17:54:31 UTC): nothing lost but the run
+- 2026-12-18 17:54:39 UTC · outside runs started again; work in progress committed and pushed (0531ec6)
+- Correction to the brief: "no scikit-learn at run time" is not exact. The stored model needs no TensorFlow, no scikit-learn model code and no pickle; predict.py's helper modules (followup, evaluate) still import scikit-learn and matplotlib.
 ## Observations
+- 2026-12-18 · a background run started at 12:16 UTC was lost to a machine restart while the turn was not polling it (the context was being summarised): work in progress was uncommitted for 5.6 h. Commit before starting any run longer than a few minutes.
 ## Pending question
 - Open with the owner, never auto-picked: G1 (switch the final list to the boosted list of T-15; rule met on thin evidence, recommendation: not yet, D-38); deleting the 12 GB of local data folders
 ## Handoff

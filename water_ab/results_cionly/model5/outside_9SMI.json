@@ -1,0 +1,315 @@
+{
+ "K": 1718,
+ "waters": 3797,
+ "lists": {
+  "model": {
+   "placed": 3270,
+   "found": 1185,
+   "found_first_K": 1013,
+   "classes": [
+    1295,
+    861,
+    1114
+   ],
+   "classes_first_K": [
+    1086,
+    400,
+    232
+   ]
+  },
+  "first stage": {
+   "placed": 3310,
+   "found": 1108,
+   "found_first_K": 882,
+   "classes": [
+    1209,
+    957,
+    1144
+   ],
+   "classes_first_K": [
+    944,
+    478,
+    296
+   ]
+  },
+  "random order 1": {
+   "placed": 3406,
+   "found": 738,
+   "found_first_K": 449,
+   "classes": [
+    812,
+    1463,
+    1131
+   ],
+   "classes_first_K": [
+    480,
+    905,
+    333
+   ]
+  },
+  "random points 1": {
+   "placed": 3270,
+   "found": 250,
+   "found_first_K": 147,
+   "classes": [
+    266,
+    1135,
+    1869
+   ],
+   "classes_first_K": [
+    156,
+    660,
+    902
+   ]
+  },
+  "random order 2": {
+   "placed": 3409,
+   "found": 767,
+   "found_first_K": 494,
+   "classes": [
+    835,
+    1424,
+    1150
+   ],
+   "classes_first_K": [
+    526,
+    830,
+    362
+   ]
+  },
+  "random points 2": {
+   "placed": 3270,
+   "found": 262,
+   "found_first_K": 147,
+   "classes": [
+    287,
+    1119,
+    1864
+   ],
+   "classes_first_K": [
+    163,
+    636,
+    919
+   ]
+  },
+  "random order 3": {
+   "placed": 3400,
+   "found": 756,
+   "found_first_K": 492,
+   "classes": [
+    839,
+    1426,
+    1135
+   ],
+   "classes_first_K": [
+    531,
+    849,
+    338
+   ]
+  },
+  "random points 3": {
+   "placed": 3270,
+   "found": 260,
+   "found_first_K": 146,
+   "classes": [
+    273,
+    1171,
+    1826
+   ],
+   "classes_first_K": [
+    151,
+    702,
+    865
+   ]
+  }
+ },
+ "tiers": {
+  "A": {
+   "n": 477,
+   "ranks": [
+    1,
+    477
+   ],
+   "on_a_water": {
+    "model": 398,
+    "first stage": 348,
+    "random order 1": 131,
+    "random points 1": 49,
+    "random order 2": 137,
+    "random points 2": 46,
+    "random order 3": 151,
+    "random points 3": 40
+   },
+   "n_at_these_ranks": {
+    "model": 477,
+    "first stage": 477,
+    "random order 1": 477,
+    "random points 1": 477,
+    "random order 2": 477,
+    "random points 2": 477,
+    "random order 3": 477,
+    "random points 3": 477
+   }
+  },
+  "B": {
+   "n": 946,
+   "ranks": [
+    478,
+    1423
+   ],
+   "on_a_water": {
+    "model": 569,
+    "first stage": 484,
+    "random order 1": 260,
+    "random points 1": 82,
+    "random order 2": 304,
+    "random points 2": 87,
+    "random order 3": 276,
+    "random points 3": 95
+   },
+   "n_at_these_ranks": {
+    "model": 946,
+    "first stage": 946,
+    "random order 1": 946,
+    "random points 1": 946,
+    "random order 2": 946,
+    "random points 2": 946,
+    "random order 3": 946,
+    "random points 3": 946
+   }
+  },
+  "C": {
+   "n": 931,
+   "ranks": [
+    1424,
+    2354
+   ],
+   "on_a_water": {
+    "model": 275,
+    "first stage": 272,
+    "random order 1": 265,
+    "random points 1": 72,
+    "random order 2": 257,
+    "random points 2": 98,
+    "random order 3": 283,
+    "random points 3": 70
+   },
+   "n_at_these_ranks": {
+    "model": 931,
+    "first stage": 931,
+    "random order 1": 931,
+    "random points 1": 931,
+    "random order 2": 931,
+    "random points 2": 931,
+    "random order 3": 931,
+    "random points 3": 931
+   }
+  },
+  "D": {
+   "n": 916,
+   "ranks": [
+    2355,
+    3270
+   ],
+   "on_a_water": {
+    "model": 53,
+    "first stage": 102,
+    "random order 1": 140,
+    "random points 1": 63,
+    "random order 2": 125,
+    "random points 2": 56,
+    "random order 3": 123,
+    "random points 3": 68
+   },
+   "n_at_these_ranks": {
+    "model": 916,
+    "first stage": 916,
+    "random order 1": 916,
+    "random points 1": 916,
+    "random order 2": 916,
+    "random points 2": 916,
+    "random order 3": 916,
+    "random points 3": 916
+   }
+  }
+ },
+ "name": "9SMI",
+ "note": "bovine, 2.01 A. The same enzyme as 7R44, which is among the training structures: not a new protein",
+ "summary": {
+  "input": "9SMI.cif.gz",
+  "model": {
+   "what": "Complex I water model: the pipeline of ci_only.py trained on all five structures (nothing held out)",
+   "trained_on": [
+    "8OM1",
+    "7O71",
+    "7R44",
+    "7ZMB",
+    "6YJ4"
+   ],
+   "tier_cutoffs": {
+    "A": 0.6382306108858984,
+    "B": 0.35278048729537304,
+    "C": 0.08951023669501623
+   }
+  },
+  "model_selftest": {
+   "networks": 0.0,
+   "second stage": 0.0,
+   "rows": 256
+  },
+  "atoms": 68296,
+  "cavity_points": 436543,
+  "points_p_0.5_or_more": 89433,
+  "placed": 3270,
+  "by_tier": {
+   "A": 477,
+   "B": 946,
+   "C": 931,
+   "D": 916
+  },
+  "water_chain_in_pdb_file": "w",
+  "names_the_model_never_saw": {
+   "atom": {},
+   "residue": {
+    "ARO": 12,
+    "CHD": 29
+   }
+  },
+  "atoms_with_such_a_name": 41,
+  "placed_waters_with_such_an_atom_among_the_10_nearest": 13,
+  "waters_in_the_file": 3797,
+  "of_them_in_a_cavity": 1718,
+  "placed_by_class": {
+   "deposited": 1295,
+   "beside a deposited water": 861,
+   "new": 1114
+  },
+  "placed_by_tier_and_class": {
+   "A": {
+    "deposited": 398,
+    "beside a deposited water": 53,
+    "new": 26
+   },
+   "B": {
+    "deposited": 569,
+    "beside a deposited water": 250,
+    "new": 127
+   },
+   "C": {
+    "deposited": 275,
+    "beside a deposited water": 353,
+    "new": 303
+   },
+   "D": {
+    "deposited": 53,
+    "beside a deposited water": 205,
+    "new": 658
+   }
+  }
+ },
+ "model_files": {
+  "first_stage.npz": "c8bfa566c9b3d603a4cc697d850659f8c61addebfaa13a651485d38e3dc9548e",
+  "second_stage.npz": "57312a917b5aa1a50b19e3101c46f71492c907adb3750a837d3f34d645237460",
+  "selftest.npz": "603b5079998b7e42b112006ff55dd372f99db88154b3ea20efaa8b38c19a8a68"
+ }
+}
