@@ -285,3 +285,10 @@
 - Source: assumption, unconfirmed (the rule was committed before the results; the user is away)
 - Revisit if: the group wants a network without physics inputs, or a coding that keeps the names now merged into "other" is tried.
 
+### D-41 · Next task: site table, viewer files and water wires from the Complex-I-only list (2026-12-18)
+- Decision: T-17 makes the site table, the viewer files and the water wires again from the final Complex-I-only list (results_cionly/waters), into results_cionly/sites, candidates and wires. New files only: the X-ray-rooted folders (results_sites, results_candidates, results_wires, results_waters*) stay, and removing them remains the owner's decision.
+- Why: three changes to the first stage in a row (second list without energy, boosting, name coding) moved the whole pipeline by 1 point or less, inside the run-to-run difference, so the model is no longer the limit. The files that answer where the waters and the water chains are still come from the X-ray-trained networks (backlog 19).
+- Alternatives considered: a model for a new Complex I structure (backlog 20); a corrected p (backlog 26); stopping.
+- Source: auto-picked, no answer in 15 min (Q-19, asked 07:56 UTC, deadline 08:11 UTC)
+- Revisit if: the user picks another next step; work done by then stays in the branch.
+
