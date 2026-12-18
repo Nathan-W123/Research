@@ -2,6 +2,15 @@
 
 The final list comes from networks that have Dowser's energy among their inputs. The no-energy list comes from networks and a second stage that never see it (the 70 descriptor inputs, electrostatic potential, hydrogen-bond donors, acceptors, buriedness). Same candidate points, labels, settings and held-out rule. Every list is cut to the same number of placed waters, structure by structure (13,323 over the five structures). "New" waters lie more than 2.4 Å from every deposited water. Chance: the same test on random cavity points at the same distance from the protein.
 
+## What it says
+
+- **A list made without Dowser's energy is nearly as accurate.** Deposited internal waters found: 69.6% against 71.2% for the final list. Map waters found: 33.6% against 33.9%. New waters on a density peak: 24.3% against 25.1%. Its second stage trained on shuffled labels reaches 53.4% of deposited waters, no better than its first stage alone (56.5%).
+- **The two lists are mostly the same waters.** 78.6% of the placed waters have a partner within 1 Å in the other list. The no-energy list never saw Dowser's energy, and 53% of its waters still lie within 1 Å of a water that Dowser energy alone places (final list: 63%).
+- **New waters only one list places are less often on a density peak (P1 holds).** Both lists 27.0%, only the final list 18.6%, only the no-energy list 15.3%.
+- **But agreement says no more than the final list's own order (C1: not met).** The final list's own first M new waters do better (28.9% on a peak against 27.0%). At the same place in the final list's order, a partner in the no-energy list adds between 0.0 and 3.6 points by quarter of the list, in 1 to 3 of 5 structures. So the partner column tells which waters do not depend on the energy input; it is not a stronger evidence mark than the rank.
+- **The no-energy list finds more waters at sites Dowser's energy dislikes (P2 holds), but few in absolute terms.** Map waters at sites above −6 kcal/mol: 93 against 56 of 1,357. Deposited internal waters at such sites: 40 against 31 of 110.
+- **What the two lists share.** The candidate points, the labels (experimental waters, cleaned with other structures' waters and map peaks), the four other physics inputs, all settings, and the number of placed waters, which is that of an earlier model that had the energy input. They differ in the energy input only, so they are not two independent methods.
+
 ## 1. Accuracy at the same number of placed waters
 
 | list | deposited internal waters found | map waters found | both sets together | new waters on a density peak (chance) | new waters where another structure has one (chance) | new waters with neither | placed waters within 1 Å of an energy-alone water |

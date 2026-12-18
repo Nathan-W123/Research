@@ -175,6 +175,7 @@ def write_md(a, res):
          f"(the 70 descriptor inputs, electrostatic potential, hydrogen-bond donors, acceptors, buriedness). Same candidate points, labels, settings and held-out rule. "
          f"Every list is cut to the same number of placed waters, structure by structure ({res['placed']:,} over the five structures). "
          "\"New\" waters lie more than 2.4 Å from every deposited water. Chance: the same test on random cavity points at the same distance from the protein.", "",
+         "## What it says", "", "@SAYS@", "",
          "## 1. Accuracy at the same number of placed waters", "",
          "| list | deposited internal waters found | map waters found | both sets together | new waters on a density peak (chance) | new waters where another structure has one (chance) | new waters with neither | placed waters within 1 Å of an energy-alone water |",
          "|---|---|---|---|---|---|---|---|"]
@@ -221,6 +222,25 @@ def write_md(a, res):
     L += [f"**P2** (written down beforehand: the no-energy list finds more of the map waters at sites above −6 kcal/mol than the final list): {'holds' if P2['holds'] else 'does not hold'}. "
           f"Of {P2['n']:,} such map waters the no-energy list finds {P2['no_energy']:,} ({pc(P2['no_energy'], P2['n'])}), the final list {P2['final']:,} ({pc(P2['final'], P2['n'])}); "
           f"more in {len(P2['structures_no_energy_above_final'])} of 5 structures.", ""]
+    f, n, sh = A[FINAL], A[NOEN], A.get(LISTS[4][0])
+    dep, mp = res["bias"]["deposited internal waters"]["rows"][-1], res["bias"]["map waters"]["rows"][-1]
+    qf = res["by_rank"][FINAL]
+    gain = [100 * r["both_peak"] / r["both_n"] - 100 * r["only_peak"] / r["only_n"] for r in qf["rows"]]
+    says = [f"- **A list made without Dowser's energy is nearly as accurate.** Deposited internal waters found: {pc(n['found'], n['n_int'])} against {pc(f['found'], f['n_int'])} for the final list. "
+            f"Map waters found: {pc(n['map_found'], n['n_map'])} against {pc(f['map_found'], f['n_map'])}. New waters on a density peak: {pc(n['new_density'], n['new'])} against {pc(f['new_density'], f['new'])}."
+            + (f" Its second stage trained on shuffled labels reaches {pc(sh['found'], sh['n_int'])} of deposited waters, no better than its first stage alone ({pc(A[LISTS[2][0]]['found'], n['n_int'])})." if sh else ""),
+            f"- **The two lists are mostly the same waters.** {pc(ps['both lists'], res['placed'])} of the placed waters have a partner within 1 Å in the other list. "
+            f"The no-energy list never saw Dowser's energy, and {res['near_energy_list'][NOEN]:.0f}% of its waters still lie within 1 Å of a water that Dowser energy alone places (final list: {res['near_energy_list'][FINAL]:.0f}%).",
+            f"- **New waters only one list places are less often on a density peak (P1 holds).** Both lists {P1['both']:.1f}%, only the final list {P1['only_final']:.1f}%, only the no-energy list {P1['only_no_energy']:.1f}%.",
+            f"- **But agreement says no more than the final list's own order (C1: {'met' if K1['adds_information'] else 'not met'}).** The final list's own first M new waters do "
+            f"{'worse' if K1['difference'] > 0 else 'better'} ({K1['control']:.1f}% on a peak against {K1['both']:.1f}%). At the same place in the final list's order, a partner in the no-energy list adds "
+            f"between {round(min(gain), 1) + 0.0:.1f} and {round(max(gain), 1) + 0.0:.1f} points by quarter of the list, in {min(qf['structures_both_above_only'])} to {max(qf['structures_both_above_only'])} of 5 structures. "
+            "So the partner column tells which waters do not depend on the energy input; it is not a stronger evidence mark than the rank.",
+            f"- **The no-energy list finds more waters at sites Dowser's energy dislikes (P2 holds), but few in absolute terms.** Map waters at sites above −6 kcal/mol: {P2['no_energy']} against {P2['final']} of {P2['n']:,}. "
+            f"Deposited internal waters at such sites: {dep['found'][NOEN]} against {dep['found'][FINAL]} of {dep['n']}.",
+            "- **What the two lists share.** The candidate points, the labels (experimental waters, cleaned with other structures' waters and map peaks), the four other physics inputs, all settings, "
+            "and the number of placed waters, which is that of an earlier model that had the energy input. They differ in the energy input only, so they are not two independent methods."]
+    L[L.index("@SAYS@")] = "\n".join(says)
     open(os.path.join(a.out, "independent.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
 
