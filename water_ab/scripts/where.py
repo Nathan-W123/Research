@@ -42,6 +42,9 @@ import waterlist as WL  # noqa: E402
 import wires as W  # noqa: E402
 import xstruct as X  # noqa: E402
 from evaluate import MATCH_R  # noqa: E402
+# the random points and the list's waters lie on one 0.5 A grid, so a distance of exactly 1 A is common. It counts as within 1 A;
+# the margin keeps the count the same from the stored and from the printed positions
+ON_GRID = MATCH_R + 1e-3
 from followup import MIN_SEP  # noqa: E402
 
 N_DRAWS = MZ.N_DRAWS
@@ -183,7 +186,7 @@ def sets(a, D, ref_shift=None, floor_pool=None):
     for j in range(N_LIKE):
         k, _, empty = W.draw(El, quota, np.random.default_rng([seed, j, TAG_LIKE]))
         like.append({"xyz": El["xyz"][k], "state": carried(El["xyz"][k])[0], "arm": El["arm"][k], "surr": {f: El[f][k] for f in W.FEAT}, "empty": int(empty),
-                     "near_list": lt.query(El["xyz"][k])[0] <= MATCH_R})
+                     "near_list": lt.query(El["xyz"][k])[0] <= ON_GRID})
     return {"El": El, "like": like, "carry": carried, "moved": moved_ca(A, B, m_ab), "seed": int(seed), "idx": i, "xyz": xyz[i], "new": new, "state": st, "d_ref": d, "tier": tier, "ev": ev, "score": L["score"], "p": L["p_all"][i],
             "matched": [{"idx": m, "xyz": xyz[m], "state": carried(xyz[m])[0], "new": bool((dw_grid[m] > MIN_SEP).all()),
                          "near_wall": float((d_atom[m] < MZ.NEAR_WALL).mean())} for m in matched],
@@ -323,8 +326,8 @@ def describe(a, D, S, r_link=W.R_LINK, nd_swap=False, arm_all=False, merged_all_
     overlap = []
     for d_ in same:
         s_ = S["carry"](d_["xyz"])[0]
-        overlap.append({"n": int(len(s_)), "within 1 A of a confirmed new water": int((ct.query(d_["xyz"])[0] <= MATCH_R).sum()),
-                        "within 1 A of a water of the list": int((lt.query(d_["xyz"])[0] <= MATCH_R).sum()), "comparable": int((s_ < 3).sum()), "on": int((s_ == 0).sum())})
+        overlap.append({"n": int(len(s_)), "within 1 A of a confirmed new water": int((ct.query(d_["xyz"])[0] <= ON_GRID).sum()),
+                        "within 1 A of a water of the list": int((lt.query(d_["xyz"])[0] <= ON_GRID).sum()), "comparable": int((s_ < 3).sum()), "on": int((s_ == 0).sum())})
     wi = np.flatnonzero(internal)
     Ki = np.array([net.left_out(int(w)) for w in wi]).reshape(-1, 4)
     si = W.surroundings(P, P["wx"][wi], own=wi)
@@ -786,6 +789,8 @@ def render(J, A_rows, B_rows):
           f"- **Labels move with the position.** The list's waters sit on a 0.5 A grid, up to {MATCH_R:g} A from the {J['ref']} water that confirms them, and a link is counted within "
           f"{J['settings']['link']} A of the grid point. Subunit, region and network class of one water differ between the two positions for the numbers of pairs given under Table 3: "
           "read a single water's row as approximate, and look at it in the viewer before naming its residues.",
+          f"- **Exactly {MATCH_R:g} A.** The random points and the list's waters lie on the same 0.5 A grid, so a random point is often exactly {MATCH_R:g} A from a water of the list. "
+          f"That counts as within {MATCH_R:g} A (with a margin of 0.001 A, so that the count is the same from the printed positions).",
           "- **The rows of Table 3 differ in their surroundings**, and the class of a point follows its surroundings (the wire page measured this). A difference between two rows is a description, "
           "not an effect of being confirmed; only the same-surroundings rows are a like-for-like comparison, and only for the confirmed new waters.", "",
           "## Changed after the first run", "",
@@ -798,6 +803,8 @@ def render(J, A_rows, B_rows):
           f"*seen in {J['ref']}*. *Most in* three subunits is now their share. The check no longer claims to recount every number: see below.",
           "- Changed in the files: the list's score is printed with four decimals, as in the published list (six in the first run; one occupancy of the viewer file moved by 0.01). "
           "The membrane-arm tables print subunit names in place of chain letters. Table 2 shows every subunit tied with the eighth.",
+          "- Changed in the viewer script: its comment lines no longer hold a semicolon. PyMOL runs what follows a semicolon even in a comment line, so the first script showed the "
+          "surroundings of its example water as sticks without saying so.",
           "- No count of the first run changed.", "",
           "## What the check covers", "", *check_covers(), "",
           "## Files", "",
@@ -841,7 +848,7 @@ def pdb_text(J, A_rows, B_rows):
 def pml_text(J):
     t, core, k = J["target"], "+".join(J["nd_chains"].values()), J["example_rank"]
     o = [f"# PyMOL: where the waters of the 9SMI test sit in {t}, next to the deposited model. Run in this folder: pymol {t}_where.pml",
-         f"# the next line needs a network connection; without one, comment it out and use the load line below it",
+         "# the next line needs a network connection. Without one, comment it out and use the load line below it",
          f"fetch {t}, deposited, async=0", f"# or: load /your/path/{t}.pdb, deposited", f"load {t}_where.pdb, {OBJ}", f"hide everything, {OBJ}", f"show spheres, {OBJ}",
          f"set sphere_scale, 0.35, {OBJ}"]
     o += [f"color {COLOR[c]}, {OBJ} and chain {c}" for c in CHAIN]
@@ -849,7 +856,8 @@ def pml_text(J):
     o += [f"# chain 3 shows mostly the waters of chains 1 and 2 again, at {J['ref']}'s position. To see each water once:  hide spheres, {OBJ} and chain 3",
           f"# always select with '{OBJ} and ...'. The list's score is the occupancy of chains 1 and 2:  select strong, {OBJ} and chain 1+2 and q > 0.35",
           f"select arm_core, deposited and chain {core}", "deselect",
-          f"# one water, e.g. rank {k}:  zoom {OBJ} and chain 1+2 and resi {k}, 12;  show sticks, byres (deposited within 5 of ({OBJ} and chain 1+2 and resi {k}))",
+          f"# one water, e.g. rank {k}:  zoom {OBJ} and chain 1+2 and resi {k}, 12",
+          f"# and what surrounds it:  show sticks, byres (deposited within 5 of ({OBJ} and chain 1+2 and resi {k}))",
           f"zoom {OBJ}", ""]
     return "\n".join(o)
 
@@ -877,6 +885,7 @@ TITR2 = {"ASP": ("OD1", "OD2"), "GLU": ("OE1", "OE2"), "HIS": ("ND1", "NE2"), "L
 ND_7R44 = {"H": "ND1", "N": "ND2", "A": "ND3", "M": "ND4", "K": "ND4L", "L": "ND5", "J": "ND6"}  # typed from the COMPND records of 7R44
 R_LINK2, R_POLAR2, R_CARBON2, NPOL_CAP2, NWAT_CAP2 = 3.5, 3.5, 3.0, 5, 2
 FIT_CUT2 = 2.0
+GRID2 = 1.0 + 1e-3  # a point exactly 1 A from a water of the list (both on the 0.5 A grid) counts as within 1 A, from the printed positions too
 CA_TOL = 3  # C-alpha atoms per chain by which the moved atoms may differ: the script pairs residues by sequence, the check by number
 # the script's local fit against the check's rigid fit of the nearest chain, a coarse test that the carried points are the points:
 SANE_R, SANE_ON, SANE_NONE = 1.5, 0.85, 0.10  # of the points called confirmed at least 85% within 1.5 A of a 9SMI water by the coarse fit; of those called none at most 10% within 1 A
@@ -1440,7 +1449,7 @@ def c_floors(X_, O):
     conf_f, new_f = feat(q_new[cm]), feat(q_new)
     if feat(q_new[cm][:200], fast=False) != conf_f[:200]:
         bad.append("the check's two ways of counting surroundings disagree")
-    lt, ct = cKDTree(X_["pub"]), cKDTree(q_new[cm])
+    lt, ct = cKDTree(X_["pub"]), cKDTree(X_["pub"][S["new"]][cm])   # the published list's printed positions
     for name, key, block, keep, tgt in ((SAME, "same", "same_surroundings", (1, 1, 1, 1, 1), conf_f), (NOWAT, "nowat", "nowat", (1, 1, 1, 1, 0), conf_f), (LIKE, "like", "like", (1, 1, 1, 1, 1), new_f)):
         want_on = ["region"] + [k for k, v in zip(W.FEAT, keep[1:]) if v]
         if J[block]["matched_on"] != want_on or J[block]["draws"] != len(X_["draws"][key]):
@@ -1459,7 +1468,7 @@ def c_floors(X_, O):
                 if len(d_["xyz"]) != len(pts) or np.abs(d_["xyz"] - pts).max() > 1e-9:
                     bad.append(f"{tag} are not the draw the page describes")
                     continue
-                near = lt.query(pts)[0] <= MATCH_R
+                near = lt.query(pts)[0] <= GRID2
                 for r, mm in regions2(arm2(X_, pts)):
                     bad += diff_counts({**states2(d_["state"], mm), "near_list": int((mm & near).sum()), "away": states2(d_["state"], mm & ~near)}, Rg[r][tag], f"regions/{r}/{tag}")
                 bad += sane(X_, pts, d_["state"], tag)
@@ -1467,8 +1476,8 @@ def c_floors(X_, O):
                 bad += diff_counts(rows2(X_, pts), N[tag], tag)
                 if key == "same":
                     st = S["carry"](pts)[0]
-                    bad += diff_counts({"n": len(pts), "within 1 A of a confirmed new water": int((ct.query(pts)[0] <= MATCH_R).sum()),
-                                        "within 1 A of a water of the list": int((lt.query(pts)[0] <= MATCH_R).sum()), "comparable": int((st != 3).sum()), "on": int((st == 0).sum())},
+                    bad += diff_counts({"n": len(pts), "within 1 A of a confirmed new water": int((ct.query(pts)[0] <= GRID2).sum()),
+                                        "within 1 A of a water of the list": int((lt.query(pts)[0] <= GRID2).sum()), "comparable": int((st != 3).sum()), "on": int((st == 0).sum())},
                                        J[block]["overlap"][j], f"{tag}/overlap")
                     bad += sane(X_, pts, st, tag) if j < 3 else []
     return bad
@@ -1538,6 +1547,8 @@ def c_viewer(X_, O):
     # every residue with a C-alpha atom, the formyl-methionine at the start of each ND chain (a HETATM record) included
     n_ca = int(((X_["R"]["name"] == "CA") & (X_["R"]["el"] == "C") & np.isin(X_["R"]["chain"], list(ND_7R44))).sum())
     bad += [f"PyMOL: selection arm_core holds {core:,} C-alpha atoms, the seven ND chains {n_ca:,}"] if core != n_ca else []
+    if any(";" in ln for ln in text.splitlines() if ln.lstrip().startswith("#")):
+        bad.append("PyMOL: a comment line of the script holds a semicolon, and PyMOL runs what follows one")
     k = J["example_rank"]
     if f"resi {k}," not in text or cmd.count_atoms(f"{OBJ} and chain 1+2 and resi {k}") != 1:
         bad.append(f"PyMOL: the example water of the script (rank {k}) is not one water of chains 1 and 2")
@@ -1784,8 +1795,9 @@ CODE = (
     ("the row without nearby waters matched on them after all", r'''keys_nw = tuple(k for k in W.FEAT if k != "nwat")''', r'''keys_nw = tuple(W.FEAT)''', "c_floors", "describe"),
     ("the same-surroundings points' overlap counted against all new waters", r'''ct, lt = cKDTree(S["xyz"][new][cm]), cKDTree(S["xyz"])''', r'''ct, lt = cKDTree(S["xyz"][new]), cKDTree(S["xyz"])''',
      "c_floors", "describe"),
-    ("points with the new waters' surroundings: within 2.4 A of a water of the list counted as within 1 A", r'''"near_list": lt.query(El["xyz"][k])[0] <= MATCH_R})''',
+    ("points with the new waters' surroundings: within 2.4 A of a water of the list counted as within 1 A", r'''"near_list": lt.query(El["xyz"][k])[0] <= ON_GRID})''',
      r'''"near_list": lt.query(El["xyz"][k])[0] <= MIN_SEP})''', "c_floors", "sets"),
+    ("a random point exactly 1 A from a water of the list not counted as within 1 A", "ON_GRID = MATCH_R + 1e-3\n", "ON_GRID = MATCH_R - 1e-3\n", "c_floors", "sets"),
     ("points with the new waters' surroundings carried from 1.5 A beside them", r'''"state": carried(El["xyz"][k])[0], "arm": El["arm"][k]''',
      r'''"state": carried(El["xyz"][k] + 1.5)[0], "arm": El["arm"][k]''', "c_floors", "sets"),
     ("deposited internal waters tested without being left out", r'''Ki = np.array([net.left_out(int(w)) for w in wi]).reshape(-1, 4)''',
@@ -1885,6 +1897,8 @@ def broken_copies(a, X_):
     out.append(("the colour line of chain 2 taken out of the viewer script", c_viewer, ed(f"{t}_where.pml", F[f"{t}_where.pml"].replace(f"color {COLOR['2']}, {OBJ} and chain 2\n", ""))))
     out.append(("the viewer script loads the file under another name", c_viewer, ed(f"{t}_where.pml", F[f"{t}_where.pml"].replace(f"load {t}_where.pdb, {OBJ}", f"load {t}_where.pdb, cnf"))))
     ex = json.loads(F["where.json"])["example_rank"]
+    out.append(("a command put behind a semicolon in a comment line of the viewer script", c_viewer,
+                ed(f"{t}_where.pml", F[f"{t}_where.pml"].replace(f"# 1 ({COLOR['1']}) = ", f"# 1 ({COLOR['1']}); hide spheres, {OBJ} and chain 2\n# = ", 1))))
     out.append(("the viewer script's example names a rank that is not in the file", c_viewer, ed(f"{t}_where.pml", F[f"{t}_where.pml"].replace(f"resi {ex}", "resi 12"))))
     out.append(("a water's score changed in the table", c_rows, ed(A, edit_csv(F[A], 7, "order_score", lambda v: f"{float(v) + 0.01:.4f}"))))
     out.append(("a water moved 0.5 A in the table", c_rows, ed(A, edit_csv(F[A], 9, "x", lambda v: f"{float(v) + 0.5:.3f}"))))
