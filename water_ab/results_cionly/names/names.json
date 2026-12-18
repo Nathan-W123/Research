@@ -4123,6 +4123,162 @@
   "holds": false
  },
  "outcome": "stays",
+ "paired_runs": {
+  "deposited internal waters found": [
+   29,
+   23,
+   -23
+  ],
+  "map waters found": [
+   -3,
+   -30,
+   -41
+  ]
+ },
+ "seed_ceilings": {
+  "B": {
+   "1029": 0.9999909400939941,
+   "1030": 0.9999954700469971,
+   "1031": 0.9999734163284302,
+   "1032": 0.999988317489624,
+   "1033": 0.9999793767929077,
+   "1034": 0.999972939491272,
+   "1035": 0.9999675750732422,
+   "1036": 0.9999983310699463,
+   "1037": 0.9999829530715942,
+   "1038": 0.9999595880508423,
+   "1039": 0.9999715089797974,
+   "1040": 0.9999979734420776,
+   "1041": 0.9999961853027344,
+   "1042": 0.9945650100708008,
+   "1043": 0.9999706745147705
+  },
+  "Oepdab": {
+   "1029": 0.9999843835830688,
+   "1030": 0.9999686479568481,
+   "1031": 0.9999603033065796,
+   "1032": 0.9999995231628418,
+   "1033": 0.9999854564666748,
+   "1034": 0.9998583793640137,
+   "1035": 0.9999723434448242,
+   "1036": 0.999996542930603,
+   "1037": 0.9999985694885254,
+   "1038": 0.9998737573623657,
+   "1039": 0.9999997615814209,
+   "1040": 0.9999984502792358,
+   "1041": 0.999991774559021,
+   "1042": 0.9711823463439941,
+   "1043": 0.9996742010116577
+  }
+ },
+ "p4_runs_1_2": {
+  "a": [
+   71.18518518518519,
+   71.03703703703704
+  ],
+  "b": [
+   71.90123456790124,
+   71.60493827160494
+  ],
+  "runs": [
+   2,
+   2
+  ],
+  "verdict": 1,
+  "difference_of_means": 0.6419753086419746,
+  "nearest_runs_points": 0.41975308641974607,
+  "gain_waters": 26.0,
+  "gain_by_structure": {
+   "8OM1": -10.0,
+   "7O71": 7.0,
+   "7R44": 13.0,
+   "7ZMB": 23.0,
+   "6YJ4": -7.0
+  },
+  "run_to_run_by_structure": {
+   "8OM1": 18,
+   "7O71": 19,
+   "7R44": 8,
+   "7ZMB": 2,
+   "6YJ4": 3
+  },
+  "run_to_run_pooled": {
+   "a": 6,
+   "b": 12
+  },
+  "structures_over_run_to_run": [
+   "7R44",
+   "7ZMB"
+  ],
+  "structures_under_run_to_run": [
+   "6YJ4"
+  ],
+  "counts": {
+   "a": [
+    2883,
+    2877
+   ],
+   "b": [
+    2912,
+    2900
+   ],
+   "by_structure": {
+    "8OM1": {
+     "a": [
+      1066,
+      1076
+     ],
+     "b": [
+      1070,
+      1052
+     ]
+    },
+    "7O71": {
+     "a": [
+      678,
+      659
+     ],
+     "b": [
+      667,
+      684
+     ]
+    },
+    "7R44": {
+     "a": [
+      441,
+      439
+     ],
+     "b": [
+      457,
+      449
+     ]
+    },
+    "7ZMB": {
+     "a": [
+      588,
+      590
+     ],
+     "b": [
+      612,
+      612
+     ]
+    },
+    "6YJ4": {
+     "a": [
+      110,
+      113
+     ],
+     "b": [
+      106,
+      103
+     ]
+    }
+   }
+  },
+  "pooled_clause": true,
+  "structure_clause": false,
+  "holds": false
+ },
  "apart": {
   "the final list's waters, against the new-coding list": [
    10908,
@@ -4283,10 +4439,260 @@
    "6YJ4": 7
   }
  },
+ "tie_order": [
+  {
+   "row": "4-node network, only the 30 distance and angle numbers",
+   "run": 1,
+   "found": [
+    1544,
+    1544
+   ],
+   "map_found": [
+    1093,
+    1093
+   ],
+   "tied": 3548
+  },
+  {
+   "row": "gradient boosting, only the 30 distance and angle numbers",
+   "run": 1,
+   "found": [
+    1625,
+    1625
+   ],
+   "map_found": [
+    1069,
+    1069
+   ],
+   "tied": 2003
+  },
+  {
+   "row": "4-node network, only the 40 name numbers",
+   "run": 1,
+   "found": [
+    1020,
+    1020
+   ],
+   "map_found": [
+    599,
+    599
+   ],
+   "tied": 763
+  },
+  {
+   "row": "gradient boosting, only the 40 name numbers",
+   "run": 1,
+   "found": [
+    1563,
+    1563
+   ],
+   "map_found": [
+    857,
+    857
+   ],
+   "tied": 1590
+  },
+  {
+   "row": "4-node network, 70 inputs (names as cos / sin of a number)",
+   "run": 1,
+   "found": [
+    1913,
+    1913
+   ],
+   "map_found": [
+    1210,
+    1210
+   ],
+   "tied": 3047
+  },
+  {
+   "row": "4-node network, 610 inputs (one input per name)",
+   "run": 1,
+   "found": [
+    2493,
+    2493
+   ],
+   "map_found": [
+    1383,
+    1383
+   ],
+   "tied": 8970
+  },
+  {
+   "row": "gradient boosting, 70 inputs",
+   "run": 1,
+   "found": [
+    2584,
+    2584
+   ],
+   "map_found": [
+    1407,
+    1407
+   ],
+   "tied": 3300
+  },
+  {
+   "row": "64-32 network, 70 inputs",
+   "run": 1,
+   "found": [
+    1955,
+    1955
+   ],
+   "map_found": [
+    1234,
+    1234
+   ],
+   "tied": 3559
+  },
+  {
+   "row": "64-32 network, 610 inputs (one input per name)",
+   "run": 1,
+   "found": [
+    2547,
+    2547
+   ],
+   "map_found": [
+    1437,
+    1437
+   ],
+   "tied": 9006
+  },
+  {
+   "row": "4-node network, 70 + 4 physics inputs (no Dowser energy)",
+   "run": 1,
+   "found": [
+    2287,
+    2287
+   ],
+   "map_found": [
+    1332,
+    1332
+   ],
+   "tied": 5458
+  },
+  {
+   "row": "4-node network, one input per name + 4 physics inputs (no Dowser energy)",
+   "run": 1,
+   "found": [
+    2553,
+    2553
+   ],
+   "map_found": [
+    1373,
+    1372
+   ],
+   "tied": 9011
+  },
+  {
+   "row": "4-node network, 70 + 5 physics inputs (first stage of the final list)",
+   "run": 1,
+   "found": [
+    2594,
+    2594
+   ],
+   "map_found": [
+    1513,
+    1513
+   ],
+   "tied": 10390
+  },
+  {
+   "row": "4-node network, 70 + 5 physics inputs (first stage of the final list)",
+   "run": 2,
+   "found": [
+    2599,
+    2599
+   ],
+   "map_found": [
+    1464,
+    1464
+   ],
+   "tied": 9865
+  },
+  {
+   "row": "4-node network, 70 + 5 physics inputs (first stage of the final list)",
+   "run": 3,
+   "found": [
+    2582,
+    2582
+   ],
+   "map_found": [
+    1509,
+    1509
+   ],
+   "tied": 7939
+  },
+  {
+   "row": "4-node network, one input per name + 5 physics inputs",
+   "run": 1,
+   "found": [
+    2590,
+    2590
+   ],
+   "map_found": [
+    1423,
+    1423
+   ],
+   "tied": 9701
+  },
+  {
+   "row": "4-node network, one input per name + 5 physics inputs",
+   "run": 2,
+   "found": [
+    2594,
+    2593
+   ],
+   "map_found": [
+    1401,
+    1402
+   ],
+   "tied": 8645
+  },
+  {
+   "row": "4-node network, one input per name + 5 physics inputs",
+   "run": 3,
+   "found": [
+    2610,
+    2610
+   ],
+   "map_found": [
+    1441,
+    1441
+   ],
+   "tied": 9384
+  },
+  {
+   "row": "gradient boosting, 70 + 5 physics inputs",
+   "run": 1,
+   "found": [
+    2693,
+    2693
+   ],
+   "map_found": [
+    1455,
+    1455
+   ],
+   "tied": 4429
+  },
+  {
+   "row": "gradient boosting, 70 + 5 physics inputs",
+   "run": 2,
+   "found": [
+    2678,
+    2678
+   ],
+   "map_found": [
+    1445,
+    1445
+   ],
+   "tied": 4673
+  }
+ ],
  "records": {
   "4-node network, 70 inputs (names as cos / sin of a number)": {
    "networks": 25,
    "inputs": 70,
+   "at_limit": 2,
    "epochs": 68.72,
    "best_epoch": 54.68,
    "val_loss": 0.4908767318725586,
@@ -4299,6 +4705,7 @@
   "4-node network, 610 inputs (one input per name)": {
    "networks": 25,
    "inputs": 610,
+   "at_limit": 0,
    "epochs": 26.52,
    "best_epoch": 11.52,
    "val_loss": 0.39491429924964905,
@@ -4311,6 +4718,7 @@
   "4-node network, only the 30 distance and angle numbers": {
    "networks": 25,
    "inputs": 30,
+   "at_limit": 4,
    "epochs": 105.88,
    "best_epoch": 92.52,
    "val_loss": 0.5113017535209656,
@@ -4323,6 +4731,7 @@
   "4-node network, only the 40 name numbers": {
    "networks": 25,
    "inputs": 40,
+   "at_limit": 1,
    "epochs": 74.28,
    "best_epoch": 59.88,
    "val_loss": 0.6201203632354736,
@@ -4335,6 +4744,7 @@
   "4-node network, 70 + 5 physics inputs (first stage of the final list)": {
    "networks": 25,
    "inputs": 75,
+   "at_limit": 0,
    "epochs": 64.12,
    "best_epoch": 49.12,
    "val_loss": 0.38631507992744446,
@@ -4347,6 +4757,7 @@
   "4-node network, one input per name + 5 physics inputs": {
    "networks": 25,
    "inputs": 615,
+   "at_limit": 0,
    "epochs": 27.52,
    "best_epoch": 12.52,
    "val_loss": 0.38615084171295166,
@@ -4359,6 +4770,7 @@
   "64-32 network, 70 inputs": {
    "networks": 25,
    "inputs": 70,
+   "at_limit": 0,
    "epochs": 22.32,
    "best_epoch": 7.32,
    "val_loss": 0.49251158118247984,
@@ -4371,6 +4783,7 @@
   "64-32 network, 610 inputs (one input per name)": {
    "networks": 25,
    "inputs": 610,
+   "at_limit": 0,
    "epochs": 17.4,
    "best_epoch": 2.4,
    "val_loss": 0.38847275614738463,
@@ -4385,8 +4798,13 @@
   "share_of_candidate_points": 0.0829333370402852,
   "deposited internal waters": [
    {
-    "group": "a non-protein atom among the 10 neighbours",
+    "group": "a neighbour with a name not on the lists among the 10",
     "n": 190,
+    "no_model": [
+     25,
+     24,
+     29
+    ],
     "found": {
      "4-node network, 70 inputs (names as cos / sin of a number)": [
       85
@@ -4417,8 +4835,13 @@
     }
    },
    {
-    "group": "protein atoms only",
+    "group": "listed names only",
     "n": 3860,
+    "no_model": [
+     521,
+     504,
+     500
+    ],
     "found": {
      "4-node network, 70 inputs (names as cos / sin of a number)": [
       1828
@@ -4451,8 +4874,13 @@
   ],
   "map waters": [
    {
-    "group": "a non-protein atom among the 10 neighbours",
+    "group": "a neighbour with a name not on the lists among the 10",
     "n": 489,
+    "no_model": [
+     45,
+     53,
+     50
+    ],
     "found": {
      "4-node network, 70 inputs (names as cos / sin of a number)": [
       86
@@ -4483,8 +4911,13 @@
     }
    },
    {
-    "group": "protein atoms only",
+    "group": "listed names only",
     "n": 4240,
+    "no_model": [
+     448,
+     461,
+     452
+    ],
     "found": {
      "4-node network, 70 inputs (names as cos / sin of a number)": [
       1124

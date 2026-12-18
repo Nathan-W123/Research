@@ -500,8 +500,9 @@ def summary(res):
     if GEO in R and NAMES in R:
         w70, w75 = "first stage: 64-32 network, 70 inputs", "first stage: 64-32 network, 75 inputs"
         out.append(f"- **Where that information sits (no prediction was made):** neither half of the 70 inputs is enough alone. Boosting finds {f(GEO):.1f}% from the 30 distance and angle numbers, "
-                   f"{f(NAMES):.1f}% from the 40 numbers that encode the neighbours' atom and residue names, and {f(A70[1]):.1f}% from both. Why the network reads less is open: no network was trained on either half. "
-                   "One guess, not tested: each name enters as the cosine and sine of an index number, which a tree can single out and a small network may not."
+                   f"{f(NAMES):.1f}% from the 40 numbers that encode the neighbours' atom and residue names, and {f(A70[1]):.1f}% from both. Why the network reads less was open when this page was written: no network had been trained on either half. "
+                   "One guess, not tested on this page: each name enters as the cosine and sine of an index number, which a tree can single out and a small network may not "
+                   "(tested afterwards, with networks on each half and the names as one input each: `results_cionly/names/names.md`)."
                    + (f" Against it: the 64-32 network, which should read such a code more easily, finds only {R[w70][0]['total']['found'] - R[A70[0]][0]['total']['found']} waters more than the 4-node network ({f(w70):.1f}% against {f(A70[0]):.1f}%)." if w70 in R else ""))
     ne = ("first stage: 4-node network, 70 + 4 inputs (no Dowser energy)", "first stage: gradient boosting, 70 + 4 inputs (no Dowser energy)", "no-energy list: 4-node network + second stage", "no-energy list, boosted: gradient boosting + second stage")
     if all(lab in R for lab in ne):
