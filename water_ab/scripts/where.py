@@ -634,11 +634,12 @@ def check_covers():
     return ["- **Counted again with other code** (the structure files read by a second parser; plain distances for the waters, search trees over the second parser's atoms for the random points; "
             "a union-find): the subunit and region of every water, of every deposited water and of every random point; the nearest residues; every water's links by name and distance, its groups and class; "
             "the class of every deposited water left out; every row of Tables 3 and 4, each random draw included; the surroundings columns; the labels at 9SMI's position, from the two CSV files; "
-            "the moved C-alpha atoms (residues paired by number, the check's own fit: equal within three atoms a chain); the titles (as the gemmi library reads them).",
+            "the moved C-alpha atoms (residues paired by number, the check's own fit: equal within two atoms a chain); the titles (as the gemmi library reads them).",
             "- **Drawn again with the script's draw and the same seed, then tested with other code:** every random set (its points are free cavity points, new, 2.4 A apart, with the region and surroundings "
             "the page names).",
             "- **Taken from the script, not redone:** the carry of a point from one structure into the other (xstruct.py; the 9SMI page's check tests it on made-up pairs). The check only holds its result "
-            "against a coarse fit of its own, the rigid fit of the nearest chain: most points called confirmed must have a 9SMI water near them by that fit as well. Also taken: the list itself "
+            "against a coarse fit of its own, the rigid fit of the nearest chain: of the points called confirmed at least 95% must have a 9SMI water within 1.5 A by that fit as well, "
+            "and of the points called without one at most 2% a 9SMI water within 1 A. Also taken: the list itself "
             "(compared row by row with the published list) and the evidence classes (the 9SMI page's).",
             "- **Tested on broken copies:** each line of the check must fail on a copy of the results with one thing wrong, and on the output of this script with one line of its code changed. "
             "`check --tamper` lists them."]
@@ -886,9 +887,11 @@ ND_7R44 = {"H": "ND1", "N": "ND2", "A": "ND3", "M": "ND4", "K": "ND4L", "L": "ND
 R_LINK2, R_POLAR2, R_CARBON2, NPOL_CAP2, NWAT_CAP2 = 3.5, 3.5, 3.0, 5, 2
 FIT_CUT2 = 2.0
 GRID2 = 1.0 + 1e-3  # a point exactly 1 A from a water of the list (both on the 0.5 A grid) counts as within 1 A, from the printed positions too
-CA_TOL = 3  # C-alpha atoms per chain by which the moved atoms may differ: the script pairs residues by sequence, the check by number
+CA_TOL = 2  # C-alpha atoms per chain by which the moved atoms may differ: the script pairs residues by sequence, the check by number (measured: at most 1, in 6 of 45 chains)
 # the script's local fit against the check's rigid fit of the nearest chain, a coarse test that the carried points are the points:
-SANE_R, SANE_ON, SANE_NONE = 1.5, 0.85, 0.10  # of the points called confirmed at least 85% within 1.5 A of a 9SMI water by the coarse fit; of those called none at most 10% within 1 A
+# of the points called confirmed at least 95% within 1.5 A of a 9SMI water by the coarse fit (measured over the 17 sets tested: 98.4 to 100%; the 9SMI-only waters 99.4%);
+# of those called none at most 2% within 1 A (measured: none)
+SANE_R, SANE_ON, SANE_NONE = 1.5, 0.95, 0.02
 
 
 def raw_atoms(path):
