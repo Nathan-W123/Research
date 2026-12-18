@@ -45,6 +45,10 @@ Request: Q-19 auto-picked at its deadline (2026-12-18 08:11 UTC, D-41): the site
 - 2026-12-18 09:56 UTC · cause of line 8 measured: in 8OM1 one candidate's kind of place (region x surroundings) has 1 eligible cavity point; the 2.4 A spacing rule blocks it in 14 of 100 draws, draw 0 included (7O71: 1 of 100). The page prints these 15 places. Older list: 0 in every structure and row
 - 2026-12-18 09:57 UTC · Q-20 asked (a check's rule may not be changed without the owner): wake-up at 10:13 UTC
 - 2026-12-18 10:06 UTC · option 1 of Q-20 tried on a scratch copy only (scratchpad t17/opt1; the repository is not changed before the deadline): older list byte-identical (wires.json, wires.md, both tables); new list: 2 numbers change (chemistry table, carbon within 3 A: all candidates 986 -> 984, does not join 936 -> 934), nothing else. Scratch check started 10:07
+- 2026-12-18 10:13 UTC · Q-20 deadline passed with no answer: option 1 taken (D-43, auto-picked)
+- 2026-12-18 10:16 UTC · D-43 applied to scripts/wires.py (20 places; the same file as the scratch copy that was tried); wires.py run 10:16:56-10:18:51, exit 0: the two tables and the PyMOL scripts byte-identical, wires.json and wires.md differ in 2 numbers (chemistry table, carbon within 3 A: 986 -> 984, 936 -> 934)
+- 2026-12-18 10:41 UTC · wires.py check --tamper: PASS (10 lines ok; line 8 reports 1 empty place in the first draws, proven unfillable; the made-up empty-place case sets its rule off; 62 of 62 broken copies caught, no line unset)
+- 2026-12-18 10:42 UTC · the older pages render byte-identical with default arguments (18 files); README regenerated: only the Limits line of the T-17 section changed
 ## Observations
 - L-23 (same rows before joining) paid off at the first adapter run: the row-by-row tie showed two evidence rules in the repo before any table was built on the list
 - L-12 (sceptic read) found one false fixed sentence and two overstated ones in pages the scripts print; fixed conclusion sentences go stale when a script is run on other data
@@ -56,6 +60,5 @@ Request: Q-19 auto-picked at its deadline (2026-12-18 08:11 UTC, D-41): the site
 - a check that had never run to its end on the new files was treated as about to pass: the first full wires check found two lines that the older list never set off (L-16, L-18)
 - my first guess at the cause of line 5 (a distance printed as 3.00) was wrong in its detail (3 decimals, 3.000) and was caught by measuring before fixing (L-01)
 ## Pending question
-- Q-20 (asked 2026-12-18 09:57 UTC, deadline 10:13 UTC, wake-up trig_01DkT5r1ZT79KJbNgKpk44tp): the wires self-check fails two lines on the new list for causes that are not defects of the results. 1 (Recommended) keep the results; one carbon rule in the wires page (geometry; chemistry table 986 -> 984), line 5 compares the carbon distance itself (printed against recomputed, 0.002 A), line 8 accepts an empty place only where the second route shows no free point of that kind was left; a broken copy for each. 2 also change the draw so scarce kinds of place are filled first (random rows of the new list change slightly). 3 leave both lines failing and report them as open
 - Open with the owner, never auto-picked: G1 (switch the final list to the boosted list of T-15; rule met on thin evidence, recommendation: not yet, D-38); deleting the 12 GB of local data folders
 ## Handoff

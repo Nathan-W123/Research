@@ -65,6 +65,7 @@ DEHK = "Asp Glu His Lys"   # the residue set without Arg and Tyr
 R_LINK = 3.5
 CUTS = (3.2, 3.5, 3.8)
 R_POLAR, R_CARBON, R_CLOSE = 3.5, 3.0, 3.0
+CARBON_TOL = 2e-3  # the candidate table's carbon distance (3 decimals, from the unrounded position) against one measured from the table's position
 R_GROUPS = 4.0      # firmness test: the groups of the network linked at this distance, the water's own links at R_LINK
 NPOL_CAP = 5        # polar atoms within 3.5 A: 0, 1, 2, 3, 4, 5 or more
 NWAT_CAP = 2        # deposited waters within 3.5 A: 0, 1, 2 or more
@@ -614,13 +615,15 @@ def pct(a, b):
     return round(100 * a / b, 1) if b else 0.0
 
 
-def chemistry(W, peak_chance):
-    out = {}
+def chemistry(W, peak_chance, carbon):
+    """carbon: per water of W, whether a carbon lies within R_CARBON of its position (the rule of every other table of the page;
+    the 3-decimal distance of the candidate table can say otherwise for a water that lies at the limit)"""
+    out, near_c = {}, {id(w): int(c) for w, c in zip(W, carbon)}
     for name, sel in ((KLASS[2], lambda w: w["class"] == KLASS[2]), ("does not join", lambda w: w["class"] != KLASS[2]),
                       ("firm join (all four tests)", lambda w: w["firm"] == 1), ("joins titratable residues", lambda w: w["joins_titratable"] == 1),
                       ("all candidate waters", lambda w: True)):
         ww = [w for w in W if sel(w)]
-        out[name] = {"n": len(ww), "carbon within 3 A": sum(float(w["dist_carbon"]) <= R_CARBON for w in ww), "no polar atom within 3.5 A": sum(int(w["n_polar"]) == 0 for w in ww),
+        out[name] = {"n": len(ww), "carbon within 3 A": sum(near_c[id(w)] for w in ww), "no polar atom within 3.5 A": sum(int(w["n_polar"]) == 0 for w in ww),
                      "on a density peak": sum(int(w["density_peak"]) for w in ww), "own score 0.5 or more": sum(float(w["score"]) >= 0.5 for w in ww),
                      "tier A or B": sum(w["tier"] in "AB" for w in ww),
                      "density peak by chance": round(sum(peak_chance[w["tier"]] for w in ww) / 100, 1)}
@@ -689,7 +692,7 @@ def summary(G, A, W, S, sens, peak_chance):
     t["extended"] = {reg: {"joins": int(joins[m].sum()), "still joins": int((joins & full)[m].sum()), "joins only with the extended network": int((~joins & full)[m].sum())}
                    for reg, m in ((REGIONS[0], np.ones(len(W), bool)), (REGIONS[1], arm))}
     t["extended"]["placed waters added"] = {p: int(len(G["supported"][p])) for p in IDS}
-    t["chemistry"] = chemistry(W, peak_chance)
+    t["chemistry"] = chemistry(W, peak_chance, [int(v) for p in IDS for v in A[p]["feat"]["carbon"]])
     t["reference"] = reference(G)
     t["surroundings"] = {}
     for name in (CAND,) + RANDOM + tuple(LADDER) + (GRID, NEW, DEPI):
@@ -1305,11 +1308,20 @@ class Second:
     def arm(self, q):
         return np.array([c in self.nd for c in self.chain(q)], bool)
 
+    def feat1(self, k, q, own=None):
+        """one of the surroundings of a point (FEAT)"""
+        if k == "npol":
+            return np.array([min(len(j), NPOL_CAP) for j, _ in near(q, self.polar, R_POLAR)], int)
+        if k == "carbon":
+            return (nearest(q, self.carbon)[1] <= self.r_carbon).astype(int)
+        if k == "close":
+            return (nearest(q, self.polar)[1] <= R_CLOSE).astype(int)
+        nw = np.array([len(j) - (0 if own is None else int(own[i] in j)) for i, (j, _) in enumerate(near(q, self.wx, R_POLAR))], int)
+        return np.minimum(nw, NWAT_CAP)
+
     def feat(self, q, own=None):
         """the surroundings of a point (FEAT); own: per point the deposited water that sits there and is not counted"""
-        nw = np.array([len(j) - (0 if own is None else int(own[i] in j)) for i, (j, _) in enumerate(near(q, self.wx, R_POLAR))], int)
-        return {"npol": np.array([min(len(j), NPOL_CAP) for j, _ in near(q, self.polar, R_POLAR)], int), "carbon": (nearest(q, self.carbon)[1] <= self.r_carbon).astype(int),
-                "close": (nearest(q, self.polar)[1] <= R_CLOSE).astype(int), "nwat": np.minimum(nw, NWAT_CAP)}
+        return {k: self.feat1(k, q, own) for k in FEAT}
 
     def stats(self, r=R_LINK):
         adj, wx = self.network(r)
@@ -1336,7 +1348,28 @@ def tests2(Z, q, K, skip=None):
     return out
 
 
-def second(a, G, r_random=R_LINK, r_carbon=R_CARBON):
+def fillable(Z, E, idx, slot, carm, cf, keys, pool=None):
+    """how many places of a draw stayed empty although an eligible point of the place's kind was free when the kind's turn came.
+    The kind is the region and the matched surroundings, both by the second route; distances by brute force. draw() fills kind
+    after kind in falling order of the kind's code, so the points taken by then are those that took the place of a candidate of
+    the same or a higher kind. idx, slot: the eligible points taken and the candidate whose place each takes. pool: look among
+    these eligible points only (the made-up case of the check)."""
+    kind = [tuple([int(carm[i])] + [int(cf[k][i]) for k in keys]) for i in range(len(carm))]
+    rest = np.setdiff1d(np.arange(len(E["xyz"])) if pool is None else pool, idx)
+    out = 0
+    for i in sorted(set(range(len(carm))) - {int(v) for v in slot}):
+        q = E["xyz"][rest]
+        before = E["xyz"][idx[np.array([kind[int(v)] >= kind[i] for v in slot], bool)]]
+        if len(before) and len(q):
+            q = q[nearest(q, before, chunk=2000)[1] >= MIN_SEP]
+        for k in sorted(keys, key=("nwat", "npol", "close", "carbon").index):  # the cheapest surrounding first
+            if len(q):
+                q = q[Z.feat1(k, q) == kind[i][1 + keys.index(k)]]
+        out += int(len(q) > 0 and bool((Z.arm(q) == bool(kind[i][0])).any()))
+    return out
+
+
+def second(a, G, r_random=R_LINK, r_carbon=R_CARBON, self_test=False):
     """every quantity the checks compare with the files, by the second route"""
     lst = list(csv.DictReader(open(os.path.join(a.list, "complex1_waters.csv"))))
     out = {}
@@ -1367,6 +1400,7 @@ def second(a, G, r_random=R_LINK, r_carbon=R_CARBON):
         R = {"links": [[t for _, _, t in x] for x in L], "class": {k: [kk(c) for c in v] for k, v in cl.items()},
              "sizes": [sorted((a_, b_) for a_, b_, _ in c) for c in cl["main"]], "residues": [{Z.rlabel[n] for n, _, _ in x if n < Z.nR} for x in L],
              "mates": mates, "chain": ch, "nd": Z.nd, "mol": Z.mol, "arm": carm, "ctests": list(ct), "close": cf["close"].tolist(), "nwat": cf["nwat"].tolist(), "carbon": cf["carbon"].tolist(),
+             "dcarbon": nearest(cq, Z.carbon)[1].tolist(),
              "dehk": [kk(c)[1] for c in Zd.classes(cq, R_LINK)],
              "rows": {DEP: both(dep, darm), DEPI: both(dep[Z.internal], darm[Z.internal]), GRID: both(grid, garm), NEW: both(newK, narm)},
              "tests": {CAND: tboth(K, ct, carm), DEP: tboth(dep, tests2(Z, Z.wx, dep, np.arange(nW)), darm), GRID: tboth(grid, tests2(Z, own, grid, ow), garm)},
@@ -1379,19 +1413,27 @@ def second(a, G, r_random=R_LINK, r_carbon=R_CARBON):
         # the candidates and the first draw of every random row: do the points obey the rules, do they have the surroundings
         # they were matched on, and their classes, surroundings and tests by this route
         E, M = G["E"][(p, False)], G["main"][p]
-        R["rules"], R["draw0"], R["surr0"] = {}, {}, {}
+        R["rules"], R["draw0"], R["surr0"], R["empty0"] = {}, {}, {}, {}
         for name, keys in [(CAND, None)] + list({**MATCH, **LADDER}.items()):
-            pts = cq if keys is None else E["xyz"][draw(E, quotas(E, M["arm"], M["feat"], keys), seed(p, name, 0))[0]]
+            # slot: the candidate whose place each point takes; a place stays empty when the spacing rule leaves no point of its kind
+            idx, slot, empty = (None, np.arange(len(cq)), 0) if keys is None else draw(E, quotas(E, M["arm"], M["feat"], keys), seed(p, name, 0))
+            pts = cq if keys is None else E["xyz"][idx]
             parm = Z.arm(pts)
             bad = {"off the grid": sum(tuple(v) not in Z.grid for v in np.round(pts, 3).tolist()), "within 2.4 A of a model atom": int((nearest(pts, Z.heavy)[1] < MIN_SEP - 1e-6).sum()),
                    "within 2.4 A of a deposited water": int((nearest(pts, Z.wx)[1] <= MIN_SEP).sum()),
                    "closer than 2.4 A to each other": sum(len(j) > 1 for j, _ in near(pts, pts, MIN_SEP - 1e-6)),
-                   "number per region": int(Counter(parm.tolist()) != Counter(carm.tolist()))}
+                   "number per region": int(Counter(parm.tolist()) != Counter(carm[slot].tolist()))}
             if keys is not None:
                 pf = Z.feat(pts)
                 if keys:
                     bad["surroundings (" + ", ".join(keys) + ")"] = int(Counter(zip(parm.tolist(), *[pf[k].tolist() for k in keys]))
-                                                                         != Counter(zip(carm.tolist(), *[cf[k].tolist() for k in keys])))
+                                                                         != Counter(zip(carm[slot].tolist(), *[cf[k][slot].tolist() for k in keys])))
+                R["empty0"][name] = int(empty)
+                if empty:
+                    bad["a place left empty that a free point of its kind could fill"] = fillable(Z, E, idx, slot, carm, cf, keys)
+                if self_test and name == RNS and p == IDS[0]:  # made-up: the draw given back without its last point has to set the rule off
+                    pool = np.flatnonzero(np.linalg.norm(E["xyz"] - E["xyz"][idx[-1]], axis=1) <= 6.0)
+                    R["fill_self"] = (fillable(Z, E, idx, slot, carm, cf, keys, pool), fillable(Z, E, idx[:-1], slot[:-1], carm, cf, keys, pool))
                 Kp = np.array([kk(c) for c in Z.classes(pts, r_random)]).reshape(-1, 4)
                 R["draw0"][name], R["surr0"][name] = both(Kp, parm), sboth(pf, parm)
                 if name == RNS:
@@ -1421,7 +1463,7 @@ def nd_pairs(a, nd):
 
 def prepare(a):
     G, W, S, J = compute(a)
-    return {"G": G, "W": W, "S": S, "J": J, "second": second(a, G), "pymol": {}, "peak": peak_chance(a)}
+    return {"G": G, "W": W, "S": S, "J": J, "second": second(a, G, self_test=True), "pymol": {}, "peak": peak_chance(a)}
 
 
 def recount_sites(W, sites, lineage):
@@ -1506,7 +1548,8 @@ def run_checks(a, d, F):
     G, sec, res = F["G"], F["second"], []
     W, S, J = read_out(d)
     cand = [r for p in IDS for r in G["cand"][p]["rows"]]
-    flat = {k: [x for p in IDS for x in sec[p][k]] for k in ("links", "sizes", "residues", "mates", "chain", "arm", "ctests", "close", "nwat", "dehk", "carbon")}
+    flat = {k: [x for p in IDS for x in sec[p][k]] for k in ("links", "sizes", "residues", "mates", "chain", "arm", "ctests", "close", "nwat", "dehk", "carbon", "dcarbon")}
+    first_c = [int(v) for p in IDS for v in G["main"][p]["feat"]["carbon"]]  # the carbon contact of each candidate as the run has it
     kl = {k: [x for p in IDS for x in sec[p]["class"][k]] for k in ("main", "3.2", "3.8", "extended")}
     same = len(W) == len(cand)
     JOIN = KLASS[2]
@@ -1554,16 +1597,17 @@ def run_checks(a, d, F):
 
     # 5 a class under a test or with the extended network changed; a firm flag, the call without Arg and Tyr, a surrounding or a neighbouring candidate changed
     n = 0
-    for w, main_, a_, b_, c_, m, ct, cl_, nw, dk, cb in zip(W, kl["main"], kl["3.2"], kl["3.8"], kl["extended"], flat["mates"], flat["ctests"], flat["close"], flat["nwat"],
-                                                           flat["dehk"], flat["carbon"]):
+    for w, main_, a_, b_, c_, m, ct, cl_, nw, dk, cb, dc, fc in zip(W, kl["main"], kl["3.2"], kl["3.8"], kl["extended"], flat["mates"], flat["ctests"], flat["close"], flat["nwat"],
+                                                                   flat["dehk"], flat["carbon"], flat["dcarbon"], first_c):
         k, kt = main_[0], main_[1]
         g4, po = (KLASS[min(int(ct[2, 0]), 2)], KLASS[min(int(ct[3, 0]), 2)]) if k >= 2 else (KLASS[min(k, 2)],) * 2
         n += not (w["class_3.2"] == KLASS[min(a_[0], 2)] and w["class_3.8"] == KLASS[min(b_[0], 2)] and w["class_extended"] == KLASS[min(c_[0], 2)]
                   and w["class_groups_4.0"] == g4 and w["class_other_polar"] == po and w["firm"] == int(k >= 2 and bool((ct[:, 0] >= 2).all()))
                   and w["firm_titratable"] == int(kt >= 2 and bool((ct[:, 1] >= 2).all())) and w["joins_titratable_DEHK"] == int(dk >= 2)
-                  and w["polar_within_3.0"] == cl_ and w["n_waters_near"] == nw and int(num(w["dist_carbon"]) <= R_CARBON) == cb
+                  and w["polar_within_3.0"] == cl_ and w["n_waters_near"] == nw and abs(num(w["dist_carbon"]) - dc) <= CARBON_TOL and fc == cb
                   and set(w["chain_with"].split()) == m)
-    add("classes under the four tests and with the extended network, firm flags, the call without Arg and Tyr, surroundings, neighbouring candidates",
+    add("classes under the four tests and with the extended network, firm flags, the call without Arg and Tyr, surroundings (the carbon distance to "
+        f"{CARBON_TOL} A, the carbon contact by both routes), neighbouring candidates",
         f"{n} rows differ" if n else "", f"{sum(w['firm'] for w in W)} firm joins")
 
     # 6 a site count changed
@@ -1633,7 +1677,7 @@ def run_checks(a, d, F):
             exp = {"joins": sum(w["class"] == JOIN for w in ww), "still joins": sum(w["class"] == JOIN and w["class_extended"] == JOIN for w in ww),
                    "joins only with the extended network": sum(w["class"] != JOIN and w["class_extended"] == JOIN for w in ww)}
             bad += [f"extended network {reg}"] if t["extended"][reg] != exp else []
-        bad += ["chemistry table"] if t["chemistry"] != json.loads(json.dumps(chemistry(W, F["peak"]))) else []
+        bad += ["chemistry table"] if t["chemistry"] != json.loads(json.dumps(chemistry(W, F["peak"], flat["carbon"]))) else []
     except Exception as e:  # a broken file must fail the line, not stop the check
         bad.append(f"not readable: {type(e).__name__} {e}")
     add("wires.json: the run repeated; candidate numbers recounted from the table; reference rows, tests, surroundings, position table and networks by the second route",
@@ -1646,8 +1690,10 @@ def run_checks(a, d, F):
     bad += [f"{p} {name}: classes of the first draw" for p in IDS for name in sec[p]["draw0"] if sec[p]["draw0"][name] != M[p]["draws"][name][0]]
     bad += [f"{p} {name}: surroundings of the first draw" for p in IDS for name in sec[p]["surr0"] if sec[p]["surr0"][name] != M[p]["rsurr"][name][0]]
     bad += [f"{p}: tests of the first same-surroundings draw" for p in IDS if sec[p]["tests0"] != M[p]["rtests"][RNS][0]]
+    n_empty = sum(v for p in IDS for v in sec[p]["empty0"].values())
     add("candidates and the first draw of the five random rows obey the rules (on the grid, 2.4 A from atoms, waters and each other, numbers per region, the "
-        "surroundings they are matched on); classes, surroundings and tests of those draws by the second route", "; ".join(bad[:4]), f"{len(IDS)} structures")
+        "surroundings they are matched on; a place stays empty only where no free eligible point of its kind was left); classes, surroundings and tests of "
+        "those draws by the second route", "; ".join(bad[:4]), f"{len(IDS)} structures, {n_empty} empty place{'s' * (n_empty != 1)} in the first draws")
 
     # 9 a number of the report changed
     add("wires.md is the rendering of the tables and wires.json", "differs" if open(os.path.join(d, "wires.md")).read() != render_md(W, S, J) else "", "")
@@ -1803,6 +1849,11 @@ def tampered(W, S, J, d0):
     s[k]["n_firm"] = 1
     out["a site given a firm join"] = (w, s, j)
 
+    w, s, j = fresh()
+    k = next(i for i, v in enumerate(w) if abs(num(v["dist_carbon"]) - R_CARBON) > 0.5)
+    w[k]["dist_carbon"] = f"{num(w[k]['dist_carbon']) + 0.01:.3f}"
+    out["a carbon distance changed by 0.01 A (the 3 A contact stays as it is)"] = (w, s, j)
+
     def js(name, f):
         w, s, j = fresh()
         f(j)
@@ -1833,6 +1884,7 @@ def tampered(W, S, J, d0):
     js("residues without side-chain atoms hidden", lambda j: j["network"][IDS[3]].__setitem__("titratable residues without side-chain atoms in the model", 0))
     js("more density peaks among the joining waters", bump(("tables", "chemistry", JOIN, "on a density peak"), 10))
     js("more deposited waters next to a carbon", bump(("tables", "reference", "carbon within 3 A"), 200))
+    js("two more candidates next to a carbon in the chemistry table", bump(("tables", "chemistry", "all candidate waters", "carbon within 3 A"), 2))
     js("the grid position made to look better for tiers C and D", bump(("position", "same class by own tier", "C or D", 1), 15))
     js("a random rate by own tier lowered", bump(("tables", "by_tier", "own tier A or B", RNS, 3), -20))
     js("fewer random points next to a carbon", bump(("tables", "surroundings", RND, "all", 1), -800))
@@ -1884,6 +1936,11 @@ def cmd_check(a):
     print(f"   [{'ok' if ok_h else 'FAIL'}] the short answer's second point has its own first sentence for a rate inside, below and above the range of the same-surroundings "
           "points, and says 'more linking positions' only above it and 'fewer' only below it [made-up numbers]", flush=True)
     good = good and ok_h
+    fs = F["second"][IDS[0]]["fill_self"]
+    ok_f = fs[0] == 0 and fs[1] == 1
+    print(f"   [{'ok' if ok_f else 'FAIL'}] the empty-place rule: the first same-surroundings draw of {IDS[0]} given back without its last point sets it off once, "
+          f"the draw as it is does not (free points looked for within 6 A of that point) [made-up case] - {fs[1]} and {fs[0]}", flush=True)
+    good = good and ok_f
     if a.tamper:
         W, S, J = read_out(a.out)
         print("\nbroken copies (each has to fail):")

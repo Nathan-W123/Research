@@ -298,3 +298,10 @@
 - Alternatives considered: rewrite the adapter to copy the published list's flags (levels and flags would then follow different rules); change the published list to the older rules (would move its README tables).
 - Source: assumption, unconfirmed (the user was away; made during T-17 at the first adapter run, 08:26 UTC)
 - Revisit if: one carry-over rule and one density rule are chosen for the whole repository (backlog 28), or the group prefers the published list's classes in the site files.
+
+### D-43 · The wires self-check compares like with like at the two places the new list set it off (2026-12-18)
+- Decision: the results stay. (1) One carbon rule in the wires page: the chemistry table counts "a carbon within 3 A" by geometry, as every other table of the page does (new list 986 -> 984; older list unchanged, 186). (2) Check line 5 compares the carbon distance itself (the table's 3-decimal number against one measured by the second route, 0.002 A) and the contact by both routes, in place of a yes/no read off the printed number. (3) Check line 8 accepts an empty place in a first draw only where the second route finds no free eligible point of its kind; a made-up case has to set the rule off. One broken copy for each new comparison.
+- Why: both failing lines were measured (L-01). Line 5: 2 waters lie 3.0003 and 3.0005 A from a carbon and print as 3.000. Line 8: in 8OM1 one candidate's kind of place has a single eligible cavity point, which the 2.4 A spacing rule blocks in 14 of 100 draws; the page already prints those places. Neither is an error of the results, and the older list never met either case.
+- Alternatives considered: also change the draw so scarce kinds of place are filled first (the new list's random rows would change; the older folder would have to be shown unchanged); leave both lines failing and report them as open.
+- Source: auto-picked, no answer in 15 min (Q-20, asked 09:57 UTC, deadline 10:13 UTC)
+- Revisit if: the user prefers the draw changed, or wants the two lines left as they were.

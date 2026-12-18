@@ -228,10 +228,10 @@ Random columns: every candidate water replaced by its random point (100 draws).
 | Candidate waters | n | carbon within 3 A % | no polar atom within 3.5 A % | on a density peak % | by chance % | own score 0.5 or more % | tier A or B % |
 |---|---|---|---|---|---|---|---|
 | joins 2+ groups | 214 | 23.4 | 0.5 | 21.5 | 9.9 | 20.1 | 37.9 |
-| does not join | 2,991 | 31.3 | 4.8 | 15.2 | 9.8 | 12.1 | 22.9 |
+| does not join | 2,991 | 31.2 | 4.8 | 15.2 | 9.8 | 12.1 | 22.9 |
 | firm join (all four tests) | 68 | 26.5 | 0.0 | 17.6 | 9.9 | 22.1 | 36.8 |
 | joins titratable residues | 158 | 26.6 | 0.0 | 22.2 | 9.9 | 22.2 | 38.6 |
-| all candidate waters | 3,205 | 30.8 | 4.6 | 15.6 | 9.8 | 12.6 | 23.9 |
+| all candidate waters | 3,205 | 30.7 | 4.6 | 15.6 | 9.8 | 12.6 | 23.9 |
 | deposited internal waters | 4,050 | 1.8 | 5.3 | | | | |
 
 Density peak by chance: the water list's level for random cavity points, by tier, weighted to these waters (results_cionly/waters). The rows overlap: firm joins and joins of titratable residues are among the joins.

@@ -3370,7 +3370,7 @@
    },
    "does not join": {
     "n": 2991,
-    "carbon within 3 A": 936,
+    "carbon within 3 A": 934,
     "no polar atom within 3.5 A": 145,
     "on a density peak": 454,
     "own score 0.5 or more": 361,
@@ -3397,7 +3397,7 @@
    },
    "all candidate waters": {
     "n": 3205,
-    "carbon within 3 A": 986,
+    "carbon within 3 A": 984,
     "no polar atom within 3.5 A": 146,
     "on a density peak": 500,
     "own score 0.5 or more": 404,
