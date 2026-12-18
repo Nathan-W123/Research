@@ -6,6 +6,7 @@
    "placed": 1413,
    "found": 349,
    "found_first_K": 238,
+   "found_of_all_waters": 411,
    "classes": [
     411,
     239,
@@ -21,6 +22,7 @@
    "placed": 1440,
    "found": 318,
    "found_first_K": 203,
+   "found_of_all_waters": 382,
    "classes": [
     382,
     279,
@@ -36,6 +38,7 @@
    "placed": 1485,
    "found": 228,
    "found_first_K": 94,
+   "found_of_all_waters": 272,
    "classes": [
     272,
     438,
@@ -51,6 +54,7 @@
    "placed": 1413,
    "found": 66,
    "found_first_K": 20,
+   "found_of_all_waters": 72,
    "classes": [
     72,
     305,
@@ -66,6 +70,7 @@
    "placed": 1472,
    "found": 236,
    "found_first_K": 97,
+   "found_of_all_waters": 288,
    "classes": [
     288,
     412,
@@ -81,6 +86,7 @@
    "placed": 1413,
    "found": 63,
    "found_first_K": 24,
+   "found_of_all_waters": 69,
    "classes": [
     69,
     291,
@@ -96,6 +102,7 @@
    "placed": 1500,
    "found": 220,
    "found_first_K": 91,
+   "found_of_all_waters": 253,
    "classes": [
     253,
     457,
@@ -111,6 +118,7 @@
    "placed": 1413,
    "found": 51,
    "found_first_K": 19,
+   "found_of_all_waters": 65,
    "classes": [
     65,
     306,
@@ -269,16 +277,33 @@
   },
   "water_chain_in_pdb_file": "w",
   "names_the_model_never_saw": {
+   "atom": {
+    "C01": 1,
+    "C02": 1,
+    "C03": 1,
+    "C04": 1,
+    "C05": 1
+   },
+   "residue": {
+    "NAI": 44,
+    "CA": 1,
+    "LFA": 60,
+    "C14": 14
+   }
+  },
+  "atoms_with_such_a_name": 119,
+  "of_them_outside_the_vocabulary": {
    "atom": {},
    "residue": {
     "LFA": 60,
     "C14": 14
    }
   },
-  "atoms_with_such_a_name": 74,
-  "placed_waters_with_such_an_atom_among_the_10_nearest": 2,
+  "chains_renamed_in_the_pdb_copy": {},
+  "placed_waters_with_such_an_atom_among_the_10_nearest": 14,
   "waters_in_the_file": 1297,
   "of_them_in_a_cavity": 437,
+  "seconds_for_the_cavity_grid_and_inputs": 355,
   "placed_by_class": {
    "deposited": 411,
    "beside a deposited water": 239,
@@ -310,6 +335,6 @@
  "model_files": {
   "first_stage.npz": "c8bfa566c9b3d603a4cc697d850659f8c61addebfaa13a651485d38e3dc9548e",
   "second_stage.npz": "57312a917b5aa1a50b19e3101c46f71492c907adb3750a837d3f34d645237460",
-  "selftest.npz": "603b5079998b7e42b112006ff55dd372f99db88154b3ea20efaa8b38c19a8a68"
+  "selftest.npz": "e3404fa57851456f0680731fdb5c43dc705ef83faad6fe5f3c91abe2bedc8961"
  }
 }

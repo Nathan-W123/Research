@@ -7,7 +7,7 @@ README.md describe the same pipeline with each structure held out in turn.
 
   labels   training points with no structure held out: each structure's deposited waters plus those carried from the
            other four -> <work>/<labels>/all/
-           (then: train.py --splits ci_all trains the five networks on them -> data/runs_cionly_all)
+           (then: train.py --splits ci_all trains the five networks on them -> data/runs_model5)
   build    the second stage on all five structures (five refits of gradient boosting on the p >= 0.5 points; each
            structure's points are scored by the leave-one-out networks, which never saw it), and the model files:
              model/first_stage.npz   scaling and weights of the five networks
@@ -28,6 +28,8 @@ import json
 import os
 import sys
 import time
+
+from types import SimpleNamespace
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -126,6 +128,17 @@ def sk_q(clfs, X):
     return np.mean([c.predict_proba(X)[:, 1] for c in clfs], 0)
 
 
+def training_names(ci_dir):
+    """atom and residue names of the atoms the networks were trained on: the environment atoms of the five structures"""
+    ta, tr = set(), set()
+    for s in CI_IDS:
+        st = PR.C.read_structure(os.path.join(ci_dir, f"{s}.pdb"))
+        env = ~st["is_water"]
+        ta |= set(st["atom"][env].tolist())
+        tr |= set(st["res"][env].tolist())
+    return {"atom": sorted(ta), "residue": sorted(tr)}
+
+
 def selftest_arrays(a, first, trees, clfs, outer):
     """rows with the outputs the stored arrays must give: first-stage inputs of random candidate points of the five structures with each network's
     score, and second-stage rows with each refit's raw score and their q"""
@@ -160,7 +173,6 @@ def cmd_build(a):
     assert worst < 1e-12, worst
     np.savez_compressed(os.path.join(a.model, "first_stage.npz"), **first)
     np.savez_compressed(os.path.join(a.model, "second_stage.npz"), **trees)
-    np.savez_compressed(os.path.join(a.model, "selftest.npz"), **selftest_arrays(a, first, trees, clfs, outer))
     cut = json.load(open(TIER_SOURCE))["settings"]["score_cutoffs"]
     vocab = os.path.join(HERE, "vocab.json")
     meta = {"what": "Complex I water model: the pipeline of ci_only.py trained on all five structures (nothing held out)",
@@ -169,10 +181,12 @@ def cmd_build(a):
             "second_stage": {"target": TARGET, "refits": a.refits, "hgb": PO.HGB, "rows": int(len(y)), "rows_on_a_water": int(y.sum()), "pool_points": n_pool,
                              "first_stage_scores_of_its_rows": f"{a.labels}_{WHICH}_{ARCH} (each structure scored by the networks that never saw it)",
                              "trees": int(len(trees["tree_start"]) - 1), "nodes": int(len(trees["value"]))},
-            "grid": {"step": 0.5, "probe": 2.0, "depth": 3.5, "clear": 2.4}, "min_sep": MIN_SEP, "p_min": 0.5,
+            "grid": dict(PR.GRID), "min_sep": MIN_SEP, "p_min": 0.5,
             "tier_cutoffs": cut, "tier_source": TIER_SOURCE + " (the published list's score cut-offs)",
-            "vocab_sha256": sha(vocab), "made_with": {"scikit-learn": sklearn.__version__, "numpy": np.__version__},
-            "files_sha256": {f: sha(os.path.join(a.model, f)) for f in ("first_stage.npz", "second_stage.npz", "selftest.npz")}}
+            "training_names": training_names(a.ci_dir),  # predict.py marks every atom whose atom or residue name is not among them
+            "vocab_sha256": sha(vocab), "made_with": {"scikit-learn": sklearn.__version__, "numpy": np.__version__}}
+    np.savez_compressed(os.path.join(a.model, "selftest.npz"), settings_sha256=np.array(PR.settings_sha(meta)), **selftest_arrays(a, first, trees, clfs, outer))
+    meta["files_sha256"] = {f: sha(os.path.join(a.model, f)) for f in ("first_stage.npz", "second_stage.npz", "selftest.npz")}
     json.dump(meta, open(os.path.join(a.model, "model.json"), "w"), indent=1)
     M = PR.load_model(a.model)  # reads the files back and runs the self-test
     print(f"wrote {a.model}/ ({sum(os.path.getsize(os.path.join(a.model, f)) for f in os.listdir(a.model)) / 1e6:.1f} MB); self-test of the files passed; {time.time() - t0:.0f} s")
@@ -181,7 +195,7 @@ def cmd_build(a):
 
 # ----------------------------------------------------------------------------- a structure outside the five, with waters of its own
 N_DRAWS = 3  # random orders and random point sets each list is held against
-SMALLER_LEAD = ("7Z7V", "9SMI")  # written down before the runs: the lead over the random order is smaller on the first (no structure of its lineage in training) than on the second
+SMALLER_LEAD = ("7Z7V", "9SMI")  # written down before the runs: "by a smaller margin" on the first (no structure of its lineage in training) than on the second
 
 
 def found(wat, pts, r=MATCH_R):
@@ -217,7 +231,7 @@ def outside_numbers(L, wat, pos, cut, seed):
     """counts of every list against the structure's own waters: `pos` = its waters in a cavity (the ones a cavity grid can find), `wat` = all of them"""
     xyz, K = L["xyz"], len(pos)
     lists = outside_lists(L, seed)
-    R = {k: {"placed": int(len(i)), "found": found(pos, xyz[i]), "found_first_K": found(pos, xyz[i[:K]]), "classes": classes(wat, xyz[i]),
+    R = {k: {"placed": int(len(i)), "found": found(pos, xyz[i]), "found_first_K": found(pos, xyz[i[:K]]), "found_of_all_waters": found(wat, xyz[i]), "classes": classes(wat, xyz[i]),
              "classes_first_K": classes(wat, xyz[i[:K]])} for k, i in lists.items()}
     tiers, lo = {}, 0
     tier = np.array([PR.tier_of(x, cut) for x in L["score"]])
@@ -230,8 +244,32 @@ def outside_numbers(L, wat, pos, cut, seed):
     return {"K": K, "waters": int(len(wat)), "lists": R, "tiers": tiers}
 
 
-def cmd_outside(a):
+def seed_of(name):
     import zlib
+    return zlib.crc32(name.encode())
+
+
+def outside_again(a, M, folder):
+    """what differs when the numbers and the page of `folder` are made again from the folders predict.py wrote: [] = nothing, None = a run folder is not there"""
+    bad = []
+    for f in sorted(x for x in os.listdir(folder) if x.startswith("outside_") and x.endswith(".json")):
+        J = json.load(open(os.path.join(folder, f)))
+        run = os.path.join(a.outside_dir, f"{J['name']}_out")
+        cf = os.path.join(run, "work", f"{J['name']}_candidates.npz")
+        if not os.path.exists(cf):
+            return None
+        d = np.load(cf)
+        L = PR.place(M, os.path.join(run, "work"), J["name"])
+        PO._P.pop(J["name"], None)
+        new = json.loads(json.dumps(outside_numbers(L, d["water_xyz"].astype(np.float64), d["pos_xyz"].astype(np.float64), M["meta"]["tier_cutoffs"], seed_of(J["name"]))))
+        bad += [f"{J['name']}: {k}" for k in new if new[k] != J.get(k)]
+        bad += [f"{J['name']}: the summary of the run"] if J["summary"] != json.load(open(os.path.join(run, f"{J['name']}_summary.json"))) else []
+        bad += [f"{J['name']}: made with other model files"] if J["model_files"] != M["meta"]["files_sha256"] else []
+    bad += ["outside.md is not the page these numbers give"] if open(os.path.join(folder, "outside.md")).read() != render_outside(folder) else []
+    return bad
+
+
+def cmd_outside(a):
     M = PR.load_model(a.model)
     work = os.path.join(a.run_dir, "work")
     cf = os.path.join(work, f"{a.name}_candidates.npz")
@@ -241,12 +279,13 @@ def cmd_outside(a):
     rows = list(__import__("csv").DictReader(open(os.path.join(a.run_dir, f"{a.name}_waters.csv"))))
     xa = L["xyz"][L["idx"]]
     assert len(rows) == len(xa) and all(abs(float(r[c]) - xa[i, k]) < 6e-4 for i, r in enumerate(rows) for k, c in enumerate("xyz")), "the list on file is not this model's list"
-    out = outside_numbers(L, d["water_xyz"].astype(np.float64), d["pos_xyz"].astype(np.float64), M["meta"]["tier_cutoffs"], zlib.crc32(a.name.encode()))
+    out = outside_numbers(L, d["water_xyz"].astype(np.float64), d["pos_xyz"].astype(np.float64), M["meta"]["tier_cutoffs"], seed_of(a.name))
     out.update({"name": a.name, "note": a.note or "", "summary": S, "model_files": M["meta"]["files_sha256"]})
     os.makedirs(a.out, exist_ok=True)
     json.dump(out, open(os.path.join(a.out, f"outside_{a.name}.json"), "w"), indent=1)
-    open(os.path.join(a.out, "outside.md"), "w").write(render_outside(a.out))
-    print(open(os.path.join(a.out, "outside.md")).read())
+    page = render_outside(a.out)  # before the file is opened: a page that cannot be made must not leave an empty one behind
+    open(os.path.join(a.out, "outside.md"), "w").write(page)
+    print(page)
 
 
 def span(vals, pct_of=None):
@@ -269,6 +308,18 @@ def tiers_below(tiers):
 def lead(J, key):
     """points (of the deposited cavity waters) by which the model lies above the best of the random orders"""
     return 100 * (J["lists"]["model"][key] - max(J["lists"][f"random order {j + 1}"][key] for j in range(N_DRAWS))) / J["K"]
+
+
+def ratio(J, key):
+    """the model's count over the best of the random orders"""
+    return J["lists"]["model"][key] / max(J["lists"][f"random order {j + 1}"][key] for j in range(N_DRAWS))
+
+
+def smaller_margin(Jx, Jy, key):
+    """is the model's margin over the random order smaller on x than on y? Before the runs only "a smaller margin" was written down, not how to
+    measure it, so two readings are taken (the difference in points of K, and the ratio) and a word is given only where they agree"""
+    words = {verdict(lead(Jy, key), [lead(Jx, key)]), verdict(ratio(Jy, key), [ratio(Jx, key)])}
+    return words.pop() if len(words) == 1 else "not decided (the two readings disagree)"
 
 
 def render_outside(folder):
@@ -294,6 +345,10 @@ def render_outside(folder):
                            + " | ".join(span([r["classes_first_K"][c] for r in rr]) for c in range(3)))
         L += [f"| the model (order q x p) | {one(R['model'])} |", f"| first stage alone (order p) | {one(R['first stage'])} |",
               f"| the same points in a random order ({N_DRAWS} draws) | {many(ro)} |", f"| random cavity points ({N_DRAWS} draws) | {many(rp)} |", "",
+              f"Of all {J['waters']:,} deposited waters, those outside the cavities included (the grid does not cover them), {R['model']['found_of_all_waters']:,} "
+              f"({100 * R['model']['found_of_all_waters'] / max(J['waters'], 1):.1f}%) have a placed water within 1 A. "
+              f"{R['model']['classes'][1]:,} of the {R['model']['placed']:,} placed waters lie 1-2.4 A from a deposited water: such a water cannot be there together with the deposited one. "
+              "It is that water placed off its position, or a wrong one; it is not a new water.", "",
               "| Tier | Ranks | Waters | On a deposited water, % | The same ranks of the random-order lists, % |", "|---|---|---|---|---|"]
         for t, b in J["tiers"].items():
             if b["n"]:
@@ -311,17 +366,22 @@ def render_outside(folder):
               f"With {N_DRAWS} draws a list no better than a random order would also lie above all of them 1 time in {N_DRAWS + 1}.",
               f"- The second stage's order against the first stage's in the first {K:,}: {m['found_first_K']:,} against {fs['found_first_K']:,} "
               f"(at least as many: {verdict(m['found_first_K'], [fs['found_first_K']], at_least=True)}).",
-              f"- Names the model never saw: {unk}. "
+              f"- Atom or residue names that none of the training structures has: {unk}. "
               f"{S['placed_waters_with_such_an_atom_among_the_10_nearest']:,} of the {S['placed']:,} placed waters have such an atom among their 10 nearest (column `unknown_names`).", ""]
     JS = {J["name"]: J for J in (json.load(open(os.path.join(folder, f))) for f in files)}
     if all(n in JS for n in SMALLER_LEAD):
         x, y = SMALLER_LEAD
+        keys = (("whole list", "found"), ("first K", "found_first_K"))
+        rox = [JS[x]["lists"][f"random order {j + 1}"]["found"] for j in range(N_DRAWS)]
         L += [f"## {x} against {y}", "",
-              f"Written down before the runs: the model's lead over the random order is smaller on {x}, which has no structure of its lineage among the training structures, than on {y}. "
-              "Lead over the best of the random orders, in points of the deposited cavity waters: "
-              + "; ".join(f"{label} {lead(JS[x], k):+.1f} on {x} against {lead(JS[y], k):+.1f} on {y}: {verdict(lead(JS[y], k), [lead(JS[x], k)])}"
-                          for label, k in (("whole list", "found"), ("first K", "found_first_K"))) + ".", ""]
-    L += ["A deposited water counts as found when a placed water lies within 1 A of it. A placed water that is not on a deposited water is not thereby wrong: "
+              f"Written down before the runs: on {x}, which has no structure of its lineage among the training structures, the model lies above the random orders \"by a smaller margin\" than on {y}. "
+              "How to measure the margin was not written down, so two readings are given, each against the best of the random orders. "
+              "Difference, in points of the deposited cavity waters: " + "; ".join(f"{label} {lead(JS[x], k):+.1f} on {x} against {lead(JS[y], k):+.1f} on {y}" for label, k in keys) + ". "
+              "Ratio: " + "; ".join(f"{label} {ratio(JS[x], k):.2f} against {ratio(JS[y], k):.2f}" for label, k in keys) + ". "
+              f"Smaller on {x}: " + "; ".join(f"{label} {smaller_margin(JS[x], JS[y], k)}" for label, k in keys) + ". "
+              f"The three random orders of {x} alone span {100 * (max(rox) - min(rox)) / JS[x]['K']:.1f} points in the whole list, so a difference of "
+              f"{abs(lead(JS[x], 'found') - lead(JS[y], 'found')):.1f} points between the structures says little.", ""]
+    L += ["A deposited water counts as found when a placed water lies within 1 A of it. A placed water more than 2.4 A from every deposited water is not thereby wrong: "
           "the deposited models are incomplete, and nothing here tests those waters. The whole lists differ in length, so the first-K columns are the like-for-like comparison.", ""]
     return "\n".join(L)
 
@@ -406,6 +466,16 @@ def broken_model(src, dst, what, rehash=True):
         f2["value"][unreached(src)[0]] += 0.5
     elif what == "vocabulary":
         meta["vocab_sha256"] = "0" * 64
+    elif what == "p_min":
+        meta["p_min"] = 0.9
+    elif what == "tier cut-off":
+        meta["tier_cutoffs"] = {**meta["tier_cutoffs"], "A": 0.5}
+    elif what == "spacing":
+        meta["min_sep"] = 1.0
+    elif what == "training names":
+        meta["training_names"] = {**meta["training_names"], "residue": meta["training_names"]["residue"] + ["NAI"]}
+    else:
+        raise ValueError(what)
     np.savez_compressed(os.path.join(dst, "first_stage.npz"), **f1)
     np.savez_compressed(os.path.join(dst, "second_stage.npz"), **f2)
     if rehash:
@@ -480,6 +550,13 @@ def cmd_check(a):
     say("networks: the stored arrays give the Keras models' probabilities; each was trained on all five structures; the labels hold nothing out", "; ".join(bad),
         f"{len(M['first'])} networks, largest difference {worst:.1e}")
 
+    tn, again = M["meta"]["training_names"], training_names(a.ci_dir)
+    atom_types, res_types = PR.C.load_vocab(PR.VOCAB)
+    bad = ["the stored names are not those of the five structure files"] if tn != again else []
+    bad += ["a training name is outside the vocabulary"] if not (set(tn["atom"]) <= set(atom_types) and set(tn["residue"]) <= set(res_types)) else []
+    say("training names: the atom and residue names stored with the model are those read again from the five structure files; the vocabulary holds them all", "; ".join(bad),
+        f"{len(tn['atom'])} atom names and {len(tn['residue'])} residue names; the vocabulary holds {len(atom_types)} and {len(res_types)}")
+
     # 3 the second stage fitted again from the data: the stored trees, node for node
     outer = np.load(os.path.join(a.work, "scores", f"{a.labels}_{WHICH}_{ARCH}.npz"))
     X, y, _ = rows_all(a, outer)
@@ -516,32 +593,105 @@ def cmd_check(a):
         PO._P.pop(a.rebuild, None)
         say(f"{a.rebuild}: cavity grid and 75 inputs built again from the PDB file by predict.py equal the training features, and its list from them is the published one",
             "; ".join(bad), f"{len(new['xyz']):,} points, every array identical")
+        # the same file with its water records taken out: everything the inputs are made from must be the same
+        src, dry = os.path.join(a.ci_dir, f"{a.rebuild}.pdb"), os.path.join(work, f"{a.rebuild}_dry.pdb")
+        lines = open(src).read().split("\n")
+        keep = [ln for ln in lines if not (ln.startswith(("ATOM  ", "HETATM")) and ln[17:20].strip() in PR.C.WATER_RES)]
+        open(dry, "w").write("\n".join(keep))
+        ns = SimpleNamespace(grid=PR.GRID["step"], probe=PR.GRID["probe"], depth=PR.GRID["depth"], clear=PR.GRID["clear"])
+        full, none = PR.BF.prepare(a.rebuild, src, ns), PR.BF.prepare(a.rebuild, dry, ns)
+        clean = []
+        for st, tag in ((full[0], "full"), (none[0], "dry")):
+            clean.append(os.path.join(work, f"clean_{tag}.pdb"))
+            PR.C.write_clean_pdb(st, clean[-1])
+        pts = full[3]
+        bad = ["the cavity grid"] if not np.array_equal(full[3], none[3]) else []
+        bad += ["the environment atoms"] if not np.array_equal(full[2], none[2]) else []
+        bad += ["the file Dowser and pdb2pqr read"] if open(clean[0], "rb").read() != open(clean[1], "rb").read() else []
+        bad += ["the name codes"] if not np.array_equal(PR.encode(full[0], atom_types, res_types)[0], PR.encode(none[0], atom_types, res_types)[0]) else []
+        bad += ["the hydrogen-bond counts"] if not all(np.array_equal(x, y) for x, y in zip(PR.C.hb_counts(pts, full[0]), PR.C.hb_counts(pts, none[0]))) else []
+        bad += ["no water was taken out"] if len(keep) == len(lines) or len(none[4]) else []
+        say(f"{a.rebuild} with the {len(lines) - len(keep):,} water records taken out of its PDB file: the same cavity grid, environment atoms, name codes, hydrogen-bond counts and "
+            "the same file for Dowser and pdb2pqr, which is all the 75 inputs are made from", "; ".join(bad), f"{len(pts):,} points")
     else:
         skip("cavity grid and inputs of one of the five built again from its PDB file", "--rebuild <ID>, 15 to 30 minutes")
 
-    # 6 the waters of the file are never used for placing: the same structure without them gives the same list, with no class column
+    # 6 the water arrays of the inputs file are not read for placing: with them emptied the same list comes out, with no class column
     d0, d1 = os.path.join(tmp, "nowater"), os.path.join(tmp, "withwater")
     n_env = int(json.loads(str(np.load(os.path.join(a.features, f"{T0}_candidates.npz"))["meta"]))["n_atoms_env"])
     for dd, change in ((d0, {"water_xyz": np.zeros((0, 3), np.float32), "pos_xyz": np.zeros((0, 3), np.float32)}), (d1, {})):
         os.makedirs(dd)
         copy_cand(a.features, dd, T0, unknown=np.zeros(n_env, bool), **change)  # the training features carry no `unknown` array: every name is in the vocabulary
     L0, L1 = PR.place(FM[T0], d0, T0), PR.place(FM[T0], d1, T0)
-    r0, _ = PR.rows_of(FM[T0], L0, os.path.join(a.ci_dir, f"{T0}.pdb"), os.path.join(d0, f"{T0}_candidates.npz"))
-    r1, _ = PR.rows_of(FM[T0], L1, os.path.join(a.ci_dir, f"{T0}.pdb"), os.path.join(d1, f"{T0}_candidates.npz"))
+    r0 = PR.rows_of(FM[T0], L0, os.path.join(a.ci_dir, f"{T0}.pdb"), os.path.join(d0, f"{T0}_candidates.npz"))[0]
+    r1 = PR.rows_of(FM[T0], L1, os.path.join(a.ci_dir, f"{T0}.pdb"), os.path.join(d1, f"{T0}_candidates.npz"))[0]
     same = np.array_equal(L0["idx"], L1["idx"]) and all({k: v for k, v in x.items() if k not in ("class", "dist_deposited_water")} == y for x, y in zip(r1, r0))
-    say(f"{T0} with its waters taken out of the inputs file: the same waters are placed; the list then has no class column",
+    say(f"{T0} with the water arrays of its inputs file emptied (placing reads the grid and its inputs only): the same waters are placed; the list then has no class column",
         "" if same and "class" not in r0[0] and "class" in r1[0] else "the lists differ, or the class column is wrong", f"{len(r0):,} rows")
     PO._P.pop(T0, None)
 
-    # 7 names outside the vocabulary
-    atom_types, res_types = PR.C.load_vocab(PR.VOCAB)
+    # 7 names outside the vocabulary, and names of the vocabulary that no training structure has
     s = {"is_water": np.array([False, False, False, True]), "atom": np.array(["CA", "QQ9", "O", "O"]), "res": np.array(["ALA", "ALA", "ZZ9", "HOH"])}
     enc, unk, names = PR.encode(s, atom_types, res_types)
     ref = PR.C.encode_env({"is_water": np.array([False, True]), "atom": np.array(["CA", "O"]), "res": np.array(["ALA", "HOH"]), "xyz": np.zeros((2, 3))}, atom_types, res_types)[0]
     ua, ur = max(atom_types.values()) + 1, max(res_types.values()) + 1
     good = (list(unk) == [False, True, True] and names == {"atom": {"QQ9": 1}, "residue": {"ZZ9": 1}} and np.allclose(enc[0], ref[0], atol=0)
             and np.allclose(enc[1, :2], [np.cos(ua), np.sin(ua)]) and np.allclose(enc[2, 2:], [np.sin(ur), np.cos(ur)]) and np.allclose(enc[1, 2:], ref[0, 2:]))
-    say("a name outside the vocabulary gets the number after the last one, is counted and marks its atom; known names keep common.encode_env's codes [made-up atoms]", "" if good else "wrong")
+    s2 = {"is_water": np.array([False, False, False, False, True]), "atom": np.array(["CA", "O25", "QQ9", "CA", "O"]), "res": np.array(["ALA", "ALA", "ALA", "NAI", "HOH"])}
+    mask, names = PR.never_seen(s2, {"atom": ["CA", "N"], "residue": ["ALA"]})
+    good &= list(mask) == [False, True, True, True] and names == {"atom": {"O25": 1, "QQ9": 1}, "residue": {"NAI": 1}}
+    lig = [n for n in ("NAI", "ACE") if n in res_types and n not in tn["residue"]]
+    good &= bool(lig)  # the case the flag was first blind to: a residue name the vocabulary holds and no training structure has
+    say("a name outside the vocabulary gets the number after the last one and is counted; known names keep common.encode_env's codes; an atom is marked when its atom or "
+        "residue name is in no training structure, whether the vocabulary holds the name or not [made-up atoms]", "" if good else "wrong", f"in the vocabulary and in no training structure: {', '.join(lig)}")
+
+    # 7b files the reader would misread are stopped or put right [made-up files]
+    import gemmi
+    g = os.path.join(tmp, "guards")
+    os.makedirs(g)
+    l1 = "ATOM      1  N   ALA A   1      11.104  13.207   2.100  1.00 20.00           N  "
+    l2 = "ATOM      2 HD11 LEU A   1      12.104  13.207   2.100  1.00 20.00              "   # a hydrogen with no element column: read_structure would take it for a heavy atom
+    l3 = "ATOM  A0000  CA  ALA A   1      12.560  13.207   2.100  1.00 20.00           C  "   # atom number past 99,999, as gemmi and others write it
+
+    def stopped(f, *x):
+        try:
+            f(*x)
+            return False
+        except SystemExit:
+            return True
+
+    def made_cif(path, names, n_h=0):
+        st, m = gemmi.Structure(), gemmi.Model("1")
+        st.cell, st.spacegroup_hm = gemmi.UnitCell(100, 100, 100, 90, 90, 90), "P 1"
+        for c, name in enumerate(names):
+            ch, r = gemmi.Chain(name), gemmi.Residue()
+            r.name, r.seqid = "ALA", gemmi.SeqId(1, " ")
+            for k, (nm, el) in enumerate((("N", "N"), ("CA", "C"), ("C", "C"), ("O", "O")) + (("H", "H"),) * n_h):
+                at = gemmi.Atom()
+                at.name, at.element, at.pos, at.occ, at.b_iso = nm, gemmi.Element(el), gemmi.Position(c * 5.0, k * 1.5, 0), 1, 20
+                r.add_atom(at)
+            ch.add_residue(r)
+            m.add_chain(ch)
+        st.add_model(m)
+        st.setup_entities()
+        st.make_mmcif_document().write_file(path)
+        return path
+
+    files = {k: os.path.join(g, k + ".pdb") for k in ("noel", "h36", "plain")}
+    for k, lines in (("noel", [l1, l2]), ("h36", [l1, l3]), ("plain", [l1])):
+        open(files[k], "w").write("\n".join(lines + ["END"]))
+    plain = open(files["plain"], "rb").read()
+    good = stopped(PR.checked, files["noel"]) and not stopped(PR.checked, files["plain"])
+    good &= PR.numbered(files["h36"]) and [ln[6:11] for ln in open(files["h36"]).read().split("\n")[:2]] == ["    1", "    2"]
+    good &= PR.numbered(files["plain"]) is False and open(files["plain"], "rb").read() == plain
+    good &= stopped(PR.as_pdb, made_cif(os.path.join(g, "many.cif"), [f"C{c:02d}" for c in range(80)]), g, "many")
+    pdb2, chains = PR.as_pdb(made_cif(os.path.join(g, "two.cif"), ["A", "V2", "AL", "B", "C"], n_h=1), g, "two")
+    s3 = PR.C.read_structure(pdb2)
+    good &= (sorted(chains.values()) == ["AL", "V2"] and all(len(k) == 1 and k not in "ABC" for k in chains) and len(s3["xyz"]) == 20
+             and sorted({chains.get(ln[21], ln[21]) for ln in s3["lines"]}) == ["A", "AL", "B", "C", "V2"])
+    say("a file the reader would misread is stopped or put right: no element column (stopped), atom numbers past 99,999 (numbered again; a plain file is left as it is), "
+        "an mmCIF file with more chains than PDB names (stopped), chain names of two characters (renamed in the working copy, translated back, no atom lost, hydrogens left out) [made-up files]",
+        "" if good else "wrong")
 
     # 8 the counts of the outside page on made-up points
     mk = lambda m, ro, n=10: {"n": n, "on_a_water": {"model": m, **{f"random order {j + 1}": v for j, v in enumerate(ro)}},  # noqa: E731
@@ -558,6 +708,42 @@ def cmd_check(a):
             and PR.names_text({"atom": {}, "residue": {"ZZ9": 2, "AA1": 1}}) == "residue names AA1 (1 atom), ZZ9 (2 atoms)" and PR.names_text({"atom": {}, "residue": {}}) == "none")
     say("counts and words of the outside page: found, the three classes at their limits, tiers at their cut-offs, both verdict words, a tier below every random order (a tie is not below), "
         "the lead over the best random order, the line of unknown names [made-up points]", "" if good else "wrong")
+
+    # 9 the whole count of an outside structure on made-up points, and the page from it
+    Lm = {"xyz": np.array([[0.0, 0, 0], [3.0, 0, 0], [6.0, 0, 0], [9.0, 0, 0], [12.0, 0, 0], [15.0, 0, 0]]), "pool": np.array([0, 1, 2, 3]), "idx": np.array([1, 0, 2]),
+          "p_all": np.array([0.9, 0.8, 0.7, 0.6, 0.1, 0.1], np.float32), "score": np.array([0.9, 0.5, 0.05])}
+    wm = np.array([[3.2, 0, 0], [0.5, 0, 0], [20.0, 0, 0]])
+    N = json.loads(json.dumps(outside_numbers(Lm, wm, wm[:2], cut, 1)))
+    Rm, Tm = N["lists"], N["tiers"]
+    good = (N["K"] == 2 and N["waters"] == 3 and Rm["model"] == {"placed": 3, "found": 2, "found_first_K": 2, "found_of_all_waters": 2, "classes": [2, 0, 1], "classes_first_K": [2, 0, 0]}
+            and Rm["first stage"]["placed"] == 4 and Rm["first stage"]["found_first_K"] == 2 and Rm["first stage"]["classes"] == [2, 0, 2]
+            and all(Rm[f"random order {j + 1}"]["placed"] == 4 and Rm[f"random order {j + 1}"]["found"] == 2 and Rm[f"random points {j + 1}"]["placed"] == 3 for j in range(N_DRAWS))
+            and [Tm[t]["n"] for t in "ABCD"] == [1, 1, 0, 1] and [Tm[t]["on_a_water"]["model"] for t in "ABCD"] == [1, 1, 0, 0] and Tm["D"]["ranks"] == [3, 3])
+    dm = os.path.join(tmp, "madeup")
+    os.makedirs(dm)
+    N.update({"name": "MADE", "note": "", "model_files": {}, "summary": {"atoms": 6, "cavity_points": 6, "points_p_0.5_or_more": 4, "placed": 3, "names_the_model_never_saw": {"atom": {}, "residue": {}},
+                                                                    "atoms_with_such_a_name": 0, "placed_waters_with_such_an_atom_among_the_10_nearest": 0}})
+    json.dump(N, open(os.path.join(dm, "outside_MADE.json"), "w"))
+    page = render_outside(dm)
+    good &= ("| the model (order q x p) | 3 | 2 (100.0) | 2 (100.0) | 2 | 0 | 0 |" in page and "| first stage alone (order p) | 4 | 2 (100.0) | 2 (100.0) | 2 | 0 | 0 |" in page
+             and "| A | 1-1 | 1 | 100.0 |" in page and "| D | 3-3 | 1 | 0.0 |" in page and "Of all 3 deposited waters" in page and "2 (66.7%) have a placed water within 1 A" in page
+             and "0 of the 3 placed waters lie 1-2.4 A" in page and "none of the training structures has: none" in page)
+    say("an outside structure counted from start to end and its page [made-up points, counts by hand]: placed, found, first K, all waters, classes, tiers, every list", "" if good else f"wrong: {N['lists']['model']}")
+    mkj = lambda k, m, ro: {"K": k, "lists": {"model": {"found": m}, **{f"random order {j + 1}": {"found": v} for j, v in enumerate(ro)}}}  # noqa: E731
+    good = (smaller_margin(mkj(100, 60, [30, 30, 30]), mkj(100, 80, [40, 40, 40]), "found").startswith("not decided")  # +30 against +40, but 2.0 against 2.0: a tie is not smaller
+            and smaller_margin(mkj(100, 50, [30, 30, 30]), mkj(100, 80, [40, 40, 40]), "found") == "holds"         # +20 against +40, 1.67 against 2.0
+            and smaller_margin(mkj(100, 80, [50, 50, 50]), mkj(100, 40, [15, 15, 15]), "found").startswith("not decided")  # +30 against +25, but 1.6 against 2.67
+            and smaller_margin(mkj(100, 90, [40, 40, 40]), mkj(100, 60, [30, 30, 30]), "found") == "does not hold")  # +50 against +30, 2.25 against 2.0
+    say("\"by a smaller margin\": a word only where the difference and the ratio agree, else not decided [made-up counts]", "" if good else "wrong")
+
+    # 10 the outside pages on file, made again from the folders predict.py wrote
+    Mfull = PR.load_model(a.model)
+    again = outside_again(a, Mfull, a.out) if os.path.isdir(a.out) else None
+    if again is None:
+        skip("the numbers and the page of the outside structures made again", f"no run folders under {a.outside_dir}: predict.py on the structures first (run_all.sh)")
+    else:
+        say(f"{a.out}: every number of the outside structures and the page come out again from the folders predict.py wrote, with the model files of {a.model}", "; ".join(again),
+            ", ".join(sorted(f[8:-5] for f in os.listdir(a.out) if f.startswith("outside_") and f.endswith(".json"))))
 
     if a.tamper:
         print("\nbroken copies (each has to fail):")
@@ -581,6 +767,28 @@ def cmd_check(a):
                             ("vocabulary", "another vocabulary than the model's")):
             msg = loads(broken_model(a.model, os.path.join(tmp, "broken"), what))
             caught(f"model files: {label} (model.json lists the changed file, so only the numbers can show it)", bool(msg), msg)
+        for what, label in (("p_min", "p_min set to 0.9"), ("tier cut-off", "the cut-off of tier A set to 0.5"), ("spacing", "the spacing of placed waters set to 1.0 A"),
+                            ("training names", "NAI added to the training names")):
+            msg = loads(broken_model(a.model, os.path.join(tmp, "broken"), what))
+            caught(f"model.json: {label} (the array files are untouched)", "settings" in msg, msg)
+        if again is not None:
+            import shutil
+            for label, edit in (("one count of an outside structure changed by 1", "json"), ("one digit of outside.md changed", "md")):
+                d3 = os.path.join(tmp, "outside_broken")
+                shutil.rmtree(d3, ignore_errors=True)
+                shutil.copytree(a.out, d3)
+                if edit == "json":
+                    f = sorted(x for x in os.listdir(d3) if x.startswith("outside_") and x.endswith(".json"))[0]
+                    J = json.load(open(os.path.join(d3, f)))
+                    J["lists"]["model"]["found"] += 1
+                    json.dump(J, open(os.path.join(d3, f), "w"), indent=1)
+                    open(os.path.join(d3, "outside.md"), "w").write(render_outside(d3))  # the page follows the changed number: only the recount can show it
+                else:
+                    t = open(os.path.join(d3, "outside.md")).read()
+                    k = next(i for i, c in enumerate(t) if c.isdigit() and i > len(t) // 2)
+                    open(os.path.join(d3, "outside.md"), "w").write(t[:k] + str((int(t[k]) + 1) % 10) + t[k + 1:])
+                msg = outside_again(a, Mfull, d3)
+                caught(f"outside pages: {label}", bool(msg), "; ".join(msg or []))
         if len(unreached(a.model)):
             msg = loads(broken_model(a.model, os.path.join(tmp, "broken"), "unreached leaf", rehash=False))
             caught("model files: a leaf that no self-test row reaches changed by 0.5", "not the file model.json lists" in msg, "by the file hash; the stored rows do not pass through it")
@@ -630,7 +838,8 @@ if __name__ == "__main__":
     ap.add_argument("--features", default="data/features")
     ap.add_argument("--base-features", default="data/features_shellhn", help="training points with labels as deposited")
     ap.add_argument("--labels", default="v2")
-    ap.add_argument("--runs-all", default="data/runs_cionly_all", help="train.py --splits ci_all")
+    ap.add_argument("--runs-all", default="data/runs_model5", help="train.py --splits ci_all (not named runs_cionly_*: ci_only.py selfcheck reads every folder of that name as a held-out run)")
+    ap.add_argument("--outside-dir", default="data/outside", help="check: the folders predict.py wrote for the outside structures (<name>_out)")
     ap.add_argument("--runs", default="data/runs_cionly_v2", help="the leave-one-out networks (check)")
     ap.add_argument("--model", default="model")
     ap.add_argument("--refits", type=int, default=5)

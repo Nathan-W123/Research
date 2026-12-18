@@ -13,6 +13,8 @@ The model of `model/` (networks and second stage trained on all five Complex I s
 | the same points in a random order (3 draws) | 1,472-1,500 | 220-236 (50.3-54.0) | 91-97 (20.8-22.2) | 102-108 | 169-176 | 153-161 |
 | random cavity points (3 draws) | 1,413 | 51-66 (11.7-15.1) | 19-24 (4.3-5.5) | 23-27 | 96-106 | 304-318 |
 
+Of all 1,297 deposited waters, those outside the cavities included (the grid does not cover them), 411 (31.7%) have a placed water within 1 A. 239 of the 1,413 placed waters lie 1-2.4 A from a deposited water: such a water cannot be there together with the deposited one. It is that water placed off its position, or a wrong one; it is not a new water.
+
 | Tier | Ranks | Waters | On a deposited water, % | The same ranks of the random-order lists, % |
 |---|---|---|---|---|
 | A | 1-248 | 248 | 72.2 | 21.4-25.0 |
@@ -23,7 +25,7 @@ The model of `model/` (networks and second stage trained on all five Complex I s
 - Tiers C and D lie below the same ranks of every random order: an order that takes the likeliest points first leaves the least likely for last. A tier is a part of the order, and here its last part is worse than no order.
 - Written down before the run: the model finds more deposited cavity waters than each random order, in the whole list and in the first 437. Whole list: 349 against 220-236: holds. First 437: 238 against 91-97: holds. With 3 draws a list no better than a random order would also lie above all of them 1 time in 4.
 - The second stage's order against the first stage's in the first 437: 238 against 203 (at least as many: holds).
-- Names the model never saw: residue names C14 (14 atoms), LFA (60 atoms). 2 of the 1,413 placed waters have such an atom among their 10 nearest (column `unknown_names`).
+- Atom or residue names that none of the training structures has: atom names C01 (1 atom), C02 (1 atom), C03 (1 atom), C04 (1 atom), C05 (1 atom); residue names C14 (14 atoms), CA (1 atom), LFA (60 atoms), NAI (44 atoms). 14 of the 1,413 placed waters have such an atom among their 10 nearest (column `unknown_names`).
 
 ## 9SMI: bovine, 2.01 A. The same enzyme as 7R44, which is among the training structures: not a new protein
 
@@ -36,6 +38,8 @@ The model of `model/` (networks and second stage trained on all five Complex I s
 | the same points in a random order (3 draws) | 3,400-3,409 | 738-767 (43.0-44.6) | 449-494 (26.1-28.8) | 480-531 | 830-905 | 333-362 |
 | random cavity points (3 draws) | 3,270 | 250-262 (14.6-15.3) | 146-147 (8.5-8.6) | 151-163 | 636-702 | 865-919 |
 
+Of all 3,797 deposited waters, those outside the cavities included (the grid does not cover them), 1,295 (34.1%) have a placed water within 1 A. 861 of the 3,270 placed waters lie 1-2.4 A from a deposited water: such a water cannot be there together with the deposited one. It is that water placed off its position, or a wrong one; it is not a new water.
+
 | Tier | Ranks | Waters | On a deposited water, % | The same ranks of the random-order lists, % |
 |---|---|---|---|---|
 | A | 1-477 | 477 | 83.4 | 27.5-31.7 |
@@ -46,10 +50,10 @@ The model of `model/` (networks and second stage trained on all five Complex I s
 - Tier D lies below the same ranks of every random order: an order that takes the likeliest points first leaves the least likely for last. A tier is a part of the order, and here its last part is worse than no order.
 - Written down before the run: the model finds more deposited cavity waters than each random order, in the whole list and in the first 1,718. Whole list: 1,185 against 738-767: holds. First 1,718: 1,013 against 449-494: holds. With 3 draws a list no better than a random order would also lie above all of them 1 time in 4.
 - The second stage's order against the first stage's in the first 1,718: 1,013 against 882 (at least as many: holds).
-- Names the model never saw: residue names ARO (12 atoms), CHD (29 atoms). 13 of the 3,270 placed waters have such an atom among their 10 nearest (column `unknown_names`).
+- Atom or residue names that none of the training structures has: atom names CH3 (3 atoms), O25 (1 atom), O26 (1 atom); residue names ACE (9 atoms), ARO (12 atoms), CHD (29 atoms), NAI (44 atoms). 27 of the 3,270 placed waters have such an atom among their 10 nearest (column `unknown_names`).
 
 ## 7Z7V against 9SMI
 
-Written down before the runs: the model's lead over the random order is smaller on 7Z7V, which has no structure of its lineage among the training structures, than on 9SMI. Lead over the best of the random orders, in points of the deposited cavity waters: whole list +25.9 on 7Z7V against +24.3 on 9SMI: does not hold; first K +32.3 on 7Z7V against +30.2 on 9SMI: does not hold.
+Written down before the runs: on 7Z7V, which has no structure of its lineage among the training structures, the model lies above the random orders "by a smaller margin" than on 9SMI. How to measure the margin was not written down, so two readings are given, each against the best of the random orders. Difference, in points of the deposited cavity waters: whole list +25.9 on 7Z7V against +24.3 on 9SMI; first K +32.3 on 7Z7V against +30.2 on 9SMI. Ratio: whole list 1.48 against 1.54; first K 2.45 against 2.05. Smaller on 7Z7V: whole list not decided (the two readings disagree); first K does not hold. The three random orders of 7Z7V alone span 3.7 points in the whole list, so a difference of 1.5 points between the structures says little.
 
-A deposited water counts as found when a placed water lies within 1 A of it. A placed water that is not on a deposited water is not thereby wrong: the deposited models are incomplete, and nothing here tests those waters. The whole lists differ in length, so the first-K columns are the like-for-like comparison.
+A deposited water counts as found when a placed water lies within 1 A of it. A placed water more than 2.4 A from every deposited water is not thereby wrong: the deposited models are incomplete, and nothing here tests those waters. The whole lists differ in length, so the first-K columns are the like-for-like comparison.

@@ -6,7 +6,8 @@
 Reads a PDB or mmCIF file and writes, for the stored model (model/, made by model5.py from all five structures):
 
   <out>/<name>_waters.csv    one row per placed water, best first: rank, tier, p (networks), q (second stage), order_score = q x p,
-                             position, nearest residue, and, where the file has waters of its own, the distance to the nearest one
+                             position, nearest residue, unknown_names (how many of the 10 nearest atoms have an atom or residue name that
+                             none of the training structures has), and, where the file has waters of its own, the distance to the nearest one
   <out>/<name>_waters.pdb    the same waters as HOH records (residue number = rank, occupancy = p, B-factor = tier: 10 A, 20 B, 30 C, 40 D)
   <out>/<name>_summary.json  counts, settings, names the model never saw
   <out>/work/                the cavity grid with its inputs (kept: a second run on the same file takes seconds)
@@ -49,6 +50,12 @@ TIERS = "ABCD"
 TIER_B = {"A": 10.0, "B": 20.0, "C": 30.0, "D": 40.0}  # B-factor column of the PDB file
 CLASSES = ["deposited", "beside a deposited water", "new"]  # within 1 A of a water of the file; 1 - 2.4 A; further
 TOL_MARGIN, TOL_TREE = 1e-4, 1e-9  # self-test: the networks' scores (float32 arithmetic), the trees' scores
+SETTINGS = ("trained_on", "labels", "inputs", "networks", "second_stage", "grid", "min_sep", "p_min", "tier_cutoffs", "training_names", "vocab_sha256")
+
+
+def settings_sha(meta):
+    """one hash of the settings of model.json that decide the list (stored in selftest.npz, whose own hash model.json lists)"""
+    return hashlib.sha256(json.dumps({k: meta[k] for k in SETTINGS}, sort_keys=True).encode()).hexdigest()
 
 
 def sha(path):
@@ -100,6 +107,7 @@ def selftest(M):
     bad += [f"the networks' scores differ from the stored ones by {d1:.1e}"] if not d1 <= TOL_MARGIN else []
     bad += [f"the second stage's scores differ from the stored ones by {max(d2, d3):.1e}"] if not max(d2, d3) <= TOL_TREE else []
     bad += ["scripts/vocab.json is not the vocabulary the model was trained with"] if sha(VOCAB) != M["meta"]["vocab_sha256"] else []
+    bad += ["the settings of model.json (cut-offs, spacing, grid, training names ...) are not the ones the model was stored with"] if settings_sha(M["meta"]) != str(t["settings_sha256"]) else []
     return bad, {"networks": d1, "second stage": max(d2, d3), "rows": int(len(t["Z"]))}
 
 
@@ -115,16 +123,24 @@ def load_model(folder=MODEL, test=True):
 
 # ----------------------------------------------------------------------------- the structure and its cavity grid
 def as_pdb(path, work, name):
-    """the file in PDB format (an mmCIF file is converted as build_features.py converts one; chain names are shortened to PDB's)"""
-    if path.lower().endswith((".cif", ".cif.gz", ".mmcif", ".mmcif.gz")):
-        import gemmi
-        st = gemmi.read_structure(path)
-        st.setup_entities()
-        st.shorten_chain_names()
-        out = os.path.join(work, f"{name}_from_cif.pdb")
-        st.write_pdb(out)
-        return out
-    return path
+    """the file in PDB format, and the chain names of the input by the names in that file ({} when none changed).
+    An mmCIF file is converted as build_features.py converts one: hydrogens are left out (they are not read anyway) and chain names longer
+    than one character are replaced by free single characters, which the list then translates back."""
+    if not path.lower().endswith((".cif", ".cif.gz", ".mmcif", ".mmcif.gz")):
+        return checked(path), {}
+    import gemmi
+    st = gemmi.read_structure(path)
+    st.setup_entities()
+    st.remove_hydrogens()
+    before = [ch.name for ch in st[0]]
+    st.shorten_chain_names()
+    after = [ch.name for ch in st[0]]
+    if any(len(c) != 1 for c in after):
+        raise SystemExit(f"{len(set(before))} chains: more than the 62 one-character chain names of the PDB format, which Dowser and pdb2pqr read. Cut the file to Complex I's chains.")
+    chains = {new: old for old, new in zip(before, after) if old != new}
+    out = os.path.join(work, f"{name}_from_cif.pdb")
+    st.write_pdb(out)
+    return checked(out), chains
 
 
 def encode(s, atom_types, res_types):
@@ -140,16 +156,56 @@ def encode(s, atom_types, res_types):
     return np.stack([np.cos(a), np.sin(a), np.sin(r), np.cos(r)], axis=1), ka | kr, names
 
 
-def candidates(path, name, work, dowser_dir, workers=4, say=print):
+def never_seen(s, tn):
+    """which environment atoms carry an atom or residue name that none of the training structures has, and those names with their atom counts.
+    Such a name has either no code at all (outside the vocabulary: `encode` gives it the one spare code) or a code that no network was trained on.
+    tn = {"atom": [...], "residue": [...]}: the names of the training structures (model.json)"""
+    env = ~s["is_water"]
+    an, rn = s["atom"][env], s["res"][env]
+    ka, kr = ~np.isin(an, tn["atom"]), ~np.isin(rn, tn["residue"])
+    return ka | kr, {"atom": dict(collections.Counter(an[ka].tolist())), "residue": dict(collections.Counter(rn[kr].tolist()))}
+
+
+def numbered(clean):
+    """PDB-format tools (pdb2pqr) stop at an atom number that is not a number (a file of more than 99,999 atom records): number the atoms again, only then"""
+    lines = open(clean).read().split("\n")
+    if all(ln[6:11].strip().isdigit() for ln in lines if ln.startswith(("ATOM  ", "HETATM"))):
+        return False
+    k = 0
+    for i, ln in enumerate(lines):
+        if ln.startswith(("ATOM  ", "HETATM")):
+            k += 1
+            lines[i] = ln[:6] + f"{k:5d}" + ln[11:]
+    if k > 99999:
+        raise SystemExit(f"{k:,} atoms without hydrogens and waters: more than the PDB format's 99,999, which Dowser and pdb2pqr read. Cut the file to Complex I's chains.")
+    open(clean, "w").write("\n".join(lines))
+    return True
+
+
+def checked(pdb):
+    """stop at a file this reader would misread without saying so: atom records with no element column (a hydrogen would be read as a heavy atom)"""
+    n = sum(1 for ln in open(pdb) if ln.startswith(("ATOM  ", "HETATM")) and not ln[76:78].strip())
+    if n:
+        raise SystemExit(f"{n:,} atom records of {pdb} have no element (columns 77-78). Without it hydrogens cannot be told from heavy atoms: "
+                         "write the file again with a program that fills the column (gemmi convert, phenix, ChimeraX).")
+    return pdb
+
+
+GRID = {"step": 0.5, "probe": 2.0, "depth": 3.5, "clear": 2.4}  # the cavity grid of the training features
+
+
+def candidates(path, name, work, dowser_dir, workers=4, say=print, grid=None):
     """the cavity grid of the structure with the 75 inputs of every point -> <work>/<name>_candidates.npz (the layout of build_features.py)"""
+    grid = dict(grid or GRID)
     out, key = os.path.join(work, f"{name}_candidates.npz"), sha(path)
-    if os.path.exists(out) and json.loads(str(np.load(out)["meta"])).get("input_sha256") == key:
+    old = json.loads(str(np.load(out)["meta"])) if os.path.exists(out) else {}
+    if old.get("input_sha256") == key and old.get("grid", GRID) == grid:
         say(f"cavity grid: read from {out} (made from this file before)")
         return out
     if not dowser_dir or not os.path.exists(os.path.join(dowser_dir, "placeWat")):
         raise SystemExit("set DOWSER_DIR (or --dowser-dir) to DowserPy's bin/dowser folder: the Dowser energy is one of the inputs")
     t0 = time.time()
-    a = SimpleNamespace(grid=0.5, probe=2.0, depth=3.5, clear=2.4, dowser_dir=dowser_dir)
+    a = SimpleNamespace(grid=grid["step"], probe=grid["probe"], depth=grid["depth"], clear=grid["clear"], dowser_dir=dowser_dir)
     atom_types, res_types = C.load_vocab(VOCAB)
     s, tree, env_xyz, cands, wat, is_pos = BF.prepare(name, path, a)
     if not len(cands):
@@ -159,10 +215,12 @@ def candidates(path, name, work, dowser_dir, workers=4, say=print):
     os.makedirs(tmp, exist_ok=True)
     clean, pqr = os.path.join(tmp, f"{name}_{key[:8]}_clean.pdb"), os.path.join(tmp, f"{name}_{key[:8]}.pqr")
     C.write_clean_pdb(s, clean)
+    if numbered(clean):
+        say("atom numbers of the working copy written again (the file has numbers that are not numbers: more than 99,999 atom records)")
     say(f"cavity grid: {len(cands):,} points in {len(env_xyz):,} atoms; inputs (the Dowser energies take most of the time) ...")
     X, phys = BF.features(cands, s, tree, env_xyz, atom_types, res_types, clean, pqr, a, n_jobs=workers, enc=enc)
     meta = {"pdb_id": name, "is_ci": True, "n_atoms_env": int(len(env_xyz)), "n_waters": int(len(wat)), "n_pos": int(is_pos.sum()), "n_candidates": int(len(cands)),
-            "input_sha256": key, "unknown_names": names, "n_atoms_unknown_name": int(unknown.sum()), "seconds": round(time.time() - t0)}
+            "input_sha256": key, "grid": grid, "unknown_names": names, "n_atoms_unknown_name": int(unknown.sum()), "seconds": round(time.time() - t0)}
     np.savez_compressed(out, X=X, phys=phys, xyz=cands.astype(np.float32), water_xyz=wat.astype(np.float32), pos_xyz=wat[is_pos].astype(np.float32),
                         unknown=unknown, meta=json.dumps(meta))
     say(f"cavity grid: done in {meta['seconds']} s")
@@ -194,16 +252,20 @@ def tier_of(score, cut):
     return TIERS[int(sum(score < cut[t] for t in "ABC"))]
 
 
-def rows_of(M, L, pdb, cand_file):
-    """the rows of the list, and what the summary counts"""
+def rows_of(M, L, pdb, cand_file, chains=None):
+    """the rows of the list, the structure, and the names no training structure has (with the number of atoms that carry one).
+    chains: names of the input file's chains by the names in `pdb` (as_pdb), for the nearest-residue column"""
     d = np.load(cand_file)
     st = C.read_structure(pdb)
+    chains = chains or {}
+    tn = M["meta"].get("training_names")
+    mask, names = never_seen(st, tn) if tn else (d["unknown"], json.loads(str(d["meta"])).get("unknown_names", {}))  # a model without the list: names outside the vocabulary
     env = ~st["is_water"]
     hl = [ln for ln, w in zip(st["lines"], st["is_water"]) if not w]
     xa = L["xyz"][L["idx"]]
     tree = cKDTree(st["xyz"][env])
     da, ia = tree.query(xa) if len(xa) else (np.zeros(0), np.zeros(0, int))
-    unk = d["unknown"][tree.query(xa, k=C.N_NEIGHBOURS)[1]].sum(1) if len(xa) else np.zeros(0, int)  # among the 10 nearest atoms: the ones the inputs describe
+    unk = mask[tree.query(xa, k=C.N_NEIGHBOURS)[1]].sum(1) if len(xa) else np.zeros(0, int)  # among the 10 nearest atoms: the ones the inputs describe
     wat = d["water_xyz"].astype(np.float64)
     dw = cKDTree(wat).query(xa)[0] if len(wat) and len(xa) else None
     cut = M["meta"]["tier_cutoffs"]
@@ -212,13 +274,13 @@ def rows_of(M, L, pdb, cand_file):
         ln = hl[ia[i]]
         r = {"rank": i + 1, "tier": tier_of(L["score"][i], cut), "p": f"{L['p'][i]:.4f}", "q": f"{L['q'][i]:.4f}", "order_score": f"{L['score'][i]:.4f}",
              "x": f"{xa[i, 0]:.3f}", "y": f"{xa[i, 1]:.3f}", "z": f"{xa[i, 2]:.3f}",
-             "nearest_residue": f"{ln[21].strip() or '_'}:{ln[17:20].strip()}{ln[22:27].strip()}:{ln[12:16].strip()}", "dist_nearest_atom": f"{da[i]:.2f}",
+             "nearest_residue": f"{chains.get(ln[21], ln[21]).strip() or '_'}:{ln[17:20].strip()}{ln[22:27].strip()}:{ln[12:16].strip()}", "dist_nearest_atom": f"{da[i]:.2f}",
              "unknown_names": int(unk[i])}
         if dw is not None:
             r["dist_deposited_water"] = f"{dw[i]:.2f}"
             r["class"] = CLASSES[0 if dw[i] <= MATCH_R else 1 if dw[i] <= MIN_SEP else 2]
         rows.append(r)
-    return rows, st
+    return rows, st, {"names": names, "atoms": int(mask.sum())}
 
 
 def write(M, rows, st, out, name, source):
@@ -243,14 +305,15 @@ def write(M, rows, st, out, name, source):
     return chain
 
 
-def summary(M, rows, L, cand_file, chain, source):
+def summary(M, rows, L, cand_file, chain, source, unseen, chains=None):
     meta = json.loads(str(np.load(cand_file)["meta"]))
     S = {"input": source, "model": {k: M["meta"][k] for k in ("what", "trained_on", "tier_cutoffs")}, "model_selftest": M.get("selftest"),
          "atoms": meta["n_atoms_env"], "cavity_points": meta["n_candidates"], "points_p_0.5_or_more": int(len(L["pool"])), "placed": len(rows),
          "by_tier": {t: sum(r["tier"] == t for r in rows) for t in TIERS}, "water_chain_in_pdb_file": chain,
-         "names_the_model_never_saw": meta["unknown_names"], "atoms_with_such_a_name": meta["n_atoms_unknown_name"],
+         "names_the_model_never_saw": unseen["names"], "atoms_with_such_a_name": unseen["atoms"],
+         "of_them_outside_the_vocabulary": meta["unknown_names"], "chains_renamed_in_the_pdb_copy": chains or {},
          "placed_waters_with_such_an_atom_among_the_10_nearest": sum(r["unknown_names"] > 0 for r in rows),
-         "waters_in_the_file": meta["n_waters"], "of_them_in_a_cavity": meta["n_pos"]}
+         "waters_in_the_file": meta["n_waters"], "of_them_in_a_cavity": meta["n_pos"], "seconds_for_the_cavity_grid_and_inputs": meta["seconds"]}
     if rows and "class" in rows[0]:
         S["placed_by_class"] = {c: sum(r["class"] == c for r in rows) for c in CLASSES}
         S["placed_by_tier_and_class"] = {t: {c: sum(r["tier"] == t and r["class"] == c for r in rows) for c in CLASSES} for t in TIERS}
@@ -268,12 +331,15 @@ def run(M, path, out, name=None, dowser_dir=None, workers=4, say=print):
     name = name or os.path.basename(path).split(".")[0]
     work = os.path.join(out, "work")
     os.makedirs(work, exist_ok=True)
-    pdb = as_pdb(path, work, name)
-    cand_file = candidates(pdb, name, work, dowser_dir, workers, say)
+    pdb, chains = as_pdb(path, work, name)
+    if chains:
+        say(f"{len(chains)} chain names are longer than one character; the working copy calls them " + ", ".join(f"{new} = {old}" for new, old in sorted(chains.items())[:6])
+            + (" ..." if len(chains) > 6 else "") + "; the list uses the input file's names")
+    cand_file = candidates(pdb, name, work, dowser_dir, workers, say, M["meta"].get("grid"))
     L = place(M, work, name)
-    rows, st = rows_of(M, L, pdb, cand_file)
+    rows, st, unseen = rows_of(M, L, pdb, cand_file, chains)
     chain = write(M, rows, st, out, name, os.path.basename(path))
-    S = summary(M, rows, L, cand_file, chain, os.path.basename(path))
+    S = summary(M, rows, L, cand_file, chain, os.path.basename(path), unseen, chains)
     json.dump(S, open(os.path.join(out, f"{name}_summary.json"), "w"), indent=1)
     return S, rows, L
 
@@ -299,7 +365,7 @@ def main():
         print(f"the file has {S['waters_in_the_file']:,} waters of its own ({S['of_them_in_a_cavity']:,} in a cavity): {c[CLASSES[0]]:,} placed waters lie within 1 A of one, "
               f"{c[CLASSES[1]]:,} are 1-2.4 A from one, {c[CLASSES[2]]:,} are further away (new)")
     if S["atoms_with_such_a_name"]:
-        print(f"names the model never saw: {names_text(S['names_the_model_never_saw'])}; "
+        print(f"names that none of the training structures has: {names_text(S['names_the_model_never_saw'])}; "
               f"{S['placed_waters_with_such_an_atom_among_the_10_nearest']:,} placed waters have such an atom among their 10 nearest (column unknown_names): treat them with care")
     print(f"wrote {out}/{name}_waters.csv, {name}_waters.pdb, {name}_summary.json")
 

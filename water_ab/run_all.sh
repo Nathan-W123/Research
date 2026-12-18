@@ -135,7 +135,7 @@ python scripts/wires.py check --tamper "${WI[@]}"
 #     (about 5 minutes; the check about 45 minutes, most of it the cavity grid of 7R44 built again from its PDB file).
 #     Use: python scripts/predict.py NEW.pdb --out out_dir   (15 to 30 minutes for a Complex I model). The final list is not changed.
 python scripts/model5.py labels                                                   # training points with nothing held out -> data/cionly/v2/all
-python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_all --splits ci_all --archs h4 --inputs B
+python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_model5 --splits ci_all --archs h4 --inputs B
 python scripts/model5.py build                                                    # second stage on all five; -> model/
 python scripts/model5.py check --tamper --equiv all --rebuild 7R44 --ci-dir "$CI_DIR"
 # two structures outside the five (mmCIF or PDB files from the PDB, here in data/outside/): results_cionly/model5/outside.md
