@@ -17,14 +17,16 @@
 - C:boost · gradient boosting in place of the network at the first stage with the network's points, validation blocks and seeds; both pipelines trained twice (noise level); tables with a no-model row, by-structure counts, run-to-run differences, the network's loss measured; boosted list beside the final one; self-check · water_ab/scripts/boost1.py, water_ab/results_cionly/boost, water_ab/results_cionly/waters/*_boost* · tasks: T-15
 - C:names · the neighbours' atom and residue names as one 0/1 input each (train.py input codes O, Opdab, Oepdab; Ag, An for the halves of the 70 inputs); networks on each half, first stage and whole pipeline with the new coding, three runs of both pipelines, waters by kind of neighbour, tie order, seed ceilings, self-check · water_ab/scripts/names1.py, water_ab/results_cionly/names
 - C:sitefiles · the final Complex-I-only list in the layout of the site scripts (same waters, older evidence rules, differences measured), and the site table, candidate viewer files and water wires made from it; the three scripts print data-driven sentences on pages with a list note · water_ab/scripts/ci_sites.py, sites.py, candidates.py, wires.py; water_ab/results_cionly/sites_list, sites, candidates, wires
+- C:model5 · the model for a new Complex I structure: labels with nothing held out, five networks and the second stage on all five structures, stored as plain arrays with a self-test (file hashes, outputs, vocabulary, settings); one command from a PDB or mmCIF file to a ranked water list; names no training structure holds are flagged; two outside structures counted against random orders; self-check with broken copies · water_ab/scripts/predict.py, model5.py, water_ab/model, water_ab/results_cionly/model5 · tasks: T-18
 ## Tasks
 - T-01 to T-10 · the earlier work with networks trained on X-ray proteins (neighbour-water inputs, cross-structure and map checks, mined negatives, second stage, water lists, site table, viewer files, water wires); numbers in EARLIER.md · 2026-12-16 · done · decided: D-01 to D-24 · taught: L-01 to L-17
 - T-12 · benchmark a published deep water predictor (HydraProt) on Complex I; gate passed on 30 of its test structures; 2 of 5 Complex I structures run; set aside by the user 2026-12-17 19:00 UTC (backlog 16) · 2026-12-17 · blocked · taught: L-19, L-20
 - T-13 · Complex I only: networks and second stage trained on four Complex I structures, tested on the fifth: 71.2% of deposited internal waters and 33.9% of map waters found at 13,323 placed (earlier X-ray-trained pipeline 70.8% / 32.9%); 25% of new waters on a density peak (chance 10%); repository cleaned to the Complex I path; the manuscript's test rebuilt (4-node network 84.8% with 70 inputs, 90.9% with 75; gradient boosting 90.1% / 92.9%); Dowser energy as an input helps accuracy, halves independence (54% of the list is the energy-alone list) and loses map peaks at poor-energy sites · 2026-12-18 · done · decided: D-29..D-34 · decided: D-29, D-30, D-31, D-32, D-33, D-34 · touched: C:cionly, C:train, C:position, C:placement, C:report, C:papertest, C:energyinput · taught: L-21, L-22, L-23, L-24
-- T-14 · a second water list from networks and a second stage that never see Dowser's energy, read against the final list: 69.6% of deposited waters against 71.2%, map waters 33.6% against 33.9%; 78.6% of waters shared within 1 A, 95.2% within 2.4 A; P1 holds, C1 not met, P2 holds (93 against 56 of 1,357); partner rank and distance columns in both water lists · 2026-12-18 · done
-- T-15 · gradient boosting as the first stage: 66.5% / 66.1% of deposited waters against the network's 64.0% / 64.2% (not clear: 3 of 5 structures), whole pipeline 72.8% / 71.8% against 71.2% / 71.0% (rule met on thin evidence; final list not switched, D-38); from the 70 inputs alone boosting 63.8%, network 47.2%, no model 13.2%; side finding: the networks' p has doubled log-odds · 2026-12-18 · done
-- T-16 · the names as one input each: the 4-node network finds 61.6% of deposited waters from the 70 inputs' information against 47.2% (boosting 63.8%; P1-P3 hold); with the 5 physics inputs and the second stage no gain over three runs (71.9 / 71.6 / 71.1% against 71.2 / 71.0 / 71.7%; map waters lower in all three; P4, P5 fail): the final list stays (D-40); fewer deposited waters next to atoms with unlisted names · 2026-12-18 · done
-- T-17 · site table, viewer files and water wires made again from the Complex-I-only list: 13,369 sites; 1,371 new sites placed in two or more structures against 1,164-1,226 for the same points in a random order (P1 holds, weak: 1 in 4 by chance); 3,205 candidate waters, 766 of them tier A or B (carbon within 3 A 4.8%, density peak 29.2% against 9.4%); 214 (6.7%) would join two or more network groups, below same-surroundings points (8.9%, 8.2-9.7); the list ties to the published one in all 17,387 rows, classes differ in 106 (D-42); the wires self-check met two cases the older list never had (2 waters at the 3 A carbon limit, 15 of 320,500 random places that cannot be filled): rule changed under D-43, a second review found the new rule trusted the draw's own count, closed; all four checks pass with broken copies · 2026-12-18 · done
+- T-14 · a second water list from networks and a second stage that never see Dowser's energy, read against the final list: 69.6% of deposited waters against 71.2%, map waters 33.6% against 33.9%; 78.6% of waters shared within 1 A, 95.2% within 2.4 A; P1 holds, C1 not met, P2 holds (93 against 56 of 1,357); partner rank and distance columns in both water lists · 2026-12-18 · done · decided: D-35, D-36 · touched: C:cionly, C:independent, C:report
+- T-15 · gradient boosting as the first stage: 66.5% / 66.1% of deposited waters against the network's 64.0% / 64.2% (not clear: 3 of 5 structures), whole pipeline 72.8% / 71.8% against 71.2% / 71.0% (rule met on thin evidence; final list not switched, D-38); from the 70 inputs alone boosting 63.8%, network 47.2%, no model 13.2%; side finding: the networks' p has doubled log-odds · 2026-12-18 · done · decided: D-37, D-38 · touched: C:boost, C:cionly, C:report · taught: L-25, L-26
+- T-16 · the names as one input each: the 4-node network finds 61.6% of deposited waters from the 70 inputs' information against 47.2% (boosting 63.8%; P1-P3 hold); with the 5 physics inputs and the second stage no gain over three runs (71.9 / 71.6 / 71.1% against 71.2 / 71.0 / 71.7%; map waters lower in all three; P4, P5 fail): the final list stays (D-40); fewer deposited waters next to atoms with unlisted names · 2026-12-18 · done · decided: D-39, D-40, D-41 · touched: C:names, C:train, C:cionly, C:boost, C:report
+- T-17 · site table, viewer files and water wires made again from the Complex-I-only list: 13,369 sites; 1,371 new sites placed in two or more structures against 1,164-1,226 for the same points in a random order (P1 holds, weak: 1 in 4 by chance); 3,205 candidate waters, 766 of them tier A or B (carbon within 3 A 4.8%, density peak 29.2% against 9.4%); 214 (6.7%) would join two or more network groups, below same-surroundings points (8.9%, 8.2-9.7); the list ties to the published one in all 17,387 rows, classes differ in 106 (D-42); the wires self-check met two cases the older list never had (2 waters at the 3 A carbon limit, 15 of 320,500 random places that cannot be filled): rule changed under D-43, a second review found the new rule trusted the draw's own count, closed; all four checks pass with broken copies · 2026-12-18 · done · decided: D-44, D-42, D-43 · touched: C:sitefiles, C:earlier, C:report
+- T-18 · the final pipeline trained on all five structures and stored as plain arrays; one command from a structure file to a water list; on two outside structures 69.0% (9SMI, bovine) and 79.9% (7Z7V, E. coli) of the deposited cavity waters found against 43.0-44.6% and 50.3-54.0% for the same points in a random order, first K 59.0% / 54.5% against 26.1-28.8% / 20.8-22.2%; P1 and P3 hold, P2's margin has no agreed measure; tier D below the random order on both; independent review: 8 findings, all fixed; check 18 lines, 19 broken copies caught · 2026-12-18 · done · decided: D-45, D-46 · touched: C:model5, C:train, C:features, C:report
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -77,11 +79,6 @@
 - C:earlier --depends-on--> C:mapcheck · 2026-12-16
 - C:earlier --depends-on--> C:xstruct · 2026-12-16
 - C:report --depends-on--> C:earlier · 2026-12-16
-- T-14 --decided--> D-35 · 2026-12-18
-- T-14 --decided--> D-36 · 2026-12-18
-- T-14 --touched--> C:cionly · 2026-12-18
-- T-14 --touched--> C:independent · 2026-12-18
-- T-14 --touched--> C:report · 2026-12-18
 - C:independent --depends-on--> C:cionly · 2026-12-18
 - C:independent --depends-on--> C:energyinput · 2026-12-18
 - C:report --depends-on--> C:independent · 2026-12-18
@@ -90,31 +87,17 @@
 - L-16 --applies-to--> C:independent · 2026-12-18
 - L-22 --applies-to--> C:independent · 2026-12-18
 - L-24 --applies-to--> C:independent · 2026-12-18
-- T-15 --decided--> D-37 · 2026-12-18
-- T-15 --decided--> D-38 · 2026-12-18
-- T-15 --touched--> C:boost · 2026-12-18
-- T-15 --touched--> C:cionly · 2026-12-18
-- T-15 --touched--> C:report · 2026-12-18
 - C:boost --depends-on--> C:cionly · 2026-12-18
 - C:boost --depends-on--> C:energyinput · 2026-12-18
 - C:boost --depends-on--> C:independent · 2026-12-18
 - C:report --depends-on--> C:boost · 2026-12-18
 - D-37 --governs--> C:boost · 2026-12-18
 - D-38 --governs--> C:boost · 2026-12-18
-- T-15 --taught--> L-25 · 2026-12-18
-- T-15 --taught--> L-26 · 2026-12-18
 - L-25 --applies-to--> C:boost · 2026-12-18
 - L-26 --applies-to--> C:boost · 2026-12-18
 - L-16 --applies-to--> C:boost · 2026-12-18
 - L-11 --applies-to--> C:boost · 2026-12-18
 - L-02 --applies-to--> C:boost · 2026-12-18
-- T-16 --decided--> D-39 · 2026-12-18
-- T-16 --decided--> D-40 · 2026-12-18
-- T-16 --touched--> C:names · 2026-12-18
-- T-16 --touched--> C:train · 2026-12-18
-- T-16 --touched--> C:cionly · 2026-12-18
-- T-16 --touched--> C:boost · 2026-12-18
-- T-16 --touched--> C:report · 2026-12-18
 - C:names --depends-on--> C:train · 2026-12-18
 - C:names --depends-on--> C:cionly · 2026-12-18
 - C:names --depends-on--> C:boost · 2026-12-18
@@ -125,14 +108,7 @@
 - L-22 --applies-to--> C:names · 2026-12-18
 - L-25 --applies-to--> C:names · 2026-12-18
 - L-26 --applies-to--> C:names · 2026-12-18
-- T-16 --decided--> D-41 · 2026-12-18
-- T-17 --decided--> D-44 · 2026-12-18
-- T-17 --decided--> D-42 · 2026-12-18
-- T-17 --decided--> D-43 · 2026-12-18
 - D-43 --governs--> C:sitefiles · 2026-12-18
-- T-17 --touched--> C:sitefiles · 2026-12-18
-- T-17 --touched--> C:earlier · 2026-12-18
-- T-17 --touched--> C:report · 2026-12-18
 - C:sitefiles --depends-on--> C:cionly · 2026-12-18
 - C:sitefiles --depends-on--> C:earlier · 2026-12-18
 - C:sitefiles --depends-on--> C:xstruct · 2026-12-18
@@ -146,3 +122,18 @@
 - L-16 --applies-to--> C:sitefiles · 2026-12-18
 - L-23 --applies-to--> C:sitefiles · 2026-12-18
 - L-25 --applies-to--> C:sitefiles · 2026-12-18
+- C:model5 --depends-on--> C:cionly · 2026-12-18
+- C:model5 --depends-on--> C:features · 2026-12-18
+- C:model5 --depends-on--> C:train · 2026-12-18
+- C:model5 --depends-on--> C:position · 2026-12-18
+- C:model5 --depends-on--> C:placement · 2026-12-18
+- C:report --depends-on--> C:model5 · 2026-12-18
+- D-44 --governs--> C:model5 · 2026-12-18
+- D-45 --governs--> C:model5 · 2026-12-18
+- D-46 --governs--> C:model5 · 2026-12-18
+- L-10 --applies-to--> C:model5 · 2026-12-18
+- L-11 --applies-to--> C:model5 · 2026-12-18
+- L-16 --applies-to--> C:model5 · 2026-12-18
+- L-18 --applies-to--> C:model5 · 2026-12-18
+- L-22 --applies-to--> C:model5 · 2026-12-18
+- L-25 --applies-to--> C:model5 · 2026-12-18
