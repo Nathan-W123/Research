@@ -137,7 +137,7 @@ def judge(R, la, lb, num="found", den="n_int"):
     gain = {p: mean(lb, p) - mean(la, p) for p in CI_IDS}
     rr = {p: max(spread(R, la, num, p), spread(R, lb, num, p)) for p in CI_IDS}
     v = verdict(va, vb)
-    return {"a": va, "b": vb, "runs": [len(va), len(vb)], "verdict": v, "difference_of_means": float(np.mean(vb) - np.mean(va)),
+    return {"a": va, "b": vb, "runs": [len(va), len(vb)], "verdict": v, "difference_of_means": float(np.mean(vb) - np.mean(va)), "nearest_runs_points": float(min(vb) - max(va) if v == 1 else max(vb) - min(va) if v == -1 else 0.0),
             "gain_waters": float(np.mean([r["total"][num] for r in R[lb]]) - np.mean([r["total"][num] for r in R[la]])), "gain_by_structure": gain, "run_to_run_by_structure": rr,
             "run_to_run_pooled": {"a": spread(R, la, num), "b": spread(R, lb, num)}, "structures_over_run_to_run": [p for p in CI_IDS if gain[p] > rr[p]],
             "structures_under_run_to_run": [p for p in CI_IDS if -gain[p] > rr[p]],
@@ -250,8 +250,9 @@ def cmd_run(a):
         on = other_neighbours(a, E)
         res["other_neighbours"] = {"share_of_candidate_points": float(np.mean([on[p]["share_of_points"] for p in CI_IDS]))}
         for name, pts_of in (("deposited internal waters", lambda p: E.cand[p]["pos"]), ("map waters", lambda p: E.S[p]["map_waters"])):
-            fd = {lab: {p: EI.found(E.cand[p]["xyz"][C[(lab, 0)][p]], pts_of(p)) for p in CI_IDS} for lab in labs}
-            res["other_neighbours"][name] = [{"group": g, "n": sum(int((on[p][name] == flag).sum()) for p in CI_IDS), "found": {lab: sum(int(fd[lab][p][on[p][name] == flag].sum()) for p in CI_IDS) for lab in labs}}
+            fd = {lab: [{p: EI.found(E.cand[p]["xyz"][C[(lab, k)][p]], pts_of(p)) for p in CI_IDS} for k in range(len(R[lab]))] for lab in labs}
+            res["other_neighbours"][name] = [{"group": g, "n": sum(int((on[p][name] == flag).sum()) for p in CI_IDS),
+                                              "found": {lab: [sum(int(fd[lab][k][p][on[p][name] == flag].sum()) for p in CI_IDS) for k in range(len(R[lab]))] for lab in labs}}
                                              for g, flag in (("a non-protein atom among the 10 neighbours", True), ("protein atoms only", False))]
     os.makedirs(a.out, exist_ok=True)
     json.dump(res, open(os.path.join(a.out, "names.json"), "w"), indent=1)
@@ -279,6 +280,19 @@ def waters_rows(R, labs, n):
 
 def fm(v):
     return ", ".join(f"{x:.1f}%" for x in v)
+
+
+def counts(c):
+    """the runs of a comparison in waters: those of the second pipeline, then those of the first"""
+    return " / ".join(f"{x:,}" for x in c["counts"]["b"]) + " against " + " / ".join(f"{x:,}" for x in c["counts"]["a"]) + " waters"
+
+
+def by_structure_words(c):
+    """the structures where the mean difference is beyond the run-to-run difference, either way"""
+    one = lambda p: f"{p} ({c['gain_by_structure'][p]:+.1f} waters on average; runs of one pipeline differ by up to {c['run_to_run_by_structure'][p]})"  # noqa: E731
+    up, down = [one(p) for p in c["structures_over_run_to_run"]], [one(p) for p in c["structures_under_run_to_run"]]
+    return ("By structure the mean difference is beyond the run-to-run difference in " + (("; higher in " if down else "") + ", ".join(up) if up else "") + ((" and lower in " if up else "lower in ") + ", ".join(down) if down else "") + "."
+            if up or down else "In no structure is the mean difference beyond the run-to-run difference.").replace("in ; higher in", "in: higher in")
 
 
 def write_md(a, res):
@@ -319,7 +333,7 @@ def write_md(a, res):
     yn = lambda x: "yes" if x else "no"  # noqa: E731
     if "P1" in res:
         c = res["P1"]
-        L.append(f"| P1 | on the name half alone the network falls further short of boosting than on the distance and angle half | names: {c['shortfall_names']:+,} waters short; distances and angles: {c['shortfall_distances_angles']:+,} | {yn(c['holds'])} |")
+        L.append(f"| P1 | on the name half alone the network falls further short of boosting than on the distance and angle half | names: {c['shortfall_names']:,} waters short; distances and angles: {c['shortfall_distances_angles']:,} | {yn(c['holds'])} |")
     if "P2" in res:
         c = res["P2"]
         L.append(f"| P2 | first stage, run 1: the new coding finds at least {P2_POINTS:.0f} points more deposited waters than the present one, and more by more than the run-to-run difference in at least {N_STRUCT} of 5 structures | "
@@ -332,7 +346,7 @@ def write_md(a, res):
         L.append(f"| P4 | whole pipeline: the new-coding list finds more deposited waters than the final list, all three runs above all three, and by more than the run-to-run difference in at least {N_STRUCT} of 5 structures | "
                  f"{fm(c['b'])} against {fm(c['a'])} ({words(c)}); mean difference {c['gain_waters']:+.1f} waters | {yn(c['holds'])} |")
         m = res["P5"]["measures"]
-        L.append("| P5 | the new-coding list is not lower in all three runs on map waters found or on new waters on a density peak | " + "; ".join(f"{name}: {fm(c_['b'])} against {fm(c_['a'])} ({words(c_).split(';')[0]})" for name, c_ in m.items())
+        L.append("| P5 | the new-coding list is not lower in all three runs on map waters found or on new waters on a density peak | " + "; ".join(f"{name}: {fm(c_['b'])} against {fm(c_['a'])} ({counts(c_)}; {words(c_).split(';')[0]})" for name, c_ in m.items())
                  + f" | {yn(res['P5']['holds'])} |")
         L += ["", "Rule: " + OUTCOMES[res["outcome"]]]
     if "P2" in res:
@@ -363,10 +377,10 @@ def write_md(a, res):
         labs = list(on["deposited internal waters"][0]["found"])
         L += ["", "## 6. Waters next to non-protein atoms", "",
               f"The new coding gives every lipid, cofactor, detergent and ion atom the same input (\"other\"). {100 * on['share_of_candidate_points']:.1f}% of the candidate points have such an atom among their 10 neighbours. "
-              "Found, run 1 of each row, by whether the candidate point nearest to the water has one:"]
+              "Found, in each run of a row, by whether the candidate point nearest to the water has one:"]
         for name in ("deposited internal waters", "map waters"):
             L += ["", f"| {name} | waters | " + " | ".join(labs) + " |", "|---|---|" + "---|" * len(labs)]
-            L += [f"| {g['group']} | {g['n']:,} | " + " | ".join(f"{g['found'][lab]:,} ({100 * g['found'][lab] / g['n']:.1f}%)" if g["n"] else "–" for lab in labs) + " |" for g in on[name]]
+            L += [f"| {g['group']} | {g['n']:,} | " + " | ".join(" / ".join(f"{x:,}" for x in g["found"][lab]) + f" ({100 * np.mean(g['found'][lab]) / g['n']:.1f}%)" if g["n"] else "–" for lab in labs) + " |" for g in on[name]]
     open(os.path.join(a.out, "names.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
 
@@ -381,7 +395,7 @@ def summary(res):
     if "P1" in res:
         c = res["P1"]
         out.append(f"- **Diagnosis (P1 {'holds' if c['holds'] else 'does not hold'}):** from the 40 name numbers alone the 4-node network finds {f(AN_NET):.1f}% of the deposited internal waters and boosting {f(AN_HGB):.1f}% "
-                   f"({c['shortfall_names']:+,} waters short); from the 30 distance and angle numbers alone {f(AG_NET):.1f}% and {f(AG_HGB):.1f}% ({c['shortfall_distances_angles']:+,} waters short). "
+                   f"({c['shortfall_names']:,} waters short); from the 30 distance and angle numbers alone {f(AG_NET):.1f}% and {f(AG_HGB):.1f}% ({c['shortfall_distances_angles']:,} waters short). "
                    f"A list made with no model finds {floor:.1f}%. Above that floor the network gets {share(AN_NET, AN_HGB):.0f}% of what boosting gets from the names and {share(AG_NET, AG_HGB):.0f}% of what it gets from the distances and angles. One run each.")
     if "P2" in res:
         c = res["P2"]
@@ -405,12 +419,17 @@ def summary(res):
         c = res["first_stage_with_physics"][METRICS[0][2]]
         m = res["first_stage_with_physics"]
         out.append(f"- **First stage with the five physics inputs, three runs each (no prediction was made):** {fm(c['b'])} with the new coding against {fm(c['a'])} with the present one ({words(c)}; mean difference {c['gain_waters']:+.0f} waters). "
-                   + " ".join(f"{name[0].upper() + name[1:]}: {fm(m[name]['b'])} against {fm(m[name]['a'])} ({words(m[name]).split(';')[0]})." for _, _, name in METRICS[1:]))
+                   + f"{by_structure_words(c)} " + " ".join(f"{name[0].upper() + name[1:]}: {fm(m[name]['b'])} against {fm(m[name]['a'])} ({counts(m[name])}; {words(m[name]).split(';')[0]})." for _, _, name in METRICS[1:]))
     if "P4" in res:
         c, m = res["P4"], res["P5"]["measures"]
         out.append(f"- **Whole pipeline (P4 {'holds' if c['holds'] else 'does not hold'}, P5 {'holds' if res['P5']['holds'] else 'does not hold'}):** the new-coding list finds {fm(c['b'])} of the deposited internal waters in its three runs, the final list {fm(c['a'])} "
-                   f"({words(c)}). Mean difference {c['gain_waters']:+.1f} waters; two runs of one pipeline differ by up to {c['run_to_run_pooled']['a']} (final) and {c['run_to_run_pooled']['b']} (new coding) waters. "
-                   + " ".join(f"{name[0].upper() + name[1:]}: {fm(m[name]['b'])} against {fm(m[name]['a'])} ({words(m[name]).split(';')[0]})." for name in m))
+                   f"({words(c)}). Mean difference {c['gain_waters']:+.1f} waters; two runs of one pipeline differ by up to {c['run_to_run_pooled']['a']} (final) and {c['run_to_run_pooled']['b']} (new coding) waters. {by_structure_words(c)} "
+                   + " ".join(f"{name[0].upper() + name[1:]}: {fm(m[name]['b'])} against {fm(m[name]['a'])} ({counts(m[name])}; {words(m[name]).split(';')[0]})." for name in m))
+        low = [name for name in m if m[name]["verdict"] == -1]
+        if low:
+            out.append("- **How P5 fails:** on " + " and ".join(low) + " every run of the new-coding list is below every run of the final list; the nearest two runs are "
+                       + " and ".join(f"{abs(m[name]['nearest_runs_points']):.2f} points apart" + (f" ({min(m[name]['counts']['a']) - max(m[name]['counts']['b'])} of {res['rows'][FINAL][0]['total']['n_map']:,} map waters)" if name == METRICS[1][2] else "") for name in low)
+                       + ". As written that fails P5. The rule's outcome does not hang on it, since P4 does not hold either." if not c["holds"] else ".")
         out.append("- **Rule:** " + OUTCOMES[res["outcome"]] + (" If P2 holds, the new coding is the better first-stage network for anyone using the first stage alone, as the manuscript does." if res.get("P2", {}).get("holds") else ""))
     if NOEN in R and NOEN_O in R:
         g = lambda lab, num, den: pct(R[lab][0]["total"], num, den)  # noqa: E731
@@ -424,13 +443,24 @@ def summary(res):
                    + (f"The final list, which reads Dowser's energy and four other physics inputs: {fm([f(FINAL, k) for k in range(len(R[FINAL]))])}; {fm([g(FINAL, 'map_found', 'n_map', k) for k in range(len(R[FINAL]))])}; "
                       f"{fm([g(FINAL, 'new_density', 'new', k) for k in range(len(R[FINAL]))])}." if FINAL in R else ""))
     if O_WIDE in R and A_WIDE in R:
-        out.append(f"- **A wider network (no prediction was made, one run each):** the 64-32 network finds {f(O_WIDE):.1f}% with the new coding and {f(A_WIDE):.1f}% with the present one (4-node: {f(O_NET):.1f}% and {f(A_NET):.1f}%).")
+        n4, n64 = 610 * 4 + 4 + 4 * 2 + 2, 70 * 64 + 64 + 64 * 32 + 32 + 32 * 2 + 2
+        out.append(f"- **A wider network (no prediction was made, one run each):** the 64-32 network finds {f(O_WIDE):.1f}% with the new coding and {f(A_WIDE):.1f}% with the present one (4-node: {f(O_NET):.1f}% and {f(A_NET):.1f}%). "
+                   f"So the gain is the coding and not the number of weights: the 64-32 network with the present coding has {n64:,} weights, the 4-node network with the new coding {n4:,}.")
     if "other_neighbours" in res:
-        on = res["other_neighbours"]["deposited internal waters"]
-        g = on[0]
+        on, om = res["other_neighbours"]["deposited internal waters"], res["other_neighbours"]["map waters"]
+        g, sl = on[0], lambda v: " / ".join(f"{x:,}" for x in v)  # noqa: E731
         if g["n"]:
-            out.append(f"- **Waters next to non-protein atoms:** the new coding cannot tell a lipid atom from a cofactor atom. Of the {g['n']:,} deposited internal waters whose site has such a neighbour, the first stage finds "
-                       f"{100 * g['found'][O_NET] / g['n']:.1f}% with the new coding and {100 * g['found'][A_NET] / g['n']:.1f}% with the present one; of the other {on[1]['n']:,}, {100 * on[1]['found'][O_NET] / on[1]['n']:.1f}% and {100 * on[1]['found'][A_NET] / on[1]['n']:.1f}% (section 6).")
+            txt = (f"- **Waters next to non-protein atoms:** the new coding cannot tell a lipid atom from a cofactor atom. Of the {g['n']:,} deposited internal waters whose site has such a neighbour, the first stage without physics inputs finds "
+                   f"{g['found'][O_NET][0]:,} with the new coding and {g['found'][A_NET][0]:,} with the present one ({100 * g['found'][O_NET][0] / g['n']:.1f}% and {100 * g['found'][A_NET][0] / g['n']:.1f}%); of the other {on[1]['n']:,}, "
+                   f"{100 * on[1]['found'][O_NET][0] / on[1]['n']:.1f}% and {100 * on[1]['found'][A_NET][0] / on[1]['n']:.1f}%. Of the {om[0]['n']:,} map waters with such a neighbour it finds {om[0]['found'][O_NET][0]:,} and {om[0]['found'][A_NET][0]:,}: no gain there.")
+            if FINAL in g["found"] and NEW in g["found"]:
+                txt += f" Whole pipeline, deposited waters with such a neighbour, in the three runs: {sl(g['found'][NEW])} with the new coding, {sl(g['found'][FINAL])} in the final list (section 6)."
+            out.append(txt)
+    rc = res.get("records", {})
+    if A_NET in rc and O_NET in rc:
+        out.append(f"- **The new networks fit their training points more closely than their validation blocks:** with 610 inputs the best validation loss comes after {rc[O_NET]['best_epoch']:.0f} epochs on average "
+                   f"(training loss {rc[O_NET]['train_loss']:.3f}, validation loss {rc[O_NET]['val_loss']:.3f}); with the 70 inputs after {rc[A_NET]['best_epoch']:.0f} epochs ({rc[A_NET]['train_loss']:.3f} and {rc[A_NET]['val_loss']:.3f}). "
+                   "Early stopping on the validation blocks is the only guard against that, as before; the tallies above are on structures no network saw.")
     out.append("- **Limits:** the name lists (36 atom names, 20 residue names) were fixed from chemistry beforehand and nothing about the network was tuned, so a better coding or size may exist. "
                "Rows without a run number are one training run. The networks' p is overconfident in the same way as before (T-15), in old and new networks alike. "
                "The deposited waters are the only labels: a water the map shows and the model lacks counts as new, not as found.")
@@ -694,7 +724,8 @@ def cmd_selfcheck(a):
         if "other_neighbours" in res:
             on = res["other_neighbours"]
             say("waters by kind of neighbour: the two groups sum to the rows of the tables",
-                all(sum(g["found"][lab] for g in on[name]) == R[lab][0]["total"][k_] and sum(g["n"] for g in on[name]) == R[lab][0]["total"][n_] for name, k_, n_ in (("deposited internal waters", "found", "n_int"), ("map waters", "map_found", "n_map")) for lab in on[name][0]["found"]))
+                all(sum(g["found"][lab][k] for g in on[name]) == R[lab][k]["total"][k_] and sum(g["n"] for g in on[name]) == R[lab][k]["total"][n_] and len(on[name][0]["found"][lab]) == len(R[lab])
+                    for name, k_, n_ in (("deposited internal waters", "found", "n_int"), ("map waters", "map_found", "n_map")) for lab in on[name][0]["found"] for k in range(len(R[lab]))))
         if "single_models" in res:
             sm = res["single_models"]
             say("one network alone: seed number 3 of each coding counted again", all(B1.single_found(E, a, src, N, 3) == sm[lab][3] for lab, src in ((A_NET, FIRST[0][1][0]), (O_NET, FIRST[1][1][0]))), "; ".join(f"{sm[lab][3]:,}" for lab in sm))

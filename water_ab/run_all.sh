@@ -78,6 +78,33 @@ python scripts/boost1.py run                                                    
 python scripts/ci_only.py waters --name v2 --arch hgb --ci-dir "$CI_DIR" --list stage2:stage2_v2.hgb_rest --also stage2:stage2_v2_rest --also-name final --suffix _boost
 python scripts/boost1.py selfcheck
 
+# 8b. the neighbours' names as one input each (train.py input code O) in place of the cos / sin of a number; the final pipeline and the
+#     new-coding pipeline each trained three times (about 75 minutes). Run the commands one after another: each uses every CPU. The final list is not changed.
+V='--train-features data/cionly/v2/{fold}'
+S3="--seeds 1039 1040 1041 1042 1043"
+python scripts/train.py $T $V --runs data/runs_cionly_v2 --splits ci_only --archs h4 --inputs Ag An O Opdab Oepdab   # each half of the 70 inputs; one input per name with 0, 4 and 5 physics inputs
+python scripts/train.py $T $V --runs data/runs_cionly_v2 --splits ci_only --archs h64-32 --inputs O
+python scripts/train.py $T $V --runs data/runs_cionly_v2pair --splits ci_pair --archs h4 --inputs O Opdab Oepdab     # two held out: for the second stage
+python scripts/train.py $T $V --runs data/runs_cionly_v2 --splits ci_only --archs h4 --inputs Oepdab $S2             # run 2
+python scripts/train.py $T $V --runs data/runs_cionly_v2pair --splits ci_pair --archs h4 --inputs Oepdab $S2
+python scripts/train.py $T $V --runs data/runs_cionly_v2 --splits ci_only --archs h4 --inputs Oepdab B $S3           # run 3, and the third run of the final pipeline's networks
+python scripts/train.py $T $V --runs data/runs_cionly_v2pair --splits ci_pair --archs h4 --inputs Oepdab B $S3
+python scripts/ci_only.py score --runs data/runs_cionly_v2 --name v2 --inputs Ag An O Opdab Oepdab --archs h4
+python scripts/ci_only.py score --runs data/runs_cionly_v2 --name v2 --inputs O --archs h64-32
+python scripts/ci_only.py score --runs data/runs_cionly_v2pair --split ci_pair --name v2pair --inputs O Opdab Oepdab --archs h4
+python scripts/ci_only.py score --runs data/runs_cionly_v2 --name v2 --inputs Oepdab --archs h4.s2
+python scripts/ci_only.py score --runs data/runs_cionly_v2pair --split ci_pair --name v2pair --inputs Oepdab --archs h4.s2
+python scripts/ci_only.py score --runs data/runs_cionly_v2 --name v2 --inputs Oepdab B --archs h4.s3                 # .s3 = the third set of seeds
+python scripts/ci_only.py score --runs data/runs_cionly_v2pair --split ci_pair --name v2pair --inputs Oepdab B --archs h4.s3
+python scripts/ci_only.py stage2 --name v2 --first Oepdab --targets rest                                # the new-coding list, runs 1 to 3
+python scripts/ci_only.py stage2 --name v2 --first Oepdab --arch h4.s2 --targets rest --seed0 5
+python scripts/ci_only.py stage2 --name v2 --first Oepdab --arch h4.s3 --targets rest --seed0 10
+python scripts/ci_only.py stage2 --name v2 --arch h4.s3 --targets rest --seed0 10                       # run 3 of the final pipeline
+python scripts/ci_only.py stage2 --name v2 --first Opdab --targets rest                                 # without Dowser's energy
+python scripts/ci_only.py stage2 --name v2 --first O --targets rest                                     # without any physics input
+python scripts/names1.py run                                                      # -> results_cionly/names/
+python scripts/names1.py selfcheck
+
 # 9. the manuscript's own test: points made its way, both networks trained and tested on them (about 45 minutes)
 python scripts/paper_test.py build --ci-dir "$CI_DIR"                             # needs the group's cavity files in CI_DIR
 python scripts/paper_test.py run

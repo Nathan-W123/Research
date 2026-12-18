@@ -1,0 +1,4519 @@
+{
+ "placed": 13323,
+ "placed_by_structure": {
+  "8OM1": 2706,
+  "7O71": 2730,
+  "7R44": 2516,
+  "7ZMB": 2638,
+  "6YJ4": 2733
+ },
+ "reference_placed": {
+  "8OM1": 2706,
+  "7O71": 2730,
+  "7R44": 2516,
+  "7ZMB": 2638,
+  "6YJ4": 2733
+ },
+ "sources": {
+  "4-node network, only the 30 distance and angle numbers": [
+   "scores:v2_Ag_h4"
+  ],
+  "gradient boosting, only the 30 distance and angle numbers": [
+   "scores:v2_Ag_hgb"
+  ],
+  "4-node network, only the 40 name numbers": [
+   "scores:v2_An_h4"
+  ],
+  "gradient boosting, only the 40 name numbers": [
+   "scores:v2_An_hgb"
+  ],
+  "4-node network, 70 inputs (names as cos / sin of a number)": [
+   "scores:v2_A_h4"
+  ],
+  "4-node network, 610 inputs (one input per name)": [
+   "scores:v2_O_h4"
+  ],
+  "gradient boosting, 70 inputs": [
+   "scores:v2_A_hgb"
+  ],
+  "64-32 network, 70 inputs": [
+   "scores:v2_A_h64-32"
+  ],
+  "64-32 network, 610 inputs (one input per name)": [
+   "scores:v2_O_h64-32"
+  ],
+  "4-node network, 70 + 4 physics inputs (no Dowser energy)": [
+   "scores:v2_Apdab_h4"
+  ],
+  "4-node network, one input per name + 4 physics inputs (no Dowser energy)": [
+   "scores:v2_Opdab_h4"
+  ],
+  "4-node network, 70 + 5 physics inputs (first stage of the final list)": [
+   "scores:v2_B_h4",
+   "scores:v2_B_h4.s2",
+   "scores:v2_B_h4.s3"
+  ],
+  "4-node network, one input per name + 5 physics inputs": [
+   "scores:v2_Oepdab_h4",
+   "scores:v2_Oepdab_h4.s2",
+   "scores:v2_Oepdab_h4.s3"
+  ],
+  "gradient boosting, 70 + 5 physics inputs": [
+   "scores:v2_B_hgb",
+   "scores:v2_B_hgb.s2"
+  ],
+  "final list: present first stage + second stage": [
+   "stage2:stage2_v2_rest",
+   "stage2:stage2_v2.h4.s2_rest_s5",
+   "stage2:stage2_v2.h4.s3_rest_s10"
+  ],
+  "new-coding list: one-input-per-name first stage + second stage": [
+   "stage2:stage2_v2-Oepdab_rest",
+   "stage2:stage2_v2-Oepdab.h4.s2_rest_s5",
+   "stage2:stage2_v2-Oepdab.h4.s3_rest_s10"
+  ],
+  "no-energy list: present coding + second stage": [
+   "stage2:stage2_v2-Apdab_rest"
+  ],
+  "no-energy list, new coding: one input per name + second stage": [
+   "stage2:stage2_v2-Opdab_rest"
+  ],
+  "no-physics list: one input per name and no physics input, + second stage without physics inputs": [
+   "stage2:stage2_v2-O_rest"
+  ],
+  "boosted list of T-15: gradient boosting + second stage": [
+   "stage2:stage2_v2.hgb_rest",
+   "stage2:stage2_v2.hgb.s2_rest_s5"
+  ]
+ },
+ "list_lengths": {
+  "4-node network, only the 30 distance and angle numbers": [
+   {
+    "8OM1": 7156,
+    "7O71": 7628,
+    "7R44": 6663,
+    "7ZMB": 6833,
+    "6YJ4": 7465
+   }
+  ],
+  "gradient boosting, only the 30 distance and angle numbers": [
+   {
+    "8OM1": 9785,
+    "7O71": 9878,
+    "7R44": 9206,
+    "7ZMB": 8922,
+    "6YJ4": 10244
+   }
+  ],
+  "4-node network, only the 40 name numbers": [
+   {
+    "8OM1": 12271,
+    "7O71": 12998,
+    "7R44": 11990,
+    "7ZMB": 12399,
+    "6YJ4": 13045
+   }
+  ],
+  "gradient boosting, only the 40 name numbers": [
+   {
+    "8OM1": 12430,
+    "7O71": 13159,
+    "7R44": 12091,
+    "7ZMB": 12543,
+    "6YJ4": 13162
+   }
+  ],
+  "4-node network, 70 inputs (names as cos / sin of a number)": [
+   {
+    "8OM1": 7378,
+    "7O71": 7684,
+    "7R44": 6753,
+    "7ZMB": 6857,
+    "6YJ4": 7567
+   }
+  ],
+  "4-node network, 610 inputs (one input per name)": [
+   {
+    "8OM1": 6650,
+    "7O71": 6904,
+    "7R44": 6220,
+    "7ZMB": 6329,
+    "6YJ4": 7153
+   }
+  ],
+  "gradient boosting, 70 inputs": [
+   {
+    "8OM1": 9168,
+    "7O71": 9429,
+    "7R44": 8949,
+    "7ZMB": 8228,
+    "6YJ4": 9810
+   }
+  ],
+  "64-32 network, 70 inputs": [
+   {
+    "8OM1": 7152,
+    "7O71": 7451,
+    "7R44": 6540,
+    "7ZMB": 6524,
+    "6YJ4": 7446
+   }
+  ],
+  "64-32 network, 610 inputs (one input per name)": [
+   {
+    "8OM1": 5960,
+    "7O71": 6282,
+    "7R44": 5466,
+    "7ZMB": 5512,
+    "6YJ4": 6546
+   }
+  ],
+  "4-node network, 70 + 4 physics inputs (no Dowser energy)": [
+   {
+    "8OM1": 6559,
+    "7O71": 6841,
+    "7R44": 5992,
+    "7ZMB": 6222,
+    "6YJ4": 6909
+   }
+  ],
+  "4-node network, one input per name + 4 physics inputs (no Dowser energy)": [
+   {
+    "8OM1": 6454,
+    "7O71": 6694,
+    "7R44": 6037,
+    "7ZMB": 6206,
+    "6YJ4": 7029
+   }
+  ],
+  "4-node network, 70 + 5 physics inputs (first stage of the final list)": [
+   {
+    "8OM1": 5245,
+    "7O71": 5437,
+    "7R44": 4727,
+    "7ZMB": 5026,
+    "6YJ4": 5441
+   },
+   {
+    "8OM1": 5352,
+    "7O71": 5438,
+    "7R44": 4735,
+    "7ZMB": 5015,
+    "6YJ4": 5338
+   },
+   {
+    "8OM1": 5459,
+    "7O71": 5588,
+    "7R44": 4931,
+    "7ZMB": 5108,
+    "6YJ4": 5483
+   }
+  ],
+  "4-node network, one input per name + 5 physics inputs": [
+   {
+    "8OM1": 5800,
+    "7O71": 5972,
+    "7R44": 5247,
+    "7ZMB": 5605,
+    "6YJ4": 6170
+   },
+   {
+    "8OM1": 5787,
+    "7O71": 5915,
+    "7R44": 5426,
+    "7ZMB": 5685,
+    "6YJ4": 6081
+   },
+   {
+    "8OM1": 5706,
+    "7O71": 5950,
+    "7R44": 5283,
+    "7ZMB": 5481,
+    "6YJ4": 5943
+   }
+  ],
+  "gradient boosting, 70 + 5 physics inputs": [
+   {
+    "8OM1": 8890,
+    "7O71": 8956,
+    "7R44": 8345,
+    "7ZMB": 7917,
+    "6YJ4": 9544
+   },
+   {
+    "8OM1": 8907,
+    "7O71": 8762,
+    "7R44": 8364,
+    "7ZMB": 7827,
+    "6YJ4": 9436
+   }
+  ],
+  "final list: present first stage + second stage": [
+   {
+    "8OM1": 3538,
+    "7O71": 3493,
+    "7R44": 3178,
+    "7ZMB": 3555,
+    "6YJ4": 3623
+   },
+   {
+    "8OM1": 3561,
+    "7O71": 3553,
+    "7R44": 3185,
+    "7ZMB": 3590,
+    "6YJ4": 3624
+   },
+   {
+    "8OM1": 3656,
+    "7O71": 3546,
+    "7R44": 3235,
+    "7ZMB": 3577,
+    "6YJ4": 3643
+   }
+  ],
+  "new-coding list: one-input-per-name first stage + second stage": [
+   {
+    "8OM1": 3861,
+    "7O71": 3796,
+    "7R44": 3474,
+    "7ZMB": 3822,
+    "6YJ4": 3989
+   },
+   {
+    "8OM1": 3848,
+    "7O71": 3755,
+    "7R44": 3477,
+    "7ZMB": 3791,
+    "6YJ4": 3904
+   },
+   {
+    "8OM1": 3767,
+    "7O71": 3679,
+    "7R44": 3450,
+    "7ZMB": 3740,
+    "6YJ4": 3808
+   }
+  ],
+  "no-energy list: present coding + second stage": [
+   {
+    "8OM1": 4219,
+    "7O71": 4150,
+    "7R44": 3711,
+    "7ZMB": 4040,
+    "6YJ4": 4284
+   }
+  ],
+  "no-energy list, new coding: one input per name + second stage": [
+   {
+    "8OM1": 4069,
+    "7O71": 3978,
+    "7R44": 3633,
+    "7ZMB": 3965,
+    "6YJ4": 4300
+   }
+  ],
+  "no-physics list: one input per name and no physics input, + second stage without physics inputs": [
+   {
+    "8OM1": 4159,
+    "7O71": 4014,
+    "7R44": 3665,
+    "7ZMB": 4028,
+    "6YJ4": 4277
+   }
+  ],
+  "boosted list of T-15: gradient boosting + second stage": [
+   {
+    "8OM1": 3201,
+    "7O71": 3177,
+    "7R44": 2958,
+    "7ZMB": 3198,
+    "6YJ4": 3261
+   },
+   {
+    "8OM1": 3182,
+    "7O71": 3172,
+    "7R44": 2939,
+    "7ZMB": 3219,
+    "6YJ4": 3232
+   }
+  ]
+ },
+ "rows": {
+  "4-node network, only the 30 distance and angle numbers": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 1544,
+     "n_map": 4729,
+     "map_found": 1093,
+     "deposited": 1654,
+     "beside": 2581,
+     "new": 9088,
+     "new_density": 1295,
+     "new_other": 679,
+     "new_none": 7114,
+     "new_other_any": 1058,
+     "chance_density": 0.10907608704012249,
+     "chance_other": 0.07737028666825851
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 567,
+      "n_map": 390,
+      "map_found": 101,
+      "deposited": 614,
+      "beside": 848,
+      "new": 1244,
+      "new_density": 110,
+      "new_other": 27,
+      "new_none": 1107,
+      "new_other_any": 30
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 352,
+      "n_map": 1690,
+      "map_found": 269,
+      "deposited": 374,
+      "beside": 578,
+      "new": 1778,
+      "new_density": 360,
+      "new_other": 81,
+      "new_none": 1337,
+      "new_other_any": 133
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 206,
+      "n_map": 769,
+      "map_found": 235,
+      "deposited": 221,
+      "beside": 387,
+      "new": 1908,
+      "new_density": 263,
+      "new_other": 211,
+      "new_none": 1434,
+      "new_other_any": 330
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 370,
+      "n_map": 666,
+      "map_found": 156,
+      "deposited": 393,
+      "beside": 567,
+      "new": 1678,
+      "new_density": 177,
+      "new_other": 78,
+      "new_none": 1423,
+      "new_other_any": 100
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 49,
+      "n_map": 1214,
+      "map_found": 332,
+      "deposited": 52,
+      "beside": 201,
+      "new": 2480,
+      "new_density": 385,
+      "new_other": 282,
+      "new_none": 1813,
+      "new_other_any": 465
+     }
+    }
+   }
+  ],
+  "gradient boosting, only the 30 distance and angle numbers": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 1625,
+     "n_map": 4729,
+     "map_found": 1069,
+     "deposited": 1752,
+     "beside": 2451,
+     "new": 9120,
+     "new_density": 1268,
+     "new_other": 664,
+     "new_none": 7188,
+     "new_other_any": 1037,
+     "chance_density": 0.10772749550046765,
+     "chance_other": 0.07799882855087231
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 597,
+      "n_map": 390,
+      "map_found": 101,
+      "deposited": 644,
+      "beside": 805,
+      "new": 1257,
+      "new_density": 115,
+      "new_other": 31,
+      "new_none": 1111,
+      "new_other_any": 34
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 379,
+      "n_map": 1690,
+      "map_found": 257,
+      "deposited": 403,
+      "beside": 548,
+      "new": 1779,
+      "new_density": 334,
+      "new_other": 77,
+      "new_none": 1368,
+      "new_other_any": 123
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 222,
+      "n_map": 769,
+      "map_found": 218,
+      "deposited": 247,
+      "beside": 354,
+      "new": 1915,
+      "new_density": 248,
+      "new_other": 220,
+      "new_none": 1447,
+      "new_other_any": 320
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 377,
+      "n_map": 666,
+      "map_found": 159,
+      "deposited": 402,
+      "beside": 553,
+      "new": 1683,
+      "new_density": 179,
+      "new_other": 80,
+      "new_none": 1424,
+      "new_other_any": 107
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 50,
+      "n_map": 1214,
+      "map_found": 334,
+      "deposited": 56,
+      "beside": 191,
+      "new": 2486,
+      "new_density": 392,
+      "new_other": 256,
+      "new_none": 1838,
+      "new_other_any": 453
+     }
+    }
+   }
+  ],
+  "4-node network, only the 40 name numbers": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 1020,
+     "n_map": 4729,
+     "map_found": 599,
+     "deposited": 1138,
+     "beside": 2256,
+     "new": 9929,
+     "new_density": 773,
+     "new_other": 493,
+     "new_none": 8663,
+     "new_other_any": 748,
+     "chance_density": 0.05896562889128013,
+     "chance_other": 0.04305007173135493
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 380,
+      "n_map": 390,
+      "map_found": 46,
+      "deposited": 432,
+      "beside": 768,
+      "new": 1506,
+      "new_density": 52,
+      "new_other": 14,
+      "new_none": 1440,
+      "new_other_any": 17
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 257,
+      "n_map": 1690,
+      "map_found": 147,
+      "deposited": 278,
+      "beside": 467,
+      "new": 1985,
+      "new_density": 228,
+      "new_other": 77,
+      "new_none": 1680,
+      "new_other_any": 105
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 175,
+      "n_map": 769,
+      "map_found": 121,
+      "deposited": 197,
+      "beside": 345,
+      "new": 1974,
+      "new_density": 141,
+      "new_other": 119,
+      "new_none": 1714,
+      "new_other_any": 183
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 182,
+      "n_map": 666,
+      "map_found": 70,
+      "deposited": 200,
+      "beside": 556,
+      "new": 1882,
+      "new_density": 92,
+      "new_other": 72,
+      "new_none": 1718,
+      "new_other_any": 94
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 26,
+      "n_map": 1214,
+      "map_found": 215,
+      "deposited": 31,
+      "beside": 120,
+      "new": 2582,
+      "new_density": 260,
+      "new_other": 211,
+      "new_none": 2111,
+      "new_other_any": 349
+     }
+    }
+   }
+  ],
+  "gradient boosting, only the 40 name numbers": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 1563,
+     "n_map": 4729,
+     "map_found": 857,
+     "deposited": 1769,
+     "beside": 2559,
+     "new": 8995,
+     "new_density": 1100,
+     "new_other": 668,
+     "new_none": 7227,
+     "new_other_any": 1108,
+     "chance_density": 0.06653153039905502,
+     "chance_other": 0.0490946001380162
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 563,
+      "n_map": 390,
+      "map_found": 53,
+      "deposited": 653,
+      "beside": 875,
+      "new": 1178,
+      "new_density": 62,
+      "new_other": 24,
+      "new_none": 1092,
+      "new_other_any": 34
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 386,
+      "n_map": 1690,
+      "map_found": 189,
+      "deposited": 425,
+      "beside": 556,
+      "new": 1749,
+      "new_density": 285,
+      "new_other": 89,
+      "new_none": 1375,
+      "new_other_any": 150
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 254,
+      "n_map": 769,
+      "map_found": 221,
+      "deposited": 292,
+      "beside": 341,
+      "new": 1883,
+      "new_density": 254,
+      "new_other": 178,
+      "new_none": 1451,
+      "new_other_any": 302
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 307,
+      "n_map": 666,
+      "map_found": 77,
+      "deposited": 332,
+      "beside": 626,
+      "new": 1680,
+      "new_density": 114,
+      "new_other": 107,
+      "new_none": 1459,
+      "new_other_any": 129
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 53,
+      "n_map": 1214,
+      "map_found": 317,
+      "deposited": 67,
+      "beside": 161,
+      "new": 2505,
+      "new_density": 385,
+      "new_other": 270,
+      "new_none": 1850,
+      "new_other_any": 493
+     }
+    }
+   }
+  ],
+  "4-node network, 70 inputs (names as cos / sin of a number)": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 1913,
+     "n_map": 4729,
+     "map_found": 1210,
+     "deposited": 2082,
+     "beside": 2265,
+     "new": 8976,
+     "new_density": 1438,
+     "new_other": 709,
+     "new_none": 6829,
+     "new_other_any": 1196,
+     "chance_density": 0.10482320489383251,
+     "chance_other": 0.07413428454130286
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 706,
+      "n_map": 390,
+      "map_found": 99,
+      "deposited": 782,
+      "beside": 714,
+      "new": 1210,
+      "new_density": 113,
+      "new_other": 25,
+      "new_none": 1072,
+      "new_other_any": 35
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 441,
+      "n_map": 1690,
+      "map_found": 283,
+      "deposited": 469,
+      "beside": 509,
+      "new": 1752,
+      "new_density": 376,
+      "new_other": 85,
+      "new_none": 1291,
+      "new_other_any": 136
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 279,
+      "n_map": 769,
+      "map_found": 275,
+      "deposited": 312,
+      "beside": 319,
+      "new": 1885,
+      "new_density": 303,
+      "new_other": 214,
+      "new_none": 1368,
+      "new_other_any": 370
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 437,
+      "n_map": 666,
+      "map_found": 145,
+      "deposited": 462,
+      "beside": 538,
+      "new": 1638,
+      "new_density": 179,
+      "new_other": 94,
+      "new_none": 1365,
+      "new_other_any": 132
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 50,
+      "n_map": 1214,
+      "map_found": 408,
+      "deposited": 57,
+      "beside": 185,
+      "new": 2491,
+      "new_density": 467,
+      "new_other": 291,
+      "new_none": 1733,
+      "new_other_any": 523
+     }
+    }
+   }
+  ],
+  "4-node network, 610 inputs (one input per name)": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2493,
+     "n_map": 4729,
+     "map_found": 1383,
+     "deposited": 2785,
+     "beside": 2367,
+     "new": 8171,
+     "new_density": 1685,
+     "new_other": 913,
+     "new_none": 5573,
+     "new_other_any": 1553,
+     "chance_density": 0.10283849612887955,
+     "chance_other": 0.07542646646272762
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 910,
+      "n_map": 390,
+      "map_found": 87,
+      "deposited": 1031,
+      "beside": 744,
+      "new": 931,
+      "new_density": 102,
+      "new_other": 39,
+      "new_none": 790,
+      "new_other_any": 48
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 594,
+      "n_map": 1690,
+      "map_found": 331,
+      "deposited": 645,
+      "beside": 499,
+      "new": 1586,
+      "new_density": 448,
+      "new_other": 103,
+      "new_none": 1035,
+      "new_other_any": 198
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 363,
+      "n_map": 769,
+      "map_found": 358,
+      "deposited": 418,
+      "beside": 321,
+      "new": 1777,
+      "new_density": 396,
+      "new_other": 273,
+      "new_none": 1108,
+      "new_other_any": 465
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 543,
+      "n_map": 666,
+      "map_found": 136,
+      "deposited": 594,
+      "beside": 585,
+      "new": 1459,
+      "new_density": 176,
+      "new_other": 135,
+      "new_none": 1148,
+      "new_other_any": 168
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 83,
+      "n_map": 1214,
+      "map_found": 471,
+      "deposited": 97,
+      "beside": 218,
+      "new": 2418,
+      "new_density": 563,
+      "new_other": 363,
+      "new_none": 1492,
+      "new_other_any": 674
+     }
+    }
+   }
+  ],
+  "gradient boosting, 70 inputs": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2584,
+     "n_map": 4729,
+     "map_found": 1407,
+     "deposited": 2876,
+     "beside": 2327,
+     "new": 8120,
+     "new_density": 1745,
+     "new_other": 935,
+     "new_none": 5440,
+     "new_other_any": 1609,
+     "chance_density": 0.10783991458426813,
+     "chance_other": 0.0786111065135232
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 974,
+      "n_map": 390,
+      "map_found": 100,
+      "deposited": 1082,
+      "beside": 728,
+      "new": 896,
+      "new_density": 119,
+      "new_other": 30,
+      "new_none": 747,
+      "new_other_any": 42
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 620,
+      "n_map": 1690,
+      "map_found": 319,
+      "deposited": 682,
+      "beside": 476,
+      "new": 1572,
+      "new_density": 445,
+      "new_other": 105,
+      "new_none": 1022,
+      "new_other_any": 196
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 375,
+      "n_map": 769,
+      "map_found": 351,
+      "deposited": 427,
+      "beside": 312,
+      "new": 1777,
+      "new_density": 404,
+      "new_other": 283,
+      "new_none": 1090,
+      "new_other_any": 495
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 536,
+      "n_map": 666,
+      "map_found": 137,
+      "deposited": 592,
+      "beside": 586,
+      "new": 1460,
+      "new_density": 180,
+      "new_other": 136,
+      "new_none": 1144,
+      "new_other_any": 172
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 79,
+      "n_map": 1214,
+      "map_found": 500,
+      "deposited": 93,
+      "beside": 225,
+      "new": 2415,
+      "new_density": 597,
+      "new_other": 381,
+      "new_none": 1437,
+      "new_other_any": 704
+     }
+    }
+   }
+  ],
+  "64-32 network, 70 inputs": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 1955,
+     "n_map": 4729,
+     "map_found": 1234,
+     "deposited": 2133,
+     "beside": 2340,
+     "new": 8850,
+     "new_density": 1475,
+     "new_other": 723,
+     "new_none": 6652,
+     "new_other_any": 1202,
+     "chance_density": 0.10743416083488576,
+     "chance_other": 0.0760470862566994
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 706,
+      "n_map": 390,
+      "map_found": 108,
+      "deposited": 774,
+      "beside": 771,
+      "new": 1161,
+      "new_density": 121,
+      "new_other": 20,
+      "new_none": 1020,
+      "new_other_any": 27
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 477,
+      "n_map": 1690,
+      "map_found": 286,
+      "deposited": 513,
+      "beside": 491,
+      "new": 1726,
+      "new_density": 388,
+      "new_other": 87,
+      "new_none": 1251,
+      "new_other_any": 139
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 282,
+      "n_map": 769,
+      "map_found": 282,
+      "deposited": 318,
+      "beside": 326,
+      "new": 1872,
+      "new_density": 315,
+      "new_other": 216,
+      "new_none": 1341,
+      "new_other_any": 359
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 435,
+      "n_map": 666,
+      "map_found": 151,
+      "deposited": 465,
+      "beside": 566,
+      "new": 1607,
+      "new_density": 183,
+      "new_other": 93,
+      "new_none": 1331,
+      "new_other_any": 124
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 55,
+      "n_map": 1214,
+      "map_found": 407,
+      "deposited": 63,
+      "beside": 186,
+      "new": 2484,
+      "new_density": 468,
+      "new_other": 307,
+      "new_none": 1709,
+      "new_other_any": 553
+     }
+    }
+   }
+  ],
+  "64-32 network, 610 inputs (one input per name)": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2547,
+     "n_map": 4729,
+     "map_found": 1437,
+     "deposited": 2832,
+     "beside": 2349,
+     "new": 8142,
+     "new_density": 1730,
+     "new_other": 935,
+     "new_none": 5477,
+     "new_other_any": 1593,
+     "chance_density": 0.1074938009060777,
+     "chance_other": 0.07832439880904907
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 933,
+      "n_map": 390,
+      "map_found": 93,
+      "deposited": 1052,
+      "beside": 740,
+      "new": 914,
+      "new_density": 104,
+      "new_other": 38,
+      "new_none": 772,
+      "new_other_any": 49
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 612,
+      "n_map": 1690,
+      "map_found": 347,
+      "deposited": 663,
+      "beside": 483,
+      "new": 1584,
+      "new_density": 463,
+      "new_other": 109,
+      "new_none": 1012,
+      "new_other_any": 199
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 362,
+      "n_map": 769,
+      "map_found": 362,
+      "deposited": 413,
+      "beside": 325,
+      "new": 1778,
+      "new_density": 399,
+      "new_other": 274,
+      "new_none": 1105,
+      "new_other_any": 477
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 555,
+      "n_map": 666,
+      "map_found": 146,
+      "deposited": 603,
+      "beside": 590,
+      "new": 1445,
+      "new_density": 184,
+      "new_other": 143,
+      "new_none": 1118,
+      "new_other_any": 175
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 85,
+      "n_map": 1214,
+      "map_found": 489,
+      "deposited": 101,
+      "beside": 211,
+      "new": 2421,
+      "new_density": 580,
+      "new_other": 371,
+      "new_none": 1470,
+      "new_other_any": 693
+     }
+    }
+   }
+  ],
+  "4-node network, 70 + 4 physics inputs (no Dowser energy)": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2287,
+     "n_map": 4729,
+     "map_found": 1332,
+     "deposited": 2519,
+     "beside": 2402,
+     "new": 8402,
+     "new_density": 1616,
+     "new_other": 827,
+     "new_none": 5959,
+     "new_other_any": 1455,
+     "chance_density": 0.10275052860653347,
+     "chance_other": 0.07441948836183852
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 830,
+      "n_map": 390,
+      "map_found": 90,
+      "deposited": 926,
+      "beside": 767,
+      "new": 1013,
+      "new_density": 99,
+      "new_other": 32,
+      "new_none": 882,
+      "new_other_any": 40
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 540,
+      "n_map": 1690,
+      "map_found": 294,
+      "deposited": 579,
+      "beside": 540,
+      "new": 1611,
+      "new_density": 403,
+      "new_other": 95,
+      "new_none": 1113,
+      "new_other_any": 168
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 353,
+      "n_map": 769,
+      "map_found": 338,
+      "deposited": 399,
+      "beside": 300,
+      "new": 1817,
+      "new_density": 384,
+      "new_other": 258,
+      "new_none": 1175,
+      "new_other_any": 450
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 489,
+      "n_map": 666,
+      "map_found": 141,
+      "deposited": 524,
+      "beside": 605,
+      "new": 1509,
+      "new_density": 174,
+      "new_other": 115,
+      "new_none": 1220,
+      "new_other_any": 154
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 75,
+      "n_map": 1214,
+      "map_found": 469,
+      "deposited": 91,
+      "beside": 190,
+      "new": 2452,
+      "new_density": 556,
+      "new_other": 327,
+      "new_none": 1569,
+      "new_other_any": 643
+     }
+    }
+   }
+  ],
+  "4-node network, one input per name + 4 physics inputs (no Dowser energy)": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2553,
+     "n_map": 4729,
+     "map_found": 1373,
+     "deposited": 2837,
+     "beside": 2334,
+     "new": 8152,
+     "new_density": 1658,
+     "new_other": 931,
+     "new_none": 5563,
+     "new_other_any": 1561,
+     "chance_density": 0.10339367528953601,
+     "chance_other": 0.07615041599682962
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 943,
+      "n_map": 390,
+      "map_found": 92,
+      "deposited": 1057,
+      "beside": 731,
+      "new": 918,
+      "new_density": 106,
+      "new_other": 35,
+      "new_none": 777,
+      "new_other_any": 45
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 613,
+      "n_map": 1690,
+      "map_found": 319,
+      "deposited": 667,
+      "beside": 494,
+      "new": 1569,
+      "new_density": 439,
+      "new_other": 101,
+      "new_none": 1029,
+      "new_other_any": 189
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 375,
+      "n_map": 769,
+      "map_found": 359,
+      "deposited": 426,
+      "beside": 317,
+      "new": 1773,
+      "new_density": 392,
+      "new_other": 295,
+      "new_none": 1086,
+      "new_other_any": 489
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 532,
+      "n_map": 666,
+      "map_found": 139,
+      "deposited": 582,
+      "beside": 587,
+      "new": 1469,
+      "new_density": 173,
+      "new_other": 140,
+      "new_none": 1156,
+      "new_other_any": 175
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 90,
+      "n_map": 1214,
+      "map_found": 464,
+      "deposited": 105,
+      "beside": 205,
+      "new": 2423,
+      "new_density": 548,
+      "new_other": 360,
+      "new_none": 1515,
+      "new_other_any": 663
+     }
+    }
+   }
+  ],
+  "4-node network, 70 + 5 physics inputs (first stage of the final list)": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2594,
+     "n_map": 4729,
+     "map_found": 1513,
+     "deposited": 2891,
+     "beside": 2278,
+     "new": 8154,
+     "new_density": 1843,
+     "new_other": 923,
+     "new_none": 5388,
+     "new_other_any": 1636,
+     "chance_density": 0.10112252730318062,
+     "chance_other": 0.07421533137048697
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 968,
+      "n_map": 390,
+      "map_found": 108,
+      "deposited": 1089,
+      "beside": 718,
+      "new": 899,
+      "new_density": 123,
+      "new_other": 34,
+      "new_none": 742,
+      "new_other_any": 46
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 610,
+      "n_map": 1690,
+      "map_found": 335,
+      "deposited": 666,
+      "beside": 485,
+      "new": 1579,
+      "new_density": 466,
+      "new_other": 102,
+      "new_none": 1011,
+      "new_other_any": 195
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 384,
+      "n_map": 769,
+      "map_found": 380,
+      "deposited": 441,
+      "beside": 307,
+      "new": 1768,
+      "new_density": 433,
+      "new_other": 284,
+      "new_none": 1051,
+      "new_other_any": 503
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 538,
+      "n_map": 666,
+      "map_found": 153,
+      "deposited": 583,
+      "beside": 569,
+      "new": 1486,
+      "new_density": 196,
+      "new_other": 137,
+      "new_none": 1153,
+      "new_other_any": 181
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 94,
+      "n_map": 1214,
+      "map_found": 537,
+      "deposited": 112,
+      "beside": 199,
+      "new": 2422,
+      "new_density": 625,
+      "new_other": 366,
+      "new_none": 1431,
+      "new_other_any": 711
+     }
+    }
+   },
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2599,
+     "n_map": 4729,
+     "map_found": 1464,
+     "deposited": 2904,
+     "beside": 2276,
+     "new": 8143,
+     "new_density": 1769,
+     "new_other": 926,
+     "new_none": 5448,
+     "new_other_any": 1616,
+     "chance_density": 0.1011938041091004,
+     "chance_other": 0.07454404278419319
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 946,
+      "n_map": 390,
+      "map_found": 108,
+      "deposited": 1069,
+      "beside": 729,
+      "new": 908,
+      "new_density": 125,
+      "new_other": 37,
+      "new_none": 746,
+      "new_other_any": 50
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 614,
+      "n_map": 1690,
+      "map_found": 322,
+      "deposited": 669,
+      "beside": 490,
+      "new": 1571,
+      "new_density": 442,
+      "new_other": 111,
+      "new_none": 1018,
+      "new_other_any": 204
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 399,
+      "n_map": 769,
+      "map_found": 367,
+      "deposited": 461,
+      "beside": 294,
+      "new": 1761,
+      "new_density": 412,
+      "new_other": 302,
+      "new_none": 1047,
+      "new_other_any": 506
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 549,
+      "n_map": 666,
+      "map_found": 148,
+      "deposited": 594,
+      "beside": 564,
+      "new": 1480,
+      "new_density": 184,
+      "new_other": 129,
+      "new_none": 1167,
+      "new_other_any": 170
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 91,
+      "n_map": 1214,
+      "map_found": 519,
+      "deposited": 111,
+      "beside": 199,
+      "new": 2423,
+      "new_density": 606,
+      "new_other": 347,
+      "new_none": 1470,
+      "new_other_any": 686
+     }
+    }
+   },
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2582,
+     "n_map": 4729,
+     "map_found": 1509,
+     "deposited": 2888,
+     "beside": 2262,
+     "new": 8173,
+     "new_density": 1828,
+     "new_other": 921,
+     "new_none": 5424,
+     "new_other_any": 1628,
+     "chance_density": 0.10180548163051342,
+     "chance_other": 0.07485888569328494
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 938,
+      "n_map": 390,
+      "map_found": 102,
+      "deposited": 1058,
+      "beside": 732,
+      "new": 916,
+      "new_density": 118,
+      "new_other": 37,
+      "new_none": 761,
+      "new_other_any": 48
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 607,
+      "n_map": 1690,
+      "map_found": 332,
+      "deposited": 664,
+      "beside": 487,
+      "new": 1579,
+      "new_density": 449,
+      "new_other": 114,
+      "new_none": 1016,
+      "new_other_any": 200
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 396,
+      "n_map": 769,
+      "map_found": 387,
+      "deposited": 454,
+      "beside": 293,
+      "new": 1769,
+      "new_density": 441,
+      "new_other": 283,
+      "new_none": 1045,
+      "new_other_any": 497
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 547,
+      "n_map": 666,
+      "map_found": 148,
+      "deposited": 601,
+      "beside": 552,
+      "new": 1485,
+      "new_density": 193,
+      "new_other": 130,
+      "new_none": 1162,
+      "new_other_any": 178
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 94,
+      "n_map": 1214,
+      "map_found": 540,
+      "deposited": 111,
+      "beside": 198,
+      "new": 2424,
+      "new_density": 627,
+      "new_other": 357,
+      "new_none": 1440,
+      "new_other_any": 705
+     }
+    }
+   }
+  ],
+  "4-node network, one input per name + 5 physics inputs": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2590,
+     "n_map": 4729,
+     "map_found": 1423,
+     "deposited": 2906,
+     "beside": 2281,
+     "new": 8136,
+     "new_density": 1734,
+     "new_other": 957,
+     "new_none": 5445,
+     "new_other_any": 1627,
+     "chance_density": 0.10053584457815444,
+     "chance_other": 0.07415725822695997
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 952,
+      "n_map": 390,
+      "map_found": 91,
+      "deposited": 1081,
+      "beside": 714,
+      "new": 911,
+      "new_density": 108,
+      "new_other": 35,
+      "new_none": 768,
+      "new_other_any": 45
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 623,
+      "n_map": 1690,
+      "map_found": 327,
+      "deposited": 681,
+      "beside": 474,
+      "new": 1575,
+      "new_density": 446,
+      "new_other": 112,
+      "new_none": 1017,
+      "new_other_any": 205
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 385,
+      "n_map": 769,
+      "map_found": 371,
+      "deposited": 446,
+      "beside": 299,
+      "new": 1771,
+      "new_density": 414,
+      "new_other": 293,
+      "new_none": 1064,
+      "new_other_any": 499
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 541,
+      "n_map": 666,
+      "map_found": 149,
+      "deposited": 593,
+      "beside": 590,
+      "new": 1455,
+      "new_density": 183,
+      "new_other": 146,
+      "new_none": 1126,
+      "new_other_any": 183
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 89,
+      "n_map": 1214,
+      "map_found": 485,
+      "deposited": 105,
+      "beside": 204,
+      "new": 2424,
+      "new_density": 583,
+      "new_other": 371,
+      "new_none": 1470,
+      "new_other_any": 695
+     }
+    }
+   },
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2594,
+     "n_map": 4729,
+     "map_found": 1401,
+     "deposited": 2904,
+     "beside": 2332,
+     "new": 8087,
+     "new_density": 1720,
+     "new_other": 950,
+     "new_none": 5417,
+     "new_other_any": 1620,
+     "chance_density": 0.10199859629836167,
+     "chance_other": 0.07544494121694642
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 952,
+      "n_map": 390,
+      "map_found": 92,
+      "deposited": 1083,
+      "beside": 729,
+      "new": 894,
+      "new_density": 107,
+      "new_other": 37,
+      "new_none": 750,
+      "new_other_any": 48
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 625,
+      "n_map": 1690,
+      "map_found": 321,
+      "deposited": 686,
+      "beside": 477,
+      "new": 1567,
+      "new_density": 449,
+      "new_other": 112,
+      "new_none": 1006,
+      "new_other_any": 203
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 390,
+      "n_map": 769,
+      "map_found": 372,
+      "deposited": 446,
+      "beside": 303,
+      "new": 1767,
+      "new_density": 415,
+      "new_other": 288,
+      "new_none": 1064,
+      "new_other_any": 497
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 541,
+      "n_map": 666,
+      "map_found": 138,
+      "deposited": 588,
+      "beside": 610,
+      "new": 1440,
+      "new_density": 176,
+      "new_other": 146,
+      "new_none": 1118,
+      "new_other_any": 181
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 86,
+      "n_map": 1214,
+      "map_found": 478,
+      "deposited": 101,
+      "beside": 213,
+      "new": 2419,
+      "new_density": 573,
+      "new_other": 367,
+      "new_none": 1479,
+      "new_other_any": 691
+     }
+    }
+   },
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2610,
+     "n_map": 4729,
+     "map_found": 1441,
+     "deposited": 2925,
+     "beside": 2347,
+     "new": 8051,
+     "new_density": 1777,
+     "new_other": 944,
+     "new_none": 5330,
+     "new_other_any": 1645,
+     "chance_density": 0.10289835284303452,
+     "chance_other": 0.07569997436102527
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 951,
+      "n_map": 390,
+      "map_found": 94,
+      "deposited": 1081,
+      "beside": 736,
+      "new": 889,
+      "new_density": 114,
+      "new_other": 36,
+      "new_none": 739,
+      "new_other_any": 47
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 628,
+      "n_map": 1690,
+      "map_found": 322,
+      "deposited": 684,
+      "beside": 480,
+      "new": 1566,
+      "new_density": 451,
+      "new_other": 115,
+      "new_none": 1000,
+      "new_other_any": 210
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 388,
+      "n_map": 769,
+      "map_found": 379,
+      "deposited": 446,
+      "beside": 310,
+      "new": 1760,
+      "new_density": 422,
+      "new_other": 282,
+      "new_none": 1056,
+      "new_other_any": 497
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 554,
+      "n_map": 666,
+      "map_found": 143,
+      "deposited": 608,
+      "beside": 603,
+      "new": 1427,
+      "new_density": 177,
+      "new_other": 142,
+      "new_none": 1108,
+      "new_other_any": 178
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 89,
+      "n_map": 1214,
+      "map_found": 503,
+      "deposited": 106,
+      "beside": 218,
+      "new": 2409,
+      "new_density": 613,
+      "new_other": 369,
+      "new_none": 1427,
+      "new_other_any": 713
+     }
+    }
+   }
+  ],
+  "gradient boosting, 70 + 5 physics inputs": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2693,
+     "n_map": 4729,
+     "map_found": 1455,
+     "deposited": 3042,
+     "beside": 2398,
+     "new": 7883,
+     "new_density": 1787,
+     "new_other": 966,
+     "new_none": 5130,
+     "new_other_any": 1690,
+     "chance_density": 0.10133262089470706,
+     "chance_other": 0.07490602497037994
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 989,
+      "n_map": 390,
+      "map_found": 88,
+      "deposited": 1128,
+      "beside": 792,
+      "new": 786,
+      "new_density": 104,
+      "new_other": 32,
+      "new_none": 650,
+      "new_other_any": 43
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 647,
+      "n_map": 1690,
+      "map_found": 322,
+      "deposited": 713,
+      "beside": 493,
+      "new": 1524,
+      "new_density": 435,
+      "new_other": 107,
+      "new_none": 982,
+      "new_other_any": 206
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 387,
+      "n_map": 769,
+      "map_found": 383,
+      "deposited": 460,
+      "beside": 305,
+      "new": 1751,
+      "new_density": 438,
+      "new_other": 297,
+      "new_none": 1016,
+      "new_other_any": 517
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 572,
+      "n_map": 666,
+      "map_found": 152,
+      "deposited": 626,
+      "beside": 593,
+      "new": 1419,
+      "new_density": 192,
+      "new_other": 130,
+      "new_none": 1097,
+      "new_other_any": 166
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 98,
+      "n_map": 1214,
+      "map_found": 510,
+      "deposited": 115,
+      "beside": 215,
+      "new": 2403,
+      "new_density": 618,
+      "new_other": 400,
+      "new_none": 1385,
+      "new_other_any": 758
+     }
+    }
+   },
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2678,
+     "n_map": 4729,
+     "map_found": 1445,
+     "deposited": 3027,
+     "beside": 2435,
+     "new": 7861,
+     "new_density": 1791,
+     "new_other": 975,
+     "new_none": 5095,
+     "new_other_any": 1682,
+     "chance_density": 0.10098451700333463,
+     "chance_other": 0.07459212502669701
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 986,
+      "n_map": 390,
+      "map_found": 86,
+      "deposited": 1125,
+      "beside": 800,
+      "new": 781,
+      "new_density": 103,
+      "new_other": 36,
+      "new_none": 642,
+      "new_other_any": 46
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 644,
+      "n_map": 1690,
+      "map_found": 322,
+      "deposited": 714,
+      "beside": 493,
+      "new": 1523,
+      "new_density": 441,
+      "new_other": 106,
+      "new_none": 976,
+      "new_other_any": 204
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 389,
+      "n_map": 769,
+      "map_found": 369,
+      "deposited": 457,
+      "beside": 315,
+      "new": 1744,
+      "new_density": 427,
+      "new_other": 301,
+      "new_none": 1016,
+      "new_other_any": 504
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 574,
+      "n_map": 666,
+      "map_found": 154,
+      "deposited": 630,
+      "beside": 591,
+      "new": 1417,
+      "new_density": 193,
+      "new_other": 141,
+      "new_none": 1083,
+      "new_other_any": 181
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 85,
+      "n_map": 1214,
+      "map_found": 514,
+      "deposited": 101,
+      "beside": 236,
+      "new": 2396,
+      "new_density": 627,
+      "new_other": 391,
+      "new_none": 1378,
+      "new_other_any": 747
+     }
+    }
+   }
+  ],
+  "final list: present first stage + second stage": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2883,
+     "n_map": 4729,
+     "map_found": 1605,
+     "deposited": 3225,
+     "beside": 2236,
+     "new": 7862,
+     "new_density": 1970,
+     "new_other": 959,
+     "new_none": 4933,
+     "new_other_any": 1763,
+     "chance_density": 0.10153783346976712,
+     "chance_other": 0.07494922230199402
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 1066,
+      "n_map": 390,
+      "map_found": 104,
+      "deposited": 1205,
+      "beside": 730,
+      "new": 771,
+      "new_density": 125,
+      "new_other": 33,
+      "new_none": 613,
+      "new_other_any": 43
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 678,
+      "n_map": 1690,
+      "map_found": 356,
+      "deposited": 736,
+      "beside": 459,
+      "new": 1535,
+      "new_density": 493,
+      "new_other": 109,
+      "new_none": 933,
+      "new_other_any": 219
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 441,
+      "n_map": 769,
+      "map_found": 421,
+      "deposited": 515,
+      "beside": 255,
+      "new": 1746,
+      "new_density": 476,
+      "new_other": 291,
+      "new_none": 979,
+      "new_other_any": 541
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 588,
+      "n_map": 666,
+      "map_found": 164,
+      "deposited": 641,
+      "beside": 587,
+      "new": 1410,
+      "new_density": 204,
+      "new_other": 150,
+      "new_none": 1056,
+      "new_other_any": 191
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 110,
+      "n_map": 1214,
+      "map_found": 560,
+      "deposited": 128,
+      "beside": 205,
+      "new": 2400,
+      "new_density": 672,
+      "new_other": 376,
+      "new_none": 1352,
+      "new_other_any": 769
+     }
+    }
+   },
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2877,
+     "n_map": 4729,
+     "map_found": 1634,
+     "deposited": 3218,
+     "beside": 2238,
+     "new": 7867,
+     "new_density": 1982,
+     "new_other": 971,
+     "new_none": 4914,
+     "new_other_any": 1772,
+     "chance_density": 0.1006492556029914,
+     "chance_other": 0.0745755102747063
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 1076,
+      "n_map": 390,
+      "map_found": 95,
+      "deposited": 1219,
+      "beside": 693,
+      "new": 794,
+      "new_density": 113,
+      "new_other": 34,
+      "new_none": 647,
+      "new_other_any": 44
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 659,
+      "n_map": 1690,
+      "map_found": 360,
+      "deposited": 718,
+      "beside": 477,
+      "new": 1535,
+      "new_density": 492,
+      "new_other": 112,
+      "new_none": 931,
+      "new_other_any": 220
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 439,
+      "n_map": 769,
+      "map_found": 433,
+      "deposited": 517,
+      "beside": 259,
+      "new": 1740,
+      "new_density": 489,
+      "new_other": 301,
+      "new_none": 950,
+      "new_other_any": 545
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 590,
+      "n_map": 666,
+      "map_found": 167,
+      "deposited": 636,
+      "beside": 613,
+      "new": 1389,
+      "new_density": 201,
+      "new_other": 136,
+      "new_none": 1052,
+      "new_other_any": 180
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 113,
+      "n_map": 1214,
+      "map_found": 579,
+      "deposited": 128,
+      "beside": 196,
+      "new": 2409,
+      "new_density": 687,
+      "new_other": 388,
+      "new_none": 1334,
+      "new_other_any": 783
+     }
+    }
+   },
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2903,
+     "n_map": 4729,
+     "map_found": 1629,
+     "deposited": 3239,
+     "beside": 2188,
+     "new": 7896,
+     "new_density": 1991,
+     "new_other": 965,
+     "new_none": 4940,
+     "new_other_any": 1789,
+     "chance_density": 0.10068126942101625,
+     "chance_other": 0.07452103002663932
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 1072,
+      "n_map": 390,
+      "map_found": 107,
+      "deposited": 1209,
+      "beside": 711,
+      "new": 786,
+      "new_density": 129,
+      "new_other": 36,
+      "new_none": 621,
+      "new_other_any": 50
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 676,
+      "n_map": 1690,
+      "map_found": 353,
+      "deposited": 729,
+      "beside": 456,
+      "new": 1545,
+      "new_density": 477,
+      "new_other": 117,
+      "new_none": 951,
+      "new_other_any": 220
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 451,
+      "n_map": 769,
+      "map_found": 444,
+      "deposited": 526,
+      "beside": 242,
+      "new": 1748,
+      "new_density": 502,
+      "new_other": 288,
+      "new_none": 958,
+      "new_other_any": 555
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 594,
+      "n_map": 666,
+      "map_found": 165,
+      "deposited": 646,
+      "beside": 584,
+      "new": 1408,
+      "new_density": 208,
+      "new_other": 140,
+      "new_none": 1060,
+      "new_other_any": 188
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 110,
+      "n_map": 1214,
+      "map_found": 560,
+      "deposited": 129,
+      "beside": 195,
+      "new": 2409,
+      "new_density": 675,
+      "new_other": 384,
+      "new_none": 1350,
+      "new_other_any": 776
+     }
+    }
+   }
+  ],
+  "new-coding list: one-input-per-name first stage + second stage": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2912,
+     "n_map": 4729,
+     "map_found": 1602,
+     "deposited": 3257,
+     "beside": 2229,
+     "new": 7837,
+     "new_density": 1966,
+     "new_other": 986,
+     "new_none": 4885,
+     "new_other_any": 1788,
+     "chance_density": 0.1001009430708962,
+     "chance_other": 0.07379367846034895
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 1070,
+      "n_map": 390,
+      "map_found": 105,
+      "deposited": 1210,
+      "beside": 717,
+      "new": 779,
+      "new_density": 127,
+      "new_other": 33,
+      "new_none": 619,
+      "new_other_any": 44
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 667,
+      "n_map": 1690,
+      "map_found": 367,
+      "deposited": 729,
+      "beside": 463,
+      "new": 1538,
+      "new_density": 498,
+      "new_other": 124,
+      "new_none": 916,
+      "new_other_any": 225
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 457,
+      "n_map": 769,
+      "map_found": 418,
+      "deposited": 530,
+      "beside": 240,
+      "new": 1746,
+      "new_density": 473,
+      "new_other": 296,
+      "new_none": 977,
+      "new_other_any": 551
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 612,
+      "n_map": 666,
+      "map_found": 164,
+      "deposited": 665,
+      "beside": 603,
+      "new": 1370,
+      "new_density": 203,
+      "new_other": 141,
+      "new_none": 1026,
+      "new_other_any": 190
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 106,
+      "n_map": 1214,
+      "map_found": 548,
+      "deposited": 123,
+      "beside": 206,
+      "new": 2404,
+      "new_density": 665,
+      "new_other": 392,
+      "new_none": 1347,
+      "new_other_any": 778
+     }
+    }
+   },
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2900,
+     "n_map": 4729,
+     "map_found": 1604,
+     "deposited": 3254,
+     "beside": 2225,
+     "new": 7844,
+     "new_density": 1971,
+     "new_other": 994,
+     "new_none": 4879,
+     "new_other_any": 1802,
+     "chance_density": 0.10056820945283436,
+     "chance_other": 0.07427954465278547
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 1052,
+      "n_map": 390,
+      "map_found": 100,
+      "deposited": 1197,
+      "beside": 720,
+      "new": 789,
+      "new_density": 122,
+      "new_other": 35,
+      "new_none": 632,
+      "new_other_any": 47
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 684,
+      "n_map": 1690,
+      "map_found": 364,
+      "deposited": 745,
+      "beside": 460,
+      "new": 1525,
+      "new_density": 500,
+      "new_other": 122,
+      "new_none": 903,
+      "new_other_any": 222
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 449,
+      "n_map": 769,
+      "map_found": 432,
+      "deposited": 523,
+      "beside": 247,
+      "new": 1746,
+      "new_density": 487,
+      "new_other": 295,
+      "new_none": 964,
+      "new_other_any": 553
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 612,
+      "n_map": 666,
+      "map_found": 158,
+      "deposited": 667,
+      "beside": 591,
+      "new": 1380,
+      "new_density": 197,
+      "new_other": 146,
+      "new_none": 1037,
+      "new_other_any": 193
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 103,
+      "n_map": 1214,
+      "map_found": 550,
+      "deposited": 122,
+      "beside": 207,
+      "new": 2404,
+      "new_density": 665,
+      "new_other": 396,
+      "new_none": 1343,
+      "new_other_any": 787
+     }
+    }
+   },
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2880,
+     "n_map": 4729,
+     "map_found": 1588,
+     "deposited": 3211,
+     "beside": 2249,
+     "new": 7863,
+     "new_density": 1969,
+     "new_other": 996,
+     "new_none": 4898,
+     "new_other_any": 1813,
+     "chance_density": 0.10103856046687397,
+     "chance_other": 0.07458631887907656
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 1076,
+      "n_map": 390,
+      "map_found": 104,
+      "deposited": 1208,
+      "beside": 721,
+      "new": 777,
+      "new_density": 127,
+      "new_other": 37,
+      "new_none": 613,
+      "new_other_any": 48
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 660,
+      "n_map": 1690,
+      "map_found": 358,
+      "deposited": 715,
+      "beside": 458,
+      "new": 1557,
+      "new_density": 496,
+      "new_other": 115,
+      "new_none": 946,
+      "new_other_any": 218
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 443,
+      "n_map": 769,
+      "map_found": 426,
+      "deposited": 514,
+      "beside": 253,
+      "new": 1749,
+      "new_density": 483,
+      "new_other": 300,
+      "new_none": 966,
+      "new_other_any": 557
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 600,
+      "n_map": 666,
+      "map_found": 155,
+      "deposited": 656,
+      "beside": 602,
+      "new": 1380,
+      "new_density": 193,
+      "new_other": 149,
+      "new_none": 1038,
+      "new_other_any": 196
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 101,
+      "n_map": 1214,
+      "map_found": 545,
+      "deposited": 118,
+      "beside": 215,
+      "new": 2400,
+      "new_density": 670,
+      "new_other": 395,
+      "new_none": 1335,
+      "new_other_any": 794
+     }
+    }
+   }
+  ],
+  "no-energy list: present coding + second stage": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2817,
+     "n_map": 4729,
+     "map_found": 1591,
+     "deposited": 3138,
+     "beside": 2240,
+     "new": 7945,
+     "new_density": 1934,
+     "new_other": 936,
+     "new_none": 5075,
+     "new_other_any": 1712,
+     "chance_density": 0.10637228131337584,
+     "chance_other": 0.07780348033383669
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 1078,
+      "n_map": 390,
+      "map_found": 114,
+      "deposited": 1203,
+      "beside": 687,
+      "new": 816,
+      "new_density": 129,
+      "new_other": 35,
+      "new_none": 652,
+      "new_other_any": 51
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 642,
+      "n_map": 1690,
+      "map_found": 346,
+      "deposited": 697,
+      "beside": 485,
+      "new": 1548,
+      "new_density": 481,
+      "new_other": 110,
+      "new_none": 957,
+      "new_other_any": 215
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 425,
+      "n_map": 769,
+      "map_found": 412,
+      "deposited": 492,
+      "beside": 258,
+      "new": 1766,
+      "new_density": 470,
+      "new_other": 292,
+      "new_none": 1004,
+      "new_other_any": 522
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 584,
+      "n_map": 666,
+      "map_found": 164,
+      "deposited": 639,
+      "beside": 596,
+      "new": 1403,
+      "new_density": 198,
+      "new_other": 129,
+      "new_none": 1076,
+      "new_other_any": 179
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 88,
+      "n_map": 1214,
+      "map_found": 555,
+      "deposited": 107,
+      "beside": 214,
+      "new": 2412,
+      "new_density": 656,
+      "new_other": 370,
+      "new_none": 1386,
+      "new_other_any": 745
+     }
+    }
+   }
+  ],
+  "no-energy list, new coding: one input per name + second stage": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2877,
+     "n_map": 4729,
+     "map_found": 1560,
+     "deposited": 3204,
+     "beside": 2259,
+     "new": 7860,
+     "new_density": 1917,
+     "new_other": 977,
+     "new_none": 4966,
+     "new_other_any": 1753,
+     "chance_density": 0.10109789024594644,
+     "chance_other": 0.07491771098732357
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 1053,
+      "n_map": 390,
+      "map_found": 105,
+      "deposited": 1180,
+      "beside": 745,
+      "new": 781,
+      "new_density": 124,
+      "new_other": 37,
+      "new_none": 620,
+      "new_other_any": 49
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 679,
+      "n_map": 1690,
+      "map_found": 348,
+      "deposited": 737,
+      "beside": 468,
+      "new": 1525,
+      "new_density": 471,
+      "new_other": 116,
+      "new_none": 938,
+      "new_other_any": 216
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 442,
+      "n_map": 769,
+      "map_found": 418,
+      "deposited": 508,
+      "beside": 254,
+      "new": 1754,
+      "new_density": 475,
+      "new_other": 292,
+      "new_none": 987,
+      "new_other_any": 533
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 606,
+      "n_map": 666,
+      "map_found": 158,
+      "deposited": 662,
+      "beside": 586,
+      "new": 1390,
+      "new_density": 199,
+      "new_other": 150,
+      "new_none": 1041,
+      "new_other_any": 195
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 97,
+      "n_map": 1214,
+      "map_found": 531,
+      "deposited": 117,
+      "beside": 206,
+      "new": 2410,
+      "new_density": 648,
+      "new_other": 382,
+      "new_none": 1380,
+      "new_other_any": 760
+     }
+    }
+   }
+  ],
+  "no-physics list: one input per name and no physics input, + second stage without physics inputs": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2842,
+     "n_map": 4729,
+     "map_found": 1580,
+     "deposited": 3162,
+     "beside": 2266,
+     "new": 7895,
+     "new_density": 1937,
+     "new_other": 936,
+     "new_none": 5022,
+     "new_other_any": 1716,
+     "chance_density": 0.10012919816417713,
+     "chance_other": 0.07391856428737965
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 1052,
+      "n_map": 390,
+      "map_found": 106,
+      "deposited": 1179,
+      "beside": 725,
+      "new": 802,
+      "new_density": 127,
+      "new_other": 38,
+      "new_none": 637,
+      "new_other_any": 52
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 677,
+      "n_map": 1690,
+      "map_found": 358,
+      "deposited": 736,
+      "beside": 448,
+      "new": 1546,
+      "new_density": 485,
+      "new_other": 99,
+      "new_none": 962,
+      "new_other_any": 199
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 430,
+      "n_map": 769,
+      "map_found": 406,
+      "deposited": 489,
+      "beside": 286,
+      "new": 1741,
+      "new_density": 460,
+      "new_other": 289,
+      "new_none": 992,
+      "new_other_any": 517
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 589,
+      "n_map": 666,
+      "map_found": 151,
+      "deposited": 645,
+      "beside": 596,
+      "new": 1397,
+      "new_density": 194,
+      "new_other": 146,
+      "new_none": 1057,
+      "new_other_any": 191
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 94,
+      "n_map": 1214,
+      "map_found": 559,
+      "deposited": 113,
+      "beside": 211,
+      "new": 2409,
+      "new_density": 671,
+      "new_other": 364,
+      "new_none": 1374,
+      "new_other_any": 757
+     }
+    }
+   }
+  ],
+  "boosted list of T-15: gradient boosting + second stage": [
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2947,
+     "n_map": 4729,
+     "map_found": 1650,
+     "deposited": 3289,
+     "beside": 2164,
+     "new": 7870,
+     "new_density": 2023,
+     "new_other": 1003,
+     "new_none": 4844,
+     "new_other_any": 1835,
+     "chance_density": 0.10143244392121835,
+     "chance_other": 0.07484668595767253
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 1091,
+      "n_map": 390,
+      "map_found": 102,
+      "deposited": 1220,
+      "beside": 706,
+      "new": 780,
+      "new_density": 128,
+      "new_other": 41,
+      "new_none": 611,
+      "new_other_any": 53
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 692,
+      "n_map": 1690,
+      "map_found": 354,
+      "deposited": 761,
+      "beside": 445,
+      "new": 1524,
+      "new_density": 487,
+      "new_other": 120,
+      "new_none": 917,
+      "new_other_any": 232
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 448,
+      "n_map": 769,
+      "map_found": 468,
+      "deposited": 520,
+      "beside": 231,
+      "new": 1765,
+      "new_density": 526,
+      "new_other": 302,
+      "new_none": 937,
+      "new_other_any": 570
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 606,
+      "n_map": 666,
+      "map_found": 160,
+      "deposited": 661,
+      "beside": 579,
+      "new": 1398,
+      "new_density": 197,
+      "new_other": 140,
+      "new_none": 1061,
+      "new_other_any": 186
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 110,
+      "n_map": 1214,
+      "map_found": 566,
+      "deposited": 127,
+      "beside": 203,
+      "new": 2403,
+      "new_density": 685,
+      "new_other": 400,
+      "new_none": 1318,
+      "new_other_any": 794
+     }
+    }
+   },
+   {
+    "total": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2909,
+     "n_map": 4729,
+     "map_found": 1630,
+     "deposited": 3250,
+     "beside": 2227,
+     "new": 7846,
+     "new_density": 1993,
+     "new_other": 1022,
+     "new_none": 4831,
+     "new_other_any": 1830,
+     "chance_density": 0.1014048055391291,
+     "chance_other": 0.07500818638009801
+    },
+    "by_structure": {
+     "8OM1": {
+      "placed": 2706,
+      "n_int": 1545,
+      "found": 1066,
+      "n_map": 390,
+      "map_found": 100,
+      "deposited": 1202,
+      "beside": 731,
+      "new": 773,
+      "new_density": 123,
+      "new_other": 38,
+      "new_none": 612,
+      "new_other_any": 51
+     },
+     "7O71": {
+      "placed": 2730,
+      "n_int": 914,
+      "found": 688,
+      "n_map": 1690,
+      "map_found": 348,
+      "deposited": 751,
+      "beside": 469,
+      "new": 1510,
+      "new_density": 473,
+      "new_other": 124,
+      "new_none": 913,
+      "new_other_any": 222
+     },
+     "7R44": {
+      "placed": 2516,
+      "n_int": 535,
+      "found": 456,
+      "n_map": 769,
+      "map_found": 444,
+      "deposited": 528,
+      "beside": 231,
+      "new": 1757,
+      "new_density": 503,
+      "new_other": 300,
+      "new_none": 954,
+      "new_other_any": 564
+     },
+     "7ZMB": {
+      "placed": 2638,
+      "n_int": 882,
+      "found": 596,
+      "n_map": 666,
+      "map_found": 168,
+      "deposited": 649,
+      "beside": 582,
+      "new": 1407,
+      "new_density": 203,
+      "new_other": 150,
+      "new_none": 1054,
+      "new_other_any": 194
+     },
+     "6YJ4": {
+      "placed": 2733,
+      "n_int": 174,
+      "found": 103,
+      "n_map": 1214,
+      "map_found": 570,
+      "deposited": 120,
+      "beside": 214,
+      "new": 2399,
+      "new_density": 691,
+      "new_other": 410,
+      "new_none": 1298,
+      "new_other_any": 799
+     }
+    }
+   }
+  ]
+ },
+ "chance": [
+  {
+   "total": {
+    "placed": 13323,
+    "n_int": 4050,
+    "found": 546,
+    "n_map": 4729,
+    "map_found": 493,
+    "deposited": 585,
+    "beside": 2602,
+    "new": 10136,
+    "new_density": 637,
+    "new_other": 345,
+    "new_none": 9154,
+    "new_other_any": 451,
+    "chance_density": 0.06773002552973369,
+    "chance_other": 0.048417786874993936
+   },
+   "by_structure": {
+    "8OM1": {
+     "placed": 2706,
+     "n_int": 1545,
+     "found": 238,
+     "n_map": 390,
+     "map_found": 45,
+     "deposited": 253,
+     "beside": 913,
+     "new": 1540,
+     "new_density": 59,
+     "new_other": 10,
+     "new_none": 1471,
+     "new_other_any": 12
+    },
+    "7O71": {
+     "placed": 2730,
+     "n_int": 914,
+     "found": 107,
+     "n_map": 1690,
+     "map_found": 155,
+     "deposited": 115,
+     "beside": 577,
+     "new": 2038,
+     "new_density": 227,
+     "new_other": 47,
+     "new_none": 1764,
+     "new_other_any": 63
+    },
+    "7R44": {
+     "placed": 2516,
+     "n_int": 535,
+     "found": 75,
+     "n_map": 769,
+     "map_found": 89,
+     "deposited": 80,
+     "beside": 360,
+     "new": 2076,
+     "new_density": 103,
+     "new_other": 113,
+     "new_none": 1860,
+     "new_other_any": 144
+    },
+    "7ZMB": {
+     "placed": 2638,
+     "n_int": 882,
+     "found": 108,
+     "n_map": 666,
+     "map_found": 75,
+     "deposited": 119,
+     "beside": 593,
+     "new": 1926,
+     "new_density": 94,
+     "new_other": 47,
+     "new_none": 1785,
+     "new_other_any": 54
+    },
+    "6YJ4": {
+     "placed": 2733,
+     "n_int": 174,
+     "found": 18,
+     "n_map": 1214,
+     "map_found": 129,
+     "deposited": 18,
+     "beside": 159,
+     "new": 2556,
+     "new_density": 154,
+     "new_other": 128,
+     "new_none": 2274,
+     "new_other_any": 178
+    }
+   }
+  },
+  {
+   "total": {
+    "placed": 13323,
+    "n_int": 4050,
+    "found": 528,
+    "n_map": 4729,
+    "map_found": 514,
+    "deposited": 579,
+    "beside": 2560,
+    "new": 10184,
+    "new_density": 659,
+    "new_other": 335,
+    "new_none": 9190,
+    "new_other_any": 449,
+    "chance_density": 0.06764779002195209,
+    "chance_other": 0.04802772105912555
+   },
+   "by_structure": {
+    "8OM1": {
+     "placed": 2706,
+     "n_int": 1545,
+     "found": 203,
+     "n_map": 390,
+     "map_found": 52,
+     "deposited": 224,
+     "beside": 939,
+     "new": 1543,
+     "new_density": 61,
+     "new_other": 9,
+     "new_none": 1473,
+     "new_other_any": 13
+    },
+    "7O71": {
+     "placed": 2730,
+     "n_int": 914,
+     "found": 118,
+     "n_map": 1690,
+     "map_found": 179,
+     "deposited": 124,
+     "beside": 554,
+     "new": 2052,
+     "new_density": 252,
+     "new_other": 50,
+     "new_none": 1750,
+     "new_other_any": 66
+    },
+    "7R44": {
+     "placed": 2516,
+     "n_int": 535,
+     "found": 63,
+     "n_map": 769,
+     "map_found": 100,
+     "deposited": 70,
+     "beside": 350,
+     "new": 2096,
+     "new_density": 112,
+     "new_other": 99,
+     "new_none": 1885,
+     "new_other_any": 131
+    },
+    "7ZMB": {
+     "placed": 2638,
+     "n_int": 882,
+     "found": 128,
+     "n_map": 666,
+     "map_found": 60,
+     "deposited": 140,
+     "beside": 574,
+     "new": 1924,
+     "new_density": 75,
+     "new_other": 40,
+     "new_none": 1809,
+     "new_other_any": 45
+    },
+    "6YJ4": {
+     "placed": 2733,
+     "n_int": 174,
+     "found": 16,
+     "n_map": 1214,
+     "map_found": 123,
+     "deposited": 21,
+     "beside": 143,
+     "new": 2569,
+     "new_density": 159,
+     "new_other": 137,
+     "new_none": 2273,
+     "new_other_any": 194
+    }
+   }
+  },
+  {
+   "total": {
+    "placed": 13323,
+    "n_int": 4050,
+    "found": 529,
+    "n_map": 4729,
+    "map_found": 502,
+    "deposited": 572,
+    "beside": 2618,
+    "new": 10133,
+    "new_density": 634,
+    "new_other": 304,
+    "new_none": 9195,
+    "new_other_any": 395,
+    "chance_density": 0.06715523652135258,
+    "chance_other": 0.047734753034437645
+   },
+   "by_structure": {
+    "8OM1": {
+     "placed": 2706,
+     "n_int": 1545,
+     "found": 185,
+     "n_map": 390,
+     "map_found": 48,
+     "deposited": 195,
+     "beside": 938,
+     "new": 1573,
+     "new_density": 58,
+     "new_other": 13,
+     "new_none": 1502,
+     "new_other_any": 13
+    },
+    "7O71": {
+     "placed": 2730,
+     "n_int": 914,
+     "found": 120,
+     "n_map": 1690,
+     "map_found": 173,
+     "deposited": 127,
+     "beside": 550,
+     "new": 2053,
+     "new_density": 238,
+     "new_other": 57,
+     "new_none": 1758,
+     "new_other_any": 74
+    },
+    "7R44": {
+     "placed": 2516,
+     "n_int": 535,
+     "found": 60,
+     "n_map": 769,
+     "map_found": 85,
+     "deposited": 69,
+     "beside": 375,
+     "new": 2072,
+     "new_density": 96,
+     "new_other": 94,
+     "new_none": 1882,
+     "new_other_any": 113
+    },
+    "7ZMB": {
+     "placed": 2638,
+     "n_int": 882,
+     "found": 137,
+     "n_map": 666,
+     "map_found": 69,
+     "deposited": 151,
+     "beside": 602,
+     "new": 1885,
+     "new_density": 90,
+     "new_other": 23,
+     "new_none": 1772,
+     "new_other_any": 24
+    },
+    "6YJ4": {
+     "placed": 2733,
+     "n_int": 174,
+     "found": 27,
+     "n_map": 1214,
+     "map_found": 127,
+     "deposited": 30,
+     "beside": 153,
+     "new": 2550,
+     "new_density": 152,
+     "new_other": 117,
+     "new_none": 2281,
+     "new_other_any": 171
+    }
+   }
+  }
+ ],
+ "P1": {
+  "found": {
+   "4-node network, only the 30 distance and angle numbers": 1544,
+   "gradient boosting, only the 30 distance and angle numbers": 1625,
+   "4-node network, only the 40 name numbers": 1020,
+   "gradient boosting, only the 40 name numbers": 1563
+  },
+  "shortfall_distances_angles": 81,
+  "shortfall_names": 543,
+  "holds": true
+ },
+ "P2": {
+  "a": 47.23456790123457,
+  "b": 61.55555555555556,
+  "gain_points": 14.320987654320987,
+  "gain_waters": 580,
+  "gain_by_structure": {
+   "8OM1": 204,
+   "7O71": 153,
+   "7R44": 84,
+   "7ZMB": 106,
+   "6YJ4": 33
+  },
+  "run_to_run": {
+   "8OM1": 22,
+   "7O71": 4,
+   "7R44": 15,
+   "7ZMB": 11,
+   "6YJ4": 13
+  },
+  "structures_over_run_to_run": [
+   "8OM1",
+   "7O71",
+   "7R44",
+   "7ZMB",
+   "6YJ4"
+  ],
+  "pooled_clause": true,
+  "structure_clause": true,
+  "holds": true
+ },
+ "single_models": {
+  "4-node network, 70 inputs (names as cos / sin of a number)": [
+   1883,
+   1879,
+   1888,
+   1917,
+   1901
+  ],
+  "4-node network, 610 inputs (one input per name)": [
+   2480,
+   2464,
+   2452,
+   2443,
+   2448
+  ]
+ },
+ "P3": {
+  "added_present_coding": 16.81481481481481,
+  "added_new_coding": 2.3950617283950635,
+  "holds": true
+ },
+ "first_stage_with_physics": {
+  "deposited internal waters found": {
+   "a": [
+    64.04938271604938,
+    64.17283950617283,
+    63.75308641975309
+   ],
+   "b": [
+    63.95061728395062,
+    64.04938271604938,
+    64.44444444444444
+   ],
+   "runs": [
+    3,
+    3
+   ],
+   "verdict": 0,
+   "difference_of_means": 0.15637860082304655,
+   "nearest_runs_points": 0.0,
+   "gain_waters": 6.333333333333485,
+   "gain_by_structure": {
+    "8OM1": 1.0,
+    "7O71": 15.0,
+    "7R44": -5.333333333333314,
+    "7ZMB": 0.6666666666667425,
+    "6YJ4": -5.0
+   },
+   "run_to_run_by_structure": {
+    "8OM1": 30,
+    "7O71": 7,
+    "7R44": 15,
+    "7ZMB": 13,
+    "6YJ4": 3
+   },
+   "run_to_run_pooled": {
+    "a": 17,
+    "b": 20
+   },
+   "structures_over_run_to_run": [
+    "7O71"
+   ],
+   "structures_under_run_to_run": [
+    "6YJ4"
+   ],
+   "counts": {
+    "a": [
+     2594,
+     2599,
+     2582
+    ],
+    "b": [
+     2590,
+     2594,
+     2610
+    ],
+    "by_structure": {
+     "8OM1": {
+      "a": [
+       968,
+       946,
+       938
+      ],
+      "b": [
+       952,
+       952,
+       951
+      ]
+     },
+     "7O71": {
+      "a": [
+       610,
+       614,
+       607
+      ],
+      "b": [
+       623,
+       625,
+       628
+      ]
+     },
+     "7R44": {
+      "a": [
+       384,
+       399,
+       396
+      ],
+      "b": [
+       385,
+       390,
+       388
+      ]
+     },
+     "7ZMB": {
+      "a": [
+       538,
+       549,
+       547
+      ],
+      "b": [
+       541,
+       541,
+       554
+      ]
+     },
+     "6YJ4": {
+      "a": [
+       94,
+       91,
+       94
+      ],
+      "b": [
+       89,
+       86,
+       89
+      ]
+     }
+    }
+   }
+  },
+  "map waters found": {
+   "a": [
+    31.99407908648763,
+    30.957919221822795,
+    31.90949460773948
+   ],
+   "b": [
+    30.09092831465426,
+    29.625713681539438,
+    30.471558469020934
+   ],
+   "runs": [
+    3,
+    3
+   ],
+   "verdict": -1,
+   "difference_of_means": -1.5577641502784232,
+   "nearest_runs_points": -0.4863607528018612,
+   "gain_waters": -73.66666666666652,
+   "gain_by_structure": {
+    "8OM1": -13.666666666666671,
+    "7O71": -6.333333333333371,
+    "7R44": -4.0,
+    "7ZMB": -6.333333333333314,
+    "6YJ4": -43.333333333333314
+   },
+   "run_to_run_by_structure": {
+    "8OM1": 6,
+    "7O71": 13,
+    "7R44": 20,
+    "7ZMB": 11,
+    "6YJ4": 25
+   },
+   "run_to_run_pooled": {
+    "a": 49,
+    "b": 40
+   },
+   "structures_over_run_to_run": [],
+   "structures_under_run_to_run": [
+    "8OM1",
+    "6YJ4"
+   ],
+   "counts": {
+    "a": [
+     1513,
+     1464,
+     1509
+    ],
+    "b": [
+     1423,
+     1401,
+     1441
+    ],
+    "by_structure": {
+     "8OM1": {
+      "a": [
+       108,
+       108,
+       102
+      ],
+      "b": [
+       91,
+       92,
+       94
+      ]
+     },
+     "7O71": {
+      "a": [
+       335,
+       322,
+       332
+      ],
+      "b": [
+       327,
+       321,
+       322
+      ]
+     },
+     "7R44": {
+      "a": [
+       380,
+       367,
+       387
+      ],
+      "b": [
+       371,
+       372,
+       379
+      ]
+     },
+     "7ZMB": {
+      "a": [
+       153,
+       148,
+       148
+      ],
+      "b": [
+       149,
+       138,
+       143
+      ]
+     },
+     "6YJ4": {
+      "a": [
+       537,
+       519,
+       540
+      ],
+      "b": [
+       485,
+       478,
+       503
+      ]
+     }
+    }
+   }
+  },
+  "new waters on a density peak": {
+   "a": [
+    22.602403728231543,
+    21.72418027753899,
+    22.36632815367674
+   ],
+   "b": [
+    21.31268436578171,
+    21.268702856436256,
+    22.071792323934915
+   ],
+   "runs": [
+    3,
+    3
+   ],
+   "verdict": 0,
+   "difference_of_means": -0.6799108710981301,
+   "nearest_runs_points": 0.0,
+   "gain_waters": -69.66666666666652,
+   "gain_by_structure": {
+    "8OM1": -12.333333333333329,
+    "7O71": -3.6666666666666288,
+    "7R44": -11.666666666666686,
+    "7ZMB": -12.333333333333343,
+    "6YJ4": -29.666666666666742
+   },
+   "run_to_run_by_structure": {
+    "8OM1": 7,
+    "7O71": 24,
+    "7R44": 29,
+    "7ZMB": 12,
+    "6YJ4": 40
+   },
+   "run_to_run_pooled": {
+    "a": 74,
+    "b": 57
+   },
+   "structures_over_run_to_run": [],
+   "structures_under_run_to_run": [
+    "8OM1",
+    "7ZMB"
+   ],
+   "counts": {
+    "a": [
+     1843,
+     1769,
+     1828
+    ],
+    "b": [
+     1734,
+     1720,
+     1777
+    ],
+    "by_structure": {
+     "8OM1": {
+      "a": [
+       123,
+       125,
+       118
+      ],
+      "b": [
+       108,
+       107,
+       114
+      ]
+     },
+     "7O71": {
+      "a": [
+       466,
+       442,
+       449
+      ],
+      "b": [
+       446,
+       449,
+       451
+      ]
+     },
+     "7R44": {
+      "a": [
+       433,
+       412,
+       441
+      ],
+      "b": [
+       414,
+       415,
+       422
+      ]
+     },
+     "7ZMB": {
+      "a": [
+       196,
+       184,
+       193
+      ],
+      "b": [
+       183,
+       176,
+       177
+      ]
+     },
+     "6YJ4": {
+      "a": [
+       625,
+       606,
+       627
+      ],
+      "b": [
+       583,
+       573,
+       613
+      ]
+     }
+    }
+   }
+  }
+ },
+ "P4": {
+  "a": [
+   71.18518518518519,
+   71.03703703703704,
+   71.67901234567901
+  ],
+  "b": [
+   71.90123456790124,
+   71.60493827160494,
+   71.11111111111111
+  ],
+  "runs": [
+   3,
+   3
+  ],
+  "verdict": 0,
+  "difference_of_means": 0.23868312757201693,
+  "nearest_runs_points": 0.0,
+  "gain_waters": 9.66666666666697,
+  "gain_by_structure": {
+   "8OM1": -5.3333333333332575,
+   "7O71": -0.6666666666666288,
+   "7R44": 6.0,
+   "7ZMB": 17.33333333333337,
+   "6YJ4": -7.666666666666671
+  },
+  "run_to_run_by_structure": {
+   "8OM1": 24,
+   "7O71": 24,
+   "7R44": 14,
+   "7ZMB": 12,
+   "6YJ4": 5
+  },
+  "run_to_run_pooled": {
+   "a": 26,
+   "b": 32
+  },
+  "structures_over_run_to_run": [
+   "7ZMB"
+  ],
+  "structures_under_run_to_run": [
+   "6YJ4"
+  ],
+  "counts": {
+   "a": [
+    2883,
+    2877,
+    2903
+   ],
+   "b": [
+    2912,
+    2900,
+    2880
+   ],
+   "by_structure": {
+    "8OM1": {
+     "a": [
+      1066,
+      1076,
+      1072
+     ],
+     "b": [
+      1070,
+      1052,
+      1076
+     ]
+    },
+    "7O71": {
+     "a": [
+      678,
+      659,
+      676
+     ],
+     "b": [
+      667,
+      684,
+      660
+     ]
+    },
+    "7R44": {
+     "a": [
+      441,
+      439,
+      451
+     ],
+     "b": [
+      457,
+      449,
+      443
+     ]
+    },
+    "7ZMB": {
+     "a": [
+      588,
+      590,
+      594
+     ],
+     "b": [
+      612,
+      612,
+      600
+     ]
+    },
+    "6YJ4": {
+     "a": [
+      110,
+      113,
+      110
+     ],
+     "b": [
+      106,
+      103,
+      101
+     ]
+    }
+   }
+  },
+  "pooled_clause": false,
+  "structure_clause": false,
+  "holds": false
+ },
+ "P5": {
+  "measures": {
+   "map waters found": {
+    "a": [
+     33.939522097695075,
+     34.55275956861916,
+     34.44702897018397
+    ],
+    "b": [
+     33.87608373863396,
+     33.91837597800804,
+     33.58003806301544
+    ],
+    "runs": [
+     3,
+     3
+    ],
+    "verdict": -1,
+    "difference_of_means": -0.5216042856135843,
+    "nearest_runs_points": -0.021146119687038833,
+    "gain_waters": -24.666666666666742,
+    "gain_by_structure": {
+     "8OM1": 1.0,
+     "7O71": 6.666666666666686,
+     "7R44": -7.333333333333371,
+     "7ZMB": -6.333333333333343,
+     "6YJ4": -18.666666666666742
+    },
+    "run_to_run_by_structure": {
+     "8OM1": 12,
+     "7O71": 9,
+     "7R44": 23,
+     "7ZMB": 9,
+     "6YJ4": 19
+    },
+    "run_to_run_pooled": {
+     "a": 29,
+     "b": 16
+    },
+    "structures_over_run_to_run": [],
+    "structures_under_run_to_run": [],
+    "counts": {
+     "a": [
+      1605,
+      1634,
+      1629
+     ],
+     "b": [
+      1602,
+      1604,
+      1588
+     ],
+     "by_structure": {
+      "8OM1": {
+       "a": [
+        104,
+        95,
+        107
+       ],
+       "b": [
+        105,
+        100,
+        104
+       ]
+      },
+      "7O71": {
+       "a": [
+        356,
+        360,
+        353
+       ],
+       "b": [
+        367,
+        364,
+        358
+       ]
+      },
+      "7R44": {
+       "a": [
+        421,
+        433,
+        444
+       ],
+       "b": [
+        418,
+        432,
+        426
+       ]
+      },
+      "7ZMB": {
+       "a": [
+        164,
+        167,
+        165
+       ],
+       "b": [
+        164,
+        158,
+        155
+       ]
+      },
+      "6YJ4": {
+       "a": [
+        560,
+        579,
+        560
+       ],
+       "b": [
+        548,
+        550,
+        545
+       ]
+      }
+     }
+    }
+   },
+   "new waters on a density peak": {
+    "a": [
+     25.05723734418723,
+     25.19384771831702,
+     25.21529888551165
+    ],
+    "b": [
+     25.086129896644124,
+     25.12748597654258,
+     25.041332824621644
+    ],
+    "runs": [
+     3,
+     3
+    ],
+    "verdict": 0,
+    "difference_of_means": -0.07047841673585253,
+    "nearest_runs_points": 0.0,
+    "gain_waters": -12.333333333333258,
+    "gain_by_structure": {
+     "8OM1": 3.0,
+     "7O71": 10.666666666666686,
+     "7R44": -8.0,
+     "7ZMB": -6.666666666666686,
+     "6YJ4": -11.333333333333371
+    },
+    "run_to_run_by_structure": {
+     "8OM1": 16,
+     "7O71": 16,
+     "7R44": 26,
+     "7ZMB": 10,
+     "6YJ4": 15
+    },
+    "run_to_run_pooled": {
+     "a": 21,
+     "b": 5
+    },
+    "structures_over_run_to_run": [],
+    "structures_under_run_to_run": [],
+    "counts": {
+     "a": [
+      1970,
+      1982,
+      1991
+     ],
+     "b": [
+      1966,
+      1971,
+      1969
+     ],
+     "by_structure": {
+      "8OM1": {
+       "a": [
+        125,
+        113,
+        129
+       ],
+       "b": [
+        127,
+        122,
+        127
+       ]
+      },
+      "7O71": {
+       "a": [
+        493,
+        492,
+        477
+       ],
+       "b": [
+        498,
+        500,
+        496
+       ]
+      },
+      "7R44": {
+       "a": [
+        476,
+        489,
+        502
+       ],
+       "b": [
+        473,
+        487,
+        483
+       ]
+      },
+      "7ZMB": {
+       "a": [
+        204,
+        201,
+        208
+       ],
+       "b": [
+        203,
+        197,
+        193
+       ]
+      },
+      "6YJ4": {
+       "a": [
+        672,
+        687,
+        675
+       ],
+       "b": [
+        665,
+        665,
+        670
+       ]
+      }
+     }
+    }
+   }
+  },
+  "holds": false
+ },
+ "outcome": "stays",
+ "apart": {
+  "the final list's waters, against the new-coding list": [
+   10908,
+   1891,
+   426,
+   48,
+   50
+  ],
+  "the new-coding list's waters, against the final list": [
+   10908,
+   1974,
+   314,
+   41,
+   86
+  ],
+  "yardstick: the final list, against the same pipeline trained again (run 2)": [
+   12007,
+   1093,
+   191,
+   18,
+   14
+  ],
+  "yardstick: the new-coding list, against the same pipeline trained again (run 2)": [
+   11860,
+   1243,
+   200,
+   10,
+   10
+  ]
+ },
+ "run_to_run": {
+  "4-node network, 70 + 5 physics inputs (first stage of the final list)": {
+   "deposited internal waters found": {
+    "waters": 17,
+    "points": 0.41975308641974607
+   },
+   "map waters found": {
+    "waters": 49,
+    "points": 1.0361598646648353
+   },
+   "new waters on a density peak": {
+    "waters": 74,
+    "points": 0.8782234506925519
+   }
+  },
+  "4-node network, one input per name + 5 physics inputs": {
+   "deposited internal waters found": {
+    "waters": 20,
+    "points": 0.49382716049382225
+   },
+   "map waters found": {
+    "waters": 40,
+    "points": 0.8458447874814965
+   },
+   "new waters on a density peak": {
+    "waters": 57,
+    "points": 0.8030894674986584
+   }
+  },
+  "gradient boosting, 70 + 5 physics inputs": {
+   "deposited internal waters found": {
+    "waters": 15,
+    "points": 0.3703703703703667
+   },
+   "map waters found": {
+    "waters": 10,
+    "points": 0.21146119687037412
+   },
+   "new waters on a density peak": {
+    "waters": 4,
+    "points": 0.11432626407488655
+   }
+  },
+  "final list: present first stage + second stage": {
+   "deposited internal waters found": {
+    "waters": 26,
+    "points": 0.6419753086419746
+   },
+   "map waters found": {
+    "waters": 29,
+    "points": 0.6132374709240835
+   },
+   "new waters on a density peak": {
+    "waters": 21,
+    "points": 0.15806154132442174
+   }
+  },
+  "new-coding list: one-input-per-name first stage + second stage": {
+   "deposited internal waters found": {
+    "waters": 32,
+    "points": 0.790123456790127
+   },
+   "map waters found": {
+    "waters": 16,
+    "points": 0.3383379149926
+   },
+   "new waters on a density peak": {
+    "waters": 5,
+    "points": 0.08615315192093576
+   }
+  },
+  "boosted list of T-15: gradient boosting + second stage": {
+   "deposited internal waters found": {
+    "waters": 38,
+    "points": 0.9382716049382651
+   },
+   "map waters found": {
+    "waters": 20,
+    "points": 0.42292239374074825
+   },
+   "new waters on a density peak": {
+    "waters": 30,
+    "points": 0.3037311965630636
+   }
+  }
+ },
+ "run_to_run_by_structure": {
+  "4-node network, 70 + 5 physics inputs (first stage of the final list)": {
+   "8OM1": 30,
+   "7O71": 7,
+   "7R44": 15,
+   "7ZMB": 11,
+   "6YJ4": 3
+  },
+  "4-node network, one input per name + 5 physics inputs": {
+   "8OM1": 1,
+   "7O71": 5,
+   "7R44": 5,
+   "7ZMB": 13,
+   "6YJ4": 3
+  },
+  "gradient boosting, 70 + 5 physics inputs": {
+   "8OM1": 3,
+   "7O71": 3,
+   "7R44": 2,
+   "7ZMB": 2,
+   "6YJ4": 13
+  },
+  "final list: present first stage + second stage": {
+   "8OM1": 10,
+   "7O71": 19,
+   "7R44": 12,
+   "7ZMB": 6,
+   "6YJ4": 3
+  },
+  "new-coding list: one-input-per-name first stage + second stage": {
+   "8OM1": 24,
+   "7O71": 24,
+   "7R44": 14,
+   "7ZMB": 12,
+   "6YJ4": 5
+  },
+  "boosted list of T-15: gradient boosting + second stage": {
+   "8OM1": 25,
+   "7O71": 4,
+   "7R44": 8,
+   "7ZMB": 10,
+   "6YJ4": 7
+  }
+ },
+ "records": {
+  "4-node network, 70 inputs (names as cos / sin of a number)": {
+   "networks": 25,
+   "inputs": 70,
+   "epochs": 68.72,
+   "best_epoch": 54.68,
+   "val_loss": 0.4908767318725586,
+   "train_loss": 0.4704944431781769,
+   "n_train": [
+    9672,
+    12402
+   ]
+  },
+  "4-node network, 610 inputs (one input per name)": {
+   "networks": 25,
+   "inputs": 610,
+   "epochs": 26.52,
+   "best_epoch": 11.52,
+   "val_loss": 0.39491429924964905,
+   "train_loss": 0.35116140365600584,
+   "n_train": [
+    9672,
+    12402
+   ]
+  },
+  "4-node network, only the 30 distance and angle numbers": {
+   "networks": 25,
+   "inputs": 30,
+   "epochs": 105.88,
+   "best_epoch": 92.52,
+   "val_loss": 0.5113017535209656,
+   "train_loss": 0.5041131067276001,
+   "n_train": [
+    9672,
+    12402
+   ]
+  },
+  "4-node network, only the 40 name numbers": {
+   "networks": 25,
+   "inputs": 40,
+   "epochs": 74.28,
+   "best_epoch": 59.88,
+   "val_loss": 0.6201203632354736,
+   "train_loss": 0.6092134141921997,
+   "n_train": [
+    9672,
+    12402
+   ]
+  },
+  "4-node network, 70 + 5 physics inputs (first stage of the final list)": {
+   "networks": 25,
+   "inputs": 75,
+   "epochs": 64.12,
+   "best_epoch": 49.12,
+   "val_loss": 0.38631507992744446,
+   "train_loss": 0.3622798264026642,
+   "n_train": [
+    9672,
+    12402
+   ]
+  },
+  "4-node network, one input per name + 5 physics inputs": {
+   "networks": 25,
+   "inputs": 615,
+   "epochs": 27.52,
+   "best_epoch": 12.52,
+   "val_loss": 0.38615084171295166,
+   "train_loss": 0.3418695616722107,
+   "n_train": [
+    9672,
+    12402
+   ]
+  },
+  "64-32 network, 70 inputs": {
+   "networks": 25,
+   "inputs": 70,
+   "epochs": 22.32,
+   "best_epoch": 7.32,
+   "val_loss": 0.49251158118247984,
+   "train_loss": 0.438346791267395,
+   "n_train": [
+    9672,
+    12402
+   ]
+  },
+  "64-32 network, 610 inputs (one input per name)": {
+   "networks": 25,
+   "inputs": 610,
+   "epochs": 17.4,
+   "best_epoch": 2.4,
+   "val_loss": 0.38847275614738463,
+   "train_loss": 0.3549015772342682,
+   "n_train": [
+    9672,
+    12402
+   ]
+  }
+ },
+ "other_neighbours": {
+  "share_of_candidate_points": 0.0829333370402852,
+  "deposited internal waters": [
+   {
+    "group": "a non-protein atom among the 10 neighbours",
+    "n": 190,
+    "found": {
+     "4-node network, 70 inputs (names as cos / sin of a number)": [
+      85
+     ],
+     "4-node network, 610 inputs (one input per name)": [
+      104
+     ],
+     "4-node network, 70 + 5 physics inputs (first stage of the final list)": [
+      107,
+      110,
+      107
+     ],
+     "4-node network, one input per name + 5 physics inputs": [
+      106,
+      103,
+      100
+     ],
+     "final list: present first stage + second stage": [
+      135,
+      131,
+      138
+     ],
+     "new-coding list: one-input-per-name first stage + second stage": [
+      122,
+      114,
+      119
+     ]
+    }
+   },
+   {
+    "group": "protein atoms only",
+    "n": 3860,
+    "found": {
+     "4-node network, 70 inputs (names as cos / sin of a number)": [
+      1828
+     ],
+     "4-node network, 610 inputs (one input per name)": [
+      2389
+     ],
+     "4-node network, 70 + 5 physics inputs (first stage of the final list)": [
+      2487,
+      2489,
+      2475
+     ],
+     "4-node network, one input per name + 5 physics inputs": [
+      2484,
+      2491,
+      2510
+     ],
+     "final list: present first stage + second stage": [
+      2748,
+      2746,
+      2765
+     ],
+     "new-coding list: one-input-per-name first stage + second stage": [
+      2790,
+      2786,
+      2761
+     ]
+    }
+   }
+  ],
+  "map waters": [
+   {
+    "group": "a non-protein atom among the 10 neighbours",
+    "n": 489,
+    "found": {
+     "4-node network, 70 inputs (names as cos / sin of a number)": [
+      86
+     ],
+     "4-node network, 610 inputs (one input per name)": [
+      84
+     ],
+     "4-node network, 70 + 5 physics inputs (first stage of the final list)": [
+      95,
+      96,
+      89
+     ],
+     "4-node network, one input per name + 5 physics inputs": [
+      81,
+      75,
+      80
+     ],
+     "final list: present first stage + second stage": [
+      89,
+      91,
+      96
+     ],
+     "new-coding list: one-input-per-name first stage + second stage": [
+      95,
+      92,
+      98
+     ]
+    }
+   },
+   {
+    "group": "protein atoms only",
+    "n": 4240,
+    "found": {
+     "4-node network, 70 inputs (names as cos / sin of a number)": [
+      1124
+     ],
+     "4-node network, 610 inputs (one input per name)": [
+      1299
+     ],
+     "4-node network, 70 + 5 physics inputs (first stage of the final list)": [
+      1418,
+      1368,
+      1420
+     ],
+     "4-node network, one input per name + 5 physics inputs": [
+      1342,
+      1326,
+      1361
+     ],
+     "final list: present first stage + second stage": [
+      1516,
+      1543,
+      1533
+     ],
+     "new-coding list: one-input-per-name first stage + second stage": [
+      1507,
+      1512,
+      1490
+     ]
+    }
+   }
+  ]
+ }
+}
