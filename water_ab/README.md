@@ -170,11 +170,33 @@ Dowser energy is the energy DowserPy's `placeWat` gives a water at the point, fr
 - **Bias: present for map peaks at sites Dowser's energy dislikes; how much it matters is open.** Two definitions of such a site give two sizes. By the best energy within 1 Å of the water, 110 deposited internal waters (2.7%) sit above −6 kcal/mol; the 75-input network finds 36 of them and the 70-input network 40. Dowser energy alone finds none, by construction: its list ends near −7. By the energy at the grid point nearest to the water, 613 (15.1%) sit above −6, and there the energy input costs nothing (45% found with 75 inputs, 40% with 70). For map waters the first definition puts 1,357 of 4,729 (29%) at such sites, and they are found less often with the energy input: 13.4% with 70 inputs, 8.3% with 75, 4.1% in the final list. Whether those peaks are waters this test cannot say: 2.2% of them have a water in another structure, twice the 1.1% of random cavity points with the same site energy, and most of them come from three maps (7O71 744, 7ZMB 301, 8OM1 164). At the most favourable sites (≤ −15) the energy input helps most (72% of deposited waters found against 45%).
 - **Agreement of an independent network with Dowser is evidence.** Of the new waters placed both by the network without the energy input and by Dowser energy alone, 25.4% sit on a density peak; of those placed by the network only, 14.4%; by energy only, 19.6%.
 
-So: Dowser energy is worth keeping as an input for accuracy, because it makes the list better by evidence that is independent of it. It has two costs. About half of the list is then Dowser's own, so a statement that "the network confirms a Dowser water" needs the network without that input (stored as `v0_Apdab`), not the 75-input one. And map peaks at sites Dowser's energy dislikes are found less often; if those peaks are waters, that is a bias, and it is where a list made without the energy input would add most. The labels are experimental waters only; none was picked by Dowser's energy.
+So: Dowser energy is worth keeping as an input for accuracy, because it makes the list better by evidence that is independent of it. It has two costs. About half of the list is then Dowser's own, so a statement that "the network confirms a Dowser water" needs a network without that input, not the 75-input one. And map peaks at sites Dowser's energy dislikes are found less often; if those peaks are waters, that is a bias. Both costs are measured with a list made without the energy input in the [next section](#a-second-list-without-dowsers-energy). The labels are experimental waters only; none was picked by Dowser's energy.
 
 ![share of waters found by site energy](results_cionly/energy/energy_bins.png)
 
 All four tables: [results_cionly/energy/energy.md](results_cionly/energy/energy.md).
+
+## A second list without Dowser's energy
+
+Does the water list depend on having Dowser's energy as an input? A second list was made by networks and a second stage that never see it: the 70 inputs and the four other physics inputs, with the same candidate points, labels, settings and held-out rule ([`scripts/independent.py`](scripts/independent.py)). Both lists are cut to the same number of placed waters (13,323). What to expect (P1, C1, P2 below) was committed to the repository before the second list existed.
+
+| list | deposited internal waters found | map waters found | new waters on a density peak (chance) | placed waters within 1 Å of an energy-alone water |
+|---|---|---|---|---|
+| final list (75 inputs, both stages) | 71.2% | 33.9% | 25.1% (10%) | 63.1% |
+| no-energy list (70 + 4 inputs, both stages) | 69.6% | 33.6% | 24.3% (11%) | 52.8% |
+| no-energy list, first stage alone | 56.5% | 28.2% | 19.2% (10%) | 44.1% |
+| no-energy list, second stage trained on shuffled labels | 53.4% | 27.1% | 18.6% (10%) | 42.2% |
+
+- **Nearly as accurate without the energy.** The no-energy list finds 69.6% of deposited internal waters against 71.2%, and 33.6% of map waters against 33.9%. The largest loss is in 6YJ4 (50.6% against 63.2% of its 174 deposited waters). Its second stage does the same job as the final list's: 56.5% to 69.6%, and 53.4% when trained on shuffled labels.
+- **Mostly the same waters.** 78.6% of the final list's waters have a water of the no-energy list within 1 Å. The no-energy list never saw Dowser's energy, and 53% of its waters still lie within 1 Å of a water that Dowser energy alone places (final list: 63%). So most of the final list's overlap with Dowser's own list is there without the energy input: good sites are good by either route.
+- **A water both lists place is better supported than a water only one places (P1 holds).** Of the new waters both lists place, 27.0% sit on a density peak; only the final list, 18.6%; only the no-energy list, 15.3%; in all five structures.
+- **But agreement says no more than the final list's own order (C1 not met).** The final list's own best-scored new waters, as many as both lists place, do better: 28.9% on a peak. At the same place in the final list's order, a partner in the no-energy list adds between 0.0 and 3.6 points (by quarter of the list; not written down beforehand), in 1 to 3 of 5 structures. So the partner column says which waters do not depend on the energy input. It is not a stronger mark of a real water than the rank.
+- **Fewer misses at sites Dowser's energy dislikes (P2 holds), but few waters.** Of the 1,357 map waters at sites above −6 kcal/mol the no-energy list finds 93 and the final list 56; of the 110 deposited waters at such sites, 40 and 31.
+- **Not two independent methods.** The lists share the candidate points, the labels, the four other physics inputs and every setting, and the number of placed waters is that of an earlier model that had the energy input. They differ in the energy input only.
+
+So the final list stays the final list. The no-energy list shows that the result does not rest on Dowser's energy: without it the pipeline places nearly the same waters with nearly the same accuracy.
+
+All tables: [results_cionly/independent/independent.md](results_cionly/independent/independent.md).
 
 ## How it works
 
@@ -189,15 +211,16 @@ All four tables: [results_cionly/energy/energy.md](results_cionly/energy/energy.
 
 ## The water list
 
-`results_cionly/waters/` holds the final list: every structure's waters placed by networks that never saw that structure.
+`results_cionly/waters/` holds the final list and the no-energy list: every structure's waters placed by networks that never saw that structure.
 
 | File | Content |
 |---|---|
 | `<ID>_waters.pdb` | The placed waters in the frame of the deposited model, chain `w`. Residue number = rank, occupancy = p, B-factor = class (0 deposited, 10 beside, 20 new on a density peak, 30 new where another structure has a water, 40 new with neither). |
-| `complex1_waters.csv` | One row per water: structure, rank, p, order score (q × p), coordinates, class, density peak (1 = an unexplained peak within 1 Å), which other structures model a water there, distance to the nearest deposited water and atom, nearest residue. |
+| `complex1_waters.csv` | One row per water: structure, rank, p, order score (q × p), coordinates, class, density peak (1 = an unexplained peak within 1 Å), which other structures model a water there, distance to the nearest deposited water and atom, nearest residue. Last column `no_energy_rank`: the rank of the no-energy list's water within 1 Å (empty: it places none there). |
 | `waters.json` | Counts per structure and class. |
+| `<ID>_waters_no_energy.pdb`, `complex1_waters_no_energy.csv`, `waters_no_energy.json` | The same for the no-energy list ([above](#a-second-list-without-dowsers-energy)); its last column is `final_rank`. |
 
-The list holds every water placed at p ≥ 0.5 (17,387 over the five structures). Rank orders them; a shorter list is the top of this one. Positions are 0.5 Å grid points, not refined coordinates.
+The final list holds every water placed at p ≥ 0.5 (17,387 over the five structures). Rank orders them; a shorter list is the top of this one. Positions are 0.5 Å grid points, not refined coordinates. The tables of this README use the first 13,323 waters of each list (8OM1 2,706, 7O71 2,730, 7R44 2,516, 7ZMB 2,638, 6YJ4 2,733); the partner columns cover the whole lists.
 
 ## Reproduce
 
@@ -219,6 +242,7 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 | `scripts/ci_only.py` | Evidence, training labels, scoring, second stage, tables, figure, water list, self-check. |
 | `scripts/paper_test.py` | The manuscript's own test, rebuilt (points made its way, both networks trained and tested on them). |
 | `scripts/energy_input.py` | Dowser energy as an input: accuracy, independence, bias. |
+| `scripts/independent.py` | The final list and the no-energy list read against each other. |
 | `scripts/evaluate.py`, `followup.py`, `position.py` | Functions the scripts above share (placement, ensemble, second-stage inputs). |
 
 `python scripts/ci_only.py selfcheck` checks the rule "nothing of the held-out structure enters training" at each step:
@@ -226,10 +250,11 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 - every training set is rebuilt with the held-out structure's waters and map taken away and must come out the same;
 - every network's recorded training structures, numbers of points and input scaling are recomputed from the stored training set of its fold;
 - every stored score is recomputed from the stored weight files on a sample of points;
-- every stored second stage (the final one, its second set of refits and the variant not kept) is fitted again for each of the five structures, with made-up waters in place of the structure's own, and must give the stored scores and list;
+- every stored second stage (the final one, its second set of refits, the variant not kept and the no-energy one) is fitted again for each of the five structures, with made-up waters in place of the structure's own, and must give the stored scores and list;
+- the inputs of the no-energy list's first and second stage must stay the same when the Dowser energies of a structure are shuffled among its points;
 - every stored list is rebuilt from the stored scores, and the tally is run on a made-up structure.
 
-Each check is also run on a broken copy that it must reject (a network held against another fold's training set, weights of another fold, a second stage that has seen the held-out structure, for 8OM1 and for 6YJ4).
+Each check is also run on a broken copy that it must reject (a network held against another fold's training set, weights of another fold, a second stage that has seen the held-out structure, for 8OM1 and for 6YJ4; the 75-input list's inputs, which do change when the energies are shuffled).
 
 ## Methods
 
@@ -250,7 +275,7 @@ Each check is also run on a broken copy that it must reject (a network held agai
 - **Design choices came from the earlier X-ray work.** No X-ray protein is in the training data, but the 2.4 Å spacing, the share of empty points beside a water and the second stage's inputs and settings were chosen there ([EARLIER.md](EARLIER.md)). Nothing was tuned on Complex I beyond the two choices above.
 - **Agreement with another structure is not independent** for a network trained on those structures. The density column is the independent one.
 - **The second stage was kept although its control did not meet the rule as written.** The rule said a second stage trained on shuffled labels should land within 1 point of the first stage. It landed 2.4 points below on both sets together (3.0 for the variant that was kept; about 5 in deposited waters found), because shuffled scores scramble the order. That shows no gain without real labels, which is what the control is for, but it is not the wording of the rule. Whether to keep the second stage on that reading is an open decision for the project's owner; without it the result is the first-stage row.
-- **Dowser energy is an input, and the first stage adds little to it.** The networks are not independent of Dowser: see [Dowser energy as an input](#dowser-energy-as-an-input). Their labels are experimental waters only, so no label was picked by Dowser's energy.
+- **Dowser energy is an input, and the first stage adds little to it.** The networks are not independent of Dowser: see [Dowser energy as an input](#dowser-energy-as-an-input). Their labels are experimental waters only, so no label was picked by Dowser's energy. A list made without the energy input places 79% of the same waters ([A second list without Dowser's energy](#a-second-list-without-dowsers-energy)).
 - **The accuracy numbers are not the manuscript's.** The DNN manuscript reports yes/no accuracy on points; this README reports waters found after placement. The two are joined under [The manuscript's test, rebuilt](#the-manuscripts-test-rebuilt).
 - **Positions are grid points** (0.5 Å), and 16.8% of placed waters sit 1–2.4 Å from a deposited water: near the site but not on it.
 
