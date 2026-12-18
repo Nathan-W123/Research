@@ -1,0 +1,486 @@
+{
+ "target": "7R44",
+ "ref": "9SMI",
+ "seed": 3987827588,
+ "rows": {
+  "model|on a deposited water": {
+   "n": 520,
+   "fitted": 510,
+   "comparable": 506,
+   "on": 459,
+   "beside": 38,
+   "none": 9
+  },
+  "model|beside a deposited water": {
+   "n": 292,
+   "fitted": 287,
+   "comparable": 283,
+   "on": 69,
+   "beside": 194,
+   "none": 20
+  },
+  "model|new": {
+   "n": 2366,
+   "fitted": 2341,
+   "comparable": 2204,
+   "on": 704,
+   "beside": 590,
+   "none": 910
+  },
+  "first stage|on a deposited water": {
+   "n": 448,
+   "fitted": 442,
+   "comparable": 437,
+   "on": 386,
+   "beside": 44,
+   "none": 7
+  },
+  "first stage|beside a deposited water": {
+   "n": 379,
+   "fitted": 368,
+   "comparable": 365,
+   "on": 78,
+   "beside": 268,
+   "none": 19
+  },
+  "first stage|new": {
+   "n": 2377,
+   "fitted": 2355,
+   "comparable": 2218,
+   "on": 644,
+   "beside": 652,
+   "none": 922
+  },
+  "random order 1|on a deposited water": {
+   "n": 326,
+   "fitted": 322,
+   "comparable": 319,
+   "on": 247,
+   "beside": 65,
+   "none": 7
+  },
+  "random order 1|beside a deposited water": {
+   "n": 576,
+   "fitted": 559,
+   "comparable": 549,
+   "on": 88,
+   "beside": 444,
+   "none": 17
+  },
+  "random order 1|new": {
+   "n": 2444,
+   "fitted": 2422,
+   "comparable": 2294,
+   "on": 472,
+   "beside": 910,
+   "none": 912
+  },
+  "random points 1|on a deposited water": {
+   "n": 95,
+   "fitted": 94,
+   "comparable": 93,
+   "on": 67,
+   "beside": 25,
+   "none": 1
+  },
+  "random points 1|beside a deposited water": {
+   "n": 440,
+   "fitted": 432,
+   "comparable": 422,
+   "on": 26,
+   "beside": 376,
+   "none": 20
+  },
+  "random points 1|new": {
+   "n": 2643,
+   "fitted": 2616,
+   "comparable": 2453,
+   "on": 178,
+   "beside": 719,
+   "none": 1556
+  },
+  "random order 2|on a deposited water": {
+   "n": 311,
+   "fitted": 308,
+   "comparable": 304,
+   "on": 234,
+   "beside": 64,
+   "none": 6
+  },
+  "random order 2|beside a deposited water": {
+   "n": 556,
+   "fitted": 542,
+   "comparable": 534,
+   "on": 85,
+   "beside": 434,
+   "none": 15
+  },
+  "random order 2|new": {
+   "n": 2430,
+   "fitted": 2402,
+   "comparable": 2259,
+   "on": 486,
+   "beside": 881,
+   "none": 892
+  },
+  "random points 2|on a deposited water": {
+   "n": 79,
+   "fitted": 77,
+   "comparable": 77,
+   "on": 53,
+   "beside": 22,
+   "none": 2
+  },
+  "random points 2|beside a deposited water": {
+   "n": 425,
+   "fitted": 419,
+   "comparable": 412,
+   "on": 40,
+   "beside": 357,
+   "none": 15
+  },
+  "random points 2|new": {
+   "n": 2674,
+   "fitted": 2650,
+   "comparable": 2497,
+   "on": 178,
+   "beside": 728,
+   "none": 1591
+  },
+  "random order 3|on a deposited water": {
+   "n": 335,
+   "fitted": 327,
+   "comparable": 326,
+   "on": 257,
+   "beside": 64,
+   "none": 5
+  },
+  "random order 3|beside a deposited water": {
+   "n": 541,
+   "fitted": 531,
+   "comparable": 519,
+   "on": 68,
+   "beside": 425,
+   "none": 26
+  },
+  "random order 3|new": {
+   "n": 2399,
+   "fitted": 2375,
+   "comparable": 2239,
+   "on": 462,
+   "beside": 872,
+   "none": 905
+  },
+  "random points 3|on a deposited water": {
+   "n": 88,
+   "fitted": 86,
+   "comparable": 84,
+   "on": 62,
+   "beside": 21,
+   "none": 1
+  },
+  "random points 3|beside a deposited water": {
+   "n": 429,
+   "fitted": 421,
+   "comparable": 411,
+   "on": 38,
+   "beside": 356,
+   "none": 17
+  },
+  "random points 3|new": {
+   "n": 2661,
+   "fitted": 2649,
+   "comparable": 2472,
+   "on": 175,
+   "beside": 744,
+   "none": 1553
+  },
+  "deposited internal waters": {
+   "n": 535,
+   "fitted": 525,
+   "comparable": 522,
+   "on": 498,
+   "beside": 17,
+   "none": 7
+  },
+  "deposited waters": {
+   "n": 905,
+   "fitted": 885,
+   "comparable": 873,
+   "on": 816,
+   "beside": 27,
+   "none": 30
+  }
+ },
+ "tiers": {
+  "A": {
+   "n": 172,
+   "fitted": 170,
+   "comparable": 165,
+   "on": 120,
+   "beside": 31,
+   "none": 14
+  },
+  "B": {
+   "n": 646,
+   "fitted": 640,
+   "comparable": 615,
+   "on": 333,
+   "beside": 179,
+   "none": 103
+  },
+  "C": {
+   "n": 734,
+   "fitted": 726,
+   "comparable": 673,
+   "on": 204,
+   "beside": 241,
+   "none": 228
+  },
+  "D": {
+   "n": 814,
+   "fitted": 805,
+   "comparable": 751,
+   "on": 47,
+   "beside": 139,
+   "none": 565
+  }
+ },
+ "evidence": {
+  "new: other structure": {
+   "n": 315,
+   "fitted": 313,
+   "comparable": 296,
+   "on": 145,
+   "beside": 90,
+   "none": 61
+  },
+  "new: density peak": {
+   "n": 497,
+   "fitted": 490,
+   "comparable": 471,
+   "on": 310,
+   "beside": 104,
+   "none": 57
+  },
+  "new: no evidence": {
+   "n": 1554,
+   "fitted": 1538,
+   "comparable": 1437,
+   "on": 249,
+   "beside": 396,
+   "none": 792
+  }
+ },
+ "cross": {
+  "A": {
+   "new: other structure": {
+    "n": 35,
+    "fitted": 34,
+    "comparable": 33,
+    "on": 26,
+    "beside": 6,
+    "none": 1
+   },
+   "new: density peak": {
+    "n": 97,
+    "fitted": 96,
+    "comparable": 95,
+    "on": 76,
+    "beside": 13,
+    "none": 6
+   },
+   "new: no evidence": {
+    "n": 40,
+    "fitted": 40,
+    "comparable": 37,
+    "on": 18,
+    "beside": 12,
+    "none": 7
+   }
+  },
+  "B": {
+   "new: other structure": {
+    "n": 139,
+    "fitted": 139,
+    "comparable": 129,
+    "on": 73,
+    "beside": 40,
+    "none": 16
+   },
+   "new: density peak": {
+    "n": 231,
+    "fitted": 228,
+    "comparable": 221,
+    "on": 159,
+    "beside": 39,
+    "none": 23
+   },
+   "new: no evidence": {
+    "n": 276,
+    "fitted": 273,
+    "comparable": 265,
+    "on": 101,
+    "beside": 100,
+    "none": 64
+   }
+  },
+  "C": {
+   "new: other structure": {
+    "n": 103,
+    "fitted": 102,
+    "comparable": 96,
+    "on": 36,
+    "beside": 33,
+    "none": 27
+   },
+   "new: density peak": {
+    "n": 131,
+    "fitted": 130,
+    "comparable": 123,
+    "on": 65,
+    "beside": 41,
+    "none": 17
+   },
+   "new: no evidence": {
+    "n": 500,
+    "fitted": 494,
+    "comparable": 454,
+    "on": 103,
+    "beside": 167,
+    "none": 184
+   }
+  },
+  "D": {
+   "new: other structure": {
+    "n": 38,
+    "fitted": 38,
+    "comparable": 38,
+    "on": 10,
+    "beside": 11,
+    "none": 17
+   },
+   "new: density peak": {
+    "n": 38,
+    "fitted": 36,
+    "comparable": 32,
+    "on": 10,
+    "beside": 11,
+    "none": 11
+   },
+   "new: no evidence": {
+    "n": 738,
+    "fitted": 731,
+    "comparable": 681,
+    "on": 27,
+    "beside": 117,
+    "none": 537
+   }
+  }
+ },
+ "reverse": {
+  "waters": 3797,
+  "fitted": 3780,
+  "comparable": 3628,
+  "on": 816,
+  "beside": 92,
+  "missed": 2720,
+  "missed_in_a_cavity": 1142,
+  "with_a_p05_point_within_1A": 1094,
+  "equal_number": 3178,
+  "lists": {
+   "model": {
+    "placed": 3178,
+    "found": 684,
+    "found_at_equal_number": 684
+   },
+   "first stage": {
+    "placed": 3204,
+    "found": 633,
+    "found_at_equal_number": 631
+   },
+   "random order 1": {
+    "placed": 3346,
+    "found": 452,
+    "found_at_equal_number": 441
+   },
+   "random points 1": {
+    "placed": 3178,
+    "found": 172,
+    "found_at_equal_number": 172
+   },
+   "random order 2": {
+    "placed": 3297,
+    "found": 472,
+    "found_at_equal_number": 461
+   },
+   "random points 2": {
+    "placed": 3178,
+    "found": 190,
+    "found_at_equal_number": 190
+   },
+   "random order 3": {
+    "placed": 3275,
+    "found": 447,
+    "found_at_equal_number": 441
+   },
+   "random points 3": {
+    "placed": 3178,
+    "found": 182,
+    "found_at_equal_number": 182
+   }
+  }
+ },
+ "structures": {
+  "7R44": {
+   "waters": 905,
+   "internal_waters": 535,
+   "c_alpha": 8163,
+   "chains": 45
+  },
+  "9SMI": {
+   "waters": 3797,
+   "c_alpha": 8219,
+   "chains": 45
+  }
+ },
+ "chains": {
+  "pairs_target_to_ref": 45,
+  "pairs_ref_to_target": 45,
+  "same_pairs_both_ways": true,
+  "c_alpha_paired": 8116,
+  "identical_residues_pct": 99.94
+ },
+ "fit": {
+  "rmsd_median_new_waters": 0.16,
+  "there_and_back": {
+   "n": 885,
+   "median": 0.001,
+   "p95": 0.011,
+   "max": 0.405
+  }
+ },
+ "settings": {
+  "R_ENV": 12.0,
+  "MAX_RMSD": 1.5,
+  "CLASH": 2.0,
+  "MIN_PAIRS": 10,
+  "MIN_COVER": 0.5,
+  "G_INT": 0.45,
+  "on": 1.0,
+  "beside": 2.4,
+  "draws": 3
+ },
+ "list_tiers": {
+  "A": 435,
+  "B": 960,
+  "C": 903,
+  "D": 880
+ },
+ "inputs_sha256": {
+  "target structure": "16d5be24f0608e15",
+  "reference structure": "2f09c62127556183",
+  "published list": "d1049d8a525f1c57",
+  "model.json": "d3d4576f902e390e"
+ }
+}

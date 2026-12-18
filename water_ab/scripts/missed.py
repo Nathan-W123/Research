@@ -81,11 +81,6 @@ def falls(vals):
     return "holds" if all(a > b for a, b in zip(vals, vals[1:])) else "does not hold"
 
 
-def real_share(x, ceiling, floor):
-    """where a rate lies between a floor (0) and the ceiling (1)"""
-    return (x - floor) / (ceiling - floor) if ceiling > floor else float("nan")
-
-
 # ----------------------------------------------------------------------------- inputs
 def load(a):
     T = a.target
@@ -134,8 +129,8 @@ def compute(a, D=None, ref_shift=None, swap=False):
         B["water"] = B["water"] + np.asarray(ref_shift, float)
     m_ab, ch_ab = X.match_chains(A, B)
     m_ba, ch_ba = X.match_chains(B, A)
-    if swap:
-        m_ab = np.resize(m_ba, len(A["ca"]))
+    if swap:  # a pairing that belongs to the other direction: each atom of the target gets the partner listed for the reference's atom of the same number
+        m_ab = np.where(np.resize(m_ba, len(A["ca"])) < len(B["ca"]), np.resize(m_ba, len(A["ca"])), -1)
     xyz, wat = L["xyz"], D["water"]
     seed = zlib.crc32(f"{a.target}|{a.ref_name}".encode())
     lists = M5.outside_lists(L, seed)
@@ -168,7 +163,7 @@ def compute(a, D=None, ref_shift=None, swap=False):
     ev = np.array([r["class"] for r in D["rows"]])
     tiers = {t: tally(c, (own == 2) & (tier == t)) for t in PR.TIERS}
     evid = {e: tally(c, ev == e) for e in EVID}
-    tier_ev = {t: {e: int(((tier == t) & (ev == e)).sum()) for e in EVID} for t in PR.TIERS}
+    cross = {t: {e: tally(c, (tier == t) & (ev == e)) for e in EVID} for t in PR.TIERS}
     rm = c["rmsd"][c["ok"] & (own == 2)]
 
     # the other way round: the reference's waters in the target
@@ -188,14 +183,15 @@ def compute(a, D=None, ref_shift=None, swap=False):
     cw = carried(A["water"])
     back = X.carry(B, A, m_ba, cw["out"][cw["fitted"]])
     trip = np.linalg.norm(back[3][back[4]] - A["water"][cw["fitted"]][back[4]], axis=1)
-    return {"target": a.target, "ref": a.ref_name, "seed": int(seed), "rows": rows, "tiers": tiers, "evidence": evid, "tiers_by_evidence": tier_ev, "reverse": rev,
+    r3 = lambda x: round(float(x), 3)  # noqa: E731
+    return {"target": a.target, "ref": a.ref_name, "seed": int(seed), "rows": rows, "tiers": tiers, "evidence": evid, "cross": cross, "reverse": rev,
             "structures": {a.target: {"waters": int(len(A["water"])), "internal_waters": int(len(D["internal"])), "c_alpha": int(len(A["ca"])), "chains": len(A["chains"])},
                            a.ref_name: {"waters": int(len(B["water"])), "c_alpha": int(len(B["ca"])), "chains": len(B["chains"])}},
             "chains": {"pairs_target_to_ref": len(ch_ab), "pairs_ref_to_target": len(ch_ba), "same_pairs_both_ways": bool({(x, y) for x, y in ch_ab.items()} == {(y, x) for x, y in ch_ba.items()}),
                        "c_alpha_paired": int((m_ab >= 0).sum()),
-                       "identical_residues_pct": round(100 * float((A["ca_res"][m_ab >= 0] == B["ca_res"][m_ab[m_ab >= 0]]).mean()), 2)},
+                       "identical_residues_pct": round(100 * float((A["ca_res"][m_ab >= 0] == B["ca_res"][np.minimum(m_ab[m_ab >= 0], len(B["ca_res"]) - 1)]).mean()), 2) if (m_ab >= 0).any() else None},
             "fit": {"rmsd_median_new_waters": round(float(np.median(rm)), 3) if len(rm) else None,
-                    "there_and_back": {"n": int(len(trip)), "median": round(float(np.median(trip)), 3), "p95": round(float(np.percentile(trip, 95)), 3), "max": round(float(trip.max()), 3)}},
+                    "there_and_back": {"n": int(len(trip)), "median": r3(np.median(trip)) if len(trip) else None, "p95": r3(np.percentile(trip, 95)) if len(trip) else None, "max": r3(trip.max()) if len(trip) else None}},
             "settings": {"R_ENV": X.R_ENV, "MAX_RMSD": X.MAX_RMSD, "CLASH": X.CLASH, "MIN_PAIRS": X.MIN_PAIRS, "MIN_COVER": X.MIN_COVER, "G_INT": X.G_INT, "on": MATCH_R, "beside": MIN_SEP, "draws": N_DRAWS},
             "list_tiers": {t: int((tier == t).sum()) for t in PR.TIERS}}
 
@@ -225,8 +221,8 @@ def expectations(J):
 
 
 def rng_txt(v, f="{:.1f}"):
-    v = [x for x in v]
-    return f.format(v[0]) if min(v) == max(v) else f"{f.format(min(v))}-{f.format(max(v))}"
+    lo, hi = f.format(min(v)), f.format(max(v))
+    return lo if lo == hi else f"{lo}-{hi}"
 
 
 def line(lab, t):
@@ -239,10 +235,19 @@ def line_draws(lab, ts):
             f"{rng_txt([share(t, 'none') for t in ts])} ({f('none')}) |")
 
 
-def estimate(J):
-    """where the new waters' rate lies between each floor and the ceiling: [low, high] over the draws, per floor"""
-    s, c = share(J["rows"]["model|new"]), share(J["rows"]["deposited internal waters"])
-    return {k: sorted(100 * real_share(s, c, share(t)) for t in draws(J, k)) for k in FLOORS}
+def tiers_under(J, kind):
+    """the tiers whose new waters are on a water of the other structure less often than every draw of a floor"""
+    lo = min(share(t) for t in draws(J, kind))
+    return [t for t in PR.TIERS if J["tiers"][t]["comparable"] and share(J["tiers"][t]) < lo]
+
+
+def names(v):
+    return "none" if not v else "tier " + v[0] if len(v) == 1 else "tiers " + ", ".join(v[:-1]) + " and " + v[-1]
+
+
+def lost(t):
+    """per cent of a point set that cannot be compared"""
+    return 100.0 * (t["n"] - t["comparable"]) / t["n"] if t["n"] else float("nan")
 
 
 def lead_sentence(J, E):
@@ -281,13 +286,19 @@ def render(J):
          "## New waters by tier", "", H]
     o += [line(f"tier {t}", J["tiers"][t]) for t in PR.TIERS]
     o += ["", f"Tiers are parts of the order (cut at the scores of model.json), not probabilities. The floors of the table above apply: random cavity points {rng_txt(E['P1']['others'])}%, "
-          f"the same points in a random order {rng_txt(E['P2']['others'])}%.", "", "## New waters by the evidence they had before", "", H]
-    names = {EVID[0]: "a water there in another of the five structures", EVID[1]: f"a peak in {T}'s own map", EVID[2]: "no evidence"}
-    o += [line(names[e], J["evidence"][e]) for e in EVID]
+          f"the same points in a random order {rng_txt(E['P2']['others'])}%. Below every draw of random cavity points: {names(tiers_under(J, 'random points'))}. "
+          f"Below every random-order list: {names(tiers_under(J, 'random order'))}.", "", "## New waters by the evidence they had before", "", H]
+    ev_name = {EVID[0]: "a water there in another of the five structures", EVID[1]: f"a peak in {T}'s own map", EVID[2]: "no evidence"}
+    o += [line(ev_name[e], J["evidence"][e]) for e in EVID]
+    cell = lambda t: f"{share(t):.1f} ({t['on']:,} of {t['comparable']:,})" if t["comparable"] else "-"  # noqa: E731
+    o += ["", f"Tier by evidence, on a {R} water in % (of the comparable ones). This table was not among the expectations written down beforehand.", "",
+          "| | " + " | ".join(ev_name[e] for e in EVID) + " |", "|---|---|---|---|"]
+    o += [f"| tier {t} | " + " | ".join(cell(J["cross"][t][e]) for e in EVID) + " |" for t in PR.TIERS]
     best = max(rev["lists"][f"{k} {j + 1}"]["found"] for k in FLOORS for j in range(N_DRAWS))
     o += ["", f"## The waters {T}'s model lacks", "",
           f"{R}'s {rev['waters']:,} waters carried into {T}: {rev['comparable']:,} are comparable; {rev['on']:,} of them lie on a water of {T}, {rev['beside']:,} beside one, and {rev['missed']:,} more than 2.4 A "
-          f"from every water of {T}. Of those, {rev['missed_in_a_cavity']:,} lie in a cavity of {T} (within {J['settings']['G_INT']} A of a point of its cavity grid): waters the 2.4 A model lacks, at places the lists can reach. "
+          f"from every water of {T}. Of those, {rev['missed_in_a_cavity']:,} lie in a cavity of {T} (within {J['settings']['G_INT']} A of a point of its cavity grid): waters the 2.4 A model lacks, at places the lists can reach "
+          f"(or waters present in {R}'s state only; the two cannot be told apart here). "
           f"{rev['with_a_p05_point_within_1A']:,} of them have a point with p >= 0.5 within 1 A, which is the most any order of those points could find.", "",
           f"| list | placed | of the {rev['missed_in_a_cavity']:,} found within 1 A | % | at equal number placed ({rev['equal_number']:,}) | % |", "|---|---|---|---|---|---|"]
     M = max(rev["missed_in_a_cavity"], 1)
@@ -299,7 +310,6 @@ def render(J):
         f = lambda key: rng_txt([r[key] for r in rr], "{:,}")  # noqa: E731
         g = lambda key: rng_txt([100 * r[key] / M for r in rr])  # noqa: E731
         o.append(f"| {lab} ({N_DRAWS} draws) | {f('placed')} | {f('found')} | {g('found')} | {f('found_at_equal_number')} | {g('found_at_equal_number')} |")
-    est = estimate(J)
     o += ["", "## Written down before the run", "",
           "Six expectations were committed before anything was run on these two structures, each with its measure. With three draws a list no better than its floor lies above all three 1 time in 4, "
           "so the sizes carry the result, not the words.", "",
@@ -311,11 +321,13 @@ def render(J):
           f"6. The list finds more of the waters {T}'s model lacks than each random-order list and each set of random points: **{E['P6']['word']}** ({E['P6']['x']:,} against at most {best:,}). "
           f"At equal number placed, a reading not written down beforehand: {E['P6']['word_at_equal_number']} ({E['P6']['x_eq']:,} against at most {max(E['P6']['others_eq']):,}).", "",
           "## How to read it", "",
-          f"- **An estimate, not a bound.** If a real water that {T}'s model lacks showed up in {R} as often as a deposited one, and a wrong one as often as the floor, "
-          f"{rng_txt(est['random points'], '{:.0f}')}% of the comparable new waters would be real by the floor of random points and {rng_txt(est['random order'], '{:.0f}')}% by the floor of the random order. "
-          f"Neither \"if\" is tested: a water left out of a 2.4 A model is likely weaker than one that was built, which would make the estimate too low; nothing here says which way the floor errs.",
+          f"- **{share(rows['model|new']):.1f}% is the share seen in {R}, not the share that is real.** {R}'s water model is incomplete as well, so a new water it does not show is not thereby wrong. "
+          f"A water that was built at 2.4 A is nearly always in {R} ({share(rows['deposited internal waters']):.1f}%); how often {R} shows a water that was too weak to build at 2.4 A is not known. "
+          f"No rate on this page is a bound in either direction.",
           f"- **One pair of structures, in different states.** {rows['model|new']['n'] - rows['model|new']['comparable']:,} of the {rows['model|new']['n']:,} new waters cannot be compared "
-          f"({rows['model|new']['n'] - rows['model|new']['fitted']:,} because the surroundings do not fit, {rows['model|new']['fitted'] - rows['model|new']['comparable']:,} because an atom of {R} takes the place); nothing is said about them.",
+          f"({rows['model|new']['n'] - rows['model|new']['fitted']:,} because the surroundings do not fit, {rows['model|new']['fitted'] - rows['model|new']['comparable']:,} because an atom of {R} takes the place); nothing is said about them. "
+          f"That is {lost(rows['model|new']):.1f}% of them, against {rng_txt([lost(t) for t in draws(J, 'random points')])}% of the random new cavity points. "
+          f"A water that {R} has and {T} lacks may also be there in {R}'s state only; the two cases cannot be told apart here.",
           f"- **The carry.** The median fit rmsd of the comparable new waters is {J['fit']['rmsd_median_new_waters']} A. A deposited water of {T} carried to {R} and back lands "
           f"{J['fit']['there_and_back']['median']} A from where it started (median; 95% within {J['fit']['there_and_back']['p95']} A). The error of the carry lowers every row alike, the ceiling included.",
           f"- **Chains.** {J['chains']['pairs_target_to_ref']} chain pairs; {J['chains']['identical_residues_pct']}% of the {J['chains']['c_alpha_paired']:,} paired residues are identical.",
@@ -389,7 +401,7 @@ def cmd_check(a):
     Bm, mv, centre = made_up_pair(A)
     m, _ = X.match_chains(A, Bm)
     far = A["water"][np.linalg.norm(A["water"] - centre, axis=1) > 40.0]
-    near = A["water"][np.linalg.norm(A["water"] - centre, axis=1) <= 4.0]
+    near = centre + np.random.default_rng(11).normal(scale=1.5, size=(50, 3))  # made-up points in the middle of the region pushed out of shape
     ok, d, _, out, fitted = X.carry(A, Bm, m, far)
     err = float(np.abs(out[fitted] - mv(far)[fitted]).max())
     okn = X.carry(A, Bm, m, near)[4]
@@ -398,7 +410,7 @@ def cmd_check(a):
     say(bool(fitted.sum() > 100 and np.array_equal(fitted, itself) and err < 1e-6 and float(d[fitted].max()) < 1e-6 and not okn.any() and len(near) > 0
              and paired.mean() > 0.95 and (m[paired] == np.flatnonzero(paired)).all()),
         f"the carry on a made-up pair [the structure turned and moved as one body, one region pushed out of shape]: {int(fitted.sum()):,} of {len(far):,} waters away from that region land on their known place "
-        f"(largest error {err:.1e} A) and on their own water, the same waters that fit when the structure is carried onto itself; the {len(near)} waters inside the region are not carried; "
+        f"(largest error {err:.1e} A) and on their own water, the same waters that fit when the structure is carried onto itself; none of {len(near)} points in the middle of that region is carried; "
         f"{100 * paired.mean():.1f}% of the C-alpha atoms are paired, each with itself")
 
     # the real pair
@@ -410,12 +422,15 @@ def cmd_check(a):
     say(bool(tb["median"] < 0.1 and tb["p95"] < 0.5), f"there and back: {tb['n']:,} deposited waters of {a.target} carried to {a.ref_name} and back land {tb['median']} A from their start (median; 95% within {tb['p95']} A, largest {tb['max']} A)")
 
     # the tallies
-    T = list(J["rows"].values()) + list(J["tiers"].values()) + list(J["evidence"].values())
+    T = list(J["rows"].values()) + list(J["tiers"].values()) + list(J["evidence"].values()) + [t for x in J["cross"].values() for t in x.values()]
     adds = all(t["on"] + t["beside"] + t["none"] == t["comparable"] <= t["fitted"] <= t["n"] for t in T)
     lists = M5.outside_lists(L, J["seed"])
     parts = all(sum(J["rows"][f"{k}|{o}"]["n"] for o in OWN) == len(i) for k, i in lists.items())
-    tiers_add = all(sum(J[key][x][f] for x in J[key]) == J["rows"]["model|new"][f] for key in ("tiers", "evidence") for f in ("n", "comparable", "on", "beside", "none"))
-    say(bool(adds and parts and tiers_add), "tallies: on + beside + none = comparable <= fitted <= n in every row; the three classes of each list add up to the list; the tiers and the evidence classes each add up to the new waters")
+    F5 = ("n", "comparable", "on", "beside", "none")
+    tiers_add = all(sum(J[key][x][f] for x in J[key]) == J["rows"]["model|new"][f] for key in ("tiers", "evidence") for f in F5)
+    tiers_add &= all(sum(J["cross"][t][e][f] for e in EVID) == J["tiers"][t][f] for t in PR.TIERS for f in F5) and all(sum(J["cross"][t][e][f] for t in PR.TIERS) == J["evidence"][e][f] for e in EVID for f in F5)
+    say(bool(adds and parts and tiers_add), "tallies: on + beside + none = comparable <= fitted <= n in every row; the three classes of each list add up to the list; the tiers and the evidence classes each add up to the new waters, "
+        "and the cells of the tier-by-evidence table add up to both")
     xyz, wat = L["xyz"], D["water"]
     spaced = all(len(i) < 2 or float(cKDTree(xyz[i]).query(xyz[i], k=2)[0][:, 1].min()) >= MIN_SEP - 1e-9 for i in lists.values())
     in_pool = all(np.isin(lists[f"random order {j + 1}"], L["pool"]).all() for j in range(N_DRAWS))
@@ -452,9 +467,14 @@ def cmd_check(a):
              (falls([4, 3, 2, 1]), "holds"), (falls([4, 3, 3, 1]), "does not hold"), (falls([4, 2, 3, 1]), "does not hold"), (falls([1, 2]), "does not hold")]
     t0 = {"n": 10, "fitted": 9, "comparable": 8, "on": 2, "beside": 1, "none": 5}
     c0 = {"ok": np.array([1, 1, 1, 0, 1], bool), "fitted": np.array([1, 1, 1, 1, 1], bool), "d": np.array([1.0, 1.0001, 2.4, 0.1, 2.4001])}
-    say(bool(all(x == y for x, y in cases) and share(t0) == 25.0 and share(t0, "none") == 62.5 and abs(real_share(30.0, 60.0, 10.0) - 0.4) < 1e-12
-             and tally(c0) == {"n": 5, "fitted": 5, "comparable": 4, "on": 1, "beside": 2, "none": 1} and list(own_class(np.array([1.0, 1.0001, 2.4, 2.4001]))) == [0, 1, 1, 2]),
-        "words and counts [made-up cases]: above every draw (a tie and one draw above both fail), falls strictly (a tie and a rise fail), a share of the comparable points, the limits at 1 A and 2.4 A, the estimate between floor and ceiling")
+    mk = lambda on, comp=100: {"n": comp, "fitted": comp, "comparable": comp, "on": on, "beside": 0, "none": comp - on}  # noqa: E731
+    Jt = {"tiers": {"A": mk(50), "B": mk(10), "C": mk(9), "D": mk(0, 0)}, "rows": {f"random points {j + 1}|new": mk(x) for j, x in enumerate((10, 11, 12))}}
+    say(bool(all(x == y for x, y in cases) and share(t0) == 25.0 and share(t0, "none") == 62.5 and lost(t0) == 20.0
+             and tally(c0) == {"n": 5, "fitted": 5, "comparable": 4, "on": 1, "beside": 2, "none": 1} and list(own_class(np.array([1.0, 1.0001, 2.4, 2.4001]))) == [0, 1, 1, 2]
+             and tiers_under(Jt, "random points") == ["C"] and [names(v) for v in ([], ["D"], ["C", "D"], ["B", "C", "D"])] == ["none", "tier D", "tiers C and D", "tiers B, C and D"]
+             and rng_txt([7.04, 6.96]) == "7.0" and rng_txt([7.04, 7.06]) == "7.0-7.1"),
+        "words and counts [made-up cases]: above every draw (a tie and one draw above both fail), falls strictly (a tie and a rise fail), a share of the comparable points, the limits at 1 A and 2.4 A, "
+        "a tier below every draw of a floor (a tie with the lowest draw and an empty tier are not below), a range that prints as one number is printed once")
     Jm = json.loads(json.dumps(J))
     Jm["rows"]["model|new"] = dict(Jm["rows"]["model|new"], on=1, beside=0, none=Jm["rows"]["model|new"]["comparable"] - 1)
     low = lead_sentence(Jm, expectations(Jm))
@@ -515,14 +535,10 @@ def cmd_check(a):
         c0, c1 = share(J["rows"]["deposited internal waters"]), share(Js["rows"]["deposited internal waters"])
         broken(f"{a.ref_name}'s waters moved by 3 A: the ceiling falls from {c0:.1f}% to {c1:.1f}% and the new waters from {s0:.1f}% to {s1:.1f}%",
                ["the counts differ"] if (c1 < 0.5 * c0 and Js["rows"] != J["rows"]) else [])
-        try:
-            Jw = compute(a, D, swap=True)
-            cw = share(Jw["rows"]["deposited internal waters"])
-            broken(f"the atom pairing of the other direction used for the carry: {Jw['rows']['deposited internal waters']['comparable']:,} deposited internal waters comparable "
-                   f"(with the right pairing {J['rows']['deposited internal waters']['comparable']:,})", ["the counts differ"] if Jw["rows"] != J["rows"] and Jw["rows"]["deposited internal waters"]["comparable"] < 0.5 * J["rows"]["deposited internal waters"]["comparable"] else [])
-            del cw
-        except Exception as e:  # a pairing that cannot be used at all is caught as well
-            broken("the atom pairing of the other direction used for the carry", [f"{type(e).__name__}: {e}"])
+        Jw = compute(a, D, swap=True)
+        broken(f"the atom pairing of the other direction used for the carry: {Jw['rows']['deposited internal waters']['comparable']:,} deposited internal waters comparable "
+               f"(with the right pairing {J['rows']['deposited internal waters']['comparable']:,})",
+               ["the counts differ"] if Jw["rows"] != J["rows"] and Jw["rows"]["deposited internal waters"]["comparable"] < 0.5 * J["rows"]["deposited internal waters"]["comparable"] else [])
         print("broken copies not caught: " + (", ".join(missed) if missed else "none"))
     print("PASS" if not fails and not missed else "FAIL")
     sys.exit(0 if not fails and not missed else 1)
