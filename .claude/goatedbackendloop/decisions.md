@@ -257,3 +257,9 @@
 - Source: assumption, unconfirmed (follows the brief's rule that nothing is adopted or dropped on P1, C1, P2)
 - Revisit if: the group wants, for the manuscript's argument, a list that owes nothing to Dowser's energy; then the no-energy list is the one to cite.
 
+### D-37 · Next task: gradient boosting as the first stage (2026-12-18)
+- Decision: T-15 swaps the 4-node network of the first stage for gradient boosting, everything else identical (the same training points with the final labels, the same validation blocks and seeds, the same candidates, placement and second-stage recipe), and judges it with the evidence tally at the same number of placed waters. The final list is not replaced by this task: if the pre-registered rule is met the boosted list is proposed and the switch is the owner's decision.
+- Why: on the manuscript's own test (T-13) boosting reached 90.1% from the 70 inputs where the 4-node network reached 84.8% (92.9% against 90.9% with 75 inputs), so the 4-node network leaves information in its inputs unused; whether that carries over to waters found after placement was never tested. The site table, wires and a model for a new structure (backlog 19, 20) are better built once from the best list.
+- Alternatives considered: the site table, viewer files and water wires from the Complex-I-only list (backlog 19); a model for a new Complex I structure (backlog 20); stopping.
+- Source: auto-picked, no answer in 15 min (Q-17, asked 01:46 UTC, deadline 02:01 UTC)
+- Revisit if: the user picks another next step; work done by then stays in the branch.
