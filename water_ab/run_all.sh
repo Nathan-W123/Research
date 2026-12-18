@@ -149,5 +149,10 @@ python scripts/model5.py check --tamper --equiv all --rebuild 7R44 --ci-dir "$CI
 #   python scripts/missed.py run --ci-dir "$CI_DIR"
 #   python scripts/missed.py check --tamper --ci-dir "$CI_DIR"
 
-# 13. the tables of README.md, between its two marker lines
+# 13. where the waters of step 12 sit in 7R44: subunit, nearest residues, links in the network of titratable side chains and deposited waters,
+#     a file for PyMOL (about a minute; the check with its broken copies about 25 minutes): results_cionly/where/where.md
+#   python scripts/where.py run --ci-dir "$CI_DIR"
+#   python scripts/where.py check --tamper --ci-dir "$CI_DIR"
+
+# 14. the tables of README.md, between its two marker lines
 python scripts/ci_only.py readme
