@@ -41,4 +41,5 @@ Request: Q-16 auto-picked at its deadline (2026-12-18 00:16 UTC, D-35): a second
 - "Shared within 1 A" needed a second radius and a same-method yardstick to mean anything (F3); L-24 extended.
 - An unplanned table (quarters by rank) was added after seeing C1. It is labelled as not written down beforehand in the md and the README.
 ## Pending question
+- Q-17 · asked 2026-12-18 01:46 UTC · What next after T-14? · options: (1) backlog 23, a stronger first stage (gradient boosting in place of the 4-node network in the placement pipeline) (Recommended); (2) backlog 19, site table, viewer files and water wires from the Complex-I-only list; (3) backlog 20, a model for a new Complex I structure; (4) done for now · recommended: 1 · deadline 02:01 UTC · wake-up trig_013McsxFNjWM4vpMniZ4mwET
 ## Handoff
