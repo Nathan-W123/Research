@@ -199,6 +199,44 @@ So the final list stays the final list. The no-energy list shows that the result
 
 All tables: [results_cionly/independent/independent.md](results_cionly/independent/independent.md).
 
+## A stronger first stage: gradient boosting
+
+How much does the 4-node network leave unused? One thing was changed: gradient boosting stands in for the network at the first stage, with the network's training points, validation blocks and seeds, and with settings that were not tuned ([`scripts/boost1.py`](scripts/boost1.py)). Each pipeline was trained twice from scratch, with other seeds and other refits, so a row with two numbers shows its own noise. A difference counts as clear only if both runs of one pipeline beat both runs of the other and at least four of five structures move that way. The predictions and this rule were committed before any boosted score existed (commit `2324fde`). Every list holds 13,323 waters.
+
+| | deposited internal waters found | map waters found | new waters on a density peak (chance) |
+|---|---|---|---|
+| **First stage alone** | | | |
+| 4-node network, 75 inputs (two runs) | 64.0%, 64.2% | 32.0%, 31.0% | 22.6%, 21.7% (10%) |
+| gradient boosting, 75 inputs (two runs) | 66.5%, 66.1% | 30.8%, 30.6% | 22.7%, 22.8% (10%) |
+| 64-32 network, 75 inputs | 63.3% | 31.1% | 21.8% (11%) |
+| 4-node network, 70 inputs | 47.2% | 25.6% | 16.0% (10%) |
+| 64-32 network, 70 inputs | 48.3% | 26.1% | 16.7% (11%) |
+| gradient boosting, 70 inputs | 63.8% | 29.8% | 21.5% (11%) |
+| gradient boosting, only the 30 distance and angle numbers of the 70 | 40.1% | 22.6% | 13.9% (11%) |
+| gradient boosting, only the 40 name numbers of the 70 | 38.6% | 18.1% | 12.2% (7%) |
+| 4-node network, 70 + 4 inputs (no Dowser energy) | 56.5% | 28.2% | 19.2% (10%) |
+| gradient boosting, 70 + 4 inputs (no Dowser energy) | 64.8% | 31.0% | 22.2% (11%) |
+| **First and second stage** | | | |
+| final list: 4-node network + second stage (two runs) | 71.2%, 71.0% | 33.9%, 34.6% | 25.1%, 25.2% (10%) |
+| boosted list: gradient boosting + second stage (two runs) | 72.8%, 71.8% | 34.9%, 34.5% | 25.7%, 25.4% (10%) |
+| boosted list, second stage trained on shuffled labels | 65.5% | 30.4% | 22.6% (10%) |
+| no-energy list: 4-node network + second stage | 69.6% | 33.6% | 24.3% (11%) |
+| no-energy list with gradient boosting + second stage | 71.9% | 33.4% | 24.6% (10%) |
+
+- **The network reads little from the 70 inputs.** From the 70 inputs alone, boosting finds 63.8% of the deposited internal waters. The 4-node network finds 47.2% and a 64-32 network 48.3%, so a wider network does not help.
+- **Neither half of the 70 inputs is enough alone.** Boosting finds 40.1% from the 30 distance and angle numbers and 38.6% from the 40 numbers that encode the neighbours' atom and residue names, against 63.8% from both. A likely reason why the network gets less out of them, not tested here: each name enters as the cosine and sine of an index number, which a tree can single out and a small network cannot. No prediction was made for these two rows.
+- **The physics inputs matter far less to a model that reads the 70 inputs well.** They add 16.8 points to the network's first stage and 2.7 to boosting's. Without Dowser's energy, boosting finds 64.8% at the first stage (network: 56.5%) and 71.9% with the second stage (network: 69.6%; one run each). That is level with the final list, except in 6YJ4 (52.9% against 63.2%).
+- **First stage with all 75 inputs: about 2 points more.** Boosting finds 66.5% and 66.1%, the network 64.0% and 64.2%. It is higher in only 3 of 5 structures, so the prediction as written does not hold, and it finds fewer map waters at this stage (30.8% and 30.6% against 32.0% and 31.0%).
+- **Whole pipeline: about 1 point more.** The boosted list finds 72.8% and 71.8%, the final list 71.2% and 71.0%: higher in 4 of 5 structures, lower in 6YJ4 (61.2% against 64.1%). Map waters found do not differ clearly (34.9% and 34.5% against 33.9% and 34.6%). The second stage, itself gradient boosting on the same inputs, already recovers most of what the network misses.
+- **The boosted pipeline varies more between runs:** 0.9 points on deposited waters against 0.1 for the final pipeline.
+- **Mostly the same sites.** 83.9% of the final list's waters have a boosted-list water within 1 Å and 96.5% within 2.4 Å. The final pipeline against its own retraining: 90.1% and 98.3%.
+
+By the rule set beforehand the boosted list qualifies as the new final list. It has **not** been switched: that is the group's decision. For it: about 1 point more deposited waters found, with no loss on the evidence columns. Against it: the evidence is thin (with two runs per pipeline, "both above both" alone turns up one time in six when there is no difference), the gain is small and less steady from run to run, every later analysis of this README would have to be redone, and a boosted first stage is not a neural network, which is what the manuscript describes. The boosted list's files are in `results_cionly/waters/` (`*_boost*`).
+
+The larger result is the first bullet: 17 points separate boosting from the network on the same 70 inputs, far beyond the noise. A network that gets the atom and residue names in a form it can read (one input per name, or a learned embedding) may close much of that gap and stay a network. That has not been tested.
+
+All tables: [results_cionly/boost/boost.md](results_cionly/boost/boost.md).
+
 ## How it works
 
 1. **Candidate points.** A 0.5 Å grid is laid over the structure. A candidate is a buried grid point (more than 3.5 Å below the surface) at least 2.4 Å from every atom.
@@ -212,7 +250,7 @@ All tables: [results_cionly/independent/independent.md](results_cionly/independe
 
 ## The water list
 
-`results_cionly/waters/` holds the final list and the no-energy list: every structure's waters placed by networks that never saw that structure.
+`results_cionly/waters/` holds the final list, the no-energy list and the boosted list: every structure's waters placed by networks that never saw that structure.
 
 | File | Content |
 |---|---|
@@ -220,6 +258,7 @@ All tables: [results_cionly/independent/independent.md](results_cionly/independe
 | `complex1_waters.csv` | One row per water: structure, rank, p, order score (q × p), coordinates, class, density peak (1 = an unexplained peak within 1 Å), which other structures model a water there, distance to the nearest deposited water and atom, nearest residue. Last two columns: `no_energy_rank`, the rank of the no-energy list's water within 1 Å (empty: none that close), and `no_energy_dist`, the distance to that list's nearest water (1–2.4 Å: the same site on another grid point). |
 | `waters.json` | Counts per structure and class. |
 | `<ID>_waters_no_energy.pdb`, `complex1_waters_no_energy.csv`, `waters_no_energy.json` | The same for the no-energy list ([above](#a-second-list-without-dowsers-energy)); its last two columns are `final_rank` and `final_dist`. |
+| `<ID>_waters_boost.pdb`, `complex1_waters_boost.csv`, `waters_boost.json` | The same for the boosted list ([above](#a-stronger-first-stage-gradient-boosting)): 15,795 waters, with `final_rank` and `final_dist`. Not the final list. |
 
 The final list holds every water placed at p ≥ 0.5 (17,387 over the five structures). Rank orders them; a shorter list is the top of this one. Positions are 0.5 Å grid points, not refined coordinates. The tables of this README use the first 13,323 waters of each list (8OM1 2,706, 7O71 2,730, 7R44 2,516, 7ZMB 2,638, 6YJ4 2,733); the partner columns cover the whole lists (13,863 waters have a partner within 1 Å).
 
@@ -244,6 +283,7 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 | `scripts/paper_test.py` | The manuscript's own test, rebuilt (points made its way, both networks trained and tested on them). |
 | `scripts/energy_input.py` | Dowser energy as an input: accuracy, independence, bias. |
 | `scripts/independent.py` | The final list and the no-energy list read against each other. |
+| `scripts/boost1.py` | Gradient boosting in place of the network at the first stage; both pipelines trained twice for the noise level. |
 | `scripts/evaluate.py`, `followup.py`, `position.py` | Functions the scripts above share (placement, ensemble, second-stage inputs). |
 
 `python scripts/ci_only.py selfcheck` checks the rule "nothing of the held-out structure enters training" at each step:
@@ -254,6 +294,8 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 - every stored second stage (the final one, its second set of refits, the variant not kept and the no-energy one) is fitted again for each of the five structures, with made-up waters in place of the structure's own, and must give the stored scores and list;
 - the inputs of the no-energy list's first and second stage must stay the same when the Dowser energies of a structure are shuffled among its points, and its second stage, fitted again with the energies of all five structures shuffled, must give the stored scores and list;
 - every stored list is rebuilt from the stored scores, and the tally is run on a made-up structure.
+
+`python scripts/boost1.py selfcheck` does the same for the boosted models: each one's training and validation points are recomputed and held against the record of the network with the same fold and seed, stored scores and second-stage lists are fitted again from the stored files, and broken copies (a model that has seen the held-out structure, scores of another fold's model) must be rejected.
 
 Each check is also run on a broken copy that it must reject (a network held against another fold's training set, weights of another fold, a second stage that has seen the held-out structure, for 8OM1 and for 6YJ4; the 75-input list's inputs and second stage, which do change when the energies are shuffled).
 
@@ -269,6 +311,7 @@ Each check is also run on a broken copy that it must reject (a network held agai
 
 ## Limits
 
+- **Noise level.** Trained again from scratch, the final pipeline finds 71.2% and 71.0% of the deposited waters and 33.9% and 34.6% of the map waters. Differences of that size between rows of this README mean nothing; most rows were trained once.
 - **Small data.** Five structures of three lineages (mammal, *Y. lipolytica*, *C. thermophilum*). The other four always include a relative of the held-out structure, except for 7ZMB.
 - **Most new waters are unconfirmed.** A density peak supports about a quarter of them. The rest may be real waters below the peak cut, or wrong.
 - **One number has seen every structure.** The peak-height cut (0.4) was chosen once from all five maps and deposited models. It enters the label cleaning and the map-water columns.

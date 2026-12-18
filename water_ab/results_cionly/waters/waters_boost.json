@@ -1,0 +1,64 @@
+{
+ "list": "stage2:stage2_v2.hgb_rest",
+ "also": "stage2:stage2_v2_rest",
+ "classes": [
+  "deposited",
+  "beside a deposited water",
+  "new: density peak",
+  "new: other structure",
+  "new: no evidence"
+ ],
+ "h_min": 0.4,
+ "structures": {
+  "8OM1": {
+   "placed": 3201,
+   "deposited": 1242,
+   "beside a deposited water": 814,
+   "new: density peak": 165,
+   "new: other structure": 50,
+   "new: no evidence": 930,
+   "also in the final list": 2640,
+   "within 2.4 A of a water of the final list": 3132
+  },
+  "7O71": {
+   "placed": 3177,
+   "deposited": 770,
+   "beside a deposited water": 496,
+   "new: density peak": 543,
+   "new: other structure": 127,
+   "new: no evidence": 1241,
+   "also in the final list": 2660,
+   "within 2.4 A of a water of the final list": 3096
+  },
+  "7R44": {
+   "placed": 2958,
+   "deposited": 522,
+   "beside a deposited water": 264,
+   "new: density peak": 546,
+   "new: other structure": 324,
+   "new: no evidence": 1302,
+   "also in the final list": 2450,
+   "within 2.4 A of a water of the final list": 2901
+  },
+  "7ZMB": {
+   "placed": 3198,
+   "deposited": 681,
+   "beside a deposited water": 649,
+   "new: density peak": 225,
+   "new: other structure": 154,
+   "new: no evidence": 1489,
+   "also in the final list": 2691,
+   "within 2.4 A of a water of the final list": 3144
+  },
+  "6YJ4": {
+   "placed": 3261,
+   "deposited": 129,
+   "beside a deposited water": 223,
+   "new: density peak": 714,
+   "new: other structure": 423,
+   "new: no evidence": 1772,
+   "also in the final list": 2746,
+   "within 2.4 A of a water of the final list": 3195
+  }
+ }
+}

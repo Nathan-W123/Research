@@ -31,11 +31,16 @@ done
 python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_v2 --splits ci_only --archs h4 h64-32 --inputs A B
 python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_v2 --splits ci_only --archs h4 --inputs Apdab   # no Dowser energy: for the second list (step 7)
 python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_v2pair --splits ci_pair --archs h4 --inputs B Apdab   # two held out: for the second stage
+S2="--seeds 1034 1035 1036 1037 1038"                                             # the networks trained again with other seeds: the noise level (step 8)
+python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_v2 --splits ci_only --archs h4 --inputs B $S2
+python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_v2pair --splits ci_pair --archs h4 --inputs B $S2
 python scripts/ci_only.py score --runs data/runs_cionly_v0 --name v0 --inputs A B Ae Ap Ad Aa Ab Apdab
 for v in v1 v3; do python scripts/ci_only.py score --runs data/runs_cionly_$v --name $v --inputs B; done
 python scripts/ci_only.py score --runs data/runs_cionly_v2 --name v2 --inputs A B --archs h4 h64-32
 python scripts/ci_only.py score --runs data/runs_cionly_v2 --name v2 --inputs Apdab --archs h4
 python scripts/ci_only.py score --runs data/runs_cionly_v2pair --split ci_pair --name v2pair --inputs B Apdab --archs h4
+python scripts/ci_only.py score --runs data/runs_cionly_v2 --name v2 --inputs B --archs h4.s2                       # .s2 = the second set of seeds
+python scripts/ci_only.py score --runs data/runs_cionly_v2pair --split ci_pair --name v2pair --inputs B --archs h4.s2
 
 # 4. second stage, trained on Complex I only, and its shuffled-label controls (about 25 minutes)
 python scripts/ci_only.py stage2 --name v2
@@ -59,7 +64,21 @@ python scripts/energy_input.py selfcheck
 python scripts/independent.py run                                                 # -> results_cionly/independent/
 python scripts/independent.py selfcheck
 
-# 8. the manuscript's own test: points made its way, both networks trained and tested on them (about 45 minutes)
+# 8. a stronger first stage: gradient boosting in place of the 4-node network; both pipelines trained twice for the noise level (about 45 minutes).
+#    Run the commands one after another: each uses every CPU. The final list is not changed.
+python scripts/boost1.py fit --inputs B Apdab                                     # -> data/cionly/scores/v2_<inputs>_hgb.npz, v2pair_...
+python scripts/boost1.py fit --inputs A Ag An --splits ci_only                    # 70 inputs; their distances and angles only; their names only
+python scripts/boost1.py fit --inputs B --seed-set 2
+python scripts/ci_only.py stage2 --name v2 --arch hgb --targets rest              # the boosted list
+python scripts/ci_only.py stage2 --name v2 --arch hgb --targets rest --shuffle
+python scripts/ci_only.py stage2 --name v2 --arch hgb --first Apdab --targets rest
+python scripts/ci_only.py stage2 --name v2 --arch h4.s2 --targets rest --seed0 5  # run 2 of the final pipeline
+python scripts/ci_only.py stage2 --name v2 --arch hgb.s2 --targets rest --seed0 5 # run 2 of the boosted pipeline
+python scripts/boost1.py run                                                      # -> results_cionly/boost/
+python scripts/ci_only.py waters --name v2 --arch hgb --ci-dir "$CI_DIR" --list stage2:stage2_v2.hgb_rest --also stage2:stage2_v2_rest --also-name final --suffix _boost
+python scripts/boost1.py selfcheck
+
+# 9. the manuscript's own test: points made its way, both networks trained and tested on them (about 45 minutes)
 python scripts/paper_test.py build --ci-dir "$CI_DIR"                             # needs the group's cavity files in CI_DIR
 python scripts/paper_test.py run
 python scripts/paper_test.py stored                                               # the stored networks of step 3 on the same points
@@ -67,5 +86,5 @@ python scripts/paper_test.py boost --ci-dir "$CI_DIR"                           
 python scripts/paper_test.py report --ci-dir "$CI_DIR"                            # -> results_cionly/paper_test/
 python scripts/paper_test.py selfcheck --ci-dir "$CI_DIR"
 
-# 9. the tables of README.md, between its two marker lines
+# 10. the tables of README.md, between its two marker lines
 python scripts/ci_only.py readme

@@ -45,7 +45,7 @@ import mapcheck as MC  # noqa: E402
 import xstruct as XS  # noqa: E402
 from evaluate import MATCH_R, nms_accept  # noqa: E402
 from followup import MIN_SEP, ens_p, greedy, margin, sig  # noqa: E402
-from train import CI_IDS, PHYS, SEEDS, block_validation, inputs, load_points, load_xyz  # noqa: E402
+from train import ARCHS, CI_IDS, PHYS, SEEDS, block_validation, inputs, load_points, load_xyz  # noqa: E402
 
 N_POOL = 60000   # isolated cavity points per structure behind the chance levels (as mapcheck.py)
 T_MIN = 0.05     # placed lists are kept down to this probability, so that two lists can be cut to the same length
@@ -56,6 +56,7 @@ VARIANTS = {"v1": "empty points replaced where another training structure models
             "v2": "v1, and the waters of the other training structures added as waters",
             "v3": "v2, and the map waters of the own map added as waters"}
 K_WATER, K_CARRIED, K_MAP, K_RANDOM, K_NEAR = 0, 1, 2, 10, 12  # `kind` of a training point
+SEEDS2 = [s + len(SEEDS) for s in SEEDS]  # a second, disjoint set of seeds: the whole pipeline trained again, for the noise level (boost1.py)
 HELD = [(c,) for c in CI_IDS] + [(c, c2) for i, c in enumerate(CI_IDS) for c2 in CI_IDS[i + 1:]]  # folds of train.py: ci_only, then ci_pair
 fold_name = "_".join
 
@@ -226,6 +227,14 @@ def cmd_build(a):
 
 
 # ----------------------------------------------------------------------------- scores and placement
+def arch_seeds(tag):
+    """the model tag of a score file -> (model, its seeds): h4, h64-32 (networks of train.py), hgb (gradient boosting, boost1.py);
+    <model>.s2 = the same model trained with the second set of seeds"""
+    arch, _, s = tag.partition(".s")
+    assert s in ("", "2"), tag
+    return arch, SEEDS2 if s else SEEDS
+
+
 def model(runs, split, fold, which, arch, seed):
     import keras
     base = os.path.join(runs, split, fold, f"{which}_{arch}_s{seed}")
@@ -238,10 +247,11 @@ def cmd_score(a):
     os.makedirs(os.path.join(a.work, "scores"), exist_ok=True)
     folds = [f for f in json.load(open(os.path.join(a.runs, "folds.json"))) if f["split"] == a.split]
     for which in a.inputs:
-        for arch in a.archs:
+        for tag in a.archs:
+            arch, seeds = arch_seeds(tag)
             out, worst = {}, 0.0
             for f in folds:
-                mods = [model(a.runs, a.split, f["fold"], which, arch, seed) for seed in SEEDS]
+                mods = [model(a.runs, a.split, f["fold"], which, arch, seed) for seed in seeds]
                 for pid in f["test"]:
                     assert pid not in f["train"]
                     c = np.load(os.path.join(a.features, f"{pid}_candidates.npz"))
@@ -254,8 +264,8 @@ def cmd_score(a):
                         M.append(margin(Z, d["mu"], d["sd"], W))
                     out[pid if len(f["test"]) == 1 else f"{pid}@{f['fold']}"] = np.stack(M).astype(np.float32)
             assert worst < 1e-4, worst
-            np.savez(os.path.join(a.work, "scores", f"{a.name}_{which}_{arch}.npz"), **out)
-            print(f"{a.name} {which} {arch}: {len(out)} structure x fold sets scored (forward pass within {worst:.1e} of the saved predictions)", flush=True)
+            np.savez(os.path.join(a.work, "scores", f"{a.name}_{which}_{tag}.npz"), **out)
+            print(f"{a.name} {which} {tag}: {len(out)} structure x fold sets scored (forward pass within {worst:.1e} of the saved predictions)", flush=True)
 
 
 def placed_list(xyz, p):
@@ -302,15 +312,16 @@ def stage2_rows(a, PO, pid, m, wat, which="B"):
     return pool, stage2_inputs(PO, P, m, pool, which), lab
 
 
-def stage2_file(name, target, first="B", shuffle=False, seed0=0):
-    """stage2_<labels>[-<first stage's inputs, if not B>]_<target>[_shuffled][_s<first refit seed>].npz"""
-    return f"stage2_{name}{'' if first == 'B' else '-' + first}_{target}{'_shuffled' if shuffle else ''}{f'_s{seed0}' if seed0 else ''}.npz"
+def stage2_file(name, target, first="B", shuffle=False, seed0=0, arch="h4"):
+    """stage2_<labels>[-<first stage's inputs, if not B>][.<first stage's model tag, if not h4>]_<target>[_shuffled][_s<first refit seed>].npz"""
+    return f"stage2_{name}{'' if first == 'B' else '-' + first}{'' if arch == 'h4' else '.' + arch}_{target}{'_shuffled' if shuffle else ''}{f'_s{seed0}' if seed0 else ''}.npz"
 
 
 def stage2_first(tag):
-    """(labels, first stage's input code) of a stage2 file's tag"""
-    nm, _, inp = tag.split("_")[0].partition("-")
-    return nm, inp or "B"
+    """(labels, first stage's input code, first stage's model tag) of a stage2 file's tag"""
+    head, _, arch = tag.split("_")[0].partition(".")
+    nm, _, inp = head.partition("-")
+    return nm, inp or "B", arch or "h4"
 
 
 def stage2_data(a, PO, E, outer, nested, T, wat_T=None, leak=False, which="B"):
@@ -359,7 +370,7 @@ def cmd_stage2(a):
             out[target].update({f"{T}|i": acc, f"{T}|s": sc, f"{T}|pool": pool, f"{T}|q": q.astype(np.float32)})
             print(T, target, "rows", n_rows, "waters", n_wat, "placed", len(acc), flush=True)
     for target in a.targets:  # refits other than the first set (--seed0) are stored beside it
-        np.savez_compressed(os.path.join(a.work, stage2_file(a.name, target, a.first, a.shuffle, a.seed0)), **out[target])
+        np.savez_compressed(os.path.join(a.work, stage2_file(a.name, target, a.first, a.shuffle, a.seed0, a.arch)), **out[target])
 
 
 def lists_from_stage2(path):
@@ -569,10 +580,11 @@ def cmd_waters(a):
             if L2 is not None:
                 mine[-1][col2] = int(i2[i]) + 1 if d2[i] <= PARTNER_R else ""
                 mine[-1][col3] = f"{d2[i]:.2f}"
-        notes = [f"Waters placed in {pid} by the water-site network trained on the other four Complex I structures only" + ("" if a.first == "B" else " (no Dowser energy among its inputs)")
+        net = arch_seeds(a.arch)[0] in ARCHS  # a network of train.py; else gradient boosting (boost1.py)
+        notes = [f"Waters placed in {pid} by " + ("the water-site network" if net else "gradient boosting in place of the water-site network,") + " trained on the other four Complex I structures only" + ("" if a.first == "B" else " (no Dowser energy among its inputs)")
                  + ". Same coordinate frame as the deposited model.",
                  "Positions are points of the 0.5 A search grid, not refined coordinates.",
-                 "Residue number = rank within the structure (order of placement" + (", by the second stage's score" if S2 is not None else "") + "). Occupancy = network probability.",
+                 "Residue number = rank within the structure (order of placement" + (", by the second stage's score" if S2 is not None else "") + "). Occupancy = " + ("network" if net else "first-stage") + " probability.",
                  "B-factor = class: " + "; ".join(f"{b:.0f} {c}" for b, c in zip(B_CODE, CLASSES)) + "."]
         out = ["REMARK   " + t for note in notes for t in textwrap.wrap(note, 70)]
         out += ["HETATM%5d  O   HOH %s%4d    %8.3f%8.3f%8.3f%6.2f%6.2f           O" % (n % 100000, W_CHAIN, n, *xa[n - 1], min(float(p[n - 1]), 1.0), B_CODE[cls[n - 1]])
@@ -1017,7 +1029,10 @@ def cmd_selfcheck(a):
     # 4b. stored scores: a sample of every score file against a forward pass from the weight files
     cand, rng, wrong = {}, np.random.default_rng(0), None
     for sf in sorted(glob.glob(os.path.join(a.work, "scores", "*.npz"))):
-        name, which, arch = os.path.basename(sf)[:-4].split("_")
+        name, which, tag = os.path.basename(sf)[:-4].split("_")
+        arch, seeds = arch_seeds(tag)
+        if arch not in ARCHS:  # not a network of train.py: gradient boosting, fitted again from its training sets by boost1.py selfcheck
+            continue
         runs, split = os.path.join(os.path.dirname(a.runs), f"runs_cionly_{name}"), "ci_pair" if name.endswith("pair") else "ci_only"
         S, worst = np.load(sf), 0.0
         for key in S.files:
@@ -1028,11 +1043,11 @@ def cmd_selfcheck(a):
                 cand[pid] = (pick, c["X"][pick], c["phys"][pick])
             pick, X, phys = cand[pid]
             Z, M = inputs(X, phys, which), S[key][:, pick]
-            for k, seed in enumerate(SEEDS):
+            for k, seed in enumerate(seeds):
                 d, W = model(runs, split, fold, which, arch, seed)
                 worst = max(worst, float(np.abs(margin(Z, d["mu"], d["sd"], W) - M[k]).max()))
             if wrong is None and split == "ci_only":  # broken copy: the same scores against the weights of another fold
-                d, W = model(runs, split, next(c for c in CI_IDS if c != fold), which, arch, SEEDS[0])
+                d, W = model(runs, split, next(c for c in CI_IDS if c != fold), which, arch, seeds[0])
                 wrong = float(np.abs(margin(Z, d["mu"], d["sd"], W) - M[0]).max())
         say(f"scores {os.path.basename(sf)[:-4]}: forward pass from the weight files, 2,000 points per structure", worst < 5e-3, f"largest difference {worst:.1e}")
     if wrong is not None:
@@ -1042,7 +1057,7 @@ def cmd_selfcheck(a):
     lists = {}
     for f in sorted(glob.glob(os.path.join(a.work, "stage2_*.npz"))):
         z, tag = np.load(f), os.path.basename(f)[len("stage2_"):-4]
-        P = np.load(os.path.join(a.work, "scores", "%s_%s_%s.npz" % (*stage2_first(tag), a.arch)))
+        P = np.load(os.path.join(a.work, "scores", "%s_%s_%s.npz" % stage2_first(tag)))
         bad = []
         for T in CI_IDS:
             xyz, p = ER.cand[T]["xyz"], ens_p(P[T])
@@ -1143,7 +1158,7 @@ if __name__ == "__main__":
     ap.add_argument("--suffix", default="", help="waters: suffix of the output file names")
     ap.add_argument("--final-stage2", action="store_true", help="report: the second stage is part of the final pipeline (drawn in the figure)")
     ap.add_argument("--labels", default="v2", help="label variant whose waters the second stage is trained on")
-    ap.add_argument("--arch", default="h4")
+    ap.add_argument("--arch", default="h4", help="stage2, waters: model tag of the first stage (h4; hgb = gradient boosting, boost1.py; <tag>.s2 = second set of seeds)")
     ap.add_argument("--targets", nargs="*", default=["beside", "rest"], help="second stage: a water against the points beside one / against every other point")
     ap.add_argument("--refits", type=int, default=5)
     ap.add_argument("--seed0", type=int, default=0, help="second stage: first refit seed (5: a second, disjoint set of five refits)")
