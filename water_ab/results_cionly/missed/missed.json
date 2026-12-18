@@ -195,6 +195,78 @@
    "beside": 744,
    "none": 1553
   },
+  "matched points 1|on a deposited water": {
+   "n": 0,
+   "fitted": 0,
+   "comparable": 0,
+   "on": 0,
+   "beside": 0,
+   "none": 0
+  },
+  "matched points 1|beside a deposited water": {
+   "n": 0,
+   "fitted": 0,
+   "comparable": 0,
+   "on": 0,
+   "beside": 0,
+   "none": 0
+  },
+  "matched points 1|new": {
+   "n": 2355,
+   "fitted": 2334,
+   "comparable": 2171,
+   "on": 244,
+   "beside": 861,
+   "none": 1066
+  },
+  "matched points 2|on a deposited water": {
+   "n": 0,
+   "fitted": 0,
+   "comparable": 0,
+   "on": 0,
+   "beside": 0,
+   "none": 0
+  },
+  "matched points 2|beside a deposited water": {
+   "n": 0,
+   "fitted": 0,
+   "comparable": 0,
+   "on": 0,
+   "beside": 0,
+   "none": 0
+  },
+  "matched points 2|new": {
+   "n": 2366,
+   "fitted": 2348,
+   "comparable": 2187,
+   "on": 256,
+   "beside": 861,
+   "none": 1070
+  },
+  "matched points 3|on a deposited water": {
+   "n": 0,
+   "fitted": 0,
+   "comparable": 0,
+   "on": 0,
+   "beside": 0,
+   "none": 0
+  },
+  "matched points 3|beside a deposited water": {
+   "n": 0,
+   "fitted": 0,
+   "comparable": 0,
+   "on": 0,
+   "beside": 0,
+   "none": 0
+  },
+  "matched points 3|new": {
+   "n": 2366,
+   "fitted": 2343,
+   "comparable": 2201,
+   "on": 266,
+   "beside": 842,
+   "none": 1093
+  },
   "deposited internal waters": {
    "n": 535,
    "fitted": 525,
@@ -378,6 +450,462 @@
    }
   }
  },
+ "by_evidence": {
+  "model": {
+   "a peak in the own map and a water in another structure": {
+    "n": 255,
+    "fitted": 249,
+    "comparable": 243,
+    "on": 200,
+    "beside": 34,
+    "none": 9
+   },
+   "a peak in the own map only": {
+    "n": 242,
+    "fitted": 241,
+    "comparable": 228,
+    "on": 110,
+    "beside": 70,
+    "none": 48
+   },
+   "a water in another structure only": {
+    "n": 315,
+    "fitted": 313,
+    "comparable": 296,
+    "on": 145,
+    "beside": 90,
+    "none": 61
+   },
+   "neither": {
+    "n": 1554,
+    "fitted": 1538,
+    "comparable": 1437,
+    "on": 249,
+    "beside": 396,
+    "none": 792
+   }
+  },
+  "first stage": {
+   "a peak in the own map and a water in another structure": {
+    "n": 229,
+    "fitted": 222,
+    "comparable": 214,
+    "on": 167,
+    "beside": 37,
+    "none": 10
+   },
+   "a peak in the own map only": {
+    "n": 244,
+    "fitted": 243,
+    "comparable": 227,
+    "on": 121,
+    "beside": 67,
+    "none": 39
+   },
+   "a water in another structure only": {
+    "n": 320,
+    "fitted": 320,
+    "comparable": 310,
+    "on": 149,
+    "beside": 99,
+    "none": 62
+   },
+   "neither": {
+    "n": 1584,
+    "fitted": 1570,
+    "comparable": 1467,
+    "on": 207,
+    "beside": 449,
+    "none": 811
+   }
+  },
+  "random order 1": {
+   "a peak in the own map and a water in another structure": {
+    "n": 123,
+    "fitted": 122,
+    "comparable": 118,
+    "on": 88,
+    "beside": 22,
+    "none": 8
+   },
+   "a peak in the own map only": {
+    "n": 185,
+    "fitted": 184,
+    "comparable": 173,
+    "on": 69,
+    "beside": 64,
+    "none": 40
+   },
+   "a water in another structure only": {
+    "n": 290,
+    "fitted": 288,
+    "comparable": 274,
+    "on": 113,
+    "beside": 110,
+    "none": 51
+   },
+   "neither": {
+    "n": 1846,
+    "fitted": 1828,
+    "comparable": 1729,
+    "on": 202,
+    "beside": 714,
+    "none": 813
+   }
+  },
+  "random points 1": {
+   "a peak in the own map and a water in another structure": {
+    "n": 38,
+    "fitted": 35,
+    "comparable": 35,
+    "on": 21,
+    "beside": 14,
+    "none": 0
+   },
+   "a peak in the own map only": {
+    "n": 99,
+    "fitted": 98,
+    "comparable": 94,
+    "on": 40,
+    "beside": 43,
+    "none": 11
+   },
+   "a water in another structure only": {
+    "n": 132,
+    "fitted": 132,
+    "comparable": 119,
+    "on": 43,
+    "beside": 49,
+    "none": 27
+   },
+   "neither": {
+    "n": 2374,
+    "fitted": 2351,
+    "comparable": 2205,
+    "on": 74,
+    "beside": 613,
+    "none": 1518
+   }
+  },
+  "random order 2": {
+   "a peak in the own map and a water in another structure": {
+    "n": 137,
+    "fitted": 134,
+    "comparable": 129,
+    "on": 106,
+    "beside": 19,
+    "none": 4
+   },
+   "a peak in the own map only": {
+    "n": 201,
+    "fitted": 201,
+    "comparable": 189,
+    "on": 76,
+    "beside": 81,
+    "none": 32
+   },
+   "a water in another structure only": {
+    "n": 314,
+    "fitted": 312,
+    "comparable": 301,
+    "on": 109,
+    "beside": 135,
+    "none": 57
+   },
+   "neither": {
+    "n": 1778,
+    "fitted": 1755,
+    "comparable": 1640,
+    "on": 195,
+    "beside": 646,
+    "none": 799
+   }
+  },
+  "random points 2": {
+   "a peak in the own map and a water in another structure": {
+    "n": 56,
+    "fitted": 54,
+    "comparable": 54,
+    "on": 36,
+    "beside": 12,
+    "none": 6
+   },
+   "a peak in the own map only": {
+    "n": 82,
+    "fitted": 81,
+    "comparable": 79,
+    "on": 30,
+    "beside": 41,
+    "none": 8
+   },
+   "a water in another structure only": {
+    "n": 126,
+    "fitted": 125,
+    "comparable": 116,
+    "on": 35,
+    "beside": 57,
+    "none": 24
+   },
+   "neither": {
+    "n": 2410,
+    "fitted": 2390,
+    "comparable": 2248,
+    "on": 77,
+    "beside": 618,
+    "none": 1553
+   }
+  },
+  "random order 3": {
+   "a peak in the own map and a water in another structure": {
+    "n": 145,
+    "fitted": 142,
+    "comparable": 138,
+    "on": 100,
+    "beside": 33,
+    "none": 5
+   },
+   "a peak in the own map only": {
+    "n": 218,
+    "fitted": 217,
+    "comparable": 206,
+    "on": 77,
+    "beside": 90,
+    "none": 39
+   },
+   "a water in another structure only": {
+    "n": 289,
+    "fitted": 289,
+    "comparable": 275,
+    "on": 105,
+    "beside": 115,
+    "none": 55
+   },
+   "neither": {
+    "n": 1747,
+    "fitted": 1727,
+    "comparable": 1620,
+    "on": 180,
+    "beside": 634,
+    "none": 806
+   }
+  },
+  "random points 3": {
+   "a peak in the own map and a water in another structure": {
+    "n": 31,
+    "fitted": 31,
+    "comparable": 31,
+    "on": 26,
+    "beside": 4,
+    "none": 1
+   },
+   "a peak in the own map only": {
+    "n": 89,
+    "fitted": 88,
+    "comparable": 75,
+    "on": 23,
+    "beside": 36,
+    "none": 16
+   },
+   "a water in another structure only": {
+    "n": 130,
+    "fitted": 130,
+    "comparable": 122,
+    "on": 39,
+    "beside": 57,
+    "none": 26
+   },
+   "neither": {
+    "n": 2411,
+    "fitted": 2400,
+    "comparable": 2244,
+    "on": 87,
+    "beside": 647,
+    "none": 1510
+   }
+  },
+  "matched points 1": {
+   "a peak in the own map and a water in another structure": {
+    "n": 60,
+    "fitted": 60,
+    "comparable": 57,
+    "on": 41,
+    "beside": 13,
+    "none": 3
+   },
+   "a peak in the own map only": {
+    "n": 152,
+    "fitted": 151,
+    "comparable": 142,
+    "on": 53,
+    "beside": 66,
+    "none": 23
+   },
+   "a water in another structure only": {
+    "n": 177,
+    "fitted": 176,
+    "comparable": 168,
+    "on": 45,
+    "beside": 87,
+    "none": 36
+   },
+   "neither": {
+    "n": 1966,
+    "fitted": 1947,
+    "comparable": 1804,
+    "on": 105,
+    "beside": 695,
+    "none": 1004
+   }
+  },
+  "matched points 2": {
+   "a peak in the own map and a water in another structure": {
+    "n": 63,
+    "fitted": 63,
+    "comparable": 61,
+    "on": 42,
+    "beside": 17,
+    "none": 2
+   },
+   "a peak in the own map only": {
+    "n": 117,
+    "fitted": 116,
+    "comparable": 106,
+    "on": 34,
+    "beside": 57,
+    "none": 15
+   },
+   "a water in another structure only": {
+    "n": 175,
+    "fitted": 173,
+    "comparable": 164,
+    "on": 47,
+    "beside": 89,
+    "none": 28
+   },
+   "neither": {
+    "n": 2011,
+    "fitted": 1996,
+    "comparable": 1856,
+    "on": 133,
+    "beside": 698,
+    "none": 1025
+   }
+  },
+  "matched points 3": {
+   "a peak in the own map and a water in another structure": {
+    "n": 74,
+    "fitted": 71,
+    "comparable": 69,
+    "on": 50,
+    "beside": 16,
+    "none": 3
+   },
+   "a peak in the own map only": {
+    "n": 129,
+    "fitted": 128,
+    "comparable": 119,
+    "on": 50,
+    "beside": 55,
+    "none": 14
+   },
+   "a water in another structure only": {
+    "n": 163,
+    "fitted": 161,
+    "comparable": 153,
+    "on": 44,
+    "beside": 86,
+    "none": 23
+   },
+   "neither": {
+    "n": 2000,
+    "fitted": 1983,
+    "comparable": 1860,
+    "on": 122,
+    "beside": 685,
+    "none": 1053
+   }
+  }
+ },
+ "first_k": {
+  "model": [
+   {
+    "k": 165,
+    "on": 120
+   },
+   {
+    "k": 780,
+    "on": 453
+   },
+   {
+    "k": 1453,
+    "on": 657
+   },
+   {
+    "k": 2204,
+    "on": 704
+   }
+  ],
+  "first stage": [
+   {
+    "k": 165,
+    "on": 91
+   },
+   {
+    "k": 780,
+    "on": 383
+   },
+   {
+    "k": 1453,
+    "on": 572
+   },
+   {
+    "k": 2204,
+    "on": 643
+   }
+  ]
+ },
+ "evidence_itself": {
+  "free peaks of the own map": {
+   "n": 769,
+   "fitted": 760,
+   "comparable": 704,
+   "on": 454,
+   "beside": 171,
+   "none": 79
+  },
+  "waters of 8OM1": {
+   "n": 766,
+   "fitted": 758,
+   "comparable": 723,
+   "on": 455,
+   "beside": 176,
+   "none": 92
+  },
+  "waters of 7O71": {
+   "n": 184,
+   "fitted": 184,
+   "comparable": 174,
+   "on": 78,
+   "beside": 70,
+   "none": 26
+  },
+  "waters of 7ZMB": {
+   "n": 242,
+   "fitted": 238,
+   "comparable": 218,
+   "on": 79,
+   "beside": 96,
+   "none": 43
+  },
+  "waters of 6YJ4": {
+   "n": 40,
+   "fitted": 40,
+   "comparable": 37,
+   "on": 16,
+   "beside": 17,
+   "none": 4
+  }
+ },
  "reverse": {
   "waters": 3797,
   "fitted": 3780,
@@ -386,50 +914,102 @@
   "beside": 92,
   "missed": 2720,
   "missed_in_a_cavity": 1142,
+  "missed_outside_the_cavity_grid": 1578,
   "with_a_p05_point_within_1A": 1094,
   "equal_number": 3178,
   "lists": {
    "model": {
     "placed": 3178,
     "found": 684,
-    "found_at_equal_number": 684
+    "found_at_equal_number": 684,
+    "with_a_placed_water_within_2.4A": 1109,
+    "found_of_all_missed": 730
    },
    "first stage": {
     "placed": 3204,
     "found": 633,
-    "found_at_equal_number": 631
+    "found_at_equal_number": 631,
+    "with_a_placed_water_within_2.4A": 1110,
+    "found_of_all_missed": 665
    },
    "random order 1": {
     "placed": 3346,
     "found": 452,
-    "found_at_equal_number": 441
+    "found_at_equal_number": 441,
+    "with_a_placed_water_within_2.4A": 1116,
+    "found_of_all_missed": 484
    },
    "random points 1": {
     "placed": 3178,
     "found": 172,
-    "found_at_equal_number": 172
+    "found_at_equal_number": 172,
+    "with_a_placed_water_within_2.4A": 894,
+    "found_of_all_missed": 182
    },
    "random order 2": {
     "placed": 3297,
     "found": 472,
-    "found_at_equal_number": 461
+    "found_at_equal_number": 461,
+    "with_a_placed_water_within_2.4A": 1120,
+    "found_of_all_missed": 499
    },
    "random points 2": {
     "placed": 3178,
     "found": 190,
-    "found_at_equal_number": 190
+    "found_at_equal_number": 190,
+    "with_a_placed_water_within_2.4A": 908,
+    "found_of_all_missed": 192
    },
    "random order 3": {
     "placed": 3275,
     "found": 447,
-    "found_at_equal_number": 441
+    "found_at_equal_number": 441,
+    "with_a_placed_water_within_2.4A": 1111,
+    "found_of_all_missed": 473
    },
    "random points 3": {
     "placed": 3178,
     "found": 182,
-    "found_at_equal_number": 182
+    "found_at_equal_number": 182,
+    "with_a_placed_water_within_2.4A": 926,
+    "found_of_all_missed": 188
    }
   }
+ },
+ "near_wall_pct": {
+  "model": 21.6,
+  "first stage": 21.8,
+  "random order 1": 23.2,
+  "random points 1": 56.8,
+  "random order 2": 25.2,
+  "random points 2": 56.3,
+  "random order 3": 25.9,
+  "random points 3": 57.0,
+  "matched points 1": 21.7,
+  "matched points 2": 21.6,
+  "matched points 3": 21.6
+ },
+ "p05_points_within_2.4A_of_the_list_pct": {
+  "model": 100.0,
+  "first stage": 100.0,
+  "random order 1": 100.0,
+  "random order 2": 100.0,
+  "random order 3": 100.0
+ },
+ "random_points_with_p05_pct": {
+  "cavity grid": 21.5,
+  "random points 1": 17.6,
+  "random points 2": 17.4,
+  "random points 3": 18.3
+ },
+ "built_by": {
+  "authors_in_common": 2,
+  "authors_of_ref": 2,
+  "training_structures_sharing_an_author": [
+   "8OM1",
+   "6YJ4"
+  ],
+  "start_model_of_ref": "7QSM"
  },
  "structures": {
   "7R44": {
@@ -469,7 +1049,9 @@
   "G_INT": 0.45,
   "on": 1.0,
   "beside": 2.4,
-  "draws": 3
+  "draws": 3,
+  "ROOM_BIN": 0.1,
+  "NEAR_WALL": 2.6
  },
  "list_tiers": {
   "A": 435,
