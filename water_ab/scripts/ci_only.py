@@ -45,7 +45,7 @@ import mapcheck as MC  # noqa: E402
 import xstruct as XS  # noqa: E402
 from evaluate import MATCH_R, nms_accept  # noqa: E402
 from followup import MIN_SEP, ens_p, greedy, margin, sig  # noqa: E402
-from train import CI_IDS, SEEDS, block_validation, inputs, load_points, load_xyz  # noqa: E402
+from train import CI_IDS, PHYS, SEEDS, block_validation, inputs, load_points, load_xyz  # noqa: E402
 
 N_POOL = 60000   # isolated cavity points per structure behind the chance levels (as mapcheck.py)
 T_MIN = 0.05     # placed lists are kept down to this probability, so that two lists can be cut to the same length
@@ -278,17 +278,42 @@ def fold_waters(a, held, s):
     return np.vstack([np.load(os.path.join(a.features, f"{s}_candidates.npz"))["water_xyz"].astype(np.float64), d["xyz"][d["kind"] == K_CARRIED].astype(np.float64)])
 
 
-def stage2_rows(a, PO, pid, m, wat):
+def stage2_keep(PO, which):
+    """columns of the second stage's inputs that a first stage with the input code `which` may use: its own inputs, the field of its scores,
+    and the Dowser-energy columns of the field only if Dowser energy is among its inputs"""
+    phys = list(range(len(PHYS))) if which == "B" else [PHYS.index(ch) for ch in which[1:]]
+    has_e = PHYS.index("e") in phys
+    n_x = PO.N_X - len(PHYS)
+    assert len(PO.FIELD_NAMES) == PO.N_OWN + PO.N_FIELD
+    return np.array(list(range(n_x)) + [n_x + k for k in phys] + [n_x + len(PHYS) + k for k, name in enumerate(PO.FIELD_NAMES) if has_e or not name.startswith(("E_", "share_lower_E"))])
+
+
+def stage2_inputs(PO, P, m, pool, which="B"):
+    return np.column_stack([P["Z"][pool], PO.field(P, m, pool)]).astype(np.float32)[:, stage2_keep(PO, which)]
+
+
+def stage2_rows(a, PO, pid, m, wat, which="B"):
     """the p >= 0.5 points of a structure under the scores m: second-stage inputs, and labels against the waters `wat`
     (1 on a water, 0 beside one, 2 further than 2.4 A from all of them, -1 in the 1.0-1.2 A gap)"""
     P = PO.protein(a, pid)
     pool = np.flatnonzero(ens_p(m) >= 0.5)
     dw = cKDTree(wat).query(P["xyz"][pool])[0]
     lab = np.where(dw <= MATCH_R, 1, np.where(dw < SHELL[0], -1, np.where(dw <= SHELL[1], 0, 2)))
-    return pool, np.column_stack([P["Z"][pool], PO.field(P, m, pool)]).astype(np.float32), lab
+    return pool, stage2_inputs(PO, P, m, pool, which), lab
 
 
-def stage2_data(a, PO, E, outer, nested, T, wat_T=None, leak=False):
+def stage2_file(name, target, first="B", shuffle=False, seed0=0):
+    """stage2_<labels>[-<first stage's inputs, if not B>]_<target>[_shuffled][_s<first refit seed>].npz"""
+    return f"stage2_{name}{'' if first == 'B' else '-' + first}_{target}{'_shuffled' if shuffle else ''}{f'_s{seed0}' if seed0 else ''}.npz"
+
+
+def stage2_first(tag):
+    """(labels, first stage's input code) of a stage2 file's tag"""
+    nm, _, inp = tag.split("_")[0].partition("-")
+    return nm, inp or "B"
+
+
+def stage2_data(a, PO, E, outer, nested, T, wat_T=None, leak=False, which="B"):
     """rows of the second stage for held-out structure T: inputs and labels of the training structures' p >= 0.5 points, and T's own p >= 0.5 points.
     wat_T stands in for T's deposited waters where the code handles them (they are not used: the self-check passes made-up ones).
     leak=True adds T's own points, labelled with its own waters, to the training rows (the self-check's broken copy)"""
@@ -296,11 +321,11 @@ def stage2_data(a, PO, E, outer, nested, T, wat_T=None, leak=False):
     for s in CI_IDS:
         if s != T:
             held = tuple(c for c in CI_IDS if c in (T, s))
-            rows.append(stage2_rows(a, PO, s, nested[f"{s}@{fold_name(held)}"], fold_waters(a, (T,), s)))
+            rows.append(stage2_rows(a, PO, s, nested[f"{s}@{fold_name(held)}"], fold_waters(a, (T,), s), which))
     m = outer[T]
-    pool, XT, _ = stage2_rows(a, PO, T, m, E.cand[T]["water"] if wat_T is None else wat_T)  # labels of T are not used
+    pool, XT, _ = stage2_rows(a, PO, T, m, E.cand[T]["water"] if wat_T is None else wat_T, which)  # labels of T are not used
     if leak:
-        rows.append(stage2_rows(a, PO, T, m, E.cand[T]["water"]))
+        rows.append(stage2_rows(a, PO, T, m, E.cand[T]["water"], which))
     return np.vstack([r[1] for r in rows]), np.concatenate([r[2] for r in rows]), pool, XT, ens_p(m)
 
 
@@ -323,18 +348,18 @@ def cmd_stage2(a):
     """for each held-out structure T: gradient boosting on the p >= 0.5 points of the four training structures, each
     scored by networks that saw neither it nor T (ci_pair); T's own p >= 0.5 points are then walked in the order q x p"""
     import position as PO
-    outer = np.load(os.path.join(a.work, "scores", f"{a.name}_B_{a.arch}.npz"))
-    nested = np.load(os.path.join(a.work, "scores", f"{a.name}pair_B_{a.arch}.npz"))
+    outer = np.load(os.path.join(a.work, "scores", f"{a.name}_{a.first}_{a.arch}.npz"))
+    nested = np.load(os.path.join(a.work, "scores", f"{a.name}pair_{a.first}_{a.arch}.npz"))
     E = Evidence(a.work, a.features)
     out = {t: {} for t in a.targets}
     for T in CI_IDS:
-        X, lab, pool, XT, p = stage2_data(a, PO, E, outer, nested, T)
+        X, lab, pool, XT, p = stage2_data(a, PO, E, outer, nested, T, which=a.first)
         for target in a.targets:
             q, acc, sc, n_rows, n_wat = stage2_fit(E.cand[T]["xyz"], X, lab, pool, XT, p, target, range(a.seed0, a.seed0 + a.refits), a.shuffle)
             out[target].update({f"{T}|i": acc, f"{T}|s": sc, f"{T}|pool": pool, f"{T}|q": q.astype(np.float32)})
             print(T, target, "rows", n_rows, "waters", n_wat, "placed", len(acc), flush=True)
     for target in a.targets:  # refits other than the first set (--seed0) are stored beside it
-        np.savez_compressed(os.path.join(a.work, f"stage2_{a.name}_{target}{'_shuffled' if a.shuffle else ''}{f'_s{a.seed0}' if a.seed0 else ''}.npz"), **out[target])
+        np.savez_compressed(os.path.join(a.work, stage2_file(a.name, target, a.first, a.shuffle, a.seed0)), **out[target])
 
 
 def lists_from_stage2(path):
@@ -499,13 +524,16 @@ W_FIELDS = ["structure", "rank", "p", "order_score", "x", "y", "z", "class", "de
 
 
 def cmd_waters(a):
-    """the waters placed in each structure by networks that never saw it -> <out>/waters/<ID>_waters.pdb, complex1_waters.csv"""
+    """the waters placed in each structure by networks that never saw it -> <out>/waters/<ID>_waters<suffix>.pdb, complex1_waters<suffix>.csv.
+    --also: a second list; the column <also-name>_rank gives the rank of that list's water within 1 A of this one (empty: it places none there)"""
     import csv
     import textwrap
     import common as C
     E = Evidence(a.work, a.features)
     L = load_list(E, a, a.list)
-    P = np.load(os.path.join(a.work, "scores", f"{a.name}_B_{a.arch}.npz"))
+    L2 = load_list(E, a, a.also) if a.also else None
+    col2 = f"{a.also_name}_rank"
+    P = np.load(os.path.join(a.work, "scores", f"{a.name}_{a.first}_{a.arch}.npz"))
     kind, arg = a.list.split(":", 1)
     S2 = np.load(os.path.join(a.work, arg + ".npz")) if kind == "stage2" else None  # the second stage's score (q x p) orders the list
     dst = os.path.join(a.out, "waters")
@@ -525,6 +553,8 @@ def cmd_waters(a):
             raise ValueError(f"{pid}: the deposited model already uses chain {W_CHAIN}")
         hl = [ln for ln, w in zip(st["lines"], st["is_water"]) if not w]
         da, ia = cKDTree(st["xyz"][~st["is_water"]]).query(xa)
+        if L2 is not None:  # the other list's water at this place: the nearest one within 1 A
+            d2, i2 = cKDTree(cd["xyz"][cut(L2[pid], t=0.5)]).query(xa)
         mine = []
         for i in range(len(idx)):
             ln = hl[ia[i]]
@@ -532,22 +562,27 @@ def cmd_waters(a):
                          "class": CLASSES[cls[i]], "density_peak": int(pk[i]), "other_structures": " ".join(b for b, h in hits.items() if h[i]),
                          "dist_deposited_water": f"{cd['dw'][idx[i]]:.2f}", "dist_nearest_atom": f"{da[i]:.2f}",
                          "nearest_residue": f"{ln[21].strip() or '_'}:{ln[17:20].strip()}{ln[22:27].strip()}:{ln[12:16].strip()}"})
-        notes = [f"Waters placed in {pid} by the water-site network trained on the other four Complex I structures only. Same coordinate frame as the deposited model.",
+            if L2 is not None:
+                mine[-1][col2] = int(i2[i]) + 1 if d2[i] <= MATCH_R else ""
+        notes = [f"Waters placed in {pid} by the water-site network trained on the other four Complex I structures only" + ("" if a.first == "B" else " (no Dowser energy among its inputs)")
+                 + ". Same coordinate frame as the deposited model.",
                  "Positions are points of the 0.5 A search grid, not refined coordinates.",
                  "Residue number = rank within the structure (order of placement" + (", by the second stage's score" if S2 is not None else "") + "). Occupancy = network probability.",
                  "B-factor = class: " + "; ".join(f"{b:.0f} {c}" for b, c in zip(B_CODE, CLASSES)) + "."]
         out = ["REMARK   " + t for note in notes for t in textwrap.wrap(note, 70)]
         out += ["HETATM%5d  O   HOH %s%4d    %8.3f%8.3f%8.3f%6.2f%6.2f           O" % (n % 100000, W_CHAIN, n, *xa[n - 1], min(float(p[n - 1]), 1.0), B_CODE[cls[n - 1]])
                 for n in range(1, len(idx) + 1)]
-        open(os.path.join(dst, f"{pid}_waters.pdb"), "w").write("\n".join(out + ["END"]) + "\n")
+        open(os.path.join(dst, f"{pid}_waters{a.suffix}.pdb"), "w").write("\n".join(out + ["END"]) + "\n")
         rows += mine
         summ[pid] = {"placed": len(idx), **{c: int((cls == k).sum()) for k, c in enumerate(CLASSES)}}
+        if L2 is not None:
+            summ[pid][f"also in the {a.also_name} list"] = int((d2 <= MATCH_R).sum())
         print(pid, summ[pid], flush=True)
-    with open(os.path.join(dst, "complex1_waters.csv"), "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=W_FIELDS)
+    with open(os.path.join(dst, f"complex1_waters{a.suffix}.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=W_FIELDS + ([col2] if L2 is not None else []))
         w.writeheader()
         w.writerows(rows)
-    json.dump({"list": a.list, "classes": CLASSES, "h_min": E.h_min, "structures": summ}, open(os.path.join(dst, "waters.json"), "w"), indent=1)
+    json.dump({"list": a.list, "also": a.also, "classes": CLASSES, "h_min": E.h_min, "structures": summ}, open(os.path.join(dst, f"waters{a.suffix}.json"), "w"), indent=1)
 
 
 # ----------------------------------------------------------------------------- report
@@ -1001,7 +1036,7 @@ def cmd_selfcheck(a):
     lists = {}
     for f in sorted(glob.glob(os.path.join(a.work, "stage2_*.npz"))):
         z, tag = np.load(f), os.path.basename(f)[len("stage2_"):-4]
-        P = np.load(os.path.join(a.work, "scores", f"{tag.split('_')[0]}_B_{a.arch}.npz"))
+        P = np.load(os.path.join(a.work, "scores", "%s_%s_%s.npz" % (*stage2_first(tag), a.arch)))
         bad = []
         for T in CI_IDS:
             xyz, p = ER.cand[T]["xyz"], ens_p(P[T])
@@ -1023,25 +1058,50 @@ def cmd_selfcheck(a):
             same = len(acc & lists[(tag[:-len("_shuffled")], T)]) / len(acc)
             say(f"second stage {tag}: the shuffled-label control is a different list ({T})", same < 0.9, f"{100 * same:.0f}% of its waters are in the real list")
     # 6. second stage, leak rule: every stored second stage fitted again, for every structure, with made-up waters in place of the structure's own
-    FILES = [(f, target, s0) for f, target, s0 in (("stage2_v2_rest.npz", "rest", 0), ("stage2_v2_rest_s5.npz", "rest", 5), ("stage2_v2_beside.npz", "beside", 0)) if os.path.exists(os.path.join(a.work, f))]
+    FILES = [(f, target, s0, which) for f, target, s0, which in (("stage2_v2_rest.npz", "rest", 0, "B"), ("stage2_v2_rest_s5.npz", "rest", 5, "B"), ("stage2_v2_beside.npz", "beside", 0, "B"),
+                                                                 ("stage2_v2-Apdab_rest.npz", "rest", 0, "Apdab")) if os.path.exists(os.path.join(a.work, f))]
     if FILES:
         import position as PO
-        Z = {f: np.load(os.path.join(a.work, f)) for f, _, _ in FILES}
-        outer, nested = np.load(os.path.join(a.work, "scores", f"v2_B_{a.arch}.npz")), np.load(os.path.join(a.work, "scores", f"v2pair_B_{a.arch}.npz"))
+        Z = {f: np.load(os.path.join(a.work, f)) for f, _, _, _ in FILES}
         same = lambda z, T, pool, q, acc: bool(np.array_equal(pool, z[f"{T}|pool"]) and np.abs(q - z[f"{T}|q"]).max() < 1e-5 and np.array_equal(acc, z[f"{T}|i"]))  # noqa: E731
-        for T in CI_IDS:
-            xyz = ER.cand[T]["xyz"]
-            made_up = xyz[np.random.default_rng(0).choice(len(xyz), len(ER.cand[T]["water"]), replace=False)]
-            X, lab, pool, XT, p = stage2_data(a, PO, ER, outer, nested, T, wat_T=made_up)
-            for f, target, s0 in FILES:
-                q, acc = stage2_fit(xyz, X, lab, pool, XT, p, target, range(s0, s0 + a.refits))[:2]
-                say(f"{f} fitted again for {T} with made-up waters in place of its own: the stored q and the stored list", same(Z[f], T, pool, q, acc), f"largest difference in q {np.abs(q - Z[f][f'{T}|q']).max():.1e}")
-            if T in ("8OM1", "6YJ4") and "stage2_v2_rest.npz" in Z:
-                z, n = Z["stage2_v2_rest.npz"], N_REF[T]
-                X, lab, pool, XT, p = stage2_data(a, PO, ER, outer, nested, T, leak=True)
-                q, acc = stage2_fit(xyz, X, lab, pool, XT, p, "rest", range(a.refits))[:2]
-                say(f"broken copy caught: a second stage trained with {T}'s own points and waters among its rows", not same(z, T, pool, q, acc),
-                    f"q differs by up to {np.abs(q - z[f'{T}|q']).max():.2f}; deposited waters found at the cut {tally(ER, T, acc[:n])['found']} against {tally(ER, T, z[f'{T}|i'][:n])['found']} stored")
+        for which in dict.fromkeys(w for _, _, _, w in FILES):
+            outer, nested = np.load(os.path.join(a.work, "scores", f"v2_{which}_{a.arch}.npz")), np.load(os.path.join(a.work, "scores", f"v2pair_{which}_{a.arch}.npz"))
+            for T in CI_IDS:
+                xyz = ER.cand[T]["xyz"]
+                made_up = xyz[np.random.default_rng(0).choice(len(xyz), len(ER.cand[T]["water"]), replace=False)]
+                X, lab, pool, XT, p = stage2_data(a, PO, ER, outer, nested, T, wat_T=made_up, which=which)
+                for f, target, s0, w in FILES:
+                    if w == which:
+                        q, acc = stage2_fit(xyz, X, lab, pool, XT, p, target, range(s0, s0 + a.refits))[:2]
+                        say(f"{f} fitted again for {T} with made-up waters in place of its own: the stored q and the stored list", same(Z[f], T, pool, q, acc), f"largest difference in q {np.abs(q - Z[f][f'{T}|q']).max():.1e}")
+                if which == "B" and T in ("8OM1", "6YJ4") and "stage2_v2_rest.npz" in Z:
+                    z, n = Z["stage2_v2_rest.npz"], N_REF[T]
+                    X, lab, pool, XT, p = stage2_data(a, PO, ER, outer, nested, T, leak=True)
+                    q, acc = stage2_fit(xyz, X, lab, pool, XT, p, "rest", range(a.refits))[:2]
+                    say(f"broken copy caught: a second stage trained with {T}'s own points and waters among its rows", not same(z, T, pool, q, acc),
+                        f"q differs by up to {np.abs(q - z[f'{T}|q']).max():.2f}; deposited waters found at the cut {tally(ER, T, acc[:n])['found']} against {tally(ER, T, z[f'{T}|i'][:n])['found']} stored")
+        # 7. the no-energy list: no Dowser energy among the inputs of its first or its second stage. The energies of a structure are shuffled among its points; nothing may change
+        if "stage2_v2-Apdab_rest.npz" in Z:
+            T, ecol = "6YJ4", PO.N_X - len(PHYS) + PHYS.index("e")
+            P = PO.protein(a, T)
+            perm = np.random.default_rng(1).permutation(len(P["E"]))
+            Zs = P["Z"].copy()
+            Zs[:, ecol] = P["Z"][perm, ecol]
+            shuffled = dict(P, Z=Zs, E=P["E"][perm])
+            c = np.load(os.path.join(a.features, f"{T}_candidates.npz"))
+            ph = c["phys"].copy()
+            ph[:, PHYS.index("e")] = ph[perm, PHYS.index("e")]
+            for which, name in (("Apdab", "no-energy"), ("B", "75-input")):
+                m = np.load(os.path.join(a.work, "scores", f"v2_{which}_{a.arch}.npz"))[T]
+                pool = np.flatnonzero(ens_p(m) >= 0.5)[::7]
+                unchanged = bool(np.array_equal(inputs(c["X"], c["phys"], which), inputs(c["X"], ph, which)) and np.array_equal(stage2_inputs(PO, P, m, pool, which), stage2_inputs(PO, shuffled, m, pool, which)))
+                if which == "Apdab":
+                    say(f"{T}: the inputs of the no-energy first and second stage are the same after the Dowser energies of the structure are shuffled ({len(pool):,} points)", unchanged)
+                else:
+                    say("broken copy caught: the 75-input list's inputs do change when the energies are shuffled", not unchanged)
+            keep = stage2_keep(PO, "Apdab")
+            left = [("input", int(k)) if k < PO.N_X else PO.FIELD_NAMES[k - PO.N_X] for k in sorted(set(stage2_keep(PO, "B")) - set(keep))]
+            say("the no-energy second stage leaves out the energy input and the three energy columns of the field", left == [("input", ecol), "E_above_min_1.0", "E_above_min_1.5", "share_lower_E_1.5"], str(left))
     print("SELF-CHECK", "PASSED" if ok else "FAILED")
     sys.exit(0 if ok else 1)
 
@@ -1051,6 +1111,10 @@ if __name__ == "__main__":
     ap.add_argument("cmd", choices=["evidence", "build", "score", "stage2", "tally", "waters", "report", "readme", "selfcheck"])
     ap.add_argument("--out", default="results_cionly")
     ap.add_argument("--list", default="scores:v2_B_h4", help="waters: the placed list written out")
+    ap.add_argument("--first", default="B", help="stage2, waters: input code of the first stage (B = all 75 inputs; Apdab = no Dowser energy, and then none in the second stage either)")
+    ap.add_argument("--also", default=None, help="waters: a second list to cross-reference")
+    ap.add_argument("--also-name", default="other", help="waters: name of the second list in the column <name>_rank")
+    ap.add_argument("--suffix", default="", help="waters: suffix of the output file names")
     ap.add_argument("--final-stage2", action="store_true", help="report: the second stage is part of the final pipeline (drawn in the figure)")
     ap.add_argument("--labels", default="v2", help="label variant whose waters the second stage is trained on")
     ap.add_argument("--arch", default="h4")

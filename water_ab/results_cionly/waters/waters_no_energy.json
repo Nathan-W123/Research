@@ -1,0 +1,59 @@
+{
+ "list": "stage2:stage2_v2-Apdab_rest",
+ "also": "stage2:stage2_v2_rest",
+ "classes": [
+  "deposited",
+  "beside a deposited water",
+  "new: density peak",
+  "new: other structure",
+  "new: no evidence"
+ ],
+ "h_min": 0.4,
+ "structures": {
+  "8OM1": {
+   "placed": 4219,
+   "deposited": 1243,
+   "beside a deposited water": 925,
+   "new: density peak": 187,
+   "new: other structure": 43,
+   "new: no evidence": 1821,
+   "also in the final list": 2864
+  },
+  "7O71": {
+   "placed": 4150,
+   "deposited": 715,
+   "beside a deposited water": 587,
+   "new: density peak": 621,
+   "new: other structure": 134,
+   "new: no evidence": 2093,
+   "also in the final list": 2765
+  },
+  "7R44": {
+   "placed": 3711,
+   "deposited": 497,
+   "beside a deposited water": 339,
+   "new: density peak": 491,
+   "new: other structure": 336,
+   "new: no evidence": 2048,
+   "also in the final list": 2565
+  },
+  "7ZMB": {
+   "placed": 4040,
+   "deposited": 661,
+   "beside a deposited water": 716,
+   "new: density peak": 277,
+   "new: other structure": 150,
+   "new: no evidence": 2236,
+   "also in the final list": 2777
+  },
+  "6YJ4": {
+   "placed": 4284,
+   "deposited": 109,
+   "beside a deposited water": 255,
+   "new: density peak": 705,
+   "new: other structure": 432,
+   "new: no evidence": 2783,
+   "also in the final list": 2890
+  }
+ }
+}

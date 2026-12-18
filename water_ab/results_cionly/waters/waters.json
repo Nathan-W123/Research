@@ -1,5 +1,6 @@
 {
  "list": "stage2:stage2_v2_rest",
+ "also": "stage2:stage2_v2-Apdab_rest",
  "classes": [
   "deposited",
   "beside a deposited water",
@@ -15,7 +16,8 @@
    "beside a deposited water": 863,
    "new: density peak": 173,
    "new: other structure": 44,
-   "new: no evidence": 1221
+   "new: no evidence": 1221,
+   "also in the no_energy list": 2864
   },
   "7O71": {
    "placed": 3493,
@@ -23,7 +25,8 @@
    "beside a deposited water": 517,
    "new: density peak": 595,
    "new: other structure": 123,
-   "new: no evidence": 1514
+   "new: no evidence": 1514,
+   "also in the no_energy list": 2765
   },
   "7R44": {
    "placed": 3178,
@@ -31,7 +34,8 @@
    "beside a deposited water": 292,
    "new: density peak": 497,
    "new: other structure": 315,
-   "new: no evidence": 1554
+   "new: no evidence": 1554,
+   "also in the no_energy list": 2565
   },
   "7ZMB": {
    "placed": 3555,
@@ -39,7 +43,8 @@
    "beside a deposited water": 678,
    "new: density peak": 249,
    "new: other structure": 163,
-   "new: no evidence": 1799
+   "new: no evidence": 1799,
+   "also in the no_energy list": 2777
   },
   "6YJ4": {
    "placed": 3623,
@@ -47,7 +52,8 @@
    "beside a deposited water": 228,
    "new: density peak": 701,
    "new: other structure": 424,
-   "new: no evidence": 2141
+   "new: no evidence": 2141,
+   "also in the no_energy list": 2890
   }
  }
 }

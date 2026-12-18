@@ -29,27 +29,37 @@ for v in v1 v3; do
   python scripts/train.py $T --train-features "data/cionly/$v/{fold}" --runs data/runs_cionly_$v --splits ci_only --archs h4 --inputs B
 done
 python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_v2 --splits ci_only --archs h4 h64-32 --inputs A B
-python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_v2pair --splits ci_pair --archs h4 --inputs B   # two held out: for the second stage
+python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_v2 --splits ci_only --archs h4 --inputs Apdab   # no Dowser energy: for the second list (step 7)
+python scripts/train.py $T --train-features "data/cionly/v2/{fold}" --runs data/runs_cionly_v2pair --splits ci_pair --archs h4 --inputs B Apdab   # two held out: for the second stage
 python scripts/ci_only.py score --runs data/runs_cionly_v0 --name v0 --inputs A B Ae Ap Ad Aa Ab Apdab
 for v in v1 v3; do python scripts/ci_only.py score --runs data/runs_cionly_$v --name $v --inputs B; done
 python scripts/ci_only.py score --runs data/runs_cionly_v2 --name v2 --inputs A B --archs h4 h64-32
-python scripts/ci_only.py score --runs data/runs_cionly_v2pair --split ci_pair --name v2pair --inputs B --archs h4
+python scripts/ci_only.py score --runs data/runs_cionly_v2 --name v2 --inputs Apdab --archs h4
+python scripts/ci_only.py score --runs data/runs_cionly_v2pair --split ci_pair --name v2pair --inputs B Apdab --archs h4
 
 # 4. second stage, trained on Complex I only, and its shuffled-label controls (about 25 minutes)
 python scripts/ci_only.py stage2 --name v2
 python scripts/ci_only.py stage2 --name v2 --shuffle
 python scripts/ci_only.py stage2 --name v2 --targets rest --seed0 5                # a second set of five refits: how much the list depends on them
+python scripts/ci_only.py stage2 --name v2 --first Apdab --targets rest           # the second stage of the no-energy list (step 7): no Dowser energy among its inputs either
+python scripts/ci_only.py stage2 --name v2 --first Apdab --targets rest --shuffle
 
 # 5. tables, figure, water list, self-check
 python scripts/ci_only.py report --final-stage2 --ci-dir "$CI_DIR"                # -> results_cionly/cionly.md, cionly.json, cionly_curves.png
-python scripts/ci_only.py waters --name v2 --list stage2:stage2_v2_rest --ci-dir "$CI_DIR"   # -> results_cionly/waters/
+# -> results_cionly/waters/: the final list and the no-energy list; each says where the other one places the same water
+python scripts/ci_only.py waters --name v2 --ci-dir "$CI_DIR" --list stage2:stage2_v2_rest --also stage2:stage2_v2-Apdab_rest --also-name no_energy
+python scripts/ci_only.py waters --name v2 --ci-dir "$CI_DIR" --first Apdab --list stage2:stage2_v2-Apdab_rest --also stage2:stage2_v2_rest --also-name final --suffix _no_energy
 python scripts/ci_only.py selfcheck --ci-dir "$CI_DIR"
 
 # 6. Dowser energy as an input: accuracy, independence, bias (stored scores only, about 1 minute)
 python scripts/energy_input.py run                                                # -> results_cionly/energy/
 python scripts/energy_input.py selfcheck
 
-# 7. the manuscript's own test: points made its way, both networks trained and tested on them (about 45 minutes)
+# 7. a second water list from networks that never see Dowser's energy, read against the final list (stored lists only, about 1 minute)
+python scripts/independent.py run                                                 # -> results_cionly/independent/
+python scripts/independent.py selfcheck
+
+# 8. the manuscript's own test: points made its way, both networks trained and tested on them (about 45 minutes)
 python scripts/paper_test.py build --ci-dir "$CI_DIR"                             # needs the group's cavity files in CI_DIR
 python scripts/paper_test.py run
 python scripts/paper_test.py stored                                               # the stored networks of step 3 on the same points
@@ -57,5 +67,5 @@ python scripts/paper_test.py boost --ci-dir "$CI_DIR"                           
 python scripts/paper_test.py report --ci-dir "$CI_DIR"                            # -> results_cionly/paper_test/
 python scripts/paper_test.py selfcheck --ci-dir "$CI_DIR"
 
-# 8. the tables of README.md, between its two marker lines
+# 9. the tables of README.md, between its two marker lines
 python scripts/ci_only.py readme
