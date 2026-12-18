@@ -5,6 +5,7 @@ Respiratory Complex I moves protons across the membrane along chains of buried w
 - **Trained on Complex I only.** Five deposited structures are used: 8OM1 (mouse), 7R44 (bovine), 7O71 and 6YJ4 (*Y. lipolytica*), 7ZMB (*C. thermophilum*). To predict one structure the networks are trained on the other four. No other protein enters training.
 - **The network** is the DowserNN one (a hidden layer of 4, softmax output) with its 70-number description of the 10 nearest atoms, plus 5 physics inputs: Dowser energy, electrostatic potential, hydrogen-bond donors, hydrogen-bond acceptors and buriedness (Model A = the 70 inputs, Model B = all 75). A second small classifier then decides which of several neighbouring high-scoring points gets the water.
 - **Judged on evidence, not on a count of "false" waters.** The deposited models are incomplete, so a placed water with no deposited water beside it is not called wrong. It is checked against the structure's own cryo-EM map, which the networks never saw.
+- **Runs on a new structure.** `model/` holds the same pipeline trained on all five structures; one command takes a PDB or mmCIF file to a ranked water list ([below](#run-the-model-on-a-new-complex-i-structure)).
 
 ## Results
 
@@ -344,6 +345,54 @@ Would join: the water, tested alone, lies within 3.5 Å of two or more parts of 
 - **Where the list read here differs from the published one.** The waters, ranks, p and scores are the same in all 17,387 rows. Two columns follow the three scripts' older rules: a deposited water's own density peak counts as a peak (2,967 waters), and "another structure models a water here" is asked by carrying the water into that structure instead of that structure's waters here. The two answers differ for 250 waters, and 106 new waters (0.6%) have another class than in `results_cionly/waters/`, so the classes of the two lists do not agree in every row. Measured cause for those 106: 31 within 0.25 Å of the 1 Å limit, 29 no fit or no room in the other structure, 39 no water of the other structure carried to within 2.4 Å, 7 other ([`class_differences.csv`](results_cionly/sites_list/class_differences.csv)). Neither rule was tested against the other.
 - **Limits.** A site is a group at the 1 Å scale, and positions are grid points. Whether agreement with other structures raises the chance of a density peak rests on 6YJ4: at equal score and region the gain is +4.4 points (+2.4 to +6.3) with it and +1.5 (-0.7 to +3.8) without; the same test against the random-order lists of the other structures gives +1.3 to +2.2. The random points of the wires table were not scored by the networks. The number of candidates with a carbon within 3 Å is 986 in `candidates.md` and in the table above, and 984 in `wires.md`: 2 waters lie 3.0003 and 3.0005 Å from a carbon, and `candidates.md` reads its table's distance, printed as 3.000, where `wires.md` measures from the position. Of the 320,500 places of the same-surroundings random points (3,205 candidates × 100 draws), 15 stayed empty (14 in 8OM1, 1 in 7O71): in 8OM1 one candidate's kind of place has a single free cavity point, which the 2.4 Å spacing rule blocks in some draws. Not made for this list: the PyMOL figures, and a match of the ND4, ND5 and ND6 chains across lineages by name (the sequence match leaves some of them without a partner, listed in `wires.md`).
 
+## Run the model on a new Complex I structure
+
+`model/` holds the final pipeline trained on all five structures. One command takes a structure file (PDB or mmCIF) and writes a ranked water list:
+
+```bash
+DOWSER_DIR=/path/to/DowserPy/bin/dowser python scripts/predict.py NEW.pdb --out out_dir
+```
+
+| File | Content |
+|---|---|
+| `<name>_waters.csv` | One row per placed water, best first: rank, tier, p, q, order score (q × p), coordinates, nearest residue and its distance, and `unknown_names` (how many of the 10 nearest atoms have a name the model never saw). Where the file has waters of its own: the distance to the nearest one and a class (deposited: within 1 Å; beside: 1–2.4 Å; new). |
+| `<name>_waters.pdb` | The same waters in the frame of the input file, in a chain of their own. Residue number = rank, occupancy = p, B-factor = tier (10 A, 20 B, 30 C, 40 D). |
+| `<name>_summary.json` | Counts, settings, names the model never saw. |
+
+The cavity grid and the inputs of the two structures below took 6 and 13 minutes on 4 CPUs; they are kept, and a second run on the same file took under half a minute. It needs DowserPy's `bin/dowser` and pdb2pqr, as the training features did, and numpy, scipy, scikit-learn and matplotlib (its helper modules import the last two), with gemmi for an mmCIF file. TensorFlow is not needed. A tier is a part of the order, cut at the scores where the published list's tiers end; it is not a probability.
+
+**What the model is.** The pipeline of the final list with nothing held out: five networks trained on all five structures, and the second stage (1,500 trees in 5 refits) fitted on the 417,927 points with p ≥ 0.5 of the five structures, each structure scored by the networks that never saw it. Both are stored as plain arrays (1.2 MB) that `predict.py` reads with numpy, so running it needs neither TensorFlow nor a pickled model; the tree walker gives scikit-learn's q on every one of those rows. At every start the files are tested against outputs stored with them. The waters of the input file are never used for placing.
+
+**Tried on two structures outside the five.** The model cannot be tested on the structures it was trained on. Two entries of the PDB were chosen by a rule fixed before any run (cryo-EM Complex I, 2.5 Å or better, 800 waters or more): the best-resolved one outside the five, and the best-resolved one of a lineage with no structure in training. Their own waters are used for counting only ([`results_cionly/model5/outside.md`](results_cionly/model5/outside.md)).
+
+| | 9SMI (bovine, 2.0 Å) | 7Z7V (*E. coli*, 2.3 Å) |
+|---|---|---|
+| Deposited waters, of them in a cavity (K) | 3,797, 1,718 | 1,297, 437 |
+| Waters placed | 3,270 | 1,413 |
+| Deposited cavity waters found within 1 Å, whole list, % | 69.0 | 79.9 |
+| ... the same points in a random order (3 draws) | 43.0–44.6 | 50.3–54.0 |
+| ... random cavity points (3 draws) | 14.6–15.3 | 11.7–15.1 |
+| Found in the first K placed, % | 59.0 | 54.5 |
+| ... first stage alone | 51.3 | 46.5 |
+| ... the same points in a random order | 26.1–28.8 | 20.8–22.2 |
+| ... random cavity points | 8.5–8.6 | 4.3–5.5 |
+| Tier A waters on a deposited water, % | 83.4 (398 of 477) | 72.2 (179 of 248) |
+| ... the same ranks of the random orders | 27.5–31.7 | 21.4–25.0 |
+| All deposited waters with a placed water within 1 Å, % | 34.1 (1,295 of 3,797) | 31.7 (411 of 1,297) |
+| ... the same points in a random order | 21.4–22.1 | 19.5–22.2 |
+| ... random cavity points | 7.0–7.6 | 5.0–5.6 |
+| Placed 1–2.4 Å from a deposited water | 861 of 3,270 | 239 of 1,413 |
+| Placed more than 2.4 Å from every deposited water (new) | 1,114 | 763 |
+
+- **9SMI is not a new protein.** It is the bovine enzyme, and bovine 7R44 is a training structure. 7Z7V is the one from a lineage the networks never saw.
+- **What the percentages are of.** "Found" counts the deposited waters in a cavity, the places the grid covers. Of all deposited waters, surface ones included, 34.1% (9SMI) and 31.7% (7Z7V) have a placed water within 1 Å.
+- **A placed water 1–2.4 Å from a deposited water is not a new water.** It cannot be there together with the deposited one: it is that water placed off its position, or a wrong one.
+- **Written down before the runs.** (1) The model finds more deposited cavity waters than each random order: on 9SMI this holds for the whole list and holds for the first K; on 7Z7V it holds for the whole list and holds for the first K. (2) On 9SMI the second stage's order finds at least as many as the first stage's in the first K: holds. (3) On 7Z7V the margin over the random order is smaller than on 9SMI. How to measure the margin was not written down, so two readings were taken, the difference in points and the ratio, each against the best random order: whole list not decided (the two readings disagree) (+25.9 against +24.3 points, ratio 1.48 against 1.54); first K does not hold (+32.3 against +30.2, 2.45 against 2.05). With 3 draws a list no better than a random order would lie above all of them 1 time in 4, so the sizes carry the result, not the words.
+- **The last tiers are worse than no order.** Tiers below the same ranks of every random order: D on 9SMI, C and D on 7Z7V. An order that takes the likeliest points first leaves the least likely for last.
+- **Names that none of the training structures has** (a ligand or lipid of the new structure). Each placed water with such an atom among its 10 nearest is flagged in the column `unknown_names`. 9SMI: atom names CH3 (3 atoms), O25 (1 atom), O26 (1 atom); residue names ACE (9 atoms), ARO (12 atoms), CHD (29 atoms), NAI (44 atoms); 27 placed waters flagged. 7Z7V: atom names C01 (1 atom), C02 (1 atom), C03 (1 atom), C04 (1 atom), C05 (1 atom); residue names C14 (14 atoms), CA (1 atom), LFA (60 atoms), NAI (44 atoms); 14 placed waters flagged. The flag marks them; it does not repair them. The five structures hold 362 atom names and 49 residue names.
+- **What the input file must be.** A PDB or mmCIF file with the element column filled; hydrogens and waters are ignored. The tools behind the inputs read PDB format, so the file may hold at most 62 chains and 99,999 atoms without hydrogens and waters: the command stops with a message otherwise. Chain names of more than one character are kept in the list.
+- **Not tested here:** the new waters. No map was read for the two structures, so nothing says which of their new waters are real.
+
 ## Reproduce
 
 ```bash
@@ -359,7 +408,7 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 |---|---|
 | `scripts/build_features.py`, `common.py` | Candidate points, the 70-number descriptor, the 5 physics inputs. |
 | `scripts/build_hardneg.py` | Empty training points beside a water. |
-| `scripts/train.py` | The networks. Splits `ci_only` (one structure held out) and `ci_pair` (two held out, for the second stage). |
+| `scripts/train.py` | The networks. Splits `ci_only` (one structure held out), `ci_pair` (two held out, for the second stage) and `ci_all` (nothing held out, for the stored model). |
 | `scripts/mapcheck.py`, `scripts/xstruct.py` | Density peaks of the five maps; waters carried from one structure into another. |
 | `scripts/ci_only.py` | Evidence, training labels, scoring, second stage, tables, figure, water list, self-check. |
 | `scripts/paper_test.py` | The manuscript's own test, rebuilt (points made its way, both networks trained and tested on them). |
@@ -369,6 +418,8 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 | `scripts/names1.py` | The neighbours' names as one input each: networks on each half of the 70 inputs, the new coding at the first stage, both pipelines trained three times. |
 | `scripts/ci_sites.py` | The final list in the layout of the three scripts below, tied row by row to the published list. |
 | `scripts/sites.py`, `candidates.py`, `wires.py` | Sites across the five structures, candidate new sites as viewer files, what each candidate would link. |
+| `scripts/model5.py` | The stored model: labels and networks with nothing held out, the second stage on all five, the files of `model/`, the two outside structures, its check. |
+| `scripts/predict.py` | A structure file to a water list with the stored model. |
 | `scripts/evaluate.py`, `followup.py`, `position.py`, `waterlist.py`, `waterlist2.py` | Functions the scripts above share (placement, ensemble, second-stage inputs, the older list's row builder). |
 
 `python scripts/ci_only.py selfcheck` checks the rule "nothing of the held-out structure enters training" at each step:
@@ -383,6 +434,8 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 `python scripts/boost1.py selfcheck` does the same for the boosted models: each one's training and validation points are recomputed and held against the record of the network with the same fold and seed (the number of points and the input means the network's run stored), one seed of every fold of every score file and the second-stage lists are fitted again from the stored files, the two main columns are counted again with plain distances, and broken copies (a model that has seen the held-out structure, scores of another fold's model, the split of another seed, a result called clear on three structures, another list's count) must be rejected.
 
 `python scripts/names1.py selfcheck` covers the new coding: the 610 inputs are decoded another way from the full list of names and must agree for every candidate point; the name lists are held against the amino acids' atoms written out from chemistry; every new network's record is recomputed from the stored training set of its fold, and where a present network of the same fold and seed exists the two must have the same training points and input means; score files, second-stage refits and every row of the tables are made again from the stored files; and broken copies (two names exchanged, two neighbours exchanged, the next seed's network, a second stage that has seen the held-out structure, the rule with each clause failing in turn) must be rejected.
+
+`python scripts/model5.py check --tamper --equiv all --rebuild 7R44` covers the stored model: the stored networks give the Keras models' probabilities and were trained on all five structures; the second stage fitted again gives the stored trees node for node, and the tree walker gives scikit-learn's q on every row; for each of the five structures, `predict.py`'s steps with the networks and second stage that never saw it give its published list, water by water; the cavity grid and the 75 inputs of 7R44 built again from its PDB file equal the training features, and the same file without its water records gives the same grid and the same files for Dowser and pdb2pqr; the numbers and the page of the two outside structures are made again from the folders `predict.py` wrote. Broken copies it must reject: a changed weight, scaling value, tree threshold, branch or leaf, another vocabulary, a changed setting of `model.json`, the networks of another fold, shuffled Dowser energies, a second stage that has seen the structure, a changed row of the published list and a changed count of the outside page.
 
 Each check is also run on a broken copy that it must reject (a network held against another fold's training set, weights of another fold, a second stage that has seen the held-out structure, for 8OM1 and for 6YJ4; the 75-input list's inputs and second stage, which do change when the energies are shuffled).
 
@@ -402,6 +455,7 @@ Each check is also run on a broken copy that it must reject (a network held agai
 - **Runs with the same seeds are not independent.** Where two pipelines are compared over several runs, run k of both starts from the same seeds, and a seed sets the starting weights of a network's last layer whatever its inputs. Three runs therefore carry less than three independent comparisons.
 - **Points with exactly the same p.** A first-stage list takes them in an order the sort does not define. With the order fixed, 2 of 19 first-stage rows of the names section move, by 1 water at most; lists with a second stage are sorted with a defined order.
 - **The network's p is overconfident.** Its log-odds are twice what they should be, because of how Keras applies the loss to a two-output softmax ([above](#a-stronger-first-stage-gradient-boosting)). Order and the p ≥ 0.5 line are unaffected; the size of p is not to be read as a probability.
+- **The stored model has no test among the five.** It was trained on all of them ([above](#run-the-model-on-a-new-complex-i-structure)); the numbers of this README are those of the same pipeline with each structure held out. The two outside structures are a first look: one is the bovine enzyme again, the other has 437 deposited waters in a cavity, and no map was read for either, so nothing tests their new waters.
 - **Small data.** Five structures of three lineages (mammal, *Y. lipolytica*, *C. thermophilum*). The other four always include a relative of the held-out structure, except for 7ZMB.
 - **Most new waters are unconfirmed.** A density peak supports about a quarter of them. The rest may be real waters below the peak cut, or wrong.
 - **One number has seen every structure.** The peak-height cut (0.4) was chosen once from all five maps and deposited models. It enters the label cleaning and the map-water columns.

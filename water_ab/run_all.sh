@@ -140,9 +140,9 @@ python scripts/model5.py build                                                  
 python scripts/model5.py check --tamper --equiv all --rebuild 7R44 --ci-dir "$CI_DIR"
 # two structures outside the five (mmCIF or PDB files from the PDB, here in data/outside/): results_cionly/model5/outside.md
 #   python scripts/predict.py data/outside/9SMI.cif.gz --out data/outside/9SMI_out --name 9SMI
-#   python scripts/model5.py outside --run-dir data/outside/9SMI_out --name 9SMI --note "bovine, 2.01 A; bovine 7R44 is in training"
+#   python scripts/model5.py outside --run-dir data/outside/9SMI_out --name 9SMI --note "bovine, 2.01 A. The same enzyme as 7R44, which is among the training structures: not a new protein"
 #   python scripts/predict.py data/outside/7Z7V.pdb --out data/outside/7Z7V_out --name 7Z7V
-#   python scripts/model5.py outside --run-dir data/outside/7Z7V_out --name 7Z7V --note "E. coli, 2.29 A; no bacterial structure in training"
+#   python scripts/model5.py outside --run-dir data/outside/7Z7V_out --name 7Z7V --note "E. coli, 2.29 A. No bacterial structure is among the training structures"
 
 # 12. the tables of README.md, between its two marker lines
 python scripts/ci_only.py readme
