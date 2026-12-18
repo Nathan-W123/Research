@@ -327,3 +327,17 @@
 - Alternatives considered: repairing unreadable files by guessing elements (a hydrogen read as a heavy atom changes every input near it); picking one measure for P2 after the fact (not a pre-registered verdict); leaving settings outside the self-test (a changed tier cut-off would go unnoticed).
 - Source: assumption, unconfirmed (the user was away; made in the fix cycle after the independent review)
 - Revisit if: the group's files commonly exceed 62 chains or lack the element column, or the user wants one measure fixed for margins.
+
+### D-47 · Next task: 7R44's new waters checked against 9SMI (2026-12-18)
+- Decision: T-19 is backlog 29: the new waters of bovine 7R44's leave-one-out list are checked against 9SMI, the same enzyme at 2.01 A.
+- Why: it is the most direct test the data at hand allow of whether predicted waters are waters the experiment missed, which is the question the owner put to the project; it was the recommended option of Q-22.
+- Alternatives considered: a calibrated p (backlog 26); one evidence rule for both lists (backlog 28a); done for now.
+- Source: auto-picked, no answer in 15 min (Q-22, asked 20:15 UTC, deadline 20:30 UTC)
+- Revisit if: the user picks another option or ends the loop.
+
+### D-48 · How 7R44's new waters are tested against 9SMI (2026-12-18)
+- Decision: (1) points are carried with xstruct.py's local fit, settings unchanged; (2) a point counts only where it is comparable (surroundings fit, room for a water); (3) ceiling = 7R44's deposited internal waters, floors = random new cavity points and the new waters of random-order lists of the same p >= 0.5 points, three draws each; (4) six expectations with their measures are committed before any run; (5) no rate is called a bound, since 9SMI's water model is incomplete as well.
+- Why: the fit was built and checked for exactly this in T-02; floors matched to the tested points are what L-11 asks for; a measure written with each expectation is what T-18 taught (L-22).
+- Alternatives considered: a global superposition (the two structures are in different states); new fit settings (would be tuned on the result); counting all placed waters instead of the comparable ones (mixes "no water" with "cannot be compared").
+- Source: assumption, unconfirmed (the user was away; made at the start of T-19)
+- Revisit if: the user wants other structures as reference, or a different definition of comparable.
