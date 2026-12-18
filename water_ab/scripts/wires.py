@@ -65,7 +65,7 @@ DEHK = "Asp Glu His Lys"   # the residue set without Arg and Tyr
 R_LINK = 3.5
 CUTS = (3.2, 3.5, 3.8)
 R_POLAR, R_CARBON, R_CLOSE = 3.5, 3.0, 3.0
-CARBON_TOL = 2e-3  # the candidate table's carbon distance (3 decimals, from the unrounded position) against one measured from the table's position
+CARBON_TOL = 1e-3  # the candidate table prints the carbon distance to 3 decimals: measured again from the table's position it differs by at most 0.0005 A
 R_GROUPS = 4.0      # firmness test: the groups of the network linked at this distance, the water's own links at R_LINK
 NPOL_CAP = 5        # polar atoms within 3.5 A: 0, 1, 2, 3, 4, 5 or more
 NWAT_CAP = 2        # deposited waters within 3.5 A: 0, 1, 2 or more
@@ -1027,9 +1027,12 @@ def render_md(W, S, J):
         L.append(f"| {name} | {e['n']:,} | {pct(e['carbon within 3 A'], e['n'])} | {pct(e['no polar atom within 3.5 A'], e['n'])} | {pct(e['on a density peak'], e['n'])} | "
                  f"{pct(e['density peak by chance'], e['n'])} | {pct(e['own score 0.5 or more'], e['n'])} | {pct(e['tier A or B'], e['n'])} |")
     ref = t["reference"]
+    n_lim = sum(num(w["dist_carbon"]) <= R_CARBON for w in W) - t["chemistry"]["all candidate waters"]["carbon within 3 A"]
+    at_limit = "" if n_lim == 0 else (f" Carbon within 3 A is measured from the water's position. {abs(n_lim)} candidate water{'s' * (abs(n_lim) != 1)} lie{'s' * (abs(n_lim) == 1)} at the limit: "
+                                      f"the carbon distance of `wire_waters.csv`, printed to 3 decimals, puts {'them' if abs(n_lim) != 1 else 'it'} on the other side of 3 A.")
     L += [f"| deposited internal waters | {ref['n']:,} | {pct(ref['carbon within 3 A'], ref['n'])} | {pct(ref['no polar atom within 3.5 A'], ref['n'])} | | | | |", "",
           f"Density peak by chance: the water list's level for random cavity points, by tier, weighted to these waters ({NAMES['list']}). "
-          "The rows overlap: firm joins and joins of titratable residues are among the joins.", "",
+          "The rows overlap: firm joins and joins of titratable residues are among the joins." + at_limit, "",
           "## Membrane-arm core: candidate waters that would join titratable residues", "",
           "Firm joins first, then chain t, u, v, 0 and the number of structures in which the site joins. The full list is `wire_waters.csv`. "
           "Joined groups: titratable residues and deposited waters in each group the water would link. The chain letter before each linked residue is its protein chain; "
@@ -1180,13 +1183,16 @@ def num(x):
 
 
 def near(X, Y, r, chunk=300):
-    """brute force: for every point of X the indices of Y within r and their distances"""
+    """brute force: for every point of X the indices of Y within r and their distances. For each chunk of X only the
+    points of Y within r of the chunk's x-range are measured: the same answer, and quick when X is sorted along x"""
     out = []
     for a0 in range(0, len(X), chunk):
-        d = np.sqrt(((X[a0:a0 + chunk, None, :] - Y[None, :, :]) ** 2).sum(-1))
+        x = X[a0:a0 + chunk]
+        sel = np.flatnonzero((Y[:, 0] >= x[:, 0].min() - r) & (Y[:, 0] <= x[:, 0].max() + r))
+        d = np.sqrt(((x[:, None, :] - Y[sel][None, :, :]) ** 2).sum(-1))
         for row in d:
             j = np.flatnonzero(row <= r)
-            out.append((j, row[j]))
+            out.append((sel[j], row[j]))
     return out
 
 
@@ -1256,6 +1262,8 @@ class Second:
         self.mol, self.nd = header(os.path.join(a.ci_dir, f"{p}.pdb"))
         grid = np.load(os.path.join(a.features, f"{p}_candidates.npz"))
         self.grid = {tuple(v) for v in np.round(grid["xyz"].astype(np.float64), 3).tolist()}
+        gx = grid["xyz"].astype(np.float64)
+        self.gxyz = gx[np.argsort(gx[:, 0], kind="stable")]  # the whole grid, sorted along x for near()
         inner = {tuple(v) for v in np.round(grid["pos_xyz"].astype(np.float64), 3).tolist()}
         self.internal = np.array([tuple(v) in inner for v in np.round(self.wx, 3).tolist()])
         self.sup = G["supported"][p]
@@ -1348,25 +1356,73 @@ def tests2(Z, q, K, skip=None):
     return out
 
 
-def fillable(Z, E, idx, slot, carm, cf, keys, pool=None):
-    """how many places of a draw stayed empty although an eligible point of the place's kind was free when the kind's turn came.
-    The kind is the region and the matched surroundings, both by the second route; distances by brute force. draw() fills kind
-    after kind in falling order of the kind's code, so the points taken by then are those that took the place of a candidate of
-    the same or a higher kind. idx, slot: the eligible points taken and the candidate whose place each takes. pool: look among
-    these eligible points only (the made-up case of the check)."""
-    kind = [tuple([int(carm[i])] + [int(cf[k][i]) for k in keys]) for i in range(len(carm))]
-    rest = np.setdiff1d(np.arange(len(E["xyz"])) if pool is None else pool, idx)
+def kinds(carm, cf, keys):
+    """the kind of each candidate's place: region and matched surroundings, in the order of the code that quotas() sorts by"""
+    return [tuple([int(carm[i])] + [int(cf[k][i]) for k in keys]) for i in range(len(carm))]
+
+
+def fillable(Z, taken, slot, carm, cf, keys, pool=None):
+    """how many places of a draw stayed empty although a point of the place's kind was free when the kind's turn came.
+    All by the second route: the points looked at are the whole grid as this route reads it (pool: these points only,
+    for the made-up cases of the check); an eligible point is 2.4 A from every model atom and more than 2.4 A from every
+    deposited water; the kind is the region and the matched surroundings; distances by brute force. draw() fills kind
+    after kind in falling order of the kind's code, so the points taken by then are those that took the place of a
+    candidate of the same or a higher kind. taken, slot: the points taken and the candidate whose place each takes."""
+    kind = kinds(carm, cf, keys)
+    left = Counter(kind[i] for i in set(range(len(carm))) - {int(v) for v in slot})
     out = 0
-    for i in sorted(set(range(len(carm))) - {int(v) for v in slot}):
-        q = E["xyz"][rest]
-        before = E["xyz"][idx[np.array([kind[int(v)] >= kind[i] for v in slot], bool)]]
+    for kd, n in sorted(left.items()):
+        q = Z.gxyz if pool is None else np.asarray(pool, float).reshape(-1, 3)
+        before = taken[np.array([kind[int(v)] >= kd for v in slot], bool)]
         if len(before) and len(q):
             q = q[nearest(q, before, chunk=2000)[1] >= MIN_SEP]
+        if len(q):  # more than 2.4 A from every deposited water
+            q = q[np.array([len(j) == 0 for j, _ in near(q, Z.wx, MIN_SEP)], bool)]
         for k in sorted(keys, key=("nwat", "npol", "close", "carbon").index):  # the cheapest surrounding first
             if len(q):
-                q = q[Z.feat1(k, q) == kind[i][1 + keys.index(k)]]
-        out += int(len(q) > 0 and bool((Z.arm(q) == bool(kind[i][0])).any()))
+                q = q[Z.feat1(k, q) == kd[1 + keys.index(k)]]
+        if len(q):  # 2.4 A from every model atom
+            q = q[np.array([not (d < MIN_SEP - 1e-6).any() for _, d in near(q, Z.heavy, MIN_SEP)], bool)]
+        out += n * int(any(bool((Z.arm(q[a0:a0 + 200]) == bool(kd[0])).any()) for a0 in range(0, len(q), 200)))
     return out
+
+
+def fill_cases(Z, E, idx, slot, carm, cf, keys):
+    """made-up cases for fillable() on a real first draw -> {case: (result, expected)}, or None if the draw has no place
+    to build them on. One taken point x is given back, so its place is empty, and x is the only point looked at: it fills
+    the place as long as the place asks for x's own region and surroundings. For the order of the kinds an eligible point
+    y closer than 2.4 A to x stands in for another taken point: it blocks x only if its place is of the same or a higher kind."""
+    kind, taken = kinds(carm, cf, keys), E["xyz"][idx]
+    left = {kind[i] for i in set(range(len(carm))) - {int(v) for v in slot}}
+    tk = [kind[int(v)] for v in slot]
+    for j in range(len(slot)):
+        K, i = tk[j], int(slot[j])
+        lower, higher = [m for m, v in enumerate(tk) if v < K], [m for m, v in enumerate(tk) if v > K]
+        same = [m for m, v in enumerate(tk) if v == K and m != j]
+        if K in left or not (lower and higher and same) or all(K[t] == K[t + 1] for t in range(len(K) - 1)):
+            continue
+        d = np.linalg.norm(E["xyz"] - taken[j], axis=1)
+        nb = np.flatnonzero((d > 0) & (d < MIN_SEP))
+        nb = nb[~np.isin(nb, idx)]
+        if not len(nb):
+            continue
+        x, y = taken[j], E["xyz"][nb[d[nb].argmin()]]
+        gone = lambda pts: np.delete(pts, j, 0)
+        out = {"its own point": (fillable(Z, gone(taken), gone(slot), carm, cf, keys, x), 1)}
+        arm2 = np.array(carm).copy()
+        arm2[i] = not arm2[i]
+        out["a place of the other region"] = (fillable(Z, gone(taken), gone(slot), arm2, cf, keys, x), 0)
+        for k in keys:
+            cf2 = {kk: np.array(v).copy() for kk, v in cf.items()}
+            top = {"npol": NPOL_CAP, "nwat": NWAT_CAP}.get(k, 1)
+            cf2[k][i] = cf2[k][i] + 1 if cf2[k][i] < top else cf2[k][i] - 1
+            out[f"a place with another {k}"] = (fillable(Z, gone(taken), gone(slot), carm, cf2, keys, x), 0)
+        for what, m, exp in (("a lower kind (taken later)", lower[0], 1), ("a higher kind", higher[0], 0), ("its own kind", same[0], 0)):
+            t2 = taken.copy()
+            t2[m] = y
+            out[f"blocked by a point of {what}"] = (fillable(Z, gone(t2), gone(slot), carm, cf, keys, x), exp)
+        return out
+    return None
 
 
 def second(a, G, r_random=R_LINK, r_carbon=R_CARBON, self_test=False):
@@ -1416,7 +1472,7 @@ def second(a, G, r_random=R_LINK, r_carbon=R_CARBON, self_test=False):
         R["rules"], R["draw0"], R["surr0"], R["empty0"] = {}, {}, {}, {}
         for name, keys in [(CAND, None)] + list({**MATCH, **LADDER}.items()):
             # slot: the candidate whose place each point takes; a place stays empty when the spacing rule leaves no point of its kind
-            idx, slot, empty = (None, np.arange(len(cq)), 0) if keys is None else draw(E, quotas(E, M["arm"], M["feat"], keys), seed(p, name, 0))
+            idx, slot, _ = (None, np.arange(len(cq)), 0) if keys is None else draw(E, quotas(E, M["arm"], M["feat"], keys), seed(p, name, 0))
             pts = cq if keys is None else E["xyz"][idx]
             parm = Z.arm(pts)
             bad = {"off the grid": sum(tuple(v) not in Z.grid for v in np.round(pts, 3).tolist()), "within 2.4 A of a model atom": int((nearest(pts, Z.heavy)[1] < MIN_SEP - 1e-6).sum()),
@@ -1428,17 +1484,29 @@ def second(a, G, r_random=R_LINK, r_carbon=R_CARBON, self_test=False):
                 if keys:
                     bad["surroundings (" + ", ".join(keys) + ")"] = int(Counter(zip(parm.tolist(), *[pf[k].tolist() for k in keys]))
                                                                          != Counter(zip(carm[slot].tolist(), *[cf[k][slot].tolist() for k in keys])))
-                R["empty0"][name] = int(empty)
-                if empty:
-                    bad["a place left empty that a free point of its kind could fill"] = fillable(Z, E, idx, slot, carm, cf, keys)
-                if self_test and name == RNS and p == IDS[0]:  # made-up: the draw given back without its last point has to set the rule off
-                    pool = np.flatnonzero(np.linalg.norm(E["xyz"] - E["xyz"][idx[-1]], axis=1) <= 6.0)
-                    R["fill_self"] = (fillable(Z, E, idx, slot, carm, cf, keys, pool), fillable(Z, E, idx[:-1], slot[:-1], carm, cf, keys, pool))
+                n_left = len(cq) - len({int(v) for v in slot})  # places without a point, counted here and not taken from draw()
+                bad["a place taken twice"] = int(len({int(v) for v in slot}) != len(slot))
+                R["empty0"][name] = n_left
+                if n_left:
+                    bad["a place left empty that a free point of its kind could fill"] = fillable(Z, pts, slot, carm, cf, keys)
+                if self_test and name == RNS and p == IDS[0]:
+                    R["fill_self"] = fill_cases(Z, E, idx, slot, carm, cf, keys)
                 Kp = np.array([kk(c) for c in Z.classes(pts, r_random)]).reshape(-1, 4)
                 R["draw0"][name], R["surr0"][name] = both(Kp, parm), sboth(pf, parm)
                 if name == RNS:
                     R["tests0"] = tboth(Kp, tests2(Z, pts, Kp), parm)
             R["rules"][name] = {k: v for k, v in bad.items() if v}
+        if self_test:  # every draw of the three random rows: the places left empty, and those a free point could have filled
+            R["empty_all"] = {}
+            for name in RANDOM:
+                quota, n_e, n_f = quotas(E, M["arm"], M["feat"], MATCH[name]), 0, 0
+                for j in range(DRAWS):
+                    idx, slot, _ = draw(E, quota, seed(p, name, j))
+                    n = len(cq) - len({int(v) for v in slot})
+                    n_e += n
+                    if n:
+                        n_f += fillable(Z, E["xyz"][idx], slot, carm, cf, MATCH[name])
+                R["empty_all"][name] = (n_e, n_f)
         out[p] = R
     return out
 
@@ -1691,9 +1759,19 @@ def run_checks(a, d, F):
     bad += [f"{p} {name}: surroundings of the first draw" for p in IDS for name in sec[p]["surr0"] if sec[p]["surr0"][name] != M[p]["rsurr"][name][0]]
     bad += [f"{p}: tests of the first same-surroundings draw" for p in IDS if sec[p]["tests0"] != M[p]["rtests"][RNS][0]]
     n_empty = sum(v for p in IDS for v in sec[p]["empty0"].values())
+    if all("empty_all" in sec[p] for p in IDS):  # the main second route only (not its re-runs with another setting)
+        for name in RANDOM:
+            n_e, n_f = (sum(sec[p]["empty_all"][name][t] for p in IDS) for t in (0, 1))
+            try:
+                short = J["rates"]["pooled"][name]["all"]["short"]
+            except Exception:
+                short = None
+            bad += [f"{name}: {n_e} places left empty over the {DRAWS} draws by the second route, {short} in wires.json"] if short != n_e else []
+            bad += [f"{name}: {n_f} empty places over the {DRAWS} draws that a free point could fill"] if n_f else []
     add("candidates and the first draw of the five random rows obey the rules (on the grid, 2.4 A from atoms, waters and each other, numbers per region, the "
         "surroundings they are matched on; a place stays empty only where no free eligible point of its kind was left); classes, surroundings and tests of "
-        "those draws by the second route", "; ".join(bad[:4]), f"{len(IDS)} structures, {n_empty} empty place{'s' * (n_empty != 1)} in the first draws")
+        "those draws by the second route; the places left empty over all draws of the three random rows counted and proven the same way",
+        "; ".join(bad[:4]), f"{len(IDS)} structures, {n_empty} empty place{'s' * (n_empty != 1)} in the first draws")
 
     # 9 a number of the report changed
     add("wires.md is the rendering of the tables and wires.json", "differs" if open(os.path.join(d, "wires.md")).read() != render_md(W, S, J) else "", "")
@@ -1937,9 +2015,9 @@ def cmd_check(a):
           "points, and says 'more linking positions' only above it and 'fewer' only below it [made-up numbers]", flush=True)
     good = good and ok_h
     fs = F["second"][IDS[0]]["fill_self"]
-    ok_f = fs[0] == 0 and fs[1] == 1
-    print(f"   [{'ok' if ok_f else 'FAIL'}] the empty-place rule: the first same-surroundings draw of {IDS[0]} given back without its last point sets it off once, "
-          f"the draw as it is does not (free points looked for within 6 A of that point) [made-up case] - {fs[1]} and {fs[0]}", flush=True)
+    ok_f = bool(fs) and all(got == exp for got, exp in fs.values())
+    print(f"   [{'ok' if ok_f else 'FAIL'}] the empty-place rule on the first same-surroundings draw of {IDS[0]} with one point given back [made-up cases, result/expected] - "
+          + ("no place to build the cases on" if not fs else "; ".join(f"{k} {got}/{exp}" for k, (got, exp) in fs.items())), flush=True)
     good = good and ok_f
     if a.tamper:
         W, S, J = read_out(a.out)
@@ -1964,6 +2042,14 @@ def cmd_check(a):
             fired.update(failed)
             print(f"[{'caught' if failed else 'NOT CAUGHT'}] {what} - by line {', '.join(map(str, failed)) or '-'}", flush=True)
             good &= bool(failed)
+        # the chemistry table is recounted with the second route's carbon contacts: one contact flipped there has to show in line 7
+        flip = copy.deepcopy({p: {k: v for k, v in F["second"][p].items() if k == "carbon"} for p in IDS})
+        flip[IDS[0]]["carbon"][0] = 1 - flip[IDS[0]]["carbon"][0]
+        failed = [k + 1 for k, (_, ok, _) in enumerate(run_checks(a, a.out, dict(F, second={p: {**F["second"][p], **flip[p]} for p in IDS}))) if not ok]
+        fired.update(failed)
+        print(f"[{'caught' if 7 in failed else 'NOT CAUGHT'}] the second route with the carbon contact of one candidate flipped (line 7 has to see it in the chemistry table) - "
+              f"by line {', '.join(map(str, failed)) or '-'}", flush=True)
+        good &= 7 in failed
         quiet = [k + 1 for k in range(len(lines)) if k + 1 not in fired]
         print("lines that no broken copy sets off: " + (", ".join(map(str, quiet)) if quiet else "none"))
         good &= not quiet

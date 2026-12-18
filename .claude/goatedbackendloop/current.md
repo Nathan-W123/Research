@@ -1,6 +1,6 @@
 # Current task
 Task: T-17
-Status: verifying
+Status: building
 Request: Q-19 auto-picked at its deadline (2026-12-18 08:11 UTC, D-41): the site table, viewer files and water wires made again from the Complex-I-only final list (backlog 19). New files only; nothing is removed.
 ## Brief
 - Outcome: for the final list (networks and second stage trained on Complex I only) the three files a structural biologist works from: one table of water sites across the five structures (which new waters two or more structures place), viewer files of the candidate sites, and the water wires those candidates close. Today these exist only for the X-ray-trained list (EARLIER.md).
@@ -19,8 +19,8 @@ Request: Q-19 auto-picked at its deadline (2026-12-18 08:11 UTC, D-41): the site
 - N3 · build · sites.py carry + run -> results_cionly/sites · after: N2 · done · handoff: 13,369 sites; new sites placed in 2+ structures 1,371 against 1,164-1,226 (P1 holds); loosest definition 1,874 against 1,866-1,909 (inside); three fixed sentences now print numbers (settings.page 2); re-run 08:39-08:40 UTC gave byte-identical tables
 - N4 · build · candidates.py run -> results_cionly/candidates · after: N3 · done · handoff: 1,371 candidate sites, 3,205 waters; tier A/B 766 (carbon within 3 A 4.8%, density peak 29.2%), tier C/D 2,439 (38.9%, 11.3% = chance); three fixed sentences rewritten for pages with a list note (one was false on the new numbers)
 - N5 · build · wires.py run -> results_cionly/wires · after: N4 · done · handoff: 214 of 3,205 candidates join 2+ groups (6.7%), below same-surroundings points 8.9% (8.2-9.7); core 38 of 1,162 (3.3%) against 6.2% (5.2-7.5); headline sentence now follows the range (function headline, self-check line)
-- N6 · verify · the three check --tamper runs one at a time; wording read; independent review; one fix cycle · after: N5 · running · handoff:
-- N7 · build · README, report document, records, push · after: N6 · pending · handoff:
+- N6 · verify · the three check --tamper runs one at a time; wording read; independent review; one fix cycle · after: N5 · done · handoff: ci_sites check --tamper --rebuild PASS 09:17 UTC (14 lines, 26 broken copies), sites PASS 09:40 (16 lines, 30 of 30), candidates PASS 09:41 (10 lines, 22 of 22), wires PASS 11:37 (10 lines, nine made-up cases, 63 of 63) after D-43 and the fixes of a second review; the older list's wires check PASS 11:41 and its 18 files render byte-identical; first review: no wrong number, wording fixed; criterion 1 not met in its class clause (106 rows, disclosed, D-42)
+- N7 · build · README, report document, records, push · after: N6 · running · handoff:
 ## Progress
 - 2026-12-18 08:11 UTC · Q-19 deadline passed with no answer -> option 1 (D-41); wake-up fired
 - 2026-12-18 08:15 UTC · the three scripts and the older list builder read (an Explore agent's map, then the entry points myself): they need tier, q, own_water, peak_height, n_polar_3.5 and two keys of waters.json; sites.py takes first-stage scores through one function (first_stage)
@@ -52,6 +52,11 @@ Request: Q-19 auto-picked at its deadline (2026-12-18 08:11 UTC, D-41): the site
 - 2026-12-18 10:42 UTC · committed and pushed (5ede27a): scripts/wires.py, results_cionly/wires (2 numbers), README, D-43
 - 2026-12-18 10:47 UTC · wires.py check on the older list's folder with the changed script: PASS (10 lines and both made-up lines; its fresh run equals the stored files)
 - 2026-12-18 10:50 UTC · independent review of the D-43 diff started (a check's rule was changed under an auto-picked decision); report document held until it returns (L-10)
+- 2026-12-18 11:09 UTC · the review of the D-43 diff returned: results stand (all 15 empty places unfillable by the reviewer's own test; older list reproduced byte-identical; largest printed-against-measured carbon distance 0.0005 A). One blocker, confirmed on the code: line 8 gated its proof on draw()'s own count of empty places, so a first route that loses places without counting them passed (old line: caught). Should-fix: the made-up case could not tell a wrong rule from the right one (7 mutants passed it); the proof looked only among the first route's eligible points
+- 2026-12-18 11:16 UTC · fixes tested on a scratch copy, 8OM1: empty places counted by the second route itself (the review's defect now gives 13 and 9 fillable places); the proof searches the whole grid with second-route eligibility (real empty place: 0, 13 s); nine made-up cases, 11 of 11 mutants of the rule caught; near() with an x-range cut returns identical pairs and distances; tolerance 0.001 A; every empty place of all 100 draws is proven in the check; wires.md names the waters at the 3 A limit. Applied to scripts/wires.py; run, full check and the older list's check started 11:16:54
+- 2026-12-18 11:18 UTC · wires.py run after the second review's fixes (11:16:54-11:18:48, exit 0): wires.json, both tables and the five PyMOL scripts byte-identical (md5); wires.md gains one sentence naming the 2 waters at the 3 A limit
+- 2026-12-18 11:37 UTC · wires.py check --tamper: PASS (10 lines ok; nine made-up cases of the empty-place rule all as expected; the empty places of all 100 draws of the three random rows, counted by the second route, equal the page's and none could be filled; 63 of 63 broken copies caught, the flipped carbon contact seen by line 7; no line unset)
+- 2026-12-18 11:41 UTC · wires.py check on the older list with the final script: PASS (10 lines and both made-up lines); 11:42 the 18 older files render byte-identical with default arguments; README regenerated: unchanged
 ## Observations
 - L-23 (same rows before joining) paid off at the first adapter run: the row-by-row tie showed two evidence rules in the repo before any table was built on the list
 - L-12 (sceptic read) found one false fixed sentence and two overstated ones in pages the scripts print; fixed conclusion sentences go stale when a script is run on other data

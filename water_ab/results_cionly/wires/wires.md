@@ -234,7 +234,7 @@ Random columns: every candidate water replaced by its random point (100 draws).
 | all candidate waters | 3,205 | 30.7 | 4.6 | 15.6 | 9.8 | 12.6 | 23.9 |
 | deposited internal waters | 4,050 | 1.8 | 5.3 | | | | |
 
-Density peak by chance: the water list's level for random cavity points, by tier, weighted to these waters (results_cionly/waters). The rows overlap: firm joins and joins of titratable residues are among the joins.
+Density peak by chance: the water list's level for random cavity points, by tier, weighted to these waters (results_cionly/waters). The rows overlap: firm joins and joins of titratable residues are among the joins. Carbon within 3 A is measured from the water's position. 2 candidate waters lie at the limit: the carbon distance of `wire_waters.csv`, printed to 3 decimals, puts them on the other side of 3 A.
 
 ## Membrane-arm core: candidate waters that would join titratable residues
 
