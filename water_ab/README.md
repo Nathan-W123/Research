@@ -6,6 +6,7 @@ Respiratory Complex I moves protons across the membrane along chains of buried w
 - **The network** is the DowserNN one (a hidden layer of 4, softmax output) with its 70-number description of the 10 nearest atoms, plus 5 physics inputs: Dowser energy, electrostatic potential, hydrogen-bond donors, hydrogen-bond acceptors and buriedness (Model A = the 70 inputs, Model B = all 75). A second small classifier then decides which of several neighbouring high-scoring points gets the water.
 - **Judged on evidence, not on a count of "false" waters.** The deposited models are incomplete, so a placed water with no deposited water beside it is not called wrong. It is checked against the structure's own cryo-EM map, which the networks never saw.
 - **Runs on a new structure.** `model/` holds the same pipeline trained on all five structures; one command takes a PDB or mmCIF file to a ranked water list ([below](#run-the-model-on-a-new-complex-i-structure)).
+- **New waters held against a better structure.** Of the new waters placed in bovine 7R44 (2.4 Å), 31.9% of those that can be compared have a water within 1 Å in 9SMI, the same enzyme at 2.0 Å; random cavity points 7.1–7.3% ([below](#are-the-new-waters-real-7r44-against-a-better-resolved-structure-of-the-same-enzyme)).
 
 ## Results
 
@@ -393,6 +394,40 @@ The cavity grid and the inputs of the two structures below took 6 and 13 minutes
 - **What the input file must be.** A PDB or mmCIF file with the element column filled; hydrogens and waters are ignored. The tools behind the inputs read PDB format, so the file may hold at most 62 chains and 99,999 atoms without hydrogens and waters: the command stops with a message otherwise. Chain names of more than one character are kept in the list.
 - **Not tested here:** the new waters. No map was read for the two structures, so nothing says which of their new waters are real.
 
+## Are the new waters real? 7R44 against a better-resolved structure of the same enzyme
+
+Most placed waters are new: no deposited water lies within 2.4 Å. The structure's own map supports about a quarter of them. A second kind of evidence is a better-resolved structure of the same enzyme. 7R44 is bovine Complex I at 2.40 Å with 905 deposited waters; 9SMI is bovine Complex I at 2.01 Å with 3,797. No training, label or evidence step read 9SMI, and 7R44's list was placed by networks that never saw 7R44. Each point of 7R44 is carried into 9SMI by fitting the C-alpha atoms around it (`scripts/xstruct.py`, settings unchanged); percentages are of the points that can be compared. Full page: [`results_cionly/missed/missed.md`](results_cionly/missed/missed.md).
+
+| points of 7R44 | n | comparable in 9SMI | a 9SMI water within 1 Å, % | one 1–2.4 Å away, % | none within 2.4 Å, % |
+|---|---|---|---|---|---|
+| deposited internal waters (what a known water scores) | 535 | 522 | 95.4 (498) | 3.3 | 1.3 |
+| **new waters of the list** | 2,366 | 2,204 | 31.9 (704) | 26.8 | 41.3 |
+| new waters of the first stage alone | 2,377 | 2,218 | 29.0 (644) | 29.4 | 41.6 |
+| new waters placed by walking the same p ≥ 0.5 points in a random order (3 draws) | 2,399–2,444 | 2,239–2,294 | 20.6–21.5 (462–486) | 38.9–39.7 | 39.5–40.4 |
+| random new cavity points (3 draws) | 2,643–2,674 | 2,453–2,497 | 7.1–7.3 (175–178) | 29.2–30.1 | 62.8–63.7 |
+| random new cavity points as far from the cavity wall as the list's new waters (3 draws) | 2,355–2,366 | 2,171–2,201 | 11.2–12.1 (244–266) | 38.3–39.7 | 48.9–49.7 |
+
+| new waters of the list | n | comparable | a 9SMI water within 1 Å |
+|---|---|---|---|
+| tier A | 172 | 165 | 72.7% (120 of 165) |
+| tier B | 646 | 615 | 54.1% (333 of 615) |
+| tier C | 734 | 673 | 30.3% (204 of 673) |
+| tier D | 814 | 751 | 6.3% (47 of 751) |
+| evidence before: a peak in the own map and a water in another structure | 255 | 243 | 82.3% (200 of 243) |
+| evidence before: a peak in the own map only | 242 | 228 | 48.2% (110 of 228) |
+| evidence before: a water in another structure only | 315 | 296 | 49.0% (145 of 296) |
+| evidence before: neither | 1,554 | 1,437 | 17.3% (249 of 1,437) |
+
+- **Tier D, 34% of the new waters, is no better than random points.** It (814 of the 2,366) scores 6.3%, below every draw of random cavity points (7.1–7.3%). Tier A scores 72.7%.
+- **What the list adds.** 455 of the 704 new waters seen in 9SMI already had a density peak or a water in another structure; 249 had neither. Those are the ones nothing but the list pointed to: 17.3% of the new waters with no evidence, against 3.4–3.9% of random cavity points with no evidence and 11.1–11.9% for the random order. For comparison, the evidence itself, counted the same way: free peaks of 7R44's map 64.5%, the waters of 8OM1 carried into 7R44 62.9%; the list's tiers A and B together 58.1%.
+- **What the second stage adds.** Among the first 165 comparable new waters, 72.7% are in 9SMI in the list's order and 55.2% in the first stage's.
+- **The random order is a floor for position only.** The list, the first stage's list and the random orders fill the same patches of p ≥ 0.5 points. Within 2.4 Å of a 9SMI water lie 58.7% of the list's new waters and 59.6–60.5% of the random orders': the list's lead is where inside a patch the water is put. Whether a patch holds a water at all is what the random cavity points test.
+- **The other way round.** 1,142 waters of 9SMI lie in a cavity of 7R44 where 7R44's model has no water within 2.4 Å. The list has a placed water within 1 Å of 684 (59.9%); the first stage alone 633 (55.4%); the random orders 447–472 (39.1–41.3%); random cavity points 172–190 (15.1–16.6%).
+- **Written down before the run:** six expectations, each with its measure. 1, 2, 3, 5 and 6 hold. 4 does not: the published class "density peak" scores higher than the class "other structure" (65.8% against 49.0%). That class also holds the waters with both kinds of evidence; taken apart, the two kinds score alike (table).
+- **31.9% is the share seen in 9SMI, not the share that is real.** 9SMI's water model is incomplete too, and the two structures are in different states (7R44 active with an inhibitor, 9SMI deactive and reduced). A new water 9SMI does not show is not thereby wrong; one 1–2.4 Å from a 9SMI water is that water placed off its position, or a wrong one. No rate here is a bound in either direction.
+- **One pair of structures from one laboratory.** 162 of the 2,366 new waters cannot be compared and nothing is said about them. The two water models may share how waters were built, which nothing here can test.
+- **Independent review.** A reviewer recounted every number with its own code and found none wrong; with two fits of its own in place of `xstruct.py`'s, the headline was 31.6% and 31.0%, the ceiling 95.2% and 94.1%. Its findings (mislabelled evidence rows, floors not matched on evidence and room, two faults the check did not catch) are fixed and listed at the end of the page.
+
 ## Reproduce
 
 ```bash
@@ -420,6 +455,7 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 | `scripts/sites.py`, `candidates.py`, `wires.py` | Sites across the five structures, candidate new sites as viewer files, what each candidate would link. |
 | `scripts/model5.py` | The stored model: labels and networks with nothing held out, the second stage on all five, the files of `model/`, the two outside structures, its check. |
 | `scripts/predict.py` | A structure file to a water list with the stored model. |
+| `scripts/missed.py` | The new waters of 7R44 held against 9SMI, a better-resolved structure of the same enzyme; its check. |
 | `scripts/evaluate.py`, `followup.py`, `position.py`, `waterlist.py`, `waterlist2.py` | Functions the scripts above share (placement, ensemble, second-stage inputs, the older list's row builder). |
 
 `python scripts/ci_only.py selfcheck` checks the rule "nothing of the held-out structure enters training" at each step:
@@ -436,6 +472,8 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 `python scripts/names1.py selfcheck` covers the new coding: the 610 inputs are decoded another way from the full list of names and must agree for every candidate point; the name lists are held against the amino acids' atoms written out from chemistry; every new network's record is recomputed from the stored training set of its fold, and where a present network of the same fold and seed exists the two must have the same training points and input means; score files, second-stage refits and every row of the tables are made again from the stored files; and broken copies (two names exchanged, two neighbours exchanged, the next seed's network, a second stage that has seen the held-out structure, the rule with each clause failing in turn) must be rejected.
 
 `python scripts/model5.py check --tamper --equiv all --rebuild 7R44` covers the stored model: the stored networks give the Keras models' probabilities and were trained on all five structures; the second stage fitted again gives the stored trees node for node, and the tree walker gives scikit-learn's q on every row; for each of the five structures, `predict.py`'s steps with the networks and second stage that never saw it give its published list, water by water; the cavity grid and the 75 inputs of 7R44 built again from its PDB file equal the training features, and the same file without its water records gives the same grid and the same files for Dowser and pdb2pqr; the numbers and the page of the two outside structures are made again from the folders `predict.py` wrote. Broken copies it must reject: a changed weight, scaling value, tree threshold, branch or leaf, another vocabulary, a changed setting of `model.json`, the networks of another fold, shuffled Dowser energies, a second stage that has seen the structure, a changed row of the published list and a changed count of the outside page.
+
+`python scripts/missed.py check --tamper` covers the comparison with 9SMI: the rows used are the published rows of 7R44 and their evidence classes; the carry gives back known places on a made-up pair of structures, leaves out a region pushed out of shape and denies room to a point with an atom 1.9 Å away; the headline row, a tier, two floors and the reverse count are counted again by hand; the random points come from the whole cavity grid; the page and the numbers on file are the ones the inputs give. Broken copies it must reject: a changed count, a changed digit of the page, the grid moved, the list turned by one row, the waters of either structure moved, the map's peaks moved, the room rule switched off, random points drawn from the p ≥ 0.5 points, the pairing of the wrong direction.
 
 Each check is also run on a broken copy that it must reject (a network held against another fold's training set, weights of another fold, a second stage that has seen the held-out structure, for 8OM1 and for 6YJ4; the 75-input list's inputs and second stage, which do change when the energies are shuffled).
 
@@ -457,7 +495,7 @@ Each check is also run on a broken copy that it must reject (a network held agai
 - **The network's p is overconfident.** Its log-odds are twice what they should be, because of how Keras applies the loss to a two-output softmax ([above](#a-stronger-first-stage-gradient-boosting)). Order and the p ≥ 0.5 line are unaffected; the size of p is not to be read as a probability.
 - **The stored model has no test among the five.** It was trained on all of them ([above](#run-the-model-on-a-new-complex-i-structure)); the numbers of this README are those of the same pipeline with each structure held out. The two outside structures are a first look: one is the bovine enzyme again, the other has 437 deposited waters in a cavity, and no map was read for either, so nothing tests their new waters.
 - **Small data.** Five structures of three lineages (mammal, *Y. lipolytica*, *C. thermophilum*). The other four always include a relative of the held-out structure, except for 7ZMB.
-- **Most new waters are unconfirmed.** A density peak supports about a quarter of them. The rest may be real waters below the peak cut, or wrong.
+- **Most new waters are unconfirmed.** A density peak supports about a quarter of them. The rest may be real waters below the peak cut, or wrong. For 7R44, a better-resolved structure of the same enzyme shows 31.9% of the comparable new waters and 6.3% of those in tier D ([above](#are-the-new-waters-real-7r44-against-a-better-resolved-structure-of-the-same-enzyme)).
 - **One number has seen every structure.** The peak-height cut (0.4) was chosen once from all five maps and deposited models. It enters the label cleaning and the map-water columns.
 - **Choices were made on the same five structures.** Each structure is predicted by networks that never saw it, but two choices used all five: the label cleaning (one of four variants) and what the second stage is trained to tell apart (a water against every other point, 51.1% on both sets together, rather than against the points beside one, 49.0%). The reported gains are somewhat optimistic for that reason.
 - **Design choices came from the earlier X-ray work.** No X-ray protein is in the training data, but the 2.4 Å spacing, the share of empty points beside a water and the second stage's inputs and settings were chosen there ([EARLIER.md](EARLIER.md)). Nothing was tuned on Complex I beyond the two choices above.

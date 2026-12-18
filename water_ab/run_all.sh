@@ -144,5 +144,10 @@ python scripts/model5.py check --tamper --equiv all --rebuild 7R44 --ci-dir "$CI
 #   python scripts/predict.py data/outside/7Z7V.pdb --out data/outside/7Z7V_out --name 7Z7V
 #   python scripts/model5.py outside --run-dir data/outside/7Z7V_out --name 7Z7V --note "E. coli, 2.29 A. No bacterial structure is among the training structures"
 
-# 12. the tables of README.md, between its two marker lines
+# 12. the new waters of 7R44 held against 9SMI, the same enzyme at 2.01 A (needs data/outside/9SMI.pdb from the PDB; under a minute):
+#     results_cionly/missed/missed.md. No training, label or evidence step reads 9SMI.
+#   python scripts/missed.py run --ci-dir "$CI_DIR"
+#   python scripts/missed.py check --tamper --ci-dir "$CI_DIR"
+
+# 13. the tables of README.md, between its two marker lines
 python scripts/ci_only.py readme
