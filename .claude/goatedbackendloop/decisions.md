@@ -270,3 +270,10 @@
 - Alternatives considered: switch the final list now (the rule is met); five runs per pipeline first (about 1 h) so that the rule carries weight.
 - Source: assumption, unconfirmed (the user is away; a gate on the final list is never auto-picked)
 - Revisit if: the owner prefers the higher count whatever the model, or more runs show the gain in at least four structures beyond the run-to-run difference.
+
+### D-39 · Next task: a network that reads the 70 inputs (2026-12-18)
+- Decision: T-16 changes one thing in the 4-node network, the coding of the neighbours' atom and residue names: one input per name (36 protein atom names + other, 20 amino acids + other, for each of the 10 neighbours) in place of the cosine and sine of an index number. Everything else is as before (training points, validation blocks, seeds, optimiser, candidates, placement, second stage). First the 4-node network is trained on each half of the 70 inputs, to see which half it fails to read. The final list is not replaced by this task.
+- Why: T-15: from the 70 inputs alone boosting finds 63.8% of the deposited waters and the 4-node network 47.2% (64-32 network 48.3%, no model 13.2%); the physics inputs add 16.8 points to the network and 2.7 to boosting. If the network cannot read the names, the physics inputs may mostly be standing in for them, which bears on whether Dowser's energy is needed as an input at all. The fix keeps the model a small neural network, which is what the manuscript describes.
+- Alternatives considered: a calibrated p (backlog 26); the site table, viewer files and water wires from the Complex-I-only list (backlog 19); stopping.
+- Source: auto-picked, no answer in 15 min (Q-18, asked 04:22 UTC, deadline 04:37 UTC)
+- Revisit if: the user picks another next step; work done by then stays in the branch.
