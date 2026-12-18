@@ -233,15 +233,15 @@
   "final first stage (75 inputs)": 0.4302762460849566
  },
  "placed_split": {
-  "both lists": 10472,
-  "only the final list": 2851,
-  "only the no-energy list": 2851
+  "both lists": 10474,
+  "only the final list": 2849,
+  "only the no-energy list": 2849
  },
  "placed_split_by_structure": {
   "8OM1": {
-   "both lists": 2131,
-   "only the final list": 575,
-   "only the no-energy list": 575
+   "both lists": 2133,
+   "only the final list": 573,
+   "only the no-energy list": 573
   },
   "7O71": {
    "both lists": 2147,
@@ -278,16 +278,49 @@
    "neither": 2755
   }
  },
+ "apart": {
+  "the final list's waters, against the no-energy list": [
+   10474,
+   2215,
+   457,
+   83,
+   94
+  ],
+  "the no-energy list's waters, against the final list": [
+   10474,
+   2148,
+   527,
+   70,
+   104
+  ],
+  "the final list against a second set of five refits of its own second stage": [
+   12501,
+   707,
+   112,
+   3,
+   0
+  ]
+ },
+ "whole_lists": {
+  "final list (75 inputs, first and second stage)": {
+   "placed": 17387,
+   "with_partner": 13863
+  },
+  "no-energy list (70 + 4 inputs, first and second stage)": {
+   "placed": 20404,
+   "with_partner": 13863
+  }
+ },
  "new_waters": {
   "both lists": {
-   "n": 6057,
+   "n": 6058,
    "peak": 1635,
    "other": 1479,
-   "neither": 3639,
-   "chance": 0.1030819875081877,
+   "neither": 3640,
+   "chance": 0.10309479245223538,
    "by_structure": {
     "8OM1": {
-     "n": 584,
+     "n": 585,
      "peak": 100
     },
     "7O71": {
@@ -309,14 +342,14 @@
    }
   },
   "only the final list": {
-   "n": 1805,
+   "n": 1804,
    "peak": 335,
    "other": 284,
-   "neither": 1294,
-   "chance": 0.09635614869928884,
+   "neither": 1293,
+   "chance": 0.09630942021267586,
    "by_structure": {
     "8OM1": {
-     "n": 187,
+     "n": 186,
      "peak": 25
     },
     "7O71": {
@@ -338,14 +371,14 @@
    }
   },
   "only the no-energy list": {
-   "n": 1880,
+   "n": 1878,
    "peak": 287,
    "other": 235,
-   "neither": 1437,
-   "chance": 0.10306498376912138,
+   "neither": 1435,
+   "chance": 0.10310113706140586,
    "by_structure": {
     "8OM1": {
-     "n": 232,
+     "n": 230,
      "peak": 26
     },
     "7O71": {
@@ -367,15 +400,15 @@
    }
   },
   "control: the final list's own first M new waters": {
-   "n": 6057,
-   "peak": 1751,
+   "n": 6058,
+   "peak": 1752,
    "other": 1602,
    "neither": 3458,
-   "chance": 0.10087806488080146,
+   "chance": 0.10089123362851826,
    "by_structure": {
     "8OM1": {
-     "n": 584,
-     "peak": 104
+     "n": 585,
+     "peak": 105
     },
     "7O71": {
      "n": 1171,
@@ -396,14 +429,14 @@
    }
   },
   "the no-energy list's own first M new waters": {
-   "n": 6057,
+   "n": 6058,
    "peak": 1697,
    "other": 1567,
-   "neither": 3533,
-   "chance": 0.10641608161627449,
+   "neither": 3534,
+   "chance": 0.10640728589422932,
    "by_structure": {
     "8OM1": {
-     "n": 584,
+     "n": 585,
      "peak": 100
     },
     "7O71": {
@@ -484,9 +517,9 @@
   }
  },
  "P1": {
-  "both": 26.993561168895493,
-  "only_final": 18.559556786703602,
-  "only_no_energy": 15.26595744680851,
+  "both": 26.989105315285574,
+  "only_final": 18.569844789356985,
+  "only_no_energy": 15.282215122470713,
   "structures_both_above_only_final": [
    "8OM1",
    "7O71",
@@ -504,11 +537,11 @@
   "holds": true
  },
  "C1": {
-  "both": 26.993561168895493,
-  "control": 28.908700676902757,
-  "difference": -1.9151395080072646,
+  "both": 26.989105315285574,
+  "control": 28.920435787388577,
+  "difference": -1.931330472103003,
   "by_structure": {
-   "8OM1": -0.6849315068493134,
+   "8OM1": -0.8547008547008552,
    "7O71": -2.9888983774551647,
    "7R44": -3.052325581395351,
    "7ZMB": -0.1953125,
@@ -538,9 +571,9 @@
      "only_peak": 87
     },
     {
-     "both_n": 1099,
+     "both_n": 1100,
      "both_peak": 131,
-     "only_n": 864,
+     "only_n": 863,
      "only_peak": 103
     }
    ],
@@ -572,9 +605,9 @@
      "only_peak": 84
     },
     {
-     "both_n": 1027,
+     "both_n": 1029,
      "both_peak": 158,
-     "only_n": 958,
+     "only_n": 956,
      "only_peak": 98
     }
    ],

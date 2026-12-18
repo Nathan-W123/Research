@@ -17,7 +17,8 @@
    "new: density peak": 173,
    "new: other structure": 44,
    "new: no evidence": 1221,
-   "also in the no_energy list": 2864
+   "also in the no_energy list": 2866,
+   "within 2.4 A of a water of the no_energy list": 3466
   },
   "7O71": {
    "placed": 3493,
@@ -26,7 +27,8 @@
    "new: density peak": 595,
    "new: other structure": 123,
    "new: no evidence": 1514,
-   "also in the no_energy list": 2765
+   "also in the no_energy list": 2765,
+   "within 2.4 A of a water of the no_energy list": 3380
   },
   "7R44": {
    "placed": 3178,
@@ -35,7 +37,8 @@
    "new: density peak": 497,
    "new: other structure": 315,
    "new: no evidence": 1554,
-   "also in the no_energy list": 2565
+   "also in the no_energy list": 2565,
+   "within 2.4 A of a water of the no_energy list": 3101
   },
   "7ZMB": {
    "placed": 3555,
@@ -44,7 +47,8 @@
    "new: density peak": 249,
    "new: other structure": 163,
    "new: no evidence": 1799,
-   "also in the no_energy list": 2777
+   "also in the no_energy list": 2777,
+   "within 2.4 A of a water of the no_energy list": 3431
   },
   "6YJ4": {
    "placed": 3623,
@@ -53,7 +57,8 @@
    "new: density peak": 701,
    "new: other structure": 424,
    "new: no evidence": 2141,
-   "also in the no_energy list": 2890
+   "also in the no_energy list": 2890,
+   "within 2.4 A of a water of the no_energy list": 3491
   }
  }
 }

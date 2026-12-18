@@ -44,12 +44,28 @@ GROUPS = ["both lists", "only the final list", "only the no-energy list"]
 C1 = "control: the final list's own first M new waters"
 C1N = "the no-energy list's own first M new waters"
 QUARTERS = ["first quarter (best scored)", "second quarter", "third quarter", "last quarter"]
+APART = ["within 1 Å of one of the other list's first N waters (the same water)", "1–2.4 Å from one of them (the same site, another grid point)",
+         "within 1 Å of a water further down the other list (below the cut)", "1–2.4 Å from a water further down the other list", "no water of the whole other list within 2.4 Å"]
+REFITS = "the final list against a second set of five refits of its own second stage"
+REFITS_SRC = "stage2:stage2_v2_rest_s5"
+
+
+def partner(xa, xb):
+    """for each water of list a: does list b place a water within 1 A (CO.PARTNER_R)?"""
+    return cKDTree(xb).query(xa)[0] <= CO.PARTNER_R if len(xa) and len(xb) else np.zeros(len(xa), bool)
 
 
 def split_xyz(xa, xb):
     """which waters of list a have a water of list b within 1 A, and which of b have one of a.
     Waters of one list are 2.4 A apart, so a water has at most one partner and the two counts are equal"""
-    return EI.found(xb, xa), EI.found(xa, xb)
+    return partner(xa, xb), partner(xb, xa)
+
+
+def apart(xyz, a, b_cut, b_all):
+    """how far each water of list a (cut to N) is from list b: one class of APART per water, counted"""
+    d_cut, d_all = cKDTree(xyz[b_cut]).query(xyz[a])[0], cKDTree(xyz[b_all]).query(xyz[a])[0]
+    k = np.where(d_cut <= CO.PARTNER_R, 0, np.where(d_cut <= MIN_SEP, 1, np.where(d_all <= CO.PARTNER_R, 2, np.where(d_all <= MIN_SEP, 3, 4))))
+    return np.bincount(k, minlength=len(APART))
 
 
 def split_lists(E, pid, a, b):
@@ -122,6 +138,13 @@ def cmd_run(a):
     res["placed_split_by_structure"] = {p: {g: int(len(G[p][g])) for g in GROUPS} for p in CI_IDS}
     res["found_split"] = {name: {k: sum(found_split(E, p, C[FINAL][p], C[NOEN][p], pts(p))[k] for p in CI_IDS) for k in GROUPS + ["neither"]}
                           for name, pts in (("deposited internal waters", lambda p: E.cand[p]["pos"]), ("map waters", lambda p: E.S[p]["map_waters"]))}
+    pairs = [("the final list's waters, against the no-energy list", FINAL, L[NOEN]), ("the no-energy list's waters, against the final list", NOEN, L[FINAL])]
+    pairs += [(REFITS, FINAL, CO.load_list(E, a, REFITS_SRC))] if CO.there(a, REFITS_SRC) else []
+    res["apart"] = {name: np.sum([apart(E.cand[p]["xyz"], C[lab][p], CO.cut(other[p], n=N[p]), other[p][0]) for p in CI_IDS], 0).tolist() for name, lab, other in pairs}
+    # the cross column of the water lists covers the whole lists (every water placed at p >= 0.5), not the first N
+    whole = {lab: {p: CO.cut(L[lab][p], t=0.5) for p in CI_IDS} for lab in (FINAL, NOEN)}
+    res["whole_lists"] = {lab: {"placed": sum(len(whole[lab][p]) for p in CI_IDS),
+                                "with_partner": sum(int(partner(E.cand[p]["xyz"][whole[lab][p]], E.cand[p]["xyz"][whole[other][p]]).sum()) for p in CI_IDS)} for lab, other in ((FINAL, NOEN), (NOEN, FINAL))}
     S = {g: {p: new_stats(E, p, G[p][g]) for p in CI_IDS} for g in GROUPS}
     m_both = {p: S["both lists"][p]["n"] for p in CI_IDS}
     new_of = lambda lab, p: C[lab][p][E.cand[p]["dw"][C[lab][p]] > MIN_SEP]  # noqa: E731  in the list's own order
@@ -144,7 +167,7 @@ def cmd_run(a):
         Q = {}
         for p in CI_IDS:
             new = new_of(lab, p)
-            Q[p] = by_rank(E, p, new, EI.found(E.cand[p]["xyz"][C[other][p]], E.cand[p]["xyz"][new]))
+            Q[p] = by_rank(E, p, new, partner(E.cand[p]["xyz"][new], E.cand[p]["xyz"][C[other][p]]))
         res["by_rank"][lab] = {"rows": [{k: sum(Q[p][i][k] for p in CI_IDS) for k in Q[CI_IDS[0]][i]} for i in range(len(QUARTERS))],
                                "structures_both_above_only": [sum(1 for p in CI_IDS if Q[p][i]["both_n"] and Q[p][i]["only_n"] and Q[p][i]["both_peak"] / Q[p][i]["both_n"] > Q[p][i]["only_peak"] / Q[p][i]["only_n"])
                                                               for i in range(len(QUARTERS))]}
@@ -195,7 +218,13 @@ def write_md(a, res):
     for name, f in fs.items():
         n = sum(f.values())
         L.append(f"| {name} ({n:,}) | {f['both lists']:,} ({pc(f['both lists'], n)}) | {f['only the final list']:,} ({pc(f['only the final list'], n)}) | {f['only the no-energy list']:,} ({pc(f['only the no-energy list'], n)}) | {f['neither']:,} ({pc(f['neither'], n)}) |")
-    L += ["", "## 3. Is agreement evidence? New waters by who places them", "",
+    AP, WL = res["apart"], res["whole_lists"]
+    L += ["", "How far apart the lists are, water by water (each column: the first N waters of one list). The last column is a yardstick: two runs of the same method.", "",
+          "| the other list's nearest water | " + " | ".join(AP) + " |", "|---|" + "---|" * len(AP)]
+    L += [f"| {name} | " + " | ".join(f"{v[i]:,} ({pc(v[i], sum(v))})" for v in AP.values()) + " |" for i, name in enumerate(APART)]
+    L += ["", f"The tables of this file use the first N waters of both lists. The partner columns of the water lists (`no_energy_rank`, `final_rank`) cover the whole lists: "
+          f"{WL[FINAL]['with_partner']:,} of the {WL[FINAL]['placed']:,} waters of the final list and of the {WL[NOEN]['placed']:,} of the no-energy list have a partner.",
+          "", "## 3. Is agreement evidence? New waters by who places them", "",
           "| new waters placed by | number | on a density peak | chance | where another structure has a water | with neither |", "|---|---|---|---|---|---|"]
     for g, r in NW.items():
         L.append(f"| {g} | {r['n']:,} | {pc(r['peak'], r['n'])} | {100 * r['chance']:.1f}% | {pc(r['other'], r['n'])} | {pc(r['neither'], r['n'])} |")
@@ -223,23 +252,42 @@ def write_md(a, res):
           f"Of {P2['n']:,} such map waters the no-energy list finds {P2['no_energy']:,} ({pc(P2['no_energy'], P2['n'])}), the final list {P2['final']:,} ({pc(P2['final'], P2['n'])}); "
           f"more in {len(P2['structures_no_energy_above_final'])} of 5 structures.", ""]
     f, n, sh = A[FINAL], A[NOEN], A.get(LISTS[4][0])
-    dep, mp = res["bias"]["deposited internal waters"]["rows"][-1], res["bias"]["map waters"]["rows"][-1]
-    qf = res["by_rank"][FINAL]
-    gain = [100 * r["both_peak"] / r["both_n"] - 100 * r["only_peak"] / r["only_n"] for r in qf["rows"]]
-    says = [f"- **A list made without Dowser's energy is nearly as accurate.** Deposited internal waters found: {pc(n['found'], n['n_int'])} against {pc(f['found'], f['n_int'])} for the final list. "
-            f"Map waters found: {pc(n['map_found'], n['n_map'])} against {pc(f['map_found'], f['n_map'])}. New waters on a density peak: {pc(n['new_density'], n['new'])} against {pc(f['new_density'], f['new'])}."
+    BD, BM = res["bias"]["deposited internal waters"]["rows"], res["bias"]["map waters"]["rows"]
+    dep = BD[-1]
+    fav = lambda B, lab: sum(r["found"][lab] for r in B[:2])  # noqa: E731  sites at or below -12 kcal/mol
+    gain = {lab: [100 * r["both_peak"] / r["both_n"] - 100 * r["only_peak"] / r["only_n"] for r in res["by_rank"][lab]["rows"]] for lab in (FINAL, NOEN)}
+    span = lambda v: f"{round(min(v), 1) + 0.0:.1f} to {round(max(v), 1) + 0.0:.1f}"  # noqa: E731
+    stc = lambda lab: f"{min(res['by_rank'][lab]['structures_both_above_only'])} to {max(res['by_rank'][lab]['structures_both_above_only'])} of 5 structures"  # noqa: E731
+    by = res["accuracy_by_structure"]
+    dd = {p: 100 * by[NOEN][p]["found"] / by[NOEN][p]["n_int"] - 100 * by[FINAL][p]["found"] / by[FINAL][p]["n_int"] for p in CI_IDS}
+    w = min(dd, key=dd.get)
+    fsd, fsm = fs["deposited internal waters"], fs["map waters"]
+    a_f, a_n = AP["the final list's waters, against the no-energy list"], AP["the no-energy list's waters, against the final list"]
+    yard = (f" Two sets of refits of the final list's own second stage, on the same first stage, agree for {pc(AP[REFITS][0], sum(AP[REFITS]))} and {pc(AP[REFITS][0] + AP[REFITS][1], sum(AP[REFITS]))}: "
+            "the two lists differ by more than refitting the second stage does. A retrained first stage was not tried as a yardstick." if REFITS in AP else "")
+    says = [f"- **Without Dowser's energy the list is a little less accurate on deposited waters and the same on map waters.** Deposited internal waters found: {pc(n['found'], n['n_int'])} against {pc(f['found'], f['n_int'])} for the final list; "
+            f"lower in {sum(v < 0 for v in dd.values())} of 5 structures, most in {w} ({pc(by[NOEN][w]['found'], by[NOEN][w]['n_int'])} against {pc(by[FINAL][w]['found'], by[FINAL][w]['n_int'])} of its {by[FINAL][w]['n_int']} waters). "
+            f"{fsd['only the final list']} deposited waters are found by the final list only, {fsd['only the no-energy list']} by the no-energy list only. "
+            f"Map waters found: {pc(n['map_found'], n['n_map'])} against {pc(f['map_found'], f['n_map'])} ({fsm['only the final list']} and {fsm['only the no-energy list']} found by one list only). "
+            f"New waters on a density peak: {pc(n['new_density'], n['new'])} against {pc(f['new_density'], f['new'])}. The no-energy list has one set of seeds and refits, so how much of the difference is training noise is not measured."
             + (f" Its second stage trained on shuffled labels reaches {pc(sh['found'], sh['n_int'])} of deposited waters, no better than its first stage alone ({pc(A[LISTS[2][0]]['found'], n['n_int'])})." if sh else ""),
-            f"- **The two lists are mostly the same waters.** {pc(ps['both lists'], res['placed'])} of the placed waters have a partner within 1 Å in the other list. "
-            f"The no-energy list never saw Dowser's energy, and {res['near_energy_list'][NOEN]:.0f}% of its waters still lie within 1 Å of a water that Dowser energy alone places (final list: {res['near_energy_list'][FINAL]:.0f}%).",
-            f"- **New waters only one list places are less often on a density peak (P1 holds).** Both lists {P1['both']:.1f}%, only the final list {P1['only_final']:.1f}%, only the no-energy list {P1['only_no_energy']:.1f}%.",
-            f"- **But agreement says no more than the final list's own order (C1: {'met' if K1['adds_information'] else 'not met'}).** The final list's own first M new waters do "
+            f"- **The two lists place nearly the same sites, and often on a different grid point.** {pc(a_f[0], sum(a_f))} of the final list's waters have a water of the no-energy list within 1 Å, {pc(a_f[0] + a_f[1], sum(a_f))} within 2.4 Å.{yard} "
+            f"Only {a_f[4]} of the final list's waters ({pc(a_f[4], sum(a_f))}) have no water of the whole no-energy list within 2.4 Å. So \"placed by one list only\" mostly means the same site on a neighbouring grid point, or a water below the other list's cut. "
+            "An empty partner cell in the water lists does not say that the water depends on the energy input.",
+            f"- **Most of the overlap with Dowser's own list is there without the energy input.** The no-energy list never saw Dowser's energy, and {res['near_energy_list'][NOEN]:.0f}% of its waters lie within 1 Å of a water "
+            f"that Dowser energy alone places (final list: {res['near_energy_list'][FINAL]:.0f}%).",
+            f"- **New waters both lists put on the same point are more often on a density peak (P1 holds).** Both lists {P1['both']:.1f}%, only the final list {P1['only_final']:.1f}%, only the no-energy list {P1['only_no_energy']:.1f}%, "
+            "in all five structures. Since most \"only\" waters are the same site on another grid point, this is largely a contrast between sites the two lists pin to the same point and sites they pin differently.",
+            f"- **For the final list, a partner says no more than its own order (C1: {'met' if K1['adds_information'] else 'not met'}).** The final list's own first M new waters do "
             f"{'worse' if K1['difference'] > 0 else 'better'} ({K1['control']:.1f}% on a peak against {K1['both']:.1f}%). At the same place in the final list's order, a partner in the no-energy list adds "
-            f"between {round(min(gain), 1) + 0.0:.1f} and {round(max(gain), 1) + 0.0:.1f} points by quarter of the list, in {min(qf['structures_both_above_only'])} to {max(qf['structures_both_above_only'])} of 5 structures. "
-            "So the partner column tells which waters do not depend on the energy input; it is not a stronger evidence mark than the rank.",
-            f"- **The no-energy list finds more waters at sites Dowser's energy dislikes (P2 holds), but few in absolute terms.** Map waters at sites above −6 kcal/mol: {P2['no_energy']} against {P2['final']} of {P2['n']:,}. "
-            f"Deposited internal waters at such sites: {dep['found'][NOEN]} against {dep['found'][FINAL]} of {dep['n']}.",
-            "- **What the two lists share.** The candidate points, the labels (experimental waters, cleaned with other structures' waters and map peaks), the four other physics inputs, all settings, "
-            "and the number of placed waters, which is that of an earlier model that had the energy input. They differ in the energy input only, so they are not two independent methods."]
+            f"{span(gain[FINAL])} points by quarter of the list, in {stc(FINAL)}: nothing clear. The other way round it does tell something: at the same place in the no-energy list's order, a partner in the final list adds "
+            f"{span(gain[NOEN])} points, in {stc(NOEN)}. The quarter table was not written down beforehand.",
+            f"- **The no-energy list finds more waters at sites Dowser's energy dislikes (P2 holds) and fewer at sites it likes.** Map waters at sites above −6 kcal/mol: {P2['no_energy']} against {P2['final']} of {P2['n']:,}, "
+            f"more in {len(P2['structures_no_energy_above_final'])} of 5 structures. Deposited internal waters at such sites: {dep['found'][NOEN]} against {dep['found'][FINAL]} of {dep['n']}. "
+            f"At sites at or below −12 kcal/mol it finds fewer: {fav(BM, NOEN):,} against {fav(BM, FINAL):,} map waters and {fav(BD, NOEN):,} against {fav(BD, FINAL):,} deposited waters.",
+            "- **What the two lists share.** The candidate points, the labels (experimental waters, cleaned with other structures' waters and map peaks), the four other physics inputs and all settings. "
+            "Three choices were made earlier on these five structures with models that had the energy input: which cleaned labels to use, what the second stage is trained to tell apart, and the number of placed waters. "
+            "The lists differ in the energy input only, so they are not two independent methods."]
     L[L.index("@SAYS@")] = "\n".join(says)
     open(os.path.join(a.out, "independent.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
@@ -263,6 +311,9 @@ def cmd_selfcheck(a):
     xb = np.vstack([xa[:100] + 0.3, rng.uniform(100, 160, (50, 3))])
     ia, ib = split_xyz(xa, xb)
     say("made-up lists: 100 shared waters, 200 only in the first, 50 only in the second", (int(ia.sum()), int((~ia).sum()), int((~ib).sum())) == (100, 200, 50))
+    grid = np.array([[0.0, 0, 0], [10, 0, 0], [20, 0, 0], [30, 0, 0], [40, 0, 0], [0.5, 0, 0], [12, 0, 0], [20, 1, 0], [32, 0, 0], [90, 0, 0]])
+    got = apart(grid, np.arange(5), np.array([5, 6]), np.array([5, 6, 7, 8, 9])).tolist()
+    say("made-up lists, distance classes: one water 0.5 A from the other list's cut, one 2 A from it, one exactly 1.0 A and one 2 A from waters below the cut, one far from all", got == [1, 1, 1, 1, 1], str(got))
     # stored results
     res = json.load(open(os.path.join(a.out, "independent.json")))
     E = CO.Evidence(a.work, a.features)
@@ -279,6 +330,11 @@ def cmd_selfcheck(a):
         got2 = t2["found"] if name.startswith("deposited") else t2["map_found"]
         say(f"{name}: the four groups hold every water once and add up to what each list finds", sum(f.values()) == n and f["both lists"] + f["only the final list"] == got
             and f["both lists"] + f["only the no-energy list"] == got2)
+    AP, WL = res["apart"], res["whole_lists"]
+    a_f, a_n = AP["the final list's waters, against the no-energy list"], AP["the no-energy list's waters, against the final list"]
+    say("distance classes: every water of each list is in one class, and the first class is the waters both lists place", all(sum(v) == res["placed"] for v in AP.values()) and a_f[0] == a_n[0] == ps["both lists"],
+        f"{a_f} and {a_n}")
+    say("whole lists: as many waters with a partner from either side", WL[FINAL]["with_partner"] == WL[NOEN]["with_partner"], f"{WL[FINAL]['with_partner']:,} of {WL[FINAL]['placed']:,} and of {WL[NOEN]['placed']:,}")
     NW = res["new_waters"]
     say("new waters: both + only the final list = all new waters of the final list", NW["both lists"]["n"] + NW["only the final list"]["n"] == NW["all new waters of the final list"]["n"]
         and NW["both lists"]["peak"] + NW["only the final list"]["peak"] == NW["all new waters of the final list"]["peak"])
@@ -310,8 +366,15 @@ def cmd_selfcheck(a):
         [r["found"][FINAL] for r in res["bias"]["map waters"]["rows"]] == [r["found"][efin] for r in ej["bias"]["map waters"]["rows"]])
     # ties to the two water lists (written by ci_only.py waters, another code path)
     wd = os.path.join(os.path.dirname(a.out), "waters")
-    for fn, col, key, other in (("complex1_waters.csv", "no_energy_rank", "both lists", "only the final list"), ("complex1_waters_no_energy.csv", "final_rank", None, "only the no-energy list")):
-        rows = [r for r in csv.DictReader(open(os.path.join(wd, fn))) if int(r["rank"]) <= N[r["structure"]]]
+    for fn, col, key, other, lab, ap in (("complex1_waters.csv", "no_energy_rank", "both lists", "only the final list", FINAL, a_f), ("complex1_waters_no_energy.csv", "final_rank", None, "only the no-energy list", NOEN, a_n)):
+        every = list(csv.DictReader(open(os.path.join(wd, fn))))
+        dcol = col.replace("_rank", "_dist")
+        say(f"{fn}: the whole list, its waters with a partner, and a partner exactly where the other list's nearest water is within 1 A",
+            (len(every), sum(1 for r in every if r[col])) == (WL[lab]["placed"], WL[lab]["with_partner"]) and all(bool(r[col]) == (float(r[dcol]) <= 1.0) for r in every),
+            f"{len(every):,} rows, {sum(1 for r in every if r[col]):,} with a partner")
+        rows = [r for r in every if int(r["rank"]) <= N[r["structure"]]]
+        far = sum(1 for r in rows if float(r[dcol]) > MIN_SEP)
+        say(f"{fn}: waters of the first N with no water of the whole other list within 2.4 A, as in the distance table", far == ap[4], f"{far:,}")
         both = sum(1 for r in rows if r[col] and int(r[col]) <= N[r["structure"]])
         say(f"{fn}: rows of the first N waters with a partner among the other list's first N", both == ps["both lists"] and len(rows) - both == ps[other], f"{both:,} with, {len(rows) - both:,} without")
         if key:
@@ -340,6 +403,9 @@ def cmd_selfcheck(a):
     ja, _ = split_xyz(xyz[Cf[p]], xyz[Cn[p]] + np.array([0.0, 1.5, 0.0]))
     say(f"{p}: the split recomputed from the stored lists", int(ia.sum()) == res["placed_split_by_structure"][p]["both lists"], f"{int(ia.sum()):,} placed by both")
     say("broken copy caught: against the no-energy list moved by 1.5 A far fewer waters are placed by both", ja.sum() < 0.2 * ia.sum(), f"{int(ja.sum()):,} against {int(ia.sum()):,}")
+    moved = np.vstack([xyz, xyz[Cn[p]] + np.array([0.0, 1.5, 0.0])])
+    k = apart(moved, Cf[p], np.arange(len(xyz), len(moved)), np.arange(len(xyz), len(moved)))
+    say("broken copy caught: the distance classes of the moved list differ from the stored ones", k[0] < 0.2 * ia.sum() and k[1] > k[0], str(k.tolist()))
     print("SELF-CHECK", "PASSED" if ok else "FAILED")
     sys.exit(0 if ok else 1)
 

@@ -521,18 +521,22 @@ def cmd_tally(a):
 B_CODE = [0.0, 10.0, 20.0, 30.0, 40.0]  # B-factor column of the PDB files, by class
 W_CHAIN = "w"                           # chain of the placed waters: a letter none of the five deposited models uses
 W_FIELDS = ["structure", "rank", "p", "order_score", "x", "y", "z", "class", "density_peak", "other_structures", "dist_deposited_water", "nearest_residue", "dist_nearest_atom"]
+# Two lists place "the same water" where their waters lie within 1 A. Both sit on the 0.5 A grid, so pairs exactly 1.0 A apart exist;
+# the margin keeps them on the right side whatever the rounding of the stored coordinates (the next grid distance is 1.12 A).
+PARTNER_R = MATCH_R + 1e-3
 
 
 def cmd_waters(a):
     """the waters placed in each structure by networks that never saw it -> <out>/waters/<ID>_waters<suffix>.pdb, complex1_waters<suffix>.csv.
-    --also: a second list; the column <also-name>_rank gives the rank of that list's water within 1 A of this one (empty: it places none there)"""
+    --also: a second list; the column <also-name>_rank gives the rank of that list's water within 1 A of this one (empty: it places none there),
+    <also-name>_dist the distance to that list's nearest water wherever it is (1-2.4 A: the same site on another grid point)"""
     import csv
     import textwrap
     import common as C
     E = Evidence(a.work, a.features)
     L = load_list(E, a, a.list)
     L2 = load_list(E, a, a.also) if a.also else None
-    col2 = f"{a.also_name}_rank"
+    col2, col3 = f"{a.also_name}_rank", f"{a.also_name}_dist"
     P = np.load(os.path.join(a.work, "scores", f"{a.name}_{a.first}_{a.arch}.npz"))
     kind, arg = a.list.split(":", 1)
     S2 = np.load(os.path.join(a.work, arg + ".npz")) if kind == "stage2" else None  # the second stage's score (q x p) orders the list
@@ -563,7 +567,8 @@ def cmd_waters(a):
                          "dist_deposited_water": f"{cd['dw'][idx[i]]:.2f}", "dist_nearest_atom": f"{da[i]:.2f}",
                          "nearest_residue": f"{ln[21].strip() or '_'}:{ln[17:20].strip()}{ln[22:27].strip()}:{ln[12:16].strip()}"})
             if L2 is not None:
-                mine[-1][col2] = int(i2[i]) + 1 if d2[i] <= MATCH_R else ""
+                mine[-1][col2] = int(i2[i]) + 1 if d2[i] <= PARTNER_R else ""
+                mine[-1][col3] = f"{d2[i]:.2f}"
         notes = [f"Waters placed in {pid} by the water-site network trained on the other four Complex I structures only" + ("" if a.first == "B" else " (no Dowser energy among its inputs)")
                  + ". Same coordinate frame as the deposited model.",
                  "Positions are points of the 0.5 A search grid, not refined coordinates.",
@@ -576,10 +581,11 @@ def cmd_waters(a):
         rows += mine
         summ[pid] = {"placed": len(idx), **{c: int((cls == k).sum()) for k, c in enumerate(CLASSES)}}
         if L2 is not None:
-            summ[pid][f"also in the {a.also_name} list"] = int((d2 <= MATCH_R).sum())
+            summ[pid][f"also in the {a.also_name} list"] = int((d2 <= PARTNER_R).sum())
+            summ[pid][f"within 2.4 A of a water of the {a.also_name} list"] = int((d2 <= MIN_SEP).sum())
         print(pid, summ[pid], flush=True)
     with open(os.path.join(dst, f"complex1_waters{a.suffix}.csv"), "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=W_FIELDS + ([col2] if L2 is not None else []))
+        w = csv.DictWriter(f, fieldnames=W_FIELDS + ([col2, col3] if L2 is not None else []))
         w.writeheader()
         w.writerows(rows)
     json.dump({"list": a.list, "also": a.also, "classes": CLASSES, "h_min": E.h_min, "structures": summ}, open(os.path.join(dst, f"waters{a.suffix}.json"), "w"), indent=1)
@@ -1099,6 +1105,26 @@ def cmd_selfcheck(a):
                     say(f"{T}: the inputs of the no-energy first and second stage are the same after the Dowser energies of the structure are shuffled ({len(pool):,} points)", unchanged)
                 else:
                     say("broken copy caught: the 75-input list's inputs do change when the energies are shuffled", not unchanged)
+            # end to end: the second stage of T fitted again with the Dowser energies of all five structures scrambled among their points
+            saved = {s_: PO.protein(a, s_) for s_ in CI_IDS}
+            try:
+                for s_ in CI_IDS:
+                    pm = np.random.default_rng(2).permutation(len(saved[s_]["E"]))
+                    Zs = saved[s_]["Z"].copy()
+                    Zs[:, ecol] = saved[s_]["Z"][pm, ecol]
+                    PO._P[s_] = dict(saved[s_], Z=Zs, E=saved[s_]["E"][pm])
+                for which, f in (("Apdab", "stage2_v2-Apdab_rest.npz"), ("B", "stage2_v2_rest.npz")):
+                    if f in Z:
+                        outer, nested = np.load(os.path.join(a.work, "scores", f"v2_{which}_{a.arch}.npz")), np.load(os.path.join(a.work, "scores", f"v2pair_{which}_{a.arch}.npz"))
+                        X, lab, pool, XT, p = stage2_data(a, PO, ER, outer, nested, T, which=which)
+                        q, acc = stage2_fit(ER.cand[T]["xyz"], X, lab, pool, XT, p, "rest", range(a.refits))[:2]
+                        dq = float(np.abs(q - Z[f][f"{T}|q"]).max())
+                        if which == "Apdab":
+                            say(f"{f} fitted again for {T} with the Dowser energies of all five structures scrambled: the stored q and the stored list", same(Z[f], T, pool, q, acc), f"largest difference in q {dq:.1e}")
+                        else:
+                            say("broken copy caught: the 75-input second stage fitted with scrambled energies does not give its stored scores", not same(Z[f], T, pool, q, acc), f"q differs by up to {dq:.2f}")
+            finally:
+                PO._P.update(saved)
             keep = stage2_keep(PO, "Apdab")
             left = [("input", int(k)) if k < PO.N_X else PO.FIELD_NAMES[k - PO.N_X] for k in sorted(set(stage2_keep(PO, "B")) - set(keep))]
             say("the no-energy second stage leaves out the energy input and the three energy columns of the field", left == [("input", ecol), "E_above_min_1.0", "E_above_min_1.5", "share_lower_E_1.5"], str(left))
