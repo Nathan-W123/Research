@@ -21,10 +21,10 @@ Request: Q-18 auto-picked at its deadline (2026-12-18 04:37 UTC, D-39): help the
 - Success: (1) the new inputs carry exactly the names of the old ones (every code read back from the stored 70 inputs with residual 0; a broken copy with two names swapped must fail); (2) the new networks see the same training and validation points as the old ones (records), and none sees a held-out structure; (3) scores and lists reproduce from the stored files; (4) every table has the no-model row, the chance level and run-to-run differences; "clear" is printed by one function that applies the whole rule (L-25); (5) the final list's files are unchanged; (6) self-checks pass with broken copies; independent review; one fix cycle.
 - Assumptions (unconfirmed, the user is away): the name lists are the standard 36 + 20; the network's size and training settings are not tuned; the overconfident p (T-15) is left as it is in every network, old and new, so the comparison is like for like.
 ## Graph
-- N1 · plan · brief, predictions and rule committed before any network with the new coding exists · after: none · running · handoff:
-- N2 · build · train.py input codes (O, Opdab, Oepdab, Ag, An) with the names read back from the stored inputs; ci_only.py: a third seed set · after: N1 · pending · handoff:
-- N3 · build · diagnosis: 4-node network on Ag and An (ci_only folds, run 1), scored · after: N2 · pending · handoff:
-- N4 · build · first stage with O, Opdab, Oepdab (run 1; Oepdab also runs 2 and 3 with pair folds), 64-32 on O; third run of the present B network · after: N2 · pending · handoff:
+- N1 · plan · brief, predictions and rule committed before any network with the new coding exists · after: none · done · handoff: brief, predictions P1-P5 and rule in commit e9e8a5c (04:40:45 UTC), before any network with the new coding existed
+- N2 · build · train.py input codes (O, Opdab, Oepdab, Ag, An) with the names read back from the stored inputs; ci_only.py: a third seed set · after: N1 · done · handoff: commit 99c3671; names of the new inputs agree with a decode through the full vocabulary on 413,710 candidate points and a fold's training points; the old networks' records still reproduce through scaling()
+- N3 · build · diagnosis: 4-node network on Ag and An (ci_only folds, run 1), scored · after: N2 · done · handoff: 50 networks, scores v2_Ag_h4 and v2_An_h4 (04:56 UTC)
+- N4 · build · first stage with O, Opdab, Oepdab (run 1; Oepdab also runs 2 and 3 with pair folds), 64-32 on O; third run of the present B network · after: N2 · running · handoff: run 1 of O, Opdab, Oepdab scored 04:56 UTC; queue in data/cionly/t16_networks.log
 - N5 · build · second stages: Oepdab runs 1-3, final pipeline run 3, Opdab run 1 · after: N4 · pending · handoff:
 - N6 · build · names1.py run: tables, P1-P5, the list beside the final one if the rule says so · after: N3, N5 · pending · handoff:
 - N7 · verify · self-checks with broken copies; independent review; one fix cycle · after: N6 · pending · handoff:
@@ -33,7 +33,11 @@ Request: Q-18 auto-picked at its deadline (2026-12-18 04:37 UTC, D-39): help the
 ## Progress
 - 2026-12-18 04:37 UTC · Q-18 deadline passed with no answer -> option 1 (D-39); wake-up fired
 - 2026-12-18 04:41 UTC · code and stored inputs read: names are cos / sin of a vocabulary number (663 atom names, 200 residue names); numbers read back exactly; 351 atom names and 48 residue names occur around Complex I points, the 36 + 20 standard ones fill 97.2% of the neighbour places each
+- 2026-12-18 04:46 UTC · N2 done (commit 99c3671); training queue started (475 networks, one job at a time)
+- 2026-12-18 04:56 UTC · first batch scored. First look (run 1, first stage): network on the name half 25.2% against boosting 38.6%, on the distance and angle half 38.1% against 40.1% (P1 holds); code O 61.6% against 47.2% (P2 holds, 5 of 5 structures); physics inputs add 2.4 points with code O against 16.8 (P3 holds); Oepdab 64.0% against B 64.0% / 64.2%
+- 2026-12-18 04:58 UTC · scripts/names1.py written (run, selfcheck; commit 8923256); second stages queued behind the networks (data/cionly/t16_stage2.log). Added after the first-stage numbers were seen, no prediction: a whole pipeline with no physics input (O pair folds, stage2 --first O)
 ## Observations
+- 2026-12-18 · the first draft of names1's swapped-names broken copy would have passed for the wrong reason (the check read the same list it was meant to test); caught on re-reading, before any run: the check now holds train.py's list against an order snapshot and a chemistry table of its own (L-16 again: ask what a broken copy shares with the check)
 ## Pending question
 - Open with the owner, never auto-picked: G1 (switch the final list to the boosted list of T-15; rule met on thin evidence, recommendation: not yet, D-38); deleting the 12 GB of local data folders
 ## Handoff
