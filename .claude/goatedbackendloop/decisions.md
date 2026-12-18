@@ -306,3 +306,17 @@
 - Source: auto-picked, no answer in 15 min (Q-20, asked 09:57 UTC, deadline 10:13 UTC)
 - After the independent review of the change (2026-12-18 11:09 UTC): the tolerance is 0.001 A (the measured largest difference is the table's rounding, 0.0005 A); line 8 counts the empty places itself instead of taking draw()'s count, looks for a free point over the whole grid with eligibility by the second route, and does so for every draw of the three random rows, whose number of empty places must equal the page's; nine made-up cases replace the one.
 - Revisit if: the user prefers the draw changed, or wants the two lines left as they were.
+
+### D-44 · Next task: a model the group can run on a new Complex I structure (2026-12-18)
+- Decision: T-18 is backlog 20: first and second stage trained on all five structures, the networks stored in the branch, one command from a PDB file to a water list.
+- Why: the branch holds leave-one-out networks only (git-ignored), so nothing can be run on a sixth structure; it was the recommended option of Q-21 (P2, 1-2 h, the group can use the network on new maps).
+- Alternatives considered: a corrected p (backlog 26); one evidence rule for both lists (backlog 28a); done for now.
+- Source: auto-picked, no answer in 15 min (Q-21, asked 11:45 UTC, deadline 12:00 UTC)
+- Revisit if: the user picks another option or ends the loop.
+
+### D-45 · What the runnable model is, how it is stored and how it is tried (2026-12-18)
+- Decision: (1) the model is the final pipeline as published (75 inputs with Dowser energy, labels v2, five networks, second stage "rest" with five refits), trained on all five structures; the second stage's training rows are scored by the leave-one-out networks. (2) It is stored in water_ab/model/ as plain arrays read with numpy alone. (3) A name outside the vocabulary gets one fixed "unknown" number and the waters it touches are flagged. (4) It is tried on two outside structures chosen by rule before any run: 9SMI (best-resolved Complex I entry outside the five; bovine) and 7Z7V (best-resolved entry of a lineage not in training; E. coli).
+- Why: the published list is the one the evidence tables describe; arrays do not depend on library versions; a silent arbitrary code for an unseen name would be worse than a flag; outside structures are the only data the all-five model has not seen.
+- Alternatives considered: the boosted first stage (G1 is the owner's decision, not taken); pickled scikit-learn and Keras files (version-bound); stopping with an error on unknown names (a lipid would block a whole structure); no outside test (nothing would show the command works on a sixth structure).
+- Source: assumption, unconfirmed (the user was away; made at the start of T-18)
+- Revisit if: the user wants the no-energy or the boosted model stored too, or another outside structure.

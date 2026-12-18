@@ -126,6 +126,7 @@
 - L-25 --applies-to--> C:names · 2026-12-18
 - L-26 --applies-to--> C:names · 2026-12-18
 - T-16 --decided--> D-41 · 2026-12-18
+- T-17 --decided--> D-44 · 2026-12-18
 - T-17 --decided--> D-42 · 2026-12-18
 - T-17 --decided--> D-43 · 2026-12-18
 - D-43 --governs--> C:sitefiles · 2026-12-18
