@@ -18,6 +18,7 @@
 - T-01 to T-10 · the earlier work with networks trained on X-ray proteins (neighbour-water inputs, cross-structure and map checks, mined negatives, second stage, water lists, site table, viewer files, water wires); numbers in EARLIER.md · 2026-12-16 · done · decided: D-01 to D-24 · taught: L-01 to L-17
 - T-12 · benchmark a published deep water predictor (HydraProt) on Complex I; gate passed on 30 of its test structures; 2 of 5 Complex I structures run; set aside by the user 2026-12-17 19:00 UTC (backlog 16) · 2026-12-17 · blocked
 - T-13 · Complex I only: networks and second stage trained on four Complex I structures, tested on the fifth: 71.2% of deposited internal waters and 33.9% of map waters found at 13,323 placed (earlier X-ray-trained pipeline 70.8% / 32.9%); 25% of new waters on a density peak (chance 10%); repository cleaned to the Complex I path; the manuscript's test rebuilt (4-node network 84.8% with 70 inputs, 90.9% with 75; gradient boosting 90.1% / 92.9%); Dowser energy as an input helps accuracy, halves independence (54% of the list is the energy-alone list) and loses map peaks at poor-energy sites · 2026-12-18 · done · decided: D-29..D-34
+- T-14 · a second water list from networks and a second stage that never see Dowser's energy, read against the final list: 69.6% of deposited waters against 71.2%, map waters 33.6% against 33.9%; 78.6% of waters shared within 1 A, 95.2% within 2.4 A; P1 holds, C1 not met, P2 holds (93 against 56 of 1,357); partner rank and distance columns in both water lists · 2026-12-18 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -89,3 +90,16 @@
 - C:earlier --depends-on--> C:mapcheck · 2026-12-16
 - C:earlier --depends-on--> C:xstruct · 2026-12-16
 - C:report --depends-on--> C:earlier · 2026-12-16
+- T-14 --decided--> D-35 · 2026-12-18
+- T-14 --decided--> D-36 · 2026-12-18
+- T-14 --touched--> C:cionly · 2026-12-18
+- T-14 --touched--> C:independent · 2026-12-18
+- T-14 --touched--> C:report · 2026-12-18
+- C:independent --depends-on--> C:cionly · 2026-12-18
+- C:independent --depends-on--> C:energyinput · 2026-12-18
+- C:report --depends-on--> C:independent · 2026-12-18
+- D-35 --governs--> C:independent · 2026-12-18
+- D-36 --governs--> C:independent · 2026-12-18
+- L-16 --applies-to--> C:independent · 2026-12-18
+- L-22 --applies-to--> C:independent · 2026-12-18
+- L-24 --applies-to--> C:independent · 2026-12-18

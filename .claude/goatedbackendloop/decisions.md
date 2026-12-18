@@ -250,3 +250,10 @@
 - Source: auto-picked, no answer in 15 min (Q-16, asked 00:01 UTC, deadline 00:16 UTC)
 - Revisit if: the user picks another next step; work done by then stays in the branch.
 
+### D-36 · The no-energy list is a second list beside the final one; a partner is not sold as extra evidence for the final list (2026-12-18)
+- Decision: the final list stays the one whose networks have Dowser energy among their inputs. The no-energy list is kept beside it in results_cionly/waters as a check that the result does not rest on that input. The partner columns (rank and distance of the other list's water) are described as "the other list places the same water or site"; for the final list a partner is not presented as a stronger mark of a real water than the rank.
+- Why: at the same number placed the no-energy list finds 69.6% of deposited waters against 71.2% (lower in 4 of 5 structures) and the same share of map waters (33.6% against 33.9%); 95.2% of the final list's waters have a no-energy water within 2.4 A. C1, committed before the second list existed, was not met: the final list's own first M new waters sit on a density peak for 28.9%, the waters both lists place for 27.0%.
+- Alternatives considered: make the no-energy list the final list (free of Dowser's energy by construction; 1.6 points less on deposited waters; 93 against 56 of 1,357 map waters found at sites Dowser's energy dislikes); merge the two lists (tried as an exploratory row: it was the final list plus about 140 waters per structure and changed no number; dropped).
+- Source: assumption, unconfirmed (follows the brief's rule that nothing is adopted or dropped on P1, C1, P2)
+- Revisit if: the group wants, for the manuscript's argument, a list that owes nothing to Dowser's energy; then the no-energy list is the one to cite.
+
