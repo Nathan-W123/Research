@@ -1,6 +1,6 @@
 # Current task
 Task: T-17
-Status: building
+Status: done
 Request: Q-19 auto-picked at its deadline (2026-12-18 08:11 UTC, D-41): the site table, viewer files and water wires made again from the Complex-I-only final list (backlog 19). New files only; nothing is removed.
 ## Brief
 - Outcome: for the final list (networks and second stage trained on Complex I only) the three files a structural biologist works from: one table of water sites across the five structures (which new waters two or more structures place), viewer files of the candidate sites, and the water wires those candidates close. Today these exist only for the X-ray-trained list (EARLIER.md).
@@ -20,7 +20,7 @@ Request: Q-19 auto-picked at its deadline (2026-12-18 08:11 UTC, D-41): the site
 - N4 · build · candidates.py run -> results_cionly/candidates · after: N3 · done · handoff: 1,371 candidate sites, 3,205 waters; tier A/B 766 (carbon within 3 A 4.8%, density peak 29.2%), tier C/D 2,439 (38.9%, 11.3% = chance); three fixed sentences rewritten for pages with a list note (one was false on the new numbers)
 - N5 · build · wires.py run -> results_cionly/wires · after: N4 · done · handoff: 214 of 3,205 candidates join 2+ groups (6.7%), below same-surroundings points 8.9% (8.2-9.7); core 38 of 1,162 (3.3%) against 6.2% (5.2-7.5); headline sentence now follows the range (function headline, self-check line)
 - N6 · verify · the three check --tamper runs one at a time; wording read; independent review; one fix cycle · after: N5 · done · handoff: ci_sites check --tamper --rebuild PASS 09:17 UTC (14 lines, 26 broken copies), sites PASS 09:40 (16 lines, 30 of 30), candidates PASS 09:41 (10 lines, 22 of 22), wires PASS 11:37 (10 lines, nine made-up cases, 63 of 63) after D-43 and the fixes of a second review; the older list's wires check PASS 11:41 and its 18 files render byte-identical; first review: no wrong number, wording fixed; criterion 1 not met in its class clause (106 rows, disclosed, D-42)
-- N7 · build · README, report document, records, push · after: N6 · running · handoff:
+- N7 · build · README, report document, records, push · after: N6 · done · handoff: README section (commit 5ede27a; unchanged by the last run), report document rev 69 (section "Sites, viewer files and water wires from the final list"), scripts and pages in 46f8355, lessons and graph updated
 ## Progress
 - 2026-12-18 08:11 UTC · Q-19 deadline passed with no answer -> option 1 (D-41); wake-up fired
 - 2026-12-18 08:15 UTC · the three scripts and the older list builder read (an Explore agent's map, then the entry points myself): they need tier, q, own_water, peak_height, n_polar_3.5 and two keys of waters.json; sites.py takes first-stage scores through one function (first_stage)
@@ -57,10 +57,15 @@ Request: Q-19 auto-picked at its deadline (2026-12-18 08:11 UTC, D-41): the site
 - 2026-12-18 11:18 UTC · wires.py run after the second review's fixes (11:16:54-11:18:48, exit 0): wires.json, both tables and the five PyMOL scripts byte-identical (md5); wires.md gains one sentence naming the 2 waters at the 3 A limit
 - 2026-12-18 11:37 UTC · wires.py check --tamper: PASS (10 lines ok; nine made-up cases of the empty-place rule all as expected; the empty places of all 100 draws of the three random rows, counted by the second route, equal the page's and none could be filled; 63 of 63 broken copies caught, the flipped carbon contact seen by line 7; no line unset)
 - 2026-12-18 11:41 UTC · wires.py check on the older list with the final script: PASS (10 lines and both made-up lines); 11:42 the 18 older files render byte-identical with default arguments; README regenerated: unchanged
+- 2026-12-18 11:43 UTC · report document: section added after the name-coding section, "six sections" -> "seven" (rev 67 -> 69)
+- 2026-12-18 11:44 UTC · lessons, graph and task records updated; T-17 done
 ## Observations
 - L-23 (same rows before joining) paid off at the first adapter run: the row-by-row tie showed two evidence rules in the repo before any table was built on the list
 - L-12 (sceptic read) found one false fixed sentence and two overstated ones in pages the scripts print; fixed conclusion sentences go stale when a script is run on other data
 - reading sites.json while its run was rewriting it gave a KeyError: wait for the run's done line before reading its files (L-18)
+- a check written on one list carried that list's cases: on new data two lines failed for reasons that were not errors (L-16 extended)
+- the rule I wrote to replace a failing check line trusted a count from the code under test; only an independent review of the diff saw it (L-16 extended)
+- a background job started before the end of a turn was gone at the next turn: stay in the turn while a job that matters runs
 - a clock time written from memory was 10 minutes off (08:25 for 08:15): times come from date -u or a log
 - a new block in the README generator reused a name (ag) the generator already had; the run caught it
 - the review's second blocker was a cause I had written without measuring it (L-01): 31 of 106, not all. Measured in code now and printed as a table
@@ -68,5 +73,6 @@ Request: Q-19 auto-picked at its deadline (2026-12-18 08:11 UTC, D-41): the site
 - a check that had never run to its end on the new files was treated as about to pass: the first full wires check found two lines that the older list never set off (L-16, L-18)
 - my first guess at the cause of line 5 (a distance printed as 3.00) was wrong in its detail (3 decimals, 3.000) and was caught by measuring before fixing (L-01)
 ## Pending question
+- Q-21 (asked 2026-12-18 11:45 UTC; deadline 12:00 UTC; wake-up trig_01HdG6Yo65oZEr87zai9vrzb fires 12:01 UTC): what next after T-17? 1 a model the group can run on a new Complex I structure: both stages trained on all five structures, networks stored in the branch, one command from a PDB file to a water list (backlog 20) (Recommended); 2 a corrected p, then the list's order and p columns made again (backlog 26); 3 one evidence rule for the published list and the site files (backlog 28a); 4 done for now. Recommended pick: 1
 - Open with the owner, never auto-picked: G1 (switch the final list to the boosted list of T-15; rule met on thin evidence, recommendation: not yet, D-38); deleting the 12 GB of local data folders
 ## Handoff

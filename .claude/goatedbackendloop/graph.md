@@ -24,7 +24,7 @@
 - T-14 · a second water list from networks and a second stage that never see Dowser's energy, read against the final list: 69.6% of deposited waters against 71.2%, map waters 33.6% against 33.9%; 78.6% of waters shared within 1 A, 95.2% within 2.4 A; P1 holds, C1 not met, P2 holds (93 against 56 of 1,357); partner rank and distance columns in both water lists · 2026-12-18 · done
 - T-15 · gradient boosting as the first stage: 66.5% / 66.1% of deposited waters against the network's 64.0% / 64.2% (not clear: 3 of 5 structures), whole pipeline 72.8% / 71.8% against 71.2% / 71.0% (rule met on thin evidence; final list not switched, D-38); from the 70 inputs alone boosting 63.8%, network 47.2%, no model 13.2%; side finding: the networks' p has doubled log-odds · 2026-12-18 · done
 - T-16 · the names as one input each: the 4-node network finds 61.6% of deposited waters from the 70 inputs' information against 47.2% (boosting 63.8%; P1-P3 hold); with the 5 physics inputs and the second stage no gain over three runs (71.9 / 71.6 / 71.1% against 71.2 / 71.0 / 71.7%; map waters lower in all three; P4, P5 fail): the final list stays (D-40); fewer deposited waters next to atoms with unlisted names · 2026-12-18 · done
-- T-17 · site table, viewer files and water wires made again from the Complex-I-only list: 13,369 sites; 1,371 new sites placed in two or more structures against 1,164-1,226 for the same points in a random order (P1 holds, weak: 1 in 4 by chance); 3,205 candidate waters, 766 of them tier A or B (carbon within 3 A 4.8%, density peak 29.2% against 9.4%); 214 (6.7%) would join two or more network groups, below same-surroundings points (8.9%, 8.2-9.7); the list ties to the published one in all 17,387 rows, classes differ in 106 (D-42) · 2026-12-18 · in progress (wires self-check: two lines open, Q-20)
+- T-17 · site table, viewer files and water wires made again from the Complex-I-only list: 13,369 sites; 1,371 new sites placed in two or more structures against 1,164-1,226 for the same points in a random order (P1 holds, weak: 1 in 4 by chance); 3,205 candidate waters, 766 of them tier A or B (carbon within 3 A 4.8%, density peak 29.2% against 9.4%); 214 (6.7%) would join two or more network groups, below same-surroundings points (8.9%, 8.2-9.7); the list ties to the published one in all 17,387 rows, classes differ in 106 (D-42); the wires self-check met two cases the older list never had (2 waters at the 3 A carbon limit, 15 of 320,500 random places that cannot be filled): rule changed under D-43, a second review found the new rule trusted the draw's own count, closed; all four checks pass with broken copies · 2026-12-18 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -127,6 +127,8 @@
 - L-26 --applies-to--> C:names · 2026-12-18
 - T-16 --decided--> D-41 · 2026-12-18
 - T-17 --decided--> D-42 · 2026-12-18
+- T-17 --decided--> D-43 · 2026-12-18
+- D-43 --governs--> C:sitefiles · 2026-12-18
 - T-17 --touched--> C:sitefiles · 2026-12-18
 - T-17 --touched--> C:earlier · 2026-12-18
 - T-17 --touched--> C:report · 2026-12-18
