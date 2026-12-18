@@ -103,16 +103,82 @@ def make_folds(pid, split_seed=0, n_folds=5):
 PHYS = "epdab"  # columns of phys: Dowser energy, electrostatic potential, H-bond donors, H-bond acceptors, buriedness
 
 
+# The 70 inputs hold, for each of the 10 nearest atoms, 4 numbers for its names (cos and sin of the atom name's number in the vocabulary, sin and cos of
+# the residue name's number: common.encode_env) and 3 distance and angle numbers (common.z_descriptors). Input codes that start with "O" give the names
+# as one input of 0 / 1 per name instead. The names are read back from the 4 numbers, so no feature file has to be built again.
+N_NEIGHBOURS, PER_ATOM, N_NAME = 10, 7, 4
+ATOM_NAMES = ["N", "CA", "C", "O", "CB", "CG", "CG1", "CG2", "CD", "CD1", "CD2", "CE", "CE1", "CE2", "CE3", "CZ", "CZ2", "CZ3", "CH2", "ND1", "ND2", "NE", "NE1", "NE2",
+              "NH1", "NH2", "NZ", "OD1", "OD2", "OE1", "OE2", "OG", "OG1", "OH", "SD", "SG"]  # the 36 heavy-atom names of the 20 amino acids; every other name is "other"
+RES_NAMES = ["ALA", "ARG", "ASN", "ASP", "CYS", "GLN", "GLU", "GLY", "HIS", "ILE", "LEU", "LYS", "MET", "PHE", "PRO", "SER", "THR", "TRP", "TYR", "VAL"]  # every other residue is "other"
+N_ONEHOT = N_NEIGHBOURS * (len(ATOM_NAMES) + 1 + len(RES_NAMES) + 1)  # 580 inputs of 0 / 1
+CODE_TOL = 1e-4  # two names' codes are at least 0.0088 apart on the circle (663 atom names) and 0.018 (200 residue names)
+_CODES = []
+
+
+def name_codes():
+    """the 4-number code of every listed name, as train.py's inputs hold it: (cos a, sin a) for atom names, (sin r, cos r) for residue names.
+    Numbers from DowserPy's own table (vocab_base.json); build_features only appends names to it."""
+    if not _CODES:
+        v = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vocab_base.json")))
+        a = np.array([v["atom_types"][n] for n in ATOM_NAMES], float)
+        r = np.array([v["residue_types"][n] for n in RES_NAMES], float)
+        _CODES.extend([np.stack([np.cos(a), np.sin(a)], 1), np.stack([np.sin(r), np.cos(r)], 1)])
+    return _CODES
+
+
+def name_index(X):
+    """for each point and each of its 10 neighbours: the place of the atom name in ATOM_NAMES and of the residue name in RES_NAMES
+    (len(ATOM_NAMES) and len(RES_NAMES) = any other name)"""
+    from scipy.spatial import cKDTree
+    ca, cr = name_codes()
+    S = np.asarray(X, np.float64).reshape(len(X), N_NEIGHBOURS, PER_ATOM)
+    ia = cKDTree(ca).query(S[:, :, 0:2].reshape(-1, 2), distance_upper_bound=CODE_TOL)[1]  # no listed code within the tolerance -> len(ca)
+    ir = cKDTree(cr).query(S[:, :, 2:4].reshape(-1, 2), distance_upper_bound=CODE_TOL)[1]
+    return ia.reshape(len(X), N_NEIGHBOURS), ir.reshape(len(X), N_NEIGHBOURS)
+
+
+def geometry(X):
+    """the 30 distance and angle numbers of the 70 inputs"""
+    return X[:, (np.arange(X.shape[1]) % PER_ATOM) >= N_NAME]
+
+
+def one_hot(X, phys, cols):
+    """names as 0 / 1 inputs (per neighbour: 37 atom-name inputs, then 21 residue-name inputs), then the 30 distance and angle numbers, then the physics columns asked for"""
+    ia, ir = name_index(X)
+    na, nr = len(ATOM_NAMES) + 1, len(RES_NAMES) + 1
+    out = np.zeros((len(X), N_ONEHOT + N_NEIGHBOURS * (PER_ATOM - N_NAME) + len(cols)), np.float32)
+    row, slot = np.repeat(np.arange(len(X)), N_NEIGHBOURS), np.tile(np.arange(N_NEIGHBOURS), len(X)) * (na + nr)
+    out[row, slot + ia.ravel()] = 1.0
+    out[row, slot + na + ir.ravel()] = 1.0
+    out[:, N_ONEHOT:N_ONEHOT + 30] = geometry(X)
+    out[:, N_ONEHOT + 30:] = phys[:, cols]
+    return out
+
+
 def inputs(X, phys, which):
     """A = the 70 descriptor inputs; B = A + all five physics inputs; "A" + letters of PHYS = A + those physics inputs
-    (Ae: + Dowser energy only; Apdab: every physics input except Dowser energy)"""
+    (Ae: + Dowser energy only; Apdab: every physics input except Dowser energy).
+    Ag = only the 30 distance and angle numbers of the 70; An = only the 40 name numbers.
+    "O" + letters of PHYS = the information of the 70 inputs with the names as one 0 / 1 input per name (610 inputs), + those physics inputs"""
     if which == "A":
         return X
     if which == "B":
         return np.concatenate([X, phys], axis=1)
+    if which in ("Ag", "An"):
+        name = (np.arange(X.shape[1]) % PER_ATOM) < N_NAME
+        return X[:, name if which == "An" else ~name]
     cols = [PHYS.index(ch) for ch in which[1:]]
-    assert which[0] == "A" and cols == sorted(set(cols)), which
-    return np.concatenate([X, phys[:, cols]], axis=1)
+    assert which[0] in "AO" and cols == sorted(set(cols)), which
+    return one_hot(X, phys, cols) if which[0] == "O" else np.concatenate([X, phys[:, cols]], axis=1)
+
+
+def scaling(Ztr, which):
+    """mean and spread the inputs are scaled with, from the training points. The 0 / 1 name inputs of the "O" codes are left as they are."""
+    mu, sd = Ztr.mean(0), Ztr.std(0)
+    sd[sd < 1e-8] = 1.0
+    if which[0] == "O":
+        mu[:N_ONEHOT], sd[:N_ONEHOT] = 0.0, 1.0
+    return mu, sd
 
 
 def build(n_in, hidden, lr=5e-4):
@@ -159,9 +225,7 @@ def run_job(job):
     tr = np.isin(pid_t, train_ids) & ~va
     te = np.isin(pid, test_ids)
     assert not (set(pid_t[tr]) | set(pid_t[va])) & set(test_ids) and tr.any() and va.any()
-    mu = Zt[tr].mean(0)
-    sd = Zt[tr].std(0)
-    sd[sd < 1e-8] = 1.0
+    mu, sd = scaling(Zt[tr], which)
     f = lambda Z_, m: ((Z_[m] - mu) / sd).astype(np.float32)  # noqa: E731
     onehot = lambda y_, m: np.stack([y_[m] == 1, y_[m] == 0], 1).astype(np.float32)  # [1,0] = water  # noqa: E731
     model = build(Z.shape[1], ARCHS[arch])

@@ -45,7 +45,7 @@ import mapcheck as MC  # noqa: E402
 import xstruct as XS  # noqa: E402
 from evaluate import MATCH_R, nms_accept  # noqa: E402
 from followup import MIN_SEP, ens_p, greedy, margin, sig  # noqa: E402
-from train import ARCHS, CI_IDS, PHYS, SEEDS, block_validation, inputs, load_points, load_xyz  # noqa: E402
+from train import ARCHS, CI_IDS, PHYS, SEEDS, block_validation, inputs, load_points, load_xyz, scaling  # noqa: E402
 
 N_POOL = 60000   # isolated cavity points per structure behind the chance levels (as mapcheck.py)
 T_MIN = 0.05     # placed lists are kept down to this probability, so that two lists can be cut to the same length
@@ -229,10 +229,10 @@ def cmd_build(a):
 # ----------------------------------------------------------------------------- scores and placement
 def arch_seeds(tag):
     """the model tag of a score file -> (model, its seeds): h4, h64-32 (networks of train.py), hgb (gradient boosting, boost1.py);
-    <model>.s2 = the same model trained with the second set of seeds"""
+    <model>.s2, .s3 = the same model trained with the second or third set of seeds (seeds moved on by 5 or 10)"""
     arch, _, s = tag.partition(".s")
-    assert s in ("", "2"), tag
-    return arch, SEEDS2 if s else SEEDS
+    assert s in ("", "2", "3"), tag
+    return arch, [x + len(SEEDS) * (int(s or 1) - 1) for x in SEEDS]
 
 
 def model(runs, split, fold, which, arch, seed):
@@ -908,9 +908,7 @@ def provenance(d, f, split, fold, train_ids, folder, cache):
         return ["a training structure has no points in this set"]
     va = block_validation(pid, xyz, train_ids, np.random.default_rng([int(seed[1:]), zlib.crc32(f"{split}{fold}".encode())]))
     tr = np.isin(pid, train_ids) & ~va
-    Z = inputs(X, phys, which)
-    mu, sd = Z[tr].mean(0), Z[tr].std(0)
-    sd[sd < 1e-8] = 1.0
+    mu, sd = scaling(inputs(X, phys, which)[tr], which)
     bad = []
     if int(d["n_train"]) != int(tr.sum()) or int(d["n_val"]) != int(va.sum()):
         bad.append("number of training or validation points")
