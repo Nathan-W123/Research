@@ -19,6 +19,8 @@ Splits
   ci_only : test = one Complex I structure; train = the other four, no X-ray protein (only with --splits ci_only).
             Inner validation = 10 % of the training structures' 20 A blocks (there is no X-ray protein to hold out).
   ci_pair : test = two Complex I structures; train = the other three (only with --splits ci_pair)
+  ci_all  : no test structure; train = all five Complex I structures (only with --splits ci_all): the networks of the
+            stored model for structures outside the five (model5.py, predict.py)
 """
 import argparse
 import glob
@@ -97,6 +99,7 @@ def make_folds(pid, split_seed=0, n_folds=5):
     for i, c in enumerate(CI_IDS):  # not run by default: Complex I only, two structures held out (nested models for a second stage)
         for c2 in CI_IDS[i + 1:]:
             folds.append(("ci_pair", f"{c}_{c2}", [x for x in CI_IDS if x not in (c, c2)], [c, c2]))
+    folds.append(("ci_all", "all", list(CI_IDS), []))  # not run by default: all five in training, nothing held out
     return folds
 
 
@@ -232,7 +235,7 @@ def run_job(job):
     es = keras.callbacks.EarlyStopping(monitor="val_loss", patience=a.patience, restore_best_weights=True)
     hist = model.fit(f(Zt, tr), onehot(y_t, tr), validation_data=(f(Zt, va), onehot(y_t, va)), epochs=a.epochs,
                      batch_size=32, shuffle=True, callbacks=[es], verbose=0)
-    p = model.predict(f(Z, te), batch_size=4096, verbose=0)[:, 0]
+    p = model.predict(f(Z, te), batch_size=4096, verbose=0)[:, 0] if te.any() else np.zeros(0, np.float32)  # ci_all has no test point
     os.makedirs(os.path.dirname(out), exist_ok=True)
     model.save(out + ".keras")
     np.savez_compressed(out + ".npz", p=p.astype(np.float32), y=y[te], pid=pid[te], mu=mu, sd=sd,

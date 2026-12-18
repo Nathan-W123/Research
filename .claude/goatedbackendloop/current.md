@@ -14,7 +14,7 @@ Request: Q-21 auto-picked at its deadline (2026-12-18 12:00 UTC, D-44): a model 
 - Success: (1) predict.py given the leave-one-out networks and second stage of one structure reproduces that structure's published list from its PDB file, water by water (features built again from the file); (2) the numpy tree walker equals scikit-learn on every second-stage row, and the numpy forward pass equals the Keras predictions stored at training; (3) the model files carry a self-test that fails on a changed weight, scaling or tree; (4) the command runs end to end on both outside structures, floors beside every rate (L-11); (5) check with broken copies, independent review, one fix cycle; (6) nothing existing changes: published results byte-identical.
 - Assumptions (unconfirmed, the user is away; D-45): the model is the final pipeline as published (with Dowser energy; not the boosted list, G1 is the owner's); small binary model files are committed to the branch; tiers by the T-17 rule applied inside the one structure.
 ## Graph
-- N1 · plan · brief, outside structures and expectations committed before any run · after: none · running · handoff:
+- N1 · plan · brief, outside structures and expectations committed before any run · after: none · done · handoff: brief, D-45 and P1-P3 in commit 8b89cfd (12:05 UTC), before any run
 - N2 · build · labels with no structure held out; first stage on all five (train.py split ci_all); second stage on all five; export to model/ · after: N1 · pending · handoff:
 - N3 · build · scripts/predict.py: file -> list; unknown names; self-test at load · after: N1 · pending · handoff:
 - N4 · verify · one of the five from its PDB file with its leave-one-out model = the published list; walker = scikit-learn; forward pass = Keras · after: N2, N3 · pending · handoff:
@@ -23,8 +23,8 @@ Request: Q-21 auto-picked at its deadline (2026-12-18 12:00 UTC, D-44): a model 
 - N7 · build · README, report document, records, push · after: N6 · pending · handoff:
 ## Progress
 - 2026-12-18 12:01 UTC · Q-21 deadline passed with no answer -> option 1 (D-44); wake-up fired
-- 2026-12-18 12:02-12:25 UTC · code read (train.py, build_features.py, common.py, ci_only.py build / score / stage2 / waters, position.py field): the candidate grid and all inputs are independent of the deposited waters; a name outside the vocabulary raises an error today; candidate grids took 939-1,703 s per Complex I structure
-- 2026-12-18 12:20 UTC · PDB search for outside structures (29 entries); 9SMI and 7Z7V chosen by the rule in the brief
+- 2026-12-18 12:01-12:05 UTC · code read (train.py, build_features.py, common.py, ci_only.py build / score / stage2 / waters, position.py field): the candidate grid and all inputs are independent of the deposited waters; a name outside the vocabulary raises an error today; candidate grids took 939-1,703 s per Complex I structure
+- 2026-12-18 12:03 UTC · PDB search for outside structures (29 entries); 9SMI and 7Z7V chosen by the rule in the brief
 ## Observations
 ## Pending question
 - Open with the owner, never auto-picked: G1 (switch the final list to the boosted list of T-15; rule met on thin evidence, recommendation: not yet, D-38); deleting the 12 GB of local data folders

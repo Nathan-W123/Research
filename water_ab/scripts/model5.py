@@ -1,0 +1,616 @@
+#!/usr/bin/env python3
+"""The Complex I water model for a structure outside the five: the final pipeline trained on all five structures, stored as plain arrays.
+
+The pipeline is the published one (ci_only.py: 75 inputs, labels v2, five networks, second stage "rest", order q x p,
+waters 2.4 A apart). Nothing is held out here, so this model has no test of its own among the five; the numbers of
+README.md describe the same pipeline with each structure held out in turn.
+
+  labels   training points with no structure held out: each structure's deposited waters plus those carried from the
+           other four -> <work>/<labels>/all/
+           (then: train.py --splits ci_all trains the five networks on them -> data/runs_cionly_all)
+  build    the second stage on all five structures (five refits of gradient boosting on the p >= 0.5 points; each
+           structure's points are scored by the leave-one-out networks, which never saw it), and the model files:
+             model/first_stage.npz   scaling and weights of the five networks
+             model/second_stage.npz  the trees of the five refits as arrays
+             model/selftest.npz      inputs with the outputs they must give (predict.py tests the files with it at every start)
+             model/model.json        settings, provenance, tier cut-offs
+           No TensorFlow or scikit-learn model is needed to read them: predict.py walks the arrays with numpy.
+  outside  a structure outside the five that has deposited waters, run by predict.py: deposited internal waters found
+           again, beside the same points in a random order, the first-stage order and random cavity points
+           -> <out>/outside_<name>.json, outside.md
+  check    the stored model against the libraries that made it and against the published list; broken copies (--tamper)
+
+run_all.sh has the order of the commands.
+"""
+import argparse
+import hashlib
+import json
+import os
+import sys
+import time
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ci_only as CO  # noqa: E402
+import position as PO  # noqa: E402
+import predict as PR  # noqa: E402
+from evaluate import MATCH_R, nms_accept  # noqa: E402
+from followup import MIN_SEP, ens_p, greedy, margin  # noqa: E402
+from train import ARCHS, CI_IDS, SEEDS, inputs  # noqa: E402
+
+ALL = "all"          # name of the fold with nothing held out (train.py, split ci_all)
+WHICH, ARCH, TARGET = "B", "h4", "rest"  # the published pipeline: 75 inputs, 70-4-2 networks, a water against every other point
+N_SELF = 256         # rows of the self-test
+TIER_SOURCE = "results_cionly/sites_list/list.json"  # score cut-offs of the published list's tiers
+
+
+def sha(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+# ----------------------------------------------------------------------------- labels
+def cmd_labels(a):
+    E = CO.Evidence(a.work, a.features)
+    dst = os.path.join(a.work, a.labels, ALL)
+    os.makedirs(dst, exist_ok=True)
+    tot = {}
+    for s in CI_IDS:
+        src = [b for b in CI_IDS if b != s]
+        base = dict(np.load(os.path.join(a.base_features, f"{s}_points.npz")))
+        cand = np.load(os.path.join(a.features, f"{s}_candidates.npz"))
+        out, stat = CO.build_one(E, base, {"X": cand["X"], "phys": cand["phys"], "xyz": cand["xyz"]}, s, src, a.labels, CO.set_seed(a.labels, (ALL,), s))
+        meta = {**json.loads(str(base["meta"])), "variant": a.labels, "held_out": [], "sources": src, **stat}
+        np.savez_compressed(os.path.join(dst, f"{s}_points.npz"), meta=json.dumps(meta), **out)
+        tot = {k: tot.get(k, 0) + v for k, v in stat.items()}
+        print(s, stat, flush=True)
+    print(a.labels, "nothing held out, five structures:", tot)
+
+
+# ----------------------------------------------------------------------------- first stage: the trained networks as arrays
+def networks(runs, split, fold, which=WHICH, arch=ARCH, seeds=SEEDS):
+    """[(record of the training run, layers)] of one fold, one per seed"""
+    return [CO.model(runs, split, fold, which, arch, seed) for seed in seeds]
+
+
+def first_arrays(mods):
+    out = {"n_seeds": np.array(len(mods))}
+    for k, (d, W) in enumerate(mods):
+        out[f"mu{k}"], out[f"sd{k}"] = d["mu"], d["sd"]  # as the training run stored them: the forward pass is float32 arithmetic
+        layers = [w for w in W if len(w)]
+        out[f"n_layers{k}"] = np.array(len(layers))
+        for j, (w, b) in enumerate(layers):
+            out[f"w{k}_{j}"], out[f"b{k}_{j}"] = w.astype(np.float32), b.astype(np.float32)
+    return out
+
+
+# ----------------------------------------------------------------------------- second stage
+def rows_all(a, outer):
+    """second-stage rows of all five structures: each structure's p >= 0.5 points under the networks that never saw it,
+    labelled with its waters as the all-five labels have them (deposited, and carried from the other four)"""
+    rows = [CO.stage2_rows(a, PO, s, outer[s], CO.fold_waters(a, (ALL,), s), WHICH) for s in CI_IDS]
+    X, lab = np.vstack([r[1] for r in rows]), np.concatenate([r[2] for r in rows])
+    use = (lab == 1) | (lab == 0) | (lab == 2)  # target "rest" (ci_only.stage2_fit)
+    return X[use], (lab[use] == 1).astype(int), {s: int(len(r[0])) for s, r in zip(CI_IDS, rows)}
+
+
+def fit_refits(X, y, seeds):
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    return [HistGradientBoostingClassifier(random_state=k, **PO.HGB).fit(X, y) for k in seeds]
+
+
+def tree_arrays(clfs, n_features):
+    """the trees of fitted HistGradientBoostingClassifier refits as flat arrays (predict.trees_raw walks them)"""
+    val, feat, thr, left, right, leaf, miss, start, refit, base = [], [], [], [], [], [], [], [0], [0], []
+    for clf in clfs:
+        assert clf.n_features_in_ == n_features
+        base.append(float(np.ravel(clf._baseline_prediction)[0]))
+        for it in clf._predictors:
+            assert len(it) == 1  # two classes: one tree per iteration
+            nd = it[0].nodes
+            assert not nd["is_categorical"].any()
+            val.append(nd["value"]), feat.append(nd["feature_idx"]), thr.append(nd["num_threshold"]), left.append(nd["left"]), right.append(nd["right"])
+            leaf.append(nd["is_leaf"]), miss.append(nd["missing_go_to_left"])
+            start.append(start[-1] + len(nd))
+        refit.append(len(start) - 1)
+    cat = lambda x, t: np.concatenate(x).astype(t)  # noqa: E731
+    return {"value": cat(val, np.float64), "feature": cat(feat, np.int32), "threshold": cat(thr, np.float64), "left": cat(left, np.int32), "right": cat(right, np.int32),
+            "leaf": cat(leaf, bool), "missing_left": cat(miss, bool), "tree_start": np.array(start, np.int64), "refit_tree": np.array(refit, np.int64),
+            "baseline": np.array(base, np.float64), "n_features": np.array(n_features)}
+
+
+def sk_q(clfs, X):
+    """q as ci_only.stage2_fit forms it: the mean of the refits' probabilities"""
+    return np.mean([c.predict_proba(X)[:, 1] for c in clfs], 0)
+
+
+def selftest_arrays(a, first, trees, clfs, outer):
+    """rows with the outputs the stored arrays must give: first-stage inputs of random candidate points of the five structures with each network's
+    score, and second-stage rows with each refit's raw score and their q"""
+    rng = np.random.default_rng(5)
+    Z, X2 = [], []
+    for s in CI_IDS:
+        P = PO.protein(a, s)
+        i = np.sort(rng.choice(len(P["xyz"]), N_SELF // len(CI_IDS) + 1, replace=False))
+        Z.append(P["Z"][i])
+        pool = np.flatnonzero(ens_p(outer[s]) >= 0.5)
+        j = np.sort(rng.choice(pool, N_SELF // len(CI_IDS) + 1, replace=False))
+        X2.append(CO.stage2_inputs(PO, P, outer[s], j, WHICH))
+    Z, X2 = np.vstack(Z)[:N_SELF].astype(np.float32), np.vstack(X2)[:N_SELF].astype(np.float32)
+    return {"Z": Z, "margin": PR.margins(PR.first_list(first), Z), "X2": X2, "raw": np.stack([PR.trees_raw(trees, r, X2) for r in range(len(clfs))]), "q": sk_q(clfs, X2)}
+
+
+def cmd_build(a):
+    import sklearn
+    t0 = time.time()
+    os.makedirs(a.model, exist_ok=True)
+    mods = networks(a.runs_all, "ci_all", ALL)
+    for d, _ in mods:
+        assert sorted(d["train_pids"]) == sorted(CI_IDS), d["train_pids"]
+    first = first_arrays(mods)
+    outer = np.load(os.path.join(a.work, "scores", f"{a.labels}_{WHICH}_{ARCH}.npz"))
+    X, y, n_pool = rows_all(a, outer)
+    print(f"second stage: {len(y):,} rows, {int(y.sum()):,} on a water, {X.shape[1]} inputs; p >= 0.5 points per structure {n_pool}", flush=True)
+    clfs = fit_refits(X, y, range(a.refits))
+    trees = tree_arrays(clfs, X.shape[1])
+    worst = float(np.abs(PR.trees_q(trees, X) - sk_q(clfs, X)).max())
+    print(f"trees as arrays: {len(trees['value']):,} nodes in {len(trees['tree_start']) - 1:,} trees of {a.refits} refits; largest difference to scikit-learn's q on the {len(y):,} training rows {worst:.1e}", flush=True)
+    assert worst < 1e-12, worst
+    np.savez_compressed(os.path.join(a.model, "first_stage.npz"), **first)
+    np.savez_compressed(os.path.join(a.model, "second_stage.npz"), **trees)
+    np.savez_compressed(os.path.join(a.model, "selftest.npz"), **selftest_arrays(a, first, trees, clfs, outer))
+    cut = json.load(open(TIER_SOURCE))["settings"]["score_cutoffs"]
+    vocab = os.path.join(HERE, "vocab.json")
+    meta = {"what": "Complex I water model: the pipeline of ci_only.py trained on all five structures (nothing held out)",
+            "trained_on": CI_IDS, "labels": a.labels, "inputs": WHICH, "networks": {"arch": ARCH, "hidden": ARCHS[ARCH], "seeds": SEEDS, "split": "ci_all",
+                                                                                      "points": {"train": [int(d["n_train"]) for d, _ in mods], "validation": [int(d["n_val"]) for d, _ in mods]}},
+            "second_stage": {"target": TARGET, "refits": a.refits, "hgb": PO.HGB, "rows": int(len(y)), "rows_on_a_water": int(y.sum()), "pool_points": n_pool,
+                             "first_stage_scores_of_its_rows": f"{a.labels}_{WHICH}_{ARCH} (each structure scored by the networks that never saw it)",
+                             "trees": int(len(trees["tree_start"]) - 1), "nodes": int(len(trees["value"]))},
+            "grid": {"step": 0.5, "probe": 2.0, "depth": 3.5, "clear": 2.4}, "min_sep": MIN_SEP, "p_min": 0.5,
+            "tier_cutoffs": cut, "tier_source": TIER_SOURCE + " (the published list's score cut-offs)",
+            "vocab_sha256": sha(vocab), "made_with": {"scikit-learn": sklearn.__version__, "numpy": np.__version__},
+            "files_sha256": {f: sha(os.path.join(a.model, f)) for f in ("first_stage.npz", "second_stage.npz", "selftest.npz")}}
+    json.dump(meta, open(os.path.join(a.model, "model.json"), "w"), indent=1)
+    M = PR.load_model(a.model)  # reads the files back and runs the self-test
+    print(f"wrote {a.model}/ ({sum(os.path.getsize(os.path.join(a.model, f)) for f in os.listdir(a.model)) / 1e6:.1f} MB); self-test of the files passed; {time.time() - t0:.0f} s")
+    return M
+
+
+# ----------------------------------------------------------------------------- a structure outside the five, with waters of its own
+N_DRAWS = 3  # random orders and random point sets each list is held against
+
+
+def found(wat, pts, r=MATCH_R):
+    """how many of the waters `wat` have one of the points within r"""
+    return int((cKDTree(pts).query(wat)[0] <= r).sum()) if len(wat) and len(pts) else 0
+
+
+def classes(wat, pts):
+    """[points within 1 A of a water, 1 - 2.4 A from one, further]"""
+    if not len(pts):
+        return [0, 0, 0]
+    d = cKDTree(wat).query(pts)[0] if len(wat) else np.full(len(pts), np.inf)
+    return [int((d <= MATCH_R).sum()), int(((d > MATCH_R) & (d <= MIN_SEP)).sum()), int((d > MIN_SEP).sum())]
+
+
+def outside_lists(L, seed):
+    """the model's list and the lists it is held against, as indices into the cavity grid, best first:
+    first stage     the same points in the order of p alone (the published first-stage placement)
+    random order    the same p >= 0.5 points walked in a random order, 2.4 A apart: what the choice of points gives before any ordering
+    random points   as many cavity points as the model placed, drawn at random, 2.4 A apart: no model at all"""
+    xyz, pool, n = L["xyz"], L["pool"], len(L["idx"])
+    out = {"model": L["idx"], "first stage": CO.cut(CO.placed_list(xyz, L["p_all"]), t=0.5)}
+    for j in range(N_DRAWS):
+        rng = np.random.default_rng([seed, j])
+        out[f"random order {j + 1}"] = greedy(xyz, rng.permutation(pool), MIN_SEP)
+        pts = greedy(xyz, rng.permutation(len(xyz))[:40 * n], MIN_SEP)[:n]
+        assert len(pts) == n
+        out[f"random points {j + 1}"] = pts
+    return out
+
+
+def outside_numbers(L, wat, pos, cut, seed):
+    """counts of every list against the structure's own waters: `pos` = its waters in a cavity (the ones a cavity grid can find), `wat` = all of them"""
+    xyz, K = L["xyz"], len(pos)
+    lists = outside_lists(L, seed)
+    R = {k: {"placed": int(len(i)), "found": found(pos, xyz[i]), "found_first_K": found(pos, xyz[i[:K]]), "classes": classes(wat, xyz[i]),
+             "classes_first_K": classes(wat, xyz[i[:K]])} for k, i in lists.items()}
+    tiers, lo = {}, 0
+    tier = np.array([PR.tier_of(x, cut) for x in L["score"]])
+    assert (np.diff(L["score"]) <= 1e-12).all()  # best first, so a tier is a run of ranks
+    for t in PR.TIERS:
+        hi = lo + int((tier == t).sum())
+        tiers[t] = {"n": hi - lo, "ranks": [lo + 1, hi], "on_a_water": {k: classes(wat, xyz[i[lo:hi]])[0] for k, i in lists.items()},
+                    "n_at_these_ranks": {k: int(len(i[lo:hi])) for k, i in lists.items()}}
+        lo = hi
+    return {"K": K, "waters": int(len(wat)), "lists": R, "tiers": tiers}
+
+
+def cmd_outside(a):
+    import zlib
+    M = PR.load_model(a.model)
+    work = os.path.join(a.run_dir, "work")
+    cf = os.path.join(work, f"{a.name}_candidates.npz")
+    d = np.load(cf)
+    L = PR.place(M, work, a.name)
+    S = json.load(open(os.path.join(a.run_dir, f"{a.name}_summary.json")))
+    rows = list(__import__("csv").DictReader(open(os.path.join(a.run_dir, f"{a.name}_waters.csv"))))
+    xa = L["xyz"][L["idx"]]
+    assert len(rows) == len(xa) and all(abs(float(r[c]) - xa[i, k]) < 6e-4 for i, r in enumerate(rows) for k, c in enumerate("xyz")), "the list on file is not this model's list"
+    out = outside_numbers(L, d["water_xyz"].astype(np.float64), d["pos_xyz"].astype(np.float64), M["meta"]["tier_cutoffs"], zlib.crc32(a.name.encode()))
+    out.update({"name": a.name, "note": a.note or "", "summary": S, "model_files": M["meta"]["files_sha256"]})
+    os.makedirs(a.out, exist_ok=True)
+    json.dump(out, open(os.path.join(a.out, f"outside_{a.name}.json"), "w"), indent=1)
+    open(os.path.join(a.out, "outside.md"), "w").write(render_outside(a.out))
+    print(open(os.path.join(a.out, "outside.md")).read())
+
+
+def span(vals, pct_of=None):
+    v = [100 * x / pct_of for x in vals] if pct_of else list(vals)
+    f = (lambda x: f"{x:.1f}") if pct_of else (lambda x: f"{x:,}")  # noqa: E731
+    return f(v[0]) if min(v) == max(v) else f"{f(min(v))}-{f(max(v))}"
+
+
+def verdict(x, others, at_least=False):
+    """the word for an expectation `x above each of others`: one function, so the page cannot say one thing and the numbers another"""
+    return "holds" if all((x >= o) if at_least else (x > o) for o in others) else "does not hold"
+
+
+def render_outside(folder):
+    """outside.md from every outside_<name>.json of the folder"""
+    files = sorted(f for f in os.listdir(folder) if f.startswith("outside_") and f.endswith(".json"))
+    L = ["# The stored model on structures outside the five", "",
+         "The model of `model/` (networks and second stage trained on all five Complex I structures) run by `scripts/predict.py` on structures it was not trained on. "
+         "Their own waters are used for counting only. Written by `scripts/model5.py outside`.", ""]
+    for f in files:
+        J = json.load(open(os.path.join(folder, f)))
+        K, R, S = J["K"], J["lists"], J["summary"]
+        ro, rp = [R[f"random order {j + 1}"] for j in range(N_DRAWS)], [R[f"random points {j + 1}"] for j in range(N_DRAWS)]
+        L += [f"## {J['name']}" + (f": {J['note']}" if J["note"] else ""), "",
+              f"{S['atoms']:,} atoms, {S['cavity_points']:,} cavity points, {S['points_p_0.5_or_more']:,} of them with p >= 0.5; {S['placed']:,} waters placed. "
+              f"The deposited model has {J['waters']:,} waters, {K:,} of them in a cavity (K).", "",
+              f"| List | Waters placed | Deposited cavity waters found within 1 A, whole list (% of {K:,}) | In the first {K:,} placed (%) | Of the first {K:,}: on a deposited water | beside one (1-2.4 A) | further away |",
+              "|---|---|---|---|---|---|---|"]
+        one = lambda r: (f"{r['placed']:,} | {r['found']:,} ({100 * r['found'] / K:.1f}) | {r['found_first_K']:,} ({100 * r['found_first_K'] / K:.1f}) | "  # noqa: E731
+                         + " | ".join(f"{c:,}" for c in r["classes_first_K"]))
+        many = lambda rr: (f"{span([r['placed'] for r in rr])} | {span([r['found'] for r in rr])} ({span([r['found'] for r in rr], K)}) | "  # noqa: E731
+                           f"{span([r['found_first_K'] for r in rr])} ({span([r['found_first_K'] for r in rr], K)}) | "
+                           + " | ".join(span([r["classes_first_K"][c] for r in rr]) for c in range(3)))
+        L += [f"| the model (order q x p) | {one(R['model'])} |", f"| first stage alone (order p) | {one(R['first stage'])} |",
+              f"| the same points in a random order ({N_DRAWS} draws) | {many(ro)} |", f"| random cavity points ({N_DRAWS} draws) | {many(rp)} |", "",
+              "| Tier | Ranks | Waters | On a deposited water, % | The same ranks of the random-order lists, % |", "|---|---|---|---|---|"]
+        for t, b in J["tiers"].items():
+            if b["n"]:
+                rnd = [100 * b["on_a_water"][f"random order {j + 1}"] / max(b["n_at_these_ranks"][f"random order {j + 1}"], 1) for j in range(N_DRAWS)]
+                L.append(f"| {t} | {b['ranks'][0]:,}-{b['ranks'][1]:,} | {b['n']:,} | {100 * b['on_a_water']['model'] / b['n']:.1f} | {min(rnd):.1f}-{max(rnd):.1f} |")
+        m, fs = R["model"], R["first stage"]
+        unk = "none" if not S["atoms_with_such_a_name"] else f"{S['names_the_model_never_saw']} ({S['atoms_with_such_a_name']:,} atoms)"
+        L += ["", f"- Written down before the run: the model finds more deposited cavity waters than each random order, in the whole list and in the first {K:,}. "
+              f"Whole list: {m['found']:,} against {span([r['found'] for r in ro])}: {verdict(m['found'], [r['found'] for r in ro])}. "
+              f"First {K:,}: {m['found_first_K']:,} against {span([r['found_first_K'] for r in ro])}: {verdict(m['found_first_K'], [r['found_first_K'] for r in ro])}. "
+              f"With {N_DRAWS} draws a list no better than a random order would also lie above all of them 1 time in {N_DRAWS + 1}.",
+              f"- The second stage's order against the first stage's in the first {K:,}: {m['found_first_K']:,} against {fs['found_first_K']:,} "
+              f"(at least as many: {verdict(m['found_first_K'], [fs['found_first_K']], at_least=True)}).",
+              f"- Names the model never saw: {unk}; "
+              f"{S['placed_waters_with_such_an_atom_among_the_10_nearest']:,} of the {S['placed']:,} placed waters have such an atom among their 10 nearest.", ""]
+    L += ["A deposited water counts as found when a placed water lies within 1 A of it. A placed water that is not on a deposited water is not thereby wrong: "
+          "the deposited models are incomplete, and nothing here tests those waters. The whole lists differ in length, so the first-K columns are the like-for-like comparison.", ""]
+    return "\n".join(L)
+
+
+# ----------------------------------------------------------------------------- check
+PUBLISHED = "results_cionly/waters/complex1_waters.csv"
+
+
+def fold_model(a, E, T, cut, mods=None, leak=False):
+    """a model as predict.py reads one, made of the leave-one-out networks of T and T's second stage fitted again:
+    the model behind T's published list (ci_only.py score, stage2). leak=True: T's own points among the second stage's rows (a broken copy)"""
+    mods = mods or networks(a.runs, "ci_only", T)
+    outer = np.load(os.path.join(a.work, "scores", f"{a.labels}_{WHICH}_{ARCH}.npz"))
+    nested = np.load(os.path.join(a.work, "scores", f"{a.labels}pair_{WHICH}_{ARCH}.npz"))
+    X, lab, _, _, _ = CO.stage2_data(a, PO, E, outer, nested, T, which=WHICH, leak=leak)
+    use = (lab == 1) | (lab == 0) | (lab == 2)
+    clfs = fit_refits(X[use], (lab[use] == 1).astype(int), range(a.refits))
+    return {"dir": None, "meta": {"p_min": 0.5, "inputs": WHICH, "min_sep": MIN_SEP, "tier_cutoffs": cut, "trained_on": [c for c in CI_IDS if c != T]},
+            "first": PR.first_list(first_arrays(mods)), "trees": tree_arrays(clfs, X.shape[1])}
+
+
+def against_published(a, T, L, published=PUBLISHED):
+    """what differs between a placed list of T and the published one: the stored second-stage file and the water list on file. [] = the same list"""
+    import csv
+    Z = np.load(os.path.join(a.work, CO.stage2_file(a.labels, TARGET)))
+    bad = []
+    if not np.array_equal(L["pool"], Z[f"{T}|pool"]):
+        bad.append("the points with p >= 0.5")
+    elif float(np.abs(L["q_pool"] - Z[f"{T}|q"]).max()) > 1e-6:
+        bad.append(f"q (largest difference {np.abs(L['q_pool'] - Z[f'{T}|q']).max():.1e})")
+    if not np.array_equal(L["idx"], Z[f"{T}|i"]):
+        bad.append("the placed points of the stored second stage")
+    elif float(np.abs(L["score"] - Z[f"{T}|s"]).max()) > 1e-9:
+        bad.append("the scores of the stored second stage")
+    rows = [r for r in csv.DictReader(open(published)) if r["structure"] == T]
+    xa = L["xyz"][L["idx"]]
+    if len(rows) != len(xa):
+        bad.append(f"{len(xa):,} waters, the list on file has {len(rows):,}")
+    else:
+        n_xyz = sum(any(abs(float(r[c]) - xa[i, k]) > 6e-4 for k, c in enumerate("xyz")) for i, r in enumerate(rows))
+        n_p = sum(r["p"] != f"{L['p'][i]:.4f}" or r["order_score"] != f"{L['score'][i]:.4f}" or int(r["rank"]) != i + 1 for i, r in enumerate(rows))
+        bad += [f"{n_xyz:,} positions of the list on file"] if n_xyz else []
+        bad += [f"{n_p:,} rows of the list on file in p, score or rank"] if n_p else []
+    return bad
+
+
+def copy_cand(src, dst, name, **change):
+    d = dict(np.load(os.path.join(src, f"{name}_candidates.npz")))
+    d.update(change)
+    np.savez(os.path.join(dst, f"{name}_candidates.npz"), **d)
+
+
+def broken_model(src, dst, what, rehash=True):
+    """a copy of the model folder with one thing changed; rehash: model.json lists the changed file, so only the numbers can show it"""
+    import shutil
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(src, dst)
+    f1, f2 = dict(np.load(os.path.join(dst, "first_stage.npz"))), dict(np.load(os.path.join(dst, "second_stage.npz")))
+    meta = json.load(open(os.path.join(dst, "model.json")))
+    t0 = int(f2["tree_start"][int(f2["refit_tree"][0])])
+    if what == "weight":
+        f1["w3_0"] = f1["w3_0"].copy()
+        f1["w3_0"][0, 0] += 0.05
+    elif what == "scaling":
+        f1["mu1"] = f1["mu1"].copy()
+        f1["mu1"][70] += 0.5
+    elif what == "baseline":
+        f2["baseline"] = f2["baseline"].copy()
+        f2["baseline"][min(2, len(f2["baseline"]) - 1)] += 0.01
+    elif what == "threshold":
+        f2["threshold"] = f2["threshold"].copy()
+        f2["threshold"][t0] = 1e9
+    elif what == "children":
+        f2["left"], f2["right"] = f2["left"].copy(), f2["right"].copy()
+        f2["left"][t0], f2["right"][t0] = f2["right"][t0], f2["left"][t0]
+    elif what == "leaves":
+        lo, hi = int(f2["tree_start"][int(f2["refit_tree"][4])]), int(f2["tree_start"][int(f2["refit_tree"][4]) + 1])
+        f2["value"] = f2["value"].copy()
+        f2["value"][lo:hi] *= -1
+    elif what == "unreached leaf":
+        f2["value"] = f2["value"].copy()
+        f2["value"][unreached(src)[0]] += 0.5
+    elif what == "vocabulary":
+        meta["vocab_sha256"] = "0" * 64
+    np.savez_compressed(os.path.join(dst, "first_stage.npz"), **f1)
+    np.savez_compressed(os.path.join(dst, "second_stage.npz"), **f2)
+    if rehash:
+        meta["files_sha256"] = {f: sha(os.path.join(dst, f)) for f in meta["files_sha256"]}
+    json.dump(meta, open(os.path.join(dst, "model.json"), "w"), indent=1)
+    return dst
+
+
+def visited(T, X):
+    """which nodes of the stored trees the rows X pass through"""
+    X, seen = np.asarray(X, np.float64), np.zeros(len(T["value"]), bool)
+    for t in range(len(T["tree_start"]) - 1):
+        lo = int(T["tree_start"][t])
+        node = np.zeros(len(X), np.int64)
+        seen[lo] = True
+        live = np.flatnonzero(~T["leaf"][lo + node])
+        while len(live):
+            n = lo + node[live]
+            x = X[live, T["feature"][n]]
+            node[live] = np.where(np.where(np.isnan(x), T["missing_left"][n], x <= T["threshold"][n]), T["left"][n], T["right"][n])
+            seen[lo + node[live]] = True
+            live = live[~T["leaf"][lo + node[live]]]
+    return seen
+
+
+def unreached(folder):
+    """leaves of the stored trees that no self-test row reaches"""
+    T, t = dict(np.load(os.path.join(folder, "second_stage.npz"))), np.load(os.path.join(folder, "selftest.npz"))
+    return np.flatnonzero(T["leaf"] & ~visited(T, t["X2"]))
+
+
+def cmd_check(a):
+    import tempfile
+    ok, n = True, 0
+
+    def say(name, bad, detail=""):
+        nonlocal ok, n
+        n += 1
+        ok &= not bad
+        print(f"{n:2d} [{'ok' if not bad else 'FAIL'}] {name}" + (f" - {bad}" if bad else f" - {detail}" if detail else ""), flush=True)
+
+    def skip(name, how):
+        print(f"   [NOT RUN] {name} ({how})", flush=True)
+
+    M = PR.load_model(a.model, test=False)
+    cut = M["meta"]["tier_cutoffs"]
+    tmp = tempfile.mkdtemp(prefix="model5_")
+
+    # 1 the files: their own self-test, and how much of the trees its rows touch
+    bad, st = PR.selftest(M)
+    T, t = M["trees"], np.load(os.path.join(a.model, "selftest.npz"))
+    seen = visited(T, t["X2"])
+    say("model files: the self-test stored with them (the files model.json lists; networks' and trees' outputs on stored rows)", "; ".join(bad),
+        f"{st['rows']} rows; networks within {st['networks']:.1e}, trees within {st['second stage']:.1e}; the rows pass through {100 * seen.mean():.0f}% of the {len(seen):,} tree nodes "
+        f"({100 * seen[T['leaf']].mean():.0f}% of the leaves); every byte is covered by the file hashes")
+
+    # 2 the stored networks against the Keras files they were taken from, and what they were trained on
+    os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+    import keras
+    from followup import sig
+    worst, bad = 0.0, []
+    for k, seed in enumerate(M["meta"]["networks"]["seeds"]):
+        base = os.path.join(a.runs_all, "ci_all", ALL, f"{WHICH}_{ARCH}_s{seed}")
+        d = np.load(base + ".npz")
+        bad += [f"seed {seed}: trained on {list(d['train_pids'])}"] if sorted(d["train_pids"]) != sorted(CI_IDS) else []
+        pk = keras.models.load_model(base + ".keras").predict(((t["Z"] - d["mu"]) / d["sd"]).astype(np.float32), verbose=0)[:, 0]
+        worst = max(worst, float(np.abs(pk - sig(PR.margins(M["first"][k:k + 1], t["Z"])[0])).max()))
+    bad += [f"probabilities differ from Keras by {worst:.1e}"] if worst > 1e-5 else []
+    for s in CI_IDS:
+        m = json.loads(str(np.load(os.path.join(a.work, a.labels, ALL, f"{s}_points.npz"))["meta"]))
+        bad += [f"labels of {s}: held out {m['held_out']}, sources {m['sources']}"] if m["held_out"] or sorted(m["sources"]) != sorted(c for c in CI_IDS if c != s) else []
+    say("networks: the stored arrays give the Keras models' probabilities; each was trained on all five structures; the labels hold nothing out", "; ".join(bad),
+        f"{len(M['first'])} networks, largest difference {worst:.1e}")
+
+    # 3 the second stage fitted again from the data: the stored trees, node for node
+    outer = np.load(os.path.join(a.work, "scores", f"{a.labels}_{WHICH}_{ARCH}.npz"))
+    X, y, _ = rows_all(a, outer)
+    clfs = fit_refits(X, y, range(a.refits))
+    again = tree_arrays(clfs, X.shape[1])
+    bad = [k for k in again if not np.array_equal(again[k], T[k])]
+    dq = float(np.abs(PR.trees_q(T, X) - sk_q(clfs, X)).max())
+    say("second stage: fitted again from the five structures' rows it gives the stored trees; the tree walker gives scikit-learn's q on every row",
+        ("arrays differ: " + ", ".join(bad)) if bad else (f"q differs by {dq:.1e}" if dq > 1e-12 else ""),
+        f"{len(y):,} rows, {len(T['value']):,} nodes, largest difference in q {dq:.1e}")
+
+    # 4 the path of predict.py is the published pipeline: with the leave-one-out model of a structure it gives that structure's published list
+    E = CO.Evidence(a.work, a.features)
+    FM = {}
+    for s in (CI_IDS if a.equiv == ["all"] else a.equiv):
+        FM[s] = fold_model(a, E, s, cut)
+        L = PR.place(FM[s], a.features, s)
+        say(f"{s}: predict.py's steps with the networks and second stage that never saw it give its published list (stored second stage and {PUBLISHED})",
+            "; ".join(against_published(a, s, L)), f"{len(L['idx']):,} waters, {len(L['pool']):,} points with p >= 0.5")
+    T0 = next(iter(FM))
+
+    # 5 the inputs built again from the structure file
+    if a.rebuild:
+        work = os.path.join(tmp, "rebuild")
+        os.makedirs(work)
+        cf = PR.candidates(os.path.join(a.ci_dir, f"{a.rebuild}.pdb"), a.rebuild, work, a.dowser_dir, say=lambda *x: None)
+        new, old = np.load(cf), np.load(os.path.join(a.features, f"{a.rebuild}_candidates.npz"))
+        diff = {k: (float(np.abs(new[k].astype(np.float64) - old[k].astype(np.float64)).max()) if new[k].shape == old[k].shape else np.inf) for k in ("xyz", "X", "phys", "water_xyz", "pos_xyz")}
+        bad = [f"{k} differs by {v:.1e}" for k, v in diff.items() if v > 0]
+        bad += ["a name outside the vocabulary"] if new["unknown"].any() else []
+        if a.rebuild not in FM:
+            FM[a.rebuild] = fold_model(a, E, a.rebuild, cut)
+        bad += against_published(a, a.rebuild, PR.place(FM[a.rebuild], work, a.rebuild))
+        PO._P.pop(a.rebuild, None)
+        say(f"{a.rebuild}: cavity grid and 75 inputs built again from the PDB file by predict.py equal the training features, and its list from them is the published one",
+            "; ".join(bad), f"{len(new['xyz']):,} points, every array identical")
+    else:
+        skip("cavity grid and inputs of one of the five built again from its PDB file", "--rebuild <ID>, 15 to 30 minutes")
+
+    # 6 the waters of the file are never used for placing: the same structure without them gives the same list, with no class column
+    d0, d1 = os.path.join(tmp, "nowater"), os.path.join(tmp, "withwater")
+    n_env = int(json.loads(str(np.load(os.path.join(a.features, f"{T0}_candidates.npz"))["meta"]))["n_atoms_env"])
+    for dd, change in ((d0, {"water_xyz": np.zeros((0, 3), np.float32), "pos_xyz": np.zeros((0, 3), np.float32)}), (d1, {})):
+        os.makedirs(dd)
+        copy_cand(a.features, dd, T0, unknown=np.zeros(n_env, bool), **change)  # the training features carry no `unknown` array: every name is in the vocabulary
+    L0, L1 = PR.place(FM[T0], d0, T0), PR.place(FM[T0], d1, T0)
+    r0, _ = PR.rows_of(FM[T0], L0, os.path.join(a.ci_dir, f"{T0}.pdb"), os.path.join(d0, f"{T0}_candidates.npz"))
+    r1, _ = PR.rows_of(FM[T0], L1, os.path.join(a.ci_dir, f"{T0}.pdb"), os.path.join(d1, f"{T0}_candidates.npz"))
+    same = np.array_equal(L0["idx"], L1["idx"]) and all({k: v for k, v in x.items() if k not in ("class", "dist_deposited_water")} == y for x, y in zip(r1, r0))
+    say(f"{T0} with its waters taken out of the inputs file: the same waters are placed; the list then has no class column",
+        "" if same and "class" not in r0[0] and "class" in r1[0] else "the lists differ, or the class column is wrong", f"{len(r0):,} rows")
+    PO._P.pop(T0, None)
+
+    # 7 names outside the vocabulary
+    atom_types, res_types = PR.C.load_vocab(PR.VOCAB)
+    s = {"is_water": np.array([False, False, False, True]), "atom": np.array(["CA", "QQ9", "O", "O"]), "res": np.array(["ALA", "ALA", "ZZ9", "HOH"])}
+    enc, unk, names = PR.encode(s, atom_types, res_types)
+    ref = PR.C.encode_env({"is_water": np.array([False, True]), "atom": np.array(["CA", "O"]), "res": np.array(["ALA", "HOH"]), "xyz": np.zeros((2, 3))}, atom_types, res_types)[0]
+    ua, ur = max(atom_types.values()) + 1, max(res_types.values()) + 1
+    good = (list(unk) == [False, True, True] and names == {"atom": {"QQ9": 1}, "residue": {"ZZ9": 1}} and np.allclose(enc[0], ref[0], atol=0)
+            and np.allclose(enc[1, :2], [np.cos(ua), np.sin(ua)]) and np.allclose(enc[2, 2:], [np.sin(ur), np.cos(ur)]) and np.allclose(enc[1, 2:], ref[0, 2:]))
+    say("a name outside the vocabulary gets the number after the last one, is counted and marks its atom; known names keep common.encode_env's codes [made-up atoms]", "" if good else "wrong")
+
+    # 8 the counts of the outside page on made-up points
+    wat = np.array([[0.0, 0, 0], [10.0, 0, 0], [20.0, 0, 0], [30.0, 0, 0]])
+    pts = np.array([[0.9, 0, 0], [11.1, 0, 0], [22.4, 0, 0], [26.0, 0, 0], [50.0, 0, 0]])
+    good = (found(wat, pts) == 1 and found(wat[:2], pts[:1]) == 1 and found(wat, pts[1:]) == 0 and classes(wat, pts) == [1, 2, 2] and classes(wat[:0], pts) == [0, 0, 5]
+            and found(wat, np.array([[1.0, 0, 0]])) == 1 and classes(wat, np.array([[2.4, 0, 0], [2.41, 0, 0]])) == [0, 1, 1]
+            and [PR.tier_of(x, cut) for x in (cut["A"], cut["A"] - 1e-9, cut["B"], cut["C"], cut["C"] - 1e-9)] == list("ABBCD")
+            and verdict(5, [4, 3]) == "holds" and verdict(4, [4, 3]) == "does not hold" and verdict(4, [4], at_least=True) == "holds" and verdict(3, [4], at_least=True) == "does not hold"
+            and span([3, 3]) == "3" and span([1200, 3]) == "3-1,200" and span([1, 2], 4) == "25.0-50.0")
+    say("counts and words of the outside page: found, the three classes at their limits, tiers at their cut-offs, both verdict words [made-up points]", "" if good else "wrong")
+
+    if a.tamper:
+        print("\nbroken copies (each has to fail):")
+        miss = []
+
+        def caught(name, is_caught, by=""):
+            print(f"[{'caught' if is_caught else 'NOT CAUGHT'}] {name}" + (f" - {by}" if by and is_caught else ""), flush=True)
+            if not is_caught:
+                miss.append(name)
+
+        def loads(folder):
+            try:
+                PR.load_model(folder)
+                return ""
+            except SystemExit as e:
+                return str(e).split("self-test: ", 1)[-1]
+
+        for what, label in (("weight", "one weight of a network changed by 0.05"), ("scaling", "the mean of the Dowser energy in one network's scaling moved by 0.5"),
+                            ("baseline", "the baseline of one refit moved by 0.01"), ("threshold", "the first split of a tree moved so that every row goes left"),
+                            ("children", "the two branches of a tree's first split swapped"), ("leaves", "the leaf values of one refit's first tree negated"),
+                            ("vocabulary", "another vocabulary than the model's")):
+            msg = loads(broken_model(a.model, os.path.join(tmp, "broken"), what))
+            caught(f"model files: {label} (model.json lists the changed file, so only the numbers can show it)", bool(msg), msg)
+        if len(unreached(a.model)):
+            msg = loads(broken_model(a.model, os.path.join(tmp, "broken"), "unreached leaf", rehash=False))
+            caught("model files: a leaf that no self-test row reaches changed by 0.5", "not the file model.json lists" in msg, "by the file hash; the stored rows do not pass through it")
+            msg = loads(broken_model(a.model, os.path.join(tmp, "broken"), "unreached leaf"))
+            print(f"   [limit] the same leaf with model.json listing the changed file: {'not seen by the stored rows, as expected' if not msg else 'seen: ' + msg}", flush=True)
+        else:
+            print("   [no case] every leaf is reached by a self-test row", flush=True)
+
+        other = next(c for c in CI_IDS if c != T0)
+        L = PR.place({**FM[T0], "first": PR.first_list(first_arrays(networks(a.runs, "ci_only", other)))}, a.features, T0)
+        caught(f"{T0} scored by the networks that never saw {other} (they were trained on {T0})", bool(against_published(a, T0, L)), "; ".join(against_published(a, T0, L)[:2]))
+        d2 = os.path.join(tmp, "shuffled")
+        os.makedirs(d2)
+        ph = np.load(os.path.join(a.features, f"{T0}_candidates.npz"))["phys"].copy()
+        ph[:, 0] = np.random.default_rng(0).permutation(ph[:, 0])
+        copy_cand(a.features, d2, T0, phys=ph)
+        L = PR.place(FM[T0], d2, T0)
+        PO._P.pop(T0, None)
+        caught(f"{T0} with its Dowser energies shuffled among its points", bool(against_published(a, T0, L)), "; ".join(against_published(a, T0, L)[:2]))
+        L = PR.place(fold_model(a, E, T0, cut, leak=True), a.features, T0)
+        caught(f"{T0}'s second stage fitted with {T0}'s own points among its rows", bool(against_published(a, T0, L)), "; ".join(against_published(a, T0, L)[:2]))
+        L = PR.place(FM[T0], a.features, T0)
+        import csv
+        rows = list(csv.DictReader(open(PUBLISHED)))
+        for label, edit in (("one water of the list on file moved by 0.5 A", lambda r: r.update(x=f"{float(r['x']) + 0.5:.3f}")),
+                            ("one p of the list on file changed by 0.001", lambda r: r.update(p=f"{float(r['p']) - 0.001:.4f}"))):
+            cp = [dict(r) for r in rows]
+            edit(next(r for r in cp if r["structure"] == T0 and int(r["rank"]) == 7))
+            f = os.path.join(tmp, "published.csv")
+            with open(f, "w", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+                w.writeheader()
+                w.writerows(cp)
+            caught(f"{T0}: {label}", bool(against_published(a, T0, L, f)), "; ".join(against_published(a, T0, L, f)))
+        ok &= not miss
+        print("broken copies not caught:", "; ".join(miss) if miss else "none")
+    import shutil
+    shutil.rmtree(tmp, ignore_errors=True)
+    print("PASS" if ok else "FAIL")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["labels", "build", "outside", "check"])
+    ap.add_argument("--work", default="data/cionly")
+    ap.add_argument("--features", default="data/features")
+    ap.add_argument("--base-features", default="data/features_shellhn", help="training points with labels as deposited")
+    ap.add_argument("--labels", default="v2")
+    ap.add_argument("--runs-all", default="data/runs_cionly_all", help="train.py --splits ci_all")
+    ap.add_argument("--runs", default="data/runs_cionly_v2", help="the leave-one-out networks (check)")
+    ap.add_argument("--model", default="model")
+    ap.add_argument("--refits", type=int, default=5)
+    ap.add_argument("--out", default="results_cionly/model5")
+    ap.add_argument("--ci-dir", default="/home/user/wang-py/dowsernn/test_data")
+    ap.add_argument("--run-dir", default=None, help="outside: the folder predict.py wrote")
+    ap.add_argument("--name", default=None, help="outside: name of the structure")
+    ap.add_argument("--note", default=None, help="outside: a line on the structure for the page")
+    ap.add_argument("--tamper", action="store_true")
+    ap.add_argument("--equiv", nargs="*", default=["7R44"], help="check: structures whose published list is made again with their leave-one-out model (all: the five)")
+    ap.add_argument("--dowser-dir", default=os.environ.get("DOWSER_DIR"))
+    ap.add_argument("--rebuild", default=None, help="check: build the inputs of this structure again from its PDB file (slow)")
+    a = ap.parse_args()
+    {"labels": cmd_labels, "build": cmd_build, "outside": cmd_outside, "check": cmd_check}[a.cmd](a)

@@ -1,0 +1,302 @@
+#!/usr/bin/env python3
+"""Waters for a Complex I structure outside the five the model was trained on.
+
+  DOWSER_DIR=/path/to/DowserPy/bin/dowser python scripts/predict.py NEW.pdb --out out_dir
+
+Reads a PDB or mmCIF file and writes, for the stored model (model/, made by model5.py from all five structures):
+
+  <out>/<name>_waters.csv    one row per placed water, best first: rank, tier, p (networks), q (second stage), order_score = q x p,
+                             position, nearest residue, and, where the file has waters of its own, the distance to the nearest one
+  <out>/<name>_waters.pdb    the same waters as HOH records (residue number = rank, occupancy = p, B-factor = tier: 10 A, 20 B, 30 C, 40 D)
+  <out>/<name>_summary.json  counts, settings, names the model never saw
+  <out>/work/                the cavity grid with its inputs (kept: a second run on the same file takes seconds)
+
+What it does: every point of a 0.5 A grid inside the structure's cavities (2.4 A from every atom) gets the 75 inputs of the
+networks (the 10 nearest atoms; Dowser energy, electrostatic potential, hydrogen-bond donors and acceptors, buriedness). The
+five networks give p; the second stage re-scores the points with p >= 0.5 (q); waters are placed best first in the order
+q x p, 2.4 A apart. Waters of the input file are never used for placing, only for the last two columns.
+
+A tier is a part of the order with the score cut-offs of the published list's tiers; it is not a probability.
+Positions are grid points, not refined coordinates. A Complex I model takes 15 to 30 minutes on 4 CPUs (the Dowser energies).
+
+Needs DowserPy's bin/dowser (reform, placeWat) and pdb2pqr, as the training features did. TensorFlow is not needed.
+"""
+import argparse
+import collections
+import csv
+import hashlib
+import json
+import os
+import sys
+import textwrap
+import time
+from types import SimpleNamespace
+
+import numpy as np
+from scipy.spatial import cKDTree
+from scipy.special import expit
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import build_features as BF  # noqa: E402
+import common as C  # noqa: E402
+from followup import MIN_SEP, ens_p, greedy, margin  # noqa: E402
+
+MODEL = os.path.join(os.path.dirname(HERE), "model")
+VOCAB = os.path.join(HERE, "vocab.json")
+MATCH_R = 1.0            # a placed water within this distance of a water of the file is that water (evaluate.MATCH_R)
+TIERS = "ABCD"
+TIER_B = {"A": 10.0, "B": 20.0, "C": 30.0, "D": 40.0}  # B-factor column of the PDB file
+CLASSES = ["deposited", "beside a deposited water", "new"]  # within 1 A of a water of the file; 1 - 2.4 A; further
+TOL_MARGIN, TOL_TREE = 1e-4, 1e-9  # self-test: the networks' scores (float32 arithmetic), the trees' scores
+
+
+def sha(path):
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+
+# ----------------------------------------------------------------------------- the stored model
+def first_list(f):
+    """[(mu, sd, [(w, b), ...])] per network from the arrays of first_stage.npz"""
+    return [(f[f"mu{k}"], f[f"sd{k}"], [(f[f"w{k}_{j}"], f[f"b{k}_{j}"]) for j in range(int(f[f"n_layers{k}"]))]) for k in range(int(f["n_seeds"]))]
+
+
+def margins(first, Z):
+    """score of each network before the softmax (water minus not water), as ci_only.py score stores it"""
+    return np.stack([margin(Z, mu, sd, W) for mu, sd, W in first]).astype(np.float32)
+
+
+def trees_raw(T, r, X):
+    """raw score of refit r of the second stage: the baseline plus the leaf value of every tree, as scikit-learn's
+    HistGradientBoostingClassifier sums it. A row goes left at a node when its input is <= the threshold (NaN: the node's own direction)."""
+    X = np.asarray(X, np.float64)
+    out = np.full(len(X), T["baseline"][r])
+    for t in range(int(T["refit_tree"][r]), int(T["refit_tree"][r + 1])):
+        lo, hi = int(T["tree_start"][t]), int(T["tree_start"][t + 1])
+        feat, thr, left, right, leaf, miss, val = (T[k][lo:hi] for k in ("feature", "threshold", "left", "right", "leaf", "missing_left", "value"))
+        node = np.zeros(len(X), np.int64)
+        live = np.flatnonzero(~leaf[node])
+        while len(live):
+            n = node[live]
+            x = X[live, feat[n]]
+            node[live] = np.where(np.where(np.isnan(x), miss[n], x <= thr[n]), left[n], right[n])
+            live = live[~leaf[node[live]]]
+        out += val[node]
+    return out
+
+
+def trees_q(T, X):
+    """q: the mean of the refits' probabilities (ci_only.stage2_fit)"""
+    return np.mean([expit(trees_raw(T, r, X)) for r in range(len(T["baseline"]))], 0)
+
+
+def selftest(M):
+    """the stored arrays must give the outputs stored with them, and the files must be the ones model.json lists"""
+    t = np.load(os.path.join(M["dir"], "selftest.npz"))
+    bad = [f"{f} is not the file model.json lists" for f, h in M["meta"]["files_sha256"].items() if sha(os.path.join(M["dir"], f)) != h]
+    d1 = float(np.abs(margins(M["first"], t["Z"]) - t["margin"]).max())
+    d2 = float(np.abs(np.stack([trees_raw(M["trees"], r, t["X2"]) for r in range(len(M["trees"]["baseline"]))]) - t["raw"]).max())
+    d3 = float(np.abs(trees_q(M["trees"], t["X2"]) - t["q"]).max())
+    bad += [f"the networks' scores differ from the stored ones by {d1:.1e}"] if not d1 <= TOL_MARGIN else []
+    bad += [f"the second stage's scores differ from the stored ones by {max(d2, d3):.1e}"] if not max(d2, d3) <= TOL_TREE else []
+    bad += ["scripts/vocab.json is not the vocabulary the model was trained with"] if sha(VOCAB) != M["meta"]["vocab_sha256"] else []
+    return bad, {"networks": d1, "second stage": max(d2, d3), "rows": int(len(t["Z"]))}
+
+
+def load_model(folder=MODEL, test=True):
+    M = {"dir": folder, "meta": json.load(open(os.path.join(folder, "model.json"))), "first": first_list(np.load(os.path.join(folder, "first_stage.npz"))),
+         "trees": dict(np.load(os.path.join(folder, "second_stage.npz")))}
+    if test:
+        bad, M["selftest"] = selftest(M)
+        if bad:
+            raise SystemExit("the model files in " + folder + " failed their self-test: " + "; ".join(bad))
+    return M
+
+
+# ----------------------------------------------------------------------------- the structure and its cavity grid
+def as_pdb(path, work, name):
+    """the file in PDB format (an mmCIF file is converted as build_features.py converts one; chain names are shortened to PDB's)"""
+    if path.lower().endswith((".cif", ".cif.gz", ".mmcif", ".mmcif.gz")):
+        import gemmi
+        st = gemmi.read_structure(path)
+        st.setup_entities()
+        st.shorten_chain_names()
+        out = os.path.join(work, f"{name}_from_cif.pdb")
+        st.write_pdb(out)
+        return out
+    return path
+
+
+def encode(s, atom_types, res_types):
+    """name codes of the environment atoms as common.encode_env makes them. A name the vocabulary does not hold gets one number of
+    its own kind (the next free one): a code no network was trained on. Returns the codes, which atoms have such a name, and the names."""
+    env = ~s["is_water"]
+    an, rn = s["atom"][env], s["res"][env]
+    ua, ur = max(atom_types.values()) + 1, max(res_types.values()) + 1
+    a = np.array([atom_types.get(n, ua) for n in an], float)
+    r = np.array([res_types.get(n, ur) for n in rn], float)
+    ka, kr = np.array([n not in atom_types for n in an], bool), np.array([n not in res_types for n in rn], bool)
+    names = {"atom": dict(collections.Counter(an[ka].tolist())), "residue": dict(collections.Counter(rn[kr].tolist()))}
+    return np.stack([np.cos(a), np.sin(a), np.sin(r), np.cos(r)], axis=1), ka | kr, names
+
+
+def candidates(path, name, work, dowser_dir, workers=4, say=print):
+    """the cavity grid of the structure with the 75 inputs of every point -> <work>/<name>_candidates.npz (the layout of build_features.py)"""
+    out, key = os.path.join(work, f"{name}_candidates.npz"), sha(path)
+    if os.path.exists(out) and json.loads(str(np.load(out)["meta"])).get("input_sha256") == key:
+        say(f"cavity grid: read from {out} (made from this file before)")
+        return out
+    if not dowser_dir or not os.path.exists(os.path.join(dowser_dir, "placeWat")):
+        raise SystemExit("set DOWSER_DIR (or --dowser-dir) to DowserPy's bin/dowser folder: the Dowser energy is one of the inputs")
+    t0 = time.time()
+    a = SimpleNamespace(grid=0.5, probe=2.0, depth=3.5, clear=2.4, dowser_dir=dowser_dir)
+    atom_types, res_types = C.load_vocab(VOCAB)
+    s, tree, env_xyz, cands, wat, is_pos = BF.prepare(name, path, a)
+    if not len(cands):
+        raise SystemExit("no cavity point found: the structure has no space 2.4 A from every atom below its surface")
+    enc, unknown, names = encode(s, atom_types, res_types)
+    tmp = os.path.join(work, "tmp")
+    os.makedirs(tmp, exist_ok=True)
+    clean, pqr = os.path.join(tmp, f"{name}_{key[:8]}_clean.pdb"), os.path.join(tmp, f"{name}_{key[:8]}.pqr")
+    C.write_clean_pdb(s, clean)
+    say(f"cavity grid: {len(cands):,} points in {len(env_xyz):,} atoms; inputs (the Dowser energies take most of the time) ...")
+    X, phys = BF.features(cands, s, tree, env_xyz, atom_types, res_types, clean, pqr, a, n_jobs=workers, enc=enc)
+    meta = {"pdb_id": name, "is_ci": True, "n_atoms_env": int(len(env_xyz)), "n_waters": int(len(wat)), "n_pos": int(is_pos.sum()), "n_candidates": int(len(cands)),
+            "input_sha256": key, "unknown_names": names, "n_atoms_unknown_name": int(unknown.sum()), "seconds": round(time.time() - t0)}
+    np.savez_compressed(out, X=X, phys=phys, xyz=cands.astype(np.float32), water_xyz=wat.astype(np.float32), pos_xyz=wat[is_pos].astype(np.float32),
+                        unknown=unknown, meta=json.dumps(meta))
+    say(f"cavity grid: done in {meta['seconds']} s")
+    return out
+
+
+# ----------------------------------------------------------------------------- scoring and placing
+def place(M, work, name):
+    """the placed waters of a structure whose candidates file is in `work`: the steps of ci_only.py (score, stage2) with the stored model"""
+    import ci_only as CO
+    import position as PO
+    PO._P.pop(name, None)  # position.py keeps structures by name
+    P = PO.protein(SimpleNamespace(features=work), name)
+    m = margins(M["first"], P["Z"])
+    p = ens_p(m)
+    pool = np.flatnonzero(p >= M["meta"]["p_min"])
+    if not len(pool):
+        return {"idx": np.zeros(0, int), "p": np.zeros(0), "q": np.zeros(0), "score": np.zeros(0), "pool": pool, "m": m, "p_all": p, "xyz": P["xyz"]}
+    q = trees_q(M["trees"], CO.stage2_inputs(PO, P, m, pool, M["meta"]["inputs"]))
+    sc = q * p[pool].astype(np.float64)
+    acc = greedy(P["xyz"], pool[np.argsort(-sc, kind="stable")], M["meta"]["min_sep"])
+    pos = {int(i): k for k, i in enumerate(pool)}
+    k = np.array([pos[int(i)] for i in acc])
+    return {"idx": acc, "p": p[acc], "q": q[k], "score": sc[k], "pool": pool, "q_pool": q, "m": m, "p_all": p, "xyz": P["xyz"]}
+
+
+def tier_of(score, cut):
+    """part of the order by the published list's score cut-offs (waterlist2.tier_of)"""
+    return TIERS[int(sum(score < cut[t] for t in "ABC"))]
+
+
+def rows_of(M, L, pdb, cand_file):
+    """the rows of the list, and what the summary counts"""
+    d = np.load(cand_file)
+    st = C.read_structure(pdb)
+    env = ~st["is_water"]
+    hl = [ln for ln, w in zip(st["lines"], st["is_water"]) if not w]
+    xa = L["xyz"][L["idx"]]
+    tree = cKDTree(st["xyz"][env])
+    da, ia = tree.query(xa) if len(xa) else (np.zeros(0), np.zeros(0, int))
+    unk = d["unknown"][tree.query(xa, k=C.N_NEIGHBOURS)[1]].sum(1) if len(xa) else np.zeros(0, int)  # among the 10 nearest atoms: the ones the inputs describe
+    wat = d["water_xyz"].astype(np.float64)
+    dw = cKDTree(wat).query(xa)[0] if len(wat) and len(xa) else None
+    cut = M["meta"]["tier_cutoffs"]
+    rows = []
+    for i in range(len(xa)):
+        ln = hl[ia[i]]
+        r = {"rank": i + 1, "tier": tier_of(L["score"][i], cut), "p": f"{L['p'][i]:.4f}", "q": f"{L['q'][i]:.4f}", "order_score": f"{L['score'][i]:.4f}",
+             "x": f"{xa[i, 0]:.3f}", "y": f"{xa[i, 1]:.3f}", "z": f"{xa[i, 2]:.3f}",
+             "nearest_residue": f"{ln[21].strip() or '_'}:{ln[17:20].strip()}{ln[22:27].strip()}:{ln[12:16].strip()}", "dist_nearest_atom": f"{da[i]:.2f}",
+             "unknown_names": int(unk[i])}
+        if dw is not None:
+            r["dist_deposited_water"] = f"{dw[i]:.2f}"
+            r["class"] = CLASSES[0 if dw[i] <= MATCH_R else 1 if dw[i] <= MIN_SEP else 2]
+        rows.append(r)
+    return rows, st
+
+
+def write(M, rows, st, out, name, source):
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, f"{name}_waters.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else ["rank"])
+        w.writeheader()
+        w.writerows(rows)
+    used = {ln[21] for ln in st["lines"]}
+    chain = next(c for c in "wxyzWXYZ0123456789abcdefghijklmnopqrstuvABCDEFGHIJKLMNOPQRSTUV" if c not in used)
+    cut = M["meta"]["tier_cutoffs"]
+    notes = [f"Waters placed in {source} by the Complex I water model (networks and second stage trained on {', '.join(M['meta']['trained_on'])}). "
+             "Same coordinate frame as the input file.",
+             "Positions are points of the 0.5 A search grid, not refined coordinates.",
+             "Residue number = rank (order of placement, by the score q x p). Occupancy = network probability p.",
+             "B-factor = tier, a part of the order (not a probability): " + "; ".join(
+                 f"{TIER_B[t]:.0f} tier {t} (score " + (f"{cut[t]:.4f} or more" if t == "A" else f"below {cut[TIERS[k - 1]]:.4f}") + ")" for k, t in enumerate(TIERS)) + "."]
+    lines = ["REMARK   " + t for note in notes for t in textwrap.wrap(note, 70)]
+    lines += ["HETATM%5d  O   HOH %s%4d    %8.3f%8.3f%8.3f%6.2f%6.2f           O" % (r["rank"] % 100000, chain, r["rank"] % 10000, float(r["x"]), float(r["y"]), float(r["z"]),
+                                                                                    min(float(r["p"]), 1.0), TIER_B[r["tier"]]) for r in rows]
+    open(os.path.join(out, f"{name}_waters.pdb"), "w").write("\n".join(lines + ["END"]) + "\n")
+    return chain
+
+
+def summary(M, rows, L, cand_file, chain, source):
+    meta = json.loads(str(np.load(cand_file)["meta"]))
+    S = {"input": source, "model": {k: M["meta"][k] for k in ("what", "trained_on", "tier_cutoffs")}, "model_selftest": M.get("selftest"),
+         "atoms": meta["n_atoms_env"], "cavity_points": meta["n_candidates"], "points_p_0.5_or_more": int(len(L["pool"])), "placed": len(rows),
+         "by_tier": {t: sum(r["tier"] == t for r in rows) for t in TIERS}, "water_chain_in_pdb_file": chain,
+         "names_the_model_never_saw": meta["unknown_names"], "atoms_with_such_a_name": meta["n_atoms_unknown_name"],
+         "placed_waters_with_such_an_atom_among_the_10_nearest": sum(r["unknown_names"] > 0 for r in rows),
+         "waters_in_the_file": meta["n_waters"], "of_them_in_a_cavity": meta["n_pos"]}
+    if rows and "class" in rows[0]:
+        S["placed_by_class"] = {c: sum(r["class"] == c for r in rows) for c in CLASSES}
+        S["placed_by_tier_and_class"] = {t: {c: sum(r["tier"] == t and r["class"] == c for r in rows) for c in CLASSES} for t in TIERS}
+    return S
+
+
+def run(M, path, out, name=None, dowser_dir=None, workers=4, say=print):
+    """file -> list. Returns the summary, the rows and the placed list."""
+    name = name or os.path.basename(path).split(".")[0]
+    work = os.path.join(out, "work")
+    os.makedirs(work, exist_ok=True)
+    pdb = as_pdb(path, work, name)
+    cand_file = candidates(pdb, name, work, dowser_dir, workers, say)
+    L = place(M, work, name)
+    rows, st = rows_of(M, L, pdb, cand_file)
+    chain = write(M, rows, st, out, name, os.path.basename(path))
+    S = summary(M, rows, L, cand_file, chain, os.path.basename(path))
+    json.dump(S, open(os.path.join(out, f"{name}_summary.json"), "w"), indent=1)
+    return S, rows, L
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("structure", help="PDB or mmCIF file of the structure")
+    ap.add_argument("--out", default=None, help="output folder (default: <name>_waters_out beside the current folder)")
+    ap.add_argument("--name", default=None, help="name used in the file names (default: the file's name)")
+    ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--dowser-dir", default=os.environ.get("DOWSER_DIR"), help="DowserPy's bin/dowser (reform, placeWat, atomdict.db, atomparms.db)")
+    ap.add_argument("--workers", type=int, default=4)
+    a = ap.parse_args()
+    name = a.name or os.path.basename(a.structure).split(".")[0]
+    out = a.out or f"{name}_waters_out"
+    M = load_model(a.model)
+    print(f"model: {M['meta']['what']}; self-test of the files passed")
+    S, rows, _ = run(M, a.structure, out, name, a.dowser_dir, a.workers)
+    print(f"placed {S['placed']:,} waters ({S['points_p_0.5_or_more']:,} of {S['cavity_points']:,} cavity points have p >= 0.5): "
+          + ", ".join(f"tier {t} {n:,}" for t, n in S["by_tier"].items()))
+    if "placed_by_class" in S:
+        c = S["placed_by_class"]
+        print(f"the file has {S['waters_in_the_file']:,} waters of its own ({S['of_them_in_a_cavity']:,} in a cavity): {c[CLASSES[0]]:,} placed waters lie within 1 A of one, "
+              f"{c[CLASSES[1]]:,} are 1-2.4 A from one, {c[CLASSES[2]]:,} are further away (new)")
+    if S["atoms_with_such_a_name"]:
+        print(f"names the model never saw: {S['names_the_model_never_saw']} ({S['atoms_with_such_a_name']:,} atoms); "
+              f"{S['placed_waters_with_such_an_atom_among_the_10_nearest']:,} placed waters have such an atom among their 10 nearest (column unknown_names): treat them with care")
+    print(f"wrote {out}/{name}_waters.csv, {name}_waters.pdb, {name}_summary.json")
+
+
+if __name__ == "__main__":
+    main()

@@ -100,8 +100,10 @@ def prepare(pid, path, a):
     return s, tree, env_xyz, cands, wat, is_pos
 
 
-def features(points, s, tree, env_xyz, atom_types, res_types, clean, pqr, a, n_jobs=1):
-    enc, _ = C.encode_env(s, atom_types, res_types)
+def features(points, s, tree, env_xyz, atom_types, res_types, clean, pqr, a, n_jobs=1, enc=None):
+    """enc: the name codes of the environment atoms if the caller made them (predict.py, which gives names outside the vocabulary a code of their own)"""
+    if enc is None:
+        enc, _ = C.encode_env(s, atom_types, res_types)
     X = C.z_descriptors(points, env_xyz, enc, tree)
     if not os.path.exists(pqr):
         C.run_pdb2pqr(clean, pqr)

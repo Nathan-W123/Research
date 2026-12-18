@@ -1,0 +1,86 @@
+{
+ "what": "Complex I water model: the pipeline of ci_only.py trained on all five structures (nothing held out)",
+ "trained_on": [
+  "8OM1",
+  "7O71",
+  "7R44",
+  "7ZMB",
+  "6YJ4"
+ ],
+ "labels": "v2",
+ "inputs": "B",
+ "networks": {
+  "arch": "h4",
+  "hidden": [
+   4
+  ],
+  "seeds": [
+   1029,
+   1030,
+   1031,
+   1032,
+   1033
+  ],
+  "split": "ci_all",
+  "points": {
+   "train": [
+    15239,
+    15268,
+    15298,
+    15348,
+    15410
+   ],
+   "validation": [
+    1796,
+    1767,
+    1737,
+    1687,
+    1625
+   ]
+  }
+ },
+ "second_stage": {
+  "target": "rest",
+  "refits": 5,
+  "hgb": {
+   "max_iter": 300,
+   "learning_rate": 0.08
+  },
+  "rows": 417927,
+  "rows_on_a_water": 102628,
+  "pool_points": {
+   "8OM1": 92705,
+   "7O71": 93126,
+   "7R44": 88881,
+   "7ZMB": 93161,
+   "6YJ4": 92518
+  },
+  "first_stage_scores_of_its_rows": "v2_B_h4 (each structure scored by the networks that never saw it)",
+  "trees": 1500,
+  "nodes": 91500
+ },
+ "grid": {
+  "step": 0.5,
+  "probe": 2.0,
+  "depth": 3.5,
+  "clear": 2.4
+ },
+ "min_sep": 2.4,
+ "p_min": 0.5,
+ "tier_cutoffs": {
+  "A": 0.6382306108858984,
+  "B": 0.35278048729537304,
+  "C": 0.08951023669501623
+ },
+ "tier_source": "results_cionly/sites_list/list.json (the published list's score cut-offs)",
+ "vocab_sha256": "6fea04389380f91a41fe08ff6aaf63f41e9dae16bbbf2186334625b7d76d0282",
+ "made_with": {
+  "scikit-learn": "1.10.0",
+  "numpy": "2.5.3"
+ },
+ "files_sha256": {
+  "first_stage.npz": "c8bfa566c9b3d603a4cc697d850659f8c61addebfaa13a651485d38e3dc9548e",
+  "second_stage.npz": "57312a917b5aa1a50b19e3101c46f71492c907adb3750a837d3f34d645237460",
+  "selftest.npz": "603b5079998b7e42b112006ff55dd372f99db88154b3ea20efaa8b38c19a8a68"
+ }
+}
