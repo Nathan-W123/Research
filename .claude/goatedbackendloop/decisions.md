@@ -348,3 +348,18 @@
 - Alternatives considered: re-scoring P4 on the split classes (a verdict changed after the result); keeping the estimate with a caveat (a floor is not what a wrong water scores, so the number has no meaning); a second review of the fix cycle (the new numbers were already double-computed; the two planted faults were re-run against the new check and fail).
 - Source: assumption, unconfirmed (the user was away; made in the fix cycle after the independent review)
 - Revisit if: the user wants a single headline floor, or other reference structures.
+
+### D-50 · Next task: where the confirmed new waters sit (2026-12-18)
+- Decision: T-20 is backlog 31: the 704 confirmed new waters of 7R44 and the 1,142 cavity waters 9SMI has and 7R44's model lacks, by subunit and in the network of the membrane arm, with tables and a viewer file.
+- Why: recommended at Q-23: it turns the 9SMI counts into places a structural biologist can look at, which is the project's question.
+- Alternatives considered: a calibrated p (backlog 26); a rule or plain name for tier D (backlog 30a); done for now.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user picks another option.
+
+### D-51 · How the places are described (2026-12-18)
+- Decision: every definition is reused: the sets and floors of scripts/missed.py; subunit names, membrane-arm core and the network test of scripts/wires.py (titratable side chains and deposited waters, 3.5 A). No residue list from the literature is typed in; the page names the residues each water links, read from the structure. Viewer chains 1-4 (letters no other file uses): confirmed new water with evidence before, confirmed with none, 9SMI-only water found by the list, not found.
+- Why: residue numbers from memory could be wrong for the bovine sequence, and a second set of definitions would not be comparable with the wire page.
+- Alternatives considered: a typed list of the conserved Lys/Glu residues of ND2, ND4, ND5 (not checkable here); a new membrane-slab definition by geometry (a new rule to tune).
+- Source: assumption, unconfirmed
+- Revisit if: the group has its own residue list or path definition.
+
