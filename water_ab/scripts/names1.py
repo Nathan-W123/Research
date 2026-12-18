@@ -233,8 +233,9 @@ def seed_words(res):
               if c["pooled_clause"] and not c["structure_clause"] and not res["P4"]["pooled_clause"] else ""))
     if ls:
         s, run, own, others = ls
-        txt += (f"Run {run} holds seed {s}, whose networks never give a p above {own['B']:.3f} with the present coding and {own['Oepdab']:.3f} with the new one "
-                f"(every other seed reaches {min(others['B'], 0.9999):.4f} and {min(others['Oepdab'], 0.9999):.4f} or more): the seed sets the starting last layer in both codings, so both pipelines of run {run} carry such networks. "
+        up, down = lambda x: np.ceil(x * 1e3) / 1e3, lambda x: np.floor(min(x, 0.9999) * 1e4) / 1e4  # noqa: E731  "never above" is rounded up, "or more" down
+        txt += (f"Run {run} holds seed {s}, whose networks never give a p above {up(own['B']):.3f} with the present coding and {up(own['Oepdab']):.3f} with the new one "
+                f"(every other seed reaches {down(others['B']):.4f} and {down(others['Oepdab']):.4f} or more): the seed sets the starting last layer in both codings, so both pipelines of run {run} carry such networks. "
                 "Whether that is why run 3 differs was not tested.")
     return txt
 
