@@ -49,6 +49,9 @@ Request: Q-19 auto-picked at its deadline (2026-12-18 08:11 UTC, D-41): the site
 - 2026-12-18 10:16 UTC · D-43 applied to scripts/wires.py (20 places; the same file as the scratch copy that was tried); wires.py run 10:16:56-10:18:51, exit 0: the two tables and the PyMOL scripts byte-identical, wires.json and wires.md differ in 2 numbers (chemistry table, carbon within 3 A: 986 -> 984, 936 -> 934)
 - 2026-12-18 10:41 UTC · wires.py check --tamper: PASS (10 lines ok; line 8 reports 1 empty place in the first draws, proven unfillable; the made-up empty-place case sets its rule off; 62 of 62 broken copies caught, no line unset)
 - 2026-12-18 10:42 UTC · the older pages render byte-identical with default arguments (18 files); README regenerated: only the Limits line of the T-17 section changed
+- 2026-12-18 10:42 UTC · committed and pushed (5ede27a): scripts/wires.py, results_cionly/wires (2 numbers), README, D-43
+- 2026-12-18 10:47 UTC · wires.py check on the older list's folder with the changed script: PASS (10 lines and both made-up lines; its fresh run equals the stored files)
+- 2026-12-18 10:50 UTC · independent review of the D-43 diff started (a check's rule was changed under an auto-picked decision); report document held until it returns (L-10)
 ## Observations
 - L-23 (same rows before joining) paid off at the first adapter run: the row-by-row tie showed two evidence rules in the repo before any table was built on the list
 - L-12 (sceptic read) found one false fixed sentence and two overstated ones in pages the scripts print; fixed conclusion sentences go stale when a script is run on other data
