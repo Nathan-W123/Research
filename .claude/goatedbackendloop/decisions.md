@@ -277,3 +277,11 @@
 - Alternatives considered: a calibrated p (backlog 26); the site table, viewer files and water wires from the Complex-I-only list (backlog 19); stopping.
 - Source: auto-picked, no answer in 15 min (Q-18, asked 04:22 UTC, deadline 04:37 UTC)
 - Revisit if: the user picks another next step; work done by then stays in the branch.
+
+### D-40 · The final list stays; one input per name is the better network when no physics input is used (2026-12-18)
+- Decision: P4 and P5 of T-16 do not hold, so by the rule committed in e9e8a5c the final list (present coding + 5 physics inputs + second stage) is unchanged and no new-coding list is written to results_cionly/waters; gate G1b does not arise. P2 holds: for a first stage without physics inputs (the manuscript's 70-input network) the one-input-per-name coding is reported as the better network (61.6% against 47.2% of deposited waters, one run each). With the five physics inputs it is not better.
+- Why: whole pipeline, three runs each: 71.9 / 71.6 / 71.1% against 71.2 / 71.0 / 71.7% of deposited waters (the runs overlap; mean +9.7 waters, two runs of one pipeline differ by up to 32); map waters lower in all three runs (1,602 / 1,604 / 1,588 against 1,605 / 1,634 / 1,629; nearest runs 1 water apart); next to atoms whose names are not on the lists the new-coding list finds fewer deposited waters in all three runs (122 / 114 / 119 against 135 / 131 / 138 of 190).
+- Alternatives considered: the new coding without Dowser's energy as the second list (71.0% against 69.6% of deposited waters, but map waters 33.0% against 33.6%; one run each: not shown to be better); a coding that keeps the cofactor and lipid names before judging (a new change: backlog 27).
+- Source: assumption, unconfirmed (the rule was committed before the results; the user is away)
+- Revisit if: the group wants a network without physics inputs, or a coding that keeps the names now merged into "other" is tried.
+

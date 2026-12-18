@@ -1,6 +1,6 @@
 # Current task
 Task: T-16
-Status: building
+Status: done
 Request: Q-18 auto-picked at its deadline (2026-12-18 04:37 UTC, D-39): help the 4-node network read its 70 inputs (backlog 25). First the network on each half of the 70 inputs, then the atom and residue names as one input per name; Complex I only, judged with the evidence tally at the same number of placed waters; the final list is not switched.
 ## Brief
 - Outcome: a measured answer to "why does the 4-node network find 47.2% of the deposited waters from the 70 inputs where boosting finds 63.8%, and does a different coding of the names close the gap?". If it does: a small neural network that needs the physics inputs less, with the size of what is left for Dowser's energy to add.
@@ -24,20 +24,29 @@ Request: Q-18 auto-picked at its deadline (2026-12-18 04:37 UTC, D-39): help the
 - N1 · plan · brief, predictions and rule committed before any network with the new coding exists · after: none · done · handoff: brief, predictions P1-P5 and rule in commit e9e8a5c (04:40:45 UTC), before any network with the new coding existed
 - N2 · build · train.py input codes (O, Opdab, Oepdab, Ag, An) with the names read back from the stored inputs; ci_only.py: a third seed set · after: N1 · done · handoff: commit 99c3671; names of the new inputs agree with a decode through the full vocabulary on 413,710 candidate points and a fold's training points; the old networks' records still reproduce through scaling()
 - N3 · build · diagnosis: 4-node network on Ag and An (ci_only folds, run 1), scored · after: N2 · done · handoff: 50 networks, scores v2_Ag_h4 and v2_An_h4 (04:56 UTC)
-- N4 · build · first stage with O, Opdab, Oepdab (run 1; Oepdab also runs 2 and 3 with pair folds), 64-32 on O; third run of the present B network · after: N2 · running · handoff: run 1 of O, Opdab, Oepdab scored 04:56 UTC; queue in data/cionly/t16_networks.log
-- N5 · build · second stages: Oepdab runs 1-3, final pipeline run 3, Opdab run 1 · after: N4 · pending · handoff:
-- N6 · build · names1.py run: tables, P1-P5, the list beside the final one if the rule says so · after: N3, N5 · pending · handoff:
-- N7 · verify · self-checks with broken copies; independent review; one fix cycle · after: N6 · pending · handoff:
-- G1b · gate · replacing the final list (only if P4 and P5 hold): owner's decision, never auto-picked · after: N7 · pending · handoff:
-- N8 · build · README, report document, records, push · after: N7 · pending · handoff:
+- N4 · build · first stage with O, Opdab, Oepdab (run 1; Oepdab also runs 2 and 3 with pair folds), 64-32 on O; third run of the present B network · after: N2 · done · handoff: 225 ci_only + 300 ci_pair networks trained and scored, every forward pass within 1.2e-06 of the saved predictions (data/cionly/t16_networks.log, EXIT 0 at 05:23 UTC)
+- N5 · build · second stages: Oepdab runs 1-3, final pipeline run 3, Opdab run 1, and O without physics inputs (added, no prediction) · after: N4 · done · handoff: six second-stage files in data/cionly/scores (t16_stage2.log, EXIT 0 at 06:05 UTC)
+- N6 · build · names1.py run: tables, P1-P5, the list beside the final one if the rule says so · after: N3, N5 · done · handoff: results_cionly/names/names.{md,json}; P1, P2, P3 hold, P4 and P5 do not: the final list stays and no list is written beside it (commit b969309, 06:12 UTC, before review)
+- N7 · verify · self-checks with broken copies; independent review; one fix cycle · after: N6 · done · handoff: review (fresh subagent, own decode and own tally): no blocker, three should-fix (S1-S3), eight notes; all confirmed and fixed in one cycle; names1 selfcheck 77 PASS lines, boost1 selfcheck 64, ci_only selfcheck 106, no FAIL (07:55 UTC)
+- G1b · gate · replacing the final list (only if P4 and P5 hold): owner's decision, never auto-picked · after: N7 · dropped · handoff: does not arise: P4 and P5 do not hold (D-40)
+- N8 · build · README, report document, records, push · after: N7 · done · handoff: README section "The neighbours' names as one input each" and Limits; report document section added (07:15 UTC); records; pushed
 ## Progress
 - 2026-12-18 04:37 UTC · Q-18 deadline passed with no answer -> option 1 (D-39); wake-up fired
 - 2026-12-18 04:41 UTC · code and stored inputs read: names are cos / sin of a vocabulary number (663 atom names, 200 residue names); numbers read back exactly; 351 atom names and 48 residue names occur around Complex I points, the 36 + 20 standard ones fill 97.2% of the neighbour places each
 - 2026-12-18 04:46 UTC · N2 done (commit 99c3671); training queue started (475 networks, one job at a time)
 - 2026-12-18 04:56 UTC · first batch scored. First look (run 1, first stage): network on the name half 25.2% against boosting 38.6%, on the distance and angle half 38.1% against 40.1% (P1 holds); code O 61.6% against 47.2% (P2 holds, 5 of 5 structures); physics inputs add 2.4 points with code O against 16.8 (P3 holds); Oepdab 64.0% against B 64.0% / 64.2%
 - 2026-12-18 04:58 UTC · scripts/names1.py written (run, selfcheck; commit 8923256); second stages queued behind the networks (data/cionly/t16_stage2.log). Added after the first-stage numbers were seen, no prediction: a whole pipeline with no physics input (O pair folds, stage2 --first O)
+- 2026-12-18 05:23 UTC · training queue done (EXIT 0); 06:05 UTC second stages done (EXIT 0)
+- 2026-12-18 06:12 UTC · page and three-run comparison committed before review (b969309): P1-P3 hold; whole pipeline 71.9 / 71.6 / 71.1% against 71.2 / 71.0 / 71.7% (P4 no), map waters lower in all three runs by as little as 1 water (P5 no); the first names1 self-check passed (70 PASS lines, 06:45 UTC)
+- 2026-12-18 06:50 UTC · fix cycle after the review: rule() follows the brief in the pooled-clause-only corner (S3), the rule sentence limited to a first stage without physics inputs (S1), the loss next to atoms with unlisted names put in words with verdicts (S2), no-model rows in two more tables, paired runs and seed 1042, tie order among equal p (section 7), the 150-epoch limit, the 38-water yardstick
+- 2026-12-18 07:55 UTC · names1, boost1 and ci_only self-checks pass on the fixed code, one at a time
 ## Observations
 - 2026-12-18 · the first draft of names1's swapped-names broken copy would have passed for the wrong reason (the check read the same list it was meant to test); caught on re-reading, before any run: the check now holds train.py's list against an order snapshot and a chemistry table of its own (L-16 again: ask what a broken copy shares with the check)
+- 2026-12-18 · the review's two wording findings (S1, S2) were both sentences a sceptic would quote; my own L-12 read before the review missed them, and after the fix it caught a third of the same kind ("the worse list" where map waters overlap). Reading for overclaims works better on a page that already names its weak spots
+- 2026-12-18 · the three "independent" runs were pairs: run k of both pipelines has the same seeds, and seed 1042 gives capped networks in both codings (largest p 0.995 and 0.971). The one-in-twenty figure in the brief assumed independence (L-26 extended)
+- 2026-12-18 · a log written through a plain `grep -v` showed 4 kB for 40 minutes; `grep --line-buffered` shows lines as they come (L-18 extended)
+- 2026-12-18 · the diagnosis step (network on each half, 10 minutes of training) said which half to fix before the coding was built, and the size of the answer (543 against 81 waters short) matched the gain later seen (L-01)
 ## Pending question
+- Q-19 (asked 2026-12-18 07:56 UTC, deadline 08:11 UTC, wake-up trig_017ET7829Yrg2kKfvCMJfTWh): what next after T-16? Options: 1 (Recommended) the site table, viewer files and water wires made again from the Complex-I-only final list (backlog 19; new files only, nothing removed); 2 a model for a new Complex I structure, both stages trained on all five (backlog 20); 3 a corrected p and the second-stage order redone with it (backlog 26); 4 done for now. At the deadline with no answer: option 1.
 - Open with the owner, never auto-picked: G1 (switch the final list to the boosted list of T-15; rule met on thin evidence, recommendation: not yet, D-38); deleting the 12 GB of local data folders
 ## Handoff
