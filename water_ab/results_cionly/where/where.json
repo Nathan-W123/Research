@@ -1,0 +1,2016 @@
+{
+ "target": "7R44",
+ "ref": "9SMI",
+ "seed": 3987827588,
+ "sets": {
+  "new": 2366,
+  "comparable": 2204,
+  "on": 704,
+  "on_no_evidence": 249,
+  "only": 1142,
+  "only_found": 684
+ },
+ "regions": {
+  "whole complex": {
+   "new waters": {
+    "n": 2366,
+    "comparable": 2204,
+    "on": 704,
+    "beside": 590,
+    "none": 910
+   },
+   "confirmed, no evidence before": 249,
+   "matched points 1": {
+    "n": 2355,
+    "comparable": 2171,
+    "on": 244,
+    "beside": 861,
+    "none": 1066
+   },
+   "matched points 2": {
+    "n": 2366,
+    "comparable": 2187,
+    "on": 256,
+    "beside": 861,
+    "none": 1070
+   },
+   "matched points 3": {
+    "n": 2366,
+    "comparable": 2201,
+    "on": 266,
+    "beside": 842,
+    "none": 1093
+   },
+   "9SMI-only waters": {
+    "n": 1142,
+    "found": 684
+   },
+   "deposited waters": {
+    "n": 905,
+    "internal": 535
+   }
+  },
+  "membrane-arm core": {
+   "new waters": {
+    "n": 919,
+    "comparable": 819,
+    "on": 228,
+    "beside": 217,
+    "none": 374
+   },
+   "confirmed, no evidence before": 112,
+   "matched points 1": {
+    "n": 946,
+    "comparable": 833,
+    "on": 76,
+    "beside": 294,
+    "none": 463
+   },
+   "matched points 2": {
+    "n": 953,
+    "comparable": 844,
+    "on": 82,
+    "beside": 297,
+    "none": 465
+   },
+   "matched points 3": {
+    "n": 977,
+    "comparable": 872,
+    "on": 92,
+    "beside": 286,
+    "none": 494
+   },
+   "9SMI-only waters": {
+    "n": 398,
+    "found": 229
+   },
+   "deposited waters": {
+    "n": 159,
+    "internal": 101
+   }
+  },
+  "rest of the complex": {
+   "new waters": {
+    "n": 1447,
+    "comparable": 1385,
+    "on": 476,
+    "beside": 373,
+    "none": 536
+   },
+   "confirmed, no evidence before": 137,
+   "matched points 1": {
+    "n": 1409,
+    "comparable": 1338,
+    "on": 168,
+    "beside": 567,
+    "none": 603
+   },
+   "matched points 2": {
+    "n": 1413,
+    "comparable": 1343,
+    "on": 174,
+    "beside": 564,
+    "none": 605
+   },
+   "matched points 3": {
+    "n": 1389,
+    "comparable": 1329,
+    "on": 174,
+    "beside": 556,
+    "none": 599
+   },
+   "9SMI-only waters": {
+    "n": 744,
+    "found": 455
+   },
+   "deposited waters": {
+    "n": 746,
+    "internal": 434
+   }
+  }
+ },
+ "subunits": [
+  {
+   "chain": "H",
+   "subunit": "ND1",
+   "molecule": "NADH-UBIQUINONE OXIDOREDUCTASE CHAIN 1",
+   "arm_core": 1,
+   "deposited": 41,
+   "n": 152,
+   "comparable": 111,
+   "on": 30,
+   "on_no_evidence": 15,
+   "only": 68,
+   "only_found": 31
+  },
+  {
+   "chain": "N",
+   "subunit": "ND2",
+   "molecule": "NADH-UBIQUINONE OXIDOREDUCTASE CHAIN 2",
+   "arm_core": 1,
+   "deposited": 30,
+   "n": 168,
+   "comparable": 159,
+   "on": 48,
+   "on_no_evidence": 21,
+   "only": 81,
+   "only_found": 46
+  },
+  {
+   "chain": "A",
+   "subunit": "ND3",
+   "molecule": "NADH-UBIQUINONE OXIDOREDUCTASE CHAIN 3",
+   "arm_core": 1,
+   "deposited": 16,
+   "n": 43,
+   "comparable": 32,
+   "on": 2,
+   "on_no_evidence": 1,
+   "only": 8,
+   "only_found": 4
+  },
+  {
+   "chain": "M",
+   "subunit": "ND4",
+   "molecule": "NADH-UBIQUINONE OXIDOREDUCTASE CHAIN 4",
+   "arm_core": 1,
+   "deposited": 28,
+   "n": 222,
+   "comparable": 218,
+   "on": 75,
+   "on_no_evidence": 35,
+   "only": 115,
+   "only_found": 75
+  },
+  {
+   "chain": "K",
+   "subunit": "ND4L",
+   "molecule": "NADH-UBIQUINONE OXIDOREDUCTASE CHAIN 4L",
+   "arm_core": 1,
+   "deposited": 11,
+   "n": 44,
+   "comparable": 38,
+   "on": 8,
+   "on_no_evidence": 5,
+   "only": 14,
+   "only_found": 8
+  },
+  {
+   "chain": "L",
+   "subunit": "ND5",
+   "molecule": "NADH-UBIQUINONE OXIDOREDUCTASE CHAIN 5",
+   "arm_core": 1,
+   "deposited": 23,
+   "n": 218,
+   "comparable": 201,
+   "on": 55,
+   "on_no_evidence": 29,
+   "only": 82,
+   "only_found": 50
+  },
+  {
+   "chain": "J",
+   "subunit": "ND6",
+   "molecule": "NADH-UBIQUINONE OXIDOREDUCTASE CHAIN 6",
+   "arm_core": 1,
+   "deposited": 10,
+   "n": 72,
+   "comparable": 60,
+   "on": 10,
+   "on_no_evidence": 6,
+   "only": 30,
+   "only_found": 15
+  },
+  {
+   "chain": "a",
+   "subunit": "NDUFA1",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 1",
+   "arm_core": 0,
+   "deposited": 6,
+   "n": 38,
+   "comparable": 35,
+   "on": 16,
+   "on_no_evidence": 6,
+   "only": 23,
+   "only_found": 13
+  },
+  {
+   "chain": "O",
+   "subunit": "NDUFA10",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 10, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 10,
+   "n": 67,
+   "comparable": 66,
+   "on": 18,
+   "on_no_evidence": 3,
+   "only": 25,
+   "only_found": 19
+  },
+  {
+   "chain": "Y",
+   "subunit": "NDUFA11",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 11",
+   "arm_core": 0,
+   "deposited": 1,
+   "n": 9,
+   "comparable": 9,
+   "on": 5,
+   "on_no_evidence": 4,
+   "only": 4,
+   "only_found": 4
+  },
+  {
+   "chain": "q",
+   "subunit": "NDUFA12",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 12",
+   "arm_core": 0,
+   "deposited": 20,
+   "n": 39,
+   "comparable": 39,
+   "on": 18,
+   "on_no_evidence": 3,
+   "only": 24,
+   "only_found": 16
+  },
+  {
+   "chain": "Z",
+   "subunit": "NDUFA13",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 13",
+   "arm_core": 0,
+   "deposited": 13,
+   "n": 72,
+   "comparable": 67,
+   "on": 31,
+   "on_no_evidence": 10,
+   "only": 50,
+   "only_found": 28
+  },
+  {
+   "chain": "S",
+   "subunit": "NDUFA2",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 2",
+   "arm_core": 0,
+   "deposited": 1,
+   "n": 8,
+   "comparable": 8,
+   "on": 0,
+   "on_no_evidence": 0,
+   "only": 2,
+   "only_found": 1
+  },
+  {
+   "chain": "b",
+   "subunit": "NDUFA3",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 3",
+   "arm_core": 0,
+   "deposited": 0,
+   "n": 9,
+   "comparable": 8,
+   "on": 2,
+   "on_no_evidence": 0,
+   "only": 4,
+   "only_found": 3
+  },
+  {
+   "chain": "V",
+   "subunit": "NDUFA5",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 5",
+   "arm_core": 0,
+   "deposited": 10,
+   "n": 10,
+   "comparable": 10,
+   "on": 3,
+   "on_no_evidence": 0,
+   "only": 4,
+   "only_found": 2
+  },
+  {
+   "chain": "W",
+   "subunit": "NDUFA6",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 6",
+   "arm_core": 0,
+   "deposited": 4,
+   "n": 28,
+   "comparable": 27,
+   "on": 6,
+   "on_no_evidence": 2,
+   "only": 8,
+   "only_found": 4
+  },
+  {
+   "chain": "r",
+   "subunit": "NDUFA7",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 7",
+   "arm_core": 0,
+   "deposited": 15,
+   "n": 17,
+   "comparable": 17,
+   "on": 7,
+   "on_no_evidence": 2,
+   "only": 10,
+   "only_found": 6
+  },
+  {
+   "chain": "X",
+   "subunit": "NDUFA8",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 8",
+   "arm_core": 0,
+   "deposited": 15,
+   "n": 37,
+   "comparable": 36,
+   "on": 16,
+   "on_no_evidence": 1,
+   "only": 20,
+   "only_found": 15
+  },
+  {
+   "chain": "P",
+   "subunit": "NDUFA9",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 9, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 36,
+   "n": 88,
+   "comparable": 85,
+   "on": 22,
+   "on_no_evidence": 4,
+   "only": 33,
+   "only_found": 20
+  },
+  {
+   "chain": "T",
+   "subunit": "NDUFAB1",
+   "molecule": "ACYL CARRIER PROTEIN, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 0,
+   "n": 11,
+   "comparable": 10,
+   "on": 0,
+   "on_no_evidence": 0,
+   "only": 0,
+   "only_found": 0
+  },
+  {
+   "chain": "U",
+   "subunit": "NDUFAB1",
+   "molecule": "ACYL CARRIER PROTEIN, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 0,
+   "n": 26,
+   "comparable": 26,
+   "on": 7,
+   "on_no_evidence": 2,
+   "only": 9,
+   "only_found": 7
+  },
+  {
+   "chain": "f",
+   "subunit": "NDUFB1",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 1",
+   "arm_core": 0,
+   "deposited": 1,
+   "n": 11,
+   "comparable": 11,
+   "on": 4,
+   "on_no_evidence": 0,
+   "only": 4,
+   "only_found": 3
+  },
+  {
+   "chain": "p",
+   "subunit": "NDUFB10",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 10",
+   "arm_core": 0,
+   "deposited": 10,
+   "n": 52,
+   "comparable": 52,
+   "on": 26,
+   "on_no_evidence": 11,
+   "only": 37,
+   "only_found": 18
+  },
+  {
+   "chain": "g",
+   "subunit": "NDUFB11",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 11, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 2,
+   "n": 28,
+   "comparable": 25,
+   "on": 10,
+   "on_no_evidence": 3,
+   "only": 14,
+   "only_found": 11
+  },
+  {
+   "chain": "j",
+   "subunit": "NDUFB2",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 2, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 1,
+   "n": 4,
+   "comparable": 4,
+   "on": 2,
+   "on_no_evidence": 1,
+   "only": 1,
+   "only_found": 1
+  },
+  {
+   "chain": "k",
+   "subunit": "NDUFB3",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 3",
+   "arm_core": 0,
+   "deposited": 2,
+   "n": 8,
+   "comparable": 8,
+   "on": 3,
+   "on_no_evidence": 0,
+   "only": 4,
+   "only_found": 4
+  },
+  {
+   "chain": "m",
+   "subunit": "NDUFB4",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 4",
+   "arm_core": 0,
+   "deposited": 4,
+   "n": 10,
+   "comparable": 10,
+   "on": 1,
+   "on_no_evidence": 1,
+   "only": 5,
+   "only_found": 1
+  },
+  {
+   "chain": "h",
+   "subunit": "NDUFB5",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 5, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 8,
+   "n": 42,
+   "comparable": 41,
+   "on": 12,
+   "on_no_evidence": 4,
+   "only": 27,
+   "only_found": 14
+  },
+  {
+   "chain": "i",
+   "subunit": "NDUFB6",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 6",
+   "arm_core": 0,
+   "deposited": 1,
+   "n": 18,
+   "comparable": 17,
+   "on": 5,
+   "on_no_evidence": 3,
+   "only": 8,
+   "only_found": 3
+  },
+  {
+   "chain": "o",
+   "subunit": "NDUFB7",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 7",
+   "arm_core": 0,
+   "deposited": 1,
+   "n": 17,
+   "comparable": 16,
+   "on": 4,
+   "on_no_evidence": 2,
+   "only": 9,
+   "only_found": 4
+  },
+  {
+   "chain": "l",
+   "subunit": "NDUFB8",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 8, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 7,
+   "n": 25,
+   "comparable": 25,
+   "on": 11,
+   "on_no_evidence": 4,
+   "only": 10,
+   "only_found": 8
+  },
+  {
+   "chain": "n",
+   "subunit": "NDUFB9",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 9",
+   "arm_core": 0,
+   "deposited": 10,
+   "n": 39,
+   "comparable": 38,
+   "on": 12,
+   "on_no_evidence": 4,
+   "only": 16,
+   "only_found": 12
+  },
+  {
+   "chain": "c",
+   "subunit": "NDUFC1",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 SUBUNIT C1, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 0,
+   "n": 2,
+   "comparable": 2,
+   "on": 0,
+   "on_no_evidence": 0,
+   "only": 0,
+   "only_found": 0
+  },
+  {
+   "chain": "d",
+   "subunit": "NDUFC2",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] 1 SUBUNIT C2",
+   "arm_core": 0,
+   "deposited": 8,
+   "n": 27,
+   "comparable": 26,
+   "on": 8,
+   "on_no_evidence": 5,
+   "only": 14,
+   "only_found": 9
+  },
+  {
+   "chain": "G",
+   "subunit": "NDUFS1",
+   "molecule": "NADH-UBIQUINONE OXIDOREDUCTASE 75 KDA SUBUNIT, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 132,
+   "n": 163,
+   "comparable": 159,
+   "on": 54,
+   "on_no_evidence": 11,
+   "only": 87,
+   "only_found": 58
+  },
+  {
+   "chain": "D",
+   "subunit": "NDUFS2",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] IRON-SULFUR PROTEIN 2, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 125,
+   "n": 147,
+   "comparable": 137,
+   "on": 46,
+   "on_no_evidence": 12,
+   "only": 80,
+   "only_found": 47
+  },
+  {
+   "chain": "C",
+   "subunit": "NDUFS3",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] IRON-SULFUR PROTEIN 3, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 59,
+   "n": 76,
+   "comparable": 75,
+   "on": 34,
+   "on_no_evidence": 8,
+   "only": 48,
+   "only_found": 35
+  },
+  {
+   "chain": "Q",
+   "subunit": "NDUFS4",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] IRON-SULFUR PROTEIN 4, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 45,
+   "n": 39,
+   "comparable": 38,
+   "on": 16,
+   "on_no_evidence": 5,
+   "only": 30,
+   "only_found": 20
+  },
+  {
+   "chain": "e",
+   "subunit": "NDUFS5",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] IRON-SULFUR PROTEIN 5",
+   "arm_core": 0,
+   "deposited": 10,
+   "n": 38,
+   "comparable": 38,
+   "on": 16,
+   "on_no_evidence": 9,
+   "only": 23,
+   "only_found": 11
+  },
+  {
+   "chain": "R",
+   "subunit": "NDUFS6",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] IRON-SULFUR PROTEIN 6, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 19,
+   "n": 3,
+   "comparable": 3,
+   "on": 1,
+   "on_no_evidence": 0,
+   "only": 4,
+   "only_found": 2
+  },
+  {
+   "chain": "B",
+   "subunit": "NDUFS7",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] IRON-SULFUR PROTEIN 7, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 50,
+   "n": 52,
+   "comparable": 35,
+   "on": 11,
+   "on_no_evidence": 4,
+   "only": 22,
+   "only_found": 11
+  },
+  {
+   "chain": "I",
+   "subunit": "NDUFS8",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] IRON-SULFUR PROTEIN 8, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 75,
+   "n": 39,
+   "comparable": 39,
+   "on": 9,
+   "on_no_evidence": 2,
+   "only": 17,
+   "only_found": 8
+  },
+  {
+   "chain": "F",
+   "subunit": "NDUFV1",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] FLAVOPROTEIN 1, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 36,
+   "n": 104,
+   "comparable": 101,
+   "on": 27,
+   "on_no_evidence": 7,
+   "only": 40,
+   "only_found": 23
+  },
+  {
+   "chain": "E",
+   "subunit": "NDUFV2",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] FLAVOPROTEIN 2, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 7,
+   "n": 31,
+   "comparable": 31,
+   "on": 8,
+   "on_no_evidence": 3,
+   "only": 19,
+   "only_found": 11
+  },
+  {
+   "chain": "s",
+   "subunit": "NDUFV3",
+   "molecule": "NADH DEHYDROGENASE [UBIQUINONE] FLAVOPROTEIN 3, MITOCHONDRIAL",
+   "arm_core": 0,
+   "deposited": 2,
+   "n": 13,
+   "comparable": 11,
+   "on": 5,
+   "on_no_evidence": 1,
+   "only": 9,
+   "only_found": 3
+  }
+ ],
+ "network": {
+  "confirmed new waters": {
+   "whole complex": {
+    "n": 704,
+    "apart": 309,
+    "one group": 300,
+    "joins 2+ groups": 95,
+    "joins titratable residues": 64,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 130,
+    "one group": 83,
+    "joins 2+ groups": 15,
+    "joins titratable residues": 12,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 179,
+    "one group": 217,
+    "joins 2+ groups": 80,
+    "joins titratable residues": 52,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "confirmed, no evidence before": {
+   "whole complex": {
+    "n": 249,
+    "apart": 122,
+    "one group": 102,
+    "joins 2+ groups": 25,
+    "joins titratable residues": 18,
+    "carbon within 3 A": 18,
+    "no polar atom within 3.5 A": 8,
+    "no deposited water within 3.5 A": 210
+   },
+   "membrane-arm core": {
+    "n": 112,
+    "apart": 64,
+    "one group": 40,
+    "joins 2+ groups": 8,
+    "joins titratable residues": 6,
+    "carbon within 3 A": 6,
+    "no polar atom within 3.5 A": 2,
+    "no deposited water within 3.5 A": 98
+   },
+   "rest of the complex": {
+    "n": 137,
+    "apart": 58,
+    "one group": 62,
+    "joins 2+ groups": 17,
+    "joins titratable residues": 12,
+    "carbon within 3 A": 12,
+    "no polar atom within 3.5 A": 6,
+    "no deposited water within 3.5 A": 112
+   }
+  },
+  "new waters beside a 9SMI water": {
+   "whole complex": {
+    "n": 590,
+    "apart": 251,
+    "one group": 276,
+    "joins 2+ groups": 63,
+    "joins titratable residues": 45,
+    "carbon within 3 A": 79,
+    "no polar atom within 3.5 A": 26,
+    "no deposited water within 3.5 A": 507
+   },
+   "membrane-arm core": {
+    "n": 217,
+    "apart": 106,
+    "one group": 93,
+    "joins 2+ groups": 18,
+    "joins titratable residues": 16,
+    "carbon within 3 A": 28,
+    "no polar atom within 3.5 A": 8,
+    "no deposited water within 3.5 A": 203
+   },
+   "rest of the complex": {
+    "n": 373,
+    "apart": 145,
+    "one group": 183,
+    "joins 2+ groups": 45,
+    "joins titratable residues": 29,
+    "carbon within 3 A": 51,
+    "no polar atom within 3.5 A": 18,
+    "no deposited water within 3.5 A": 304
+   }
+  },
+  "new waters with no 9SMI water": {
+   "whole complex": {
+    "n": 910,
+    "apart": 560,
+    "one group": 301,
+    "joins 2+ groups": 49,
+    "joins titratable residues": 41,
+    "carbon within 3 A": 360,
+    "no polar atom within 3.5 A": 60,
+    "no deposited water within 3.5 A": 848
+   },
+   "membrane-arm core": {
+    "n": 374,
+    "apart": 285,
+    "one group": 81,
+    "joins 2+ groups": 8,
+    "joins titratable residues": 5,
+    "carbon within 3 A": 137,
+    "no polar atom within 3.5 A": 33,
+    "no deposited water within 3.5 A": 356
+   },
+   "rest of the complex": {
+    "n": 536,
+    "apart": 275,
+    "one group": 220,
+    "joins 2+ groups": 41,
+    "joins titratable residues": 36,
+    "carbon within 3 A": 223,
+    "no polar atom within 3.5 A": 27,
+    "no deposited water within 3.5 A": 492
+   }
+  },
+  "new waters, not comparable": {
+   "whole complex": {
+    "n": 162,
+    "apart": 98,
+    "one group": 56,
+    "joins 2+ groups": 8,
+    "joins titratable residues": 6,
+    "carbon within 3 A": 34,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 155
+   },
+   "membrane-arm core": {
+    "n": 100,
+    "apart": 59,
+    "one group": 37,
+    "joins 2+ groups": 4,
+    "joins titratable residues": 3,
+    "carbon within 3 A": 21,
+    "no polar atom within 3.5 A": 8,
+    "no deposited water within 3.5 A": 96
+   },
+   "rest of the complex": {
+    "n": 62,
+    "apart": 39,
+    "one group": 19,
+    "joins 2+ groups": 4,
+    "joins titratable residues": 3,
+    "carbon within 3 A": 13,
+    "no polar atom within 3.5 A": 9,
+    "no deposited water within 3.5 A": 59
+   }
+  },
+  "9SMI-only waters found by the list": {
+   "whole complex": {
+    "n": 684,
+    "apart": 291,
+    "one group": 294,
+    "joins 2+ groups": 99,
+    "joins titratable residues": 67,
+    "carbon within 3 A": 45,
+    "no polar atom within 3.5 A": 23,
+    "no deposited water within 3.5 A": 539
+   },
+   "membrane-arm core": {
+    "n": 229,
+    "apart": 124,
+    "one group": 92,
+    "joins 2+ groups": 13,
+    "joins titratable residues": 9,
+    "carbon within 3 A": 18,
+    "no polar atom within 3.5 A": 7,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 455,
+    "apart": 167,
+    "one group": 202,
+    "joins 2+ groups": 86,
+    "joins titratable residues": 58,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 16,
+    "no deposited water within 3.5 A": 342
+   }
+  },
+  "9SMI-only waters not found": {
+   "whole complex": {
+    "n": 458,
+    "apart": 226,
+    "one group": 187,
+    "joins 2+ groups": 45,
+    "joins titratable residues": 31,
+    "carbon within 3 A": 80,
+    "no polar atom within 3.5 A": 85,
+    "no deposited water within 3.5 A": 371
+   },
+   "membrane-arm core": {
+    "n": 169,
+    "apart": 102,
+    "one group": 60,
+    "joins 2+ groups": 7,
+    "joins titratable residues": 5,
+    "carbon within 3 A": 46,
+    "no polar atom within 3.5 A": 29,
+    "no deposited water within 3.5 A": 150
+   },
+   "rest of the complex": {
+    "n": 289,
+    "apart": 124,
+    "one group": 127,
+    "joins 2+ groups": 38,
+    "joins titratable residues": 26,
+    "carbon within 3 A": 34,
+    "no polar atom within 3.5 A": 56,
+    "no deposited water within 3.5 A": 221
+   }
+  },
+  "matched points 1": {
+   "whole complex": {
+    "n": 2355,
+    "apart": 1491,
+    "one group": 703,
+    "joins 2+ groups": 161,
+    "joins titratable residues": 100,
+    "carbon within 3 A": 1460,
+    "no polar atom within 3.5 A": 577,
+    "no deposited water within 3.5 A": 2034
+   },
+   "membrane-arm core": {
+    "n": 946,
+    "apart": 700,
+    "one group": 215,
+    "joins 2+ groups": 31,
+    "joins titratable residues": 20,
+    "carbon within 3 A": 596,
+    "no polar atom within 3.5 A": 262,
+    "no deposited water within 3.5 A": 877
+   },
+   "rest of the complex": {
+    "n": 1409,
+    "apart": 791,
+    "one group": 488,
+    "joins 2+ groups": 130,
+    "joins titratable residues": 80,
+    "carbon within 3 A": 864,
+    "no polar atom within 3.5 A": 315,
+    "no deposited water within 3.5 A": 1157
+   }
+  },
+  "matched points 2": {
+   "whole complex": {
+    "n": 2366,
+    "apart": 1513,
+    "one group": 704,
+    "joins 2+ groups": 149,
+    "joins titratable residues": 98,
+    "carbon within 3 A": 1459,
+    "no polar atom within 3.5 A": 595,
+    "no deposited water within 3.5 A": 2062
+   },
+   "membrane-arm core": {
+    "n": 953,
+    "apart": 720,
+    "one group": 199,
+    "joins 2+ groups": 34,
+    "joins titratable residues": 22,
+    "carbon within 3 A": 612,
+    "no polar atom within 3.5 A": 261,
+    "no deposited water within 3.5 A": 884
+   },
+   "rest of the complex": {
+    "n": 1413,
+    "apart": 793,
+    "one group": 505,
+    "joins 2+ groups": 115,
+    "joins titratable residues": 76,
+    "carbon within 3 A": 847,
+    "no polar atom within 3.5 A": 334,
+    "no deposited water within 3.5 A": 1178
+   }
+  },
+  "matched points 3": {
+   "whole complex": {
+    "n": 2366,
+    "apart": 1501,
+    "one group": 704,
+    "joins 2+ groups": 161,
+    "joins titratable residues": 102,
+    "carbon within 3 A": 1442,
+    "no polar atom within 3.5 A": 564,
+    "no deposited water within 3.5 A": 2051
+   },
+   "membrane-arm core": {
+    "n": 977,
+    "apart": 737,
+    "one group": 212,
+    "joins 2+ groups": 28,
+    "joins titratable residues": 20,
+    "carbon within 3 A": 638,
+    "no polar atom within 3.5 A": 269,
+    "no deposited water within 3.5 A": 900
+   },
+   "rest of the complex": {
+    "n": 1389,
+    "apart": 764,
+    "one group": 492,
+    "joins 2+ groups": 133,
+    "joins titratable residues": 82,
+    "carbon within 3 A": 804,
+    "no polar atom within 3.5 A": 295,
+    "no deposited water within 3.5 A": 1151
+   }
+  },
+  "same-surroundings points 1": {
+   "whole complex": {
+    "n": 704,
+    "apart": 274,
+    "one group": 333,
+    "joins 2+ groups": 97,
+    "joins titratable residues": 74,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 105,
+    "one group": 101,
+    "joins 2+ groups": 22,
+    "joins titratable residues": 16,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 169,
+    "one group": 232,
+    "joins 2+ groups": 75,
+    "joins titratable residues": 58,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 2": {
+   "whole complex": {
+    "n": 704,
+    "apart": 291,
+    "one group": 319,
+    "joins 2+ groups": 94,
+    "joins titratable residues": 77,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 120,
+    "one group": 95,
+    "joins 2+ groups": 13,
+    "joins titratable residues": 12,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 171,
+    "one group": 224,
+    "joins 2+ groups": 81,
+    "joins titratable residues": 65,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 3": {
+   "whole complex": {
+    "n": 704,
+    "apart": 255,
+    "one group": 356,
+    "joins 2+ groups": 93,
+    "joins titratable residues": 68,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 103,
+    "one group": 103,
+    "joins 2+ groups": 22,
+    "joins titratable residues": 16,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 152,
+    "one group": 253,
+    "joins 2+ groups": 71,
+    "joins titratable residues": 52,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 4": {
+   "whole complex": {
+    "n": 704,
+    "apart": 277,
+    "one group": 335,
+    "joins 2+ groups": 92,
+    "joins titratable residues": 63,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 116,
+    "one group": 93,
+    "joins 2+ groups": 19,
+    "joins titratable residues": 14,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 161,
+    "one group": 242,
+    "joins 2+ groups": 73,
+    "joins titratable residues": 49,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 5": {
+   "whole complex": {
+    "n": 704,
+    "apart": 272,
+    "one group": 347,
+    "joins 2+ groups": 85,
+    "joins titratable residues": 66,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 107,
+    "one group": 104,
+    "joins 2+ groups": 17,
+    "joins titratable residues": 14,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 165,
+    "one group": 243,
+    "joins 2+ groups": 68,
+    "joins titratable residues": 52,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 6": {
+   "whole complex": {
+    "n": 704,
+    "apart": 256,
+    "one group": 342,
+    "joins 2+ groups": 106,
+    "joins titratable residues": 78,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 101,
+    "one group": 102,
+    "joins 2+ groups": 25,
+    "joins titratable residues": 19,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 155,
+    "one group": 240,
+    "joins 2+ groups": 81,
+    "joins titratable residues": 59,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 7": {
+   "whole complex": {
+    "n": 704,
+    "apart": 263,
+    "one group": 341,
+    "joins 2+ groups": 100,
+    "joins titratable residues": 77,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 106,
+    "one group": 102,
+    "joins 2+ groups": 20,
+    "joins titratable residues": 15,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 157,
+    "one group": 239,
+    "joins 2+ groups": 80,
+    "joins titratable residues": 62,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 8": {
+   "whole complex": {
+    "n": 704,
+    "apart": 278,
+    "one group": 335,
+    "joins 2+ groups": 91,
+    "joins titratable residues": 71,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 113,
+    "one group": 96,
+    "joins 2+ groups": 19,
+    "joins titratable residues": 16,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 165,
+    "one group": 239,
+    "joins 2+ groups": 72,
+    "joins titratable residues": 55,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 9": {
+   "whole complex": {
+    "n": 704,
+    "apart": 271,
+    "one group": 318,
+    "joins 2+ groups": 115,
+    "joins titratable residues": 83,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 110,
+    "one group": 89,
+    "joins 2+ groups": 29,
+    "joins titratable residues": 23,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 161,
+    "one group": 229,
+    "joins 2+ groups": 86,
+    "joins titratable residues": 60,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 10": {
+   "whole complex": {
+    "n": 704,
+    "apart": 263,
+    "one group": 345,
+    "joins 2+ groups": 96,
+    "joins titratable residues": 69,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 108,
+    "one group": 101,
+    "joins 2+ groups": 19,
+    "joins titratable residues": 12,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 155,
+    "one group": 244,
+    "joins 2+ groups": 77,
+    "joins titratable residues": 57,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 11": {
+   "whole complex": {
+    "n": 704,
+    "apart": 267,
+    "one group": 342,
+    "joins 2+ groups": 95,
+    "joins titratable residues": 78,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 102,
+    "one group": 105,
+    "joins 2+ groups": 21,
+    "joins titratable residues": 16,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 165,
+    "one group": 237,
+    "joins 2+ groups": 74,
+    "joins titratable residues": 62,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 12": {
+   "whole complex": {
+    "n": 704,
+    "apart": 272,
+    "one group": 350,
+    "joins 2+ groups": 82,
+    "joins titratable residues": 69,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 109,
+    "one group": 103,
+    "joins 2+ groups": 16,
+    "joins titratable residues": 13,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 163,
+    "one group": 247,
+    "joins 2+ groups": 66,
+    "joins titratable residues": 56,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 13": {
+   "whole complex": {
+    "n": 704,
+    "apart": 277,
+    "one group": 343,
+    "joins 2+ groups": 84,
+    "joins titratable residues": 60,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 109,
+    "one group": 98,
+    "joins 2+ groups": 21,
+    "joins titratable residues": 13,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 168,
+    "one group": 245,
+    "joins 2+ groups": 63,
+    "joins titratable residues": 47,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 14": {
+   "whole complex": {
+    "n": 704,
+    "apart": 260,
+    "one group": 353,
+    "joins 2+ groups": 91,
+    "joins titratable residues": 67,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 97,
+    "one group": 108,
+    "joins 2+ groups": 23,
+    "joins titratable residues": 15,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 163,
+    "one group": 245,
+    "joins 2+ groups": 68,
+    "joins titratable residues": 52,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 15": {
+   "whole complex": {
+    "n": 704,
+    "apart": 259,
+    "one group": 350,
+    "joins 2+ groups": 95,
+    "joins titratable residues": 64,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 98,
+    "one group": 109,
+    "joins 2+ groups": 21,
+    "joins titratable residues": 16,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 161,
+    "one group": 241,
+    "joins 2+ groups": 74,
+    "joins titratable residues": 48,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 16": {
+   "whole complex": {
+    "n": 704,
+    "apart": 285,
+    "one group": 325,
+    "joins 2+ groups": 94,
+    "joins titratable residues": 75,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 117,
+    "one group": 93,
+    "joins 2+ groups": 18,
+    "joins titratable residues": 13,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 168,
+    "one group": 232,
+    "joins 2+ groups": 76,
+    "joins titratable residues": 62,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 17": {
+   "whole complex": {
+    "n": 704,
+    "apart": 277,
+    "one group": 351,
+    "joins 2+ groups": 76,
+    "joins titratable residues": 55,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 108,
+    "one group": 106,
+    "joins 2+ groups": 14,
+    "joins titratable residues": 10,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 169,
+    "one group": 245,
+    "joins 2+ groups": 62,
+    "joins titratable residues": 45,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 18": {
+   "whole complex": {
+    "n": 704,
+    "apart": 281,
+    "one group": 332,
+    "joins 2+ groups": 91,
+    "joins titratable residues": 70,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 112,
+    "one group": 97,
+    "joins 2+ groups": 19,
+    "joins titratable residues": 17,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 169,
+    "one group": 235,
+    "joins 2+ groups": 72,
+    "joins titratable residues": 53,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 19": {
+   "whole complex": {
+    "n": 704,
+    "apart": 283,
+    "one group": 322,
+    "joins 2+ groups": 99,
+    "joins titratable residues": 79,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 108,
+    "one group": 96,
+    "joins 2+ groups": 24,
+    "joins titratable residues": 19,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 175,
+    "one group": 226,
+    "joins 2+ groups": 75,
+    "joins titratable residues": 60,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "same-surroundings points 20": {
+   "whole complex": {
+    "n": 704,
+    "apart": 291,
+    "one group": 314,
+    "joins 2+ groups": 99,
+    "joins titratable residues": 70,
+    "carbon within 3 A": 36,
+    "no polar atom within 3.5 A": 17,
+    "no deposited water within 3.5 A": 576
+   },
+   "membrane-arm core": {
+    "n": 228,
+    "apart": 118,
+    "one group": 94,
+    "joins 2+ groups": 16,
+    "joins titratable residues": 12,
+    "carbon within 3 A": 9,
+    "no polar atom within 3.5 A": 4,
+    "no deposited water within 3.5 A": 197
+   },
+   "rest of the complex": {
+    "n": 476,
+    "apart": 173,
+    "one group": 220,
+    "joins 2+ groups": 83,
+    "joins titratable residues": 58,
+    "carbon within 3 A": 27,
+    "no polar atom within 3.5 A": 13,
+    "no deposited water within 3.5 A": 379
+   }
+  },
+  "deposited internal waters, each left out": {
+   "whole complex": {
+    "n": 535,
+    "apart": 115,
+    "one group": 274,
+    "joins 2+ groups": 146,
+    "joins titratable residues": 77,
+    "carbon within 3 A": 3,
+    "no polar atom within 3.5 A": 14,
+    "no deposited water within 3.5 A": 227
+   },
+   "membrane-arm core": {
+    "n": 101,
+    "apart": 41,
+    "one group": 51,
+    "joins 2+ groups": 9,
+    "joins titratable residues": 2,
+    "carbon within 3 A": 0,
+    "no polar atom within 3.5 A": 0,
+    "no deposited water within 3.5 A": 61
+   },
+   "rest of the complex": {
+    "n": 434,
+    "apart": 74,
+    "one group": 223,
+    "joins 2+ groups": 137,
+    "joins titratable residues": 75,
+    "carbon within 3 A": 3,
+    "no polar atom within 3.5 A": 14,
+    "no deposited water within 3.5 A": 166
+   }
+  }
+ },
+ "merged": {
+  "confirmed new waters": [
+   704,
+   121,
+   87,
+   13
+  ],
+  "matched points 1, same number": [
+   704,
+   76,
+   48,
+   6
+  ],
+  "matched points 2, same number": [
+   704,
+   55,
+   35,
+   7
+  ],
+  "matched points 3, same number": [
+   704,
+   49,
+   35,
+   9
+  ],
+  "same-surroundings points 1, same number": [
+   704,
+   124,
+   97,
+   16
+  ],
+  "same-surroundings points 2, same number": [
+   704,
+   115,
+   95,
+   14
+  ],
+  "same-surroundings points 3, same number": [
+   704,
+   126,
+   86,
+   14
+  ],
+  "same-surroundings points 4, same number": [
+   704,
+   127,
+   88,
+   18
+  ],
+  "same-surroundings points 5, same number": [
+   704,
+   113,
+   87,
+   18
+  ],
+  "same-surroundings points 6, same number": [
+   704,
+   137,
+   103,
+   22
+  ],
+  "same-surroundings points 7, same number": [
+   704,
+   123,
+   95,
+   17
+  ],
+  "same-surroundings points 8, same number": [
+   704,
+   124,
+   97,
+   25
+  ],
+  "same-surroundings points 9, same number": [
+   704,
+   142,
+   102,
+   25
+  ],
+  "same-surroundings points 10, same number": [
+   704,
+   124,
+   92,
+   18
+  ],
+  "same-surroundings points 11, same number": [
+   704,
+   123,
+   97,
+   23
+  ],
+  "same-surroundings points 12, same number": [
+   704,
+   108,
+   85,
+   12
+  ],
+  "same-surroundings points 13, same number": [
+   704,
+   121,
+   92,
+   20
+  ],
+  "same-surroundings points 14, same number": [
+   704,
+   133,
+   100,
+   24
+  ],
+  "same-surroundings points 15, same number": [
+   704,
+   129,
+   91,
+   21
+  ],
+  "same-surroundings points 16, same number": [
+   704,
+   111,
+   82,
+   13
+  ],
+  "same-surroundings points 17, same number": [
+   704,
+   114,
+   85,
+   18
+  ],
+  "same-surroundings points 18, same number": [
+   704,
+   119,
+   88,
+   18
+  ],
+  "same-surroundings points 19, same number": [
+   704,
+   127,
+   101,
+   23
+  ],
+  "same-surroundings points 20, same number": [
+   704,
+   116,
+   83,
+   14
+  ],
+  "9SMI-only waters found by the list, at 9SMI's positions": [
+   684,
+   132,
+   91,
+   15
+  ],
+  "the list's waters that find them, at the list's positions": [
+   684,
+   130,
+   89,
+   12
+  ],
+  "9SMI-only waters not found, at 9SMI's positions": [
+   458,
+   75,
+   52,
+   6
+  ]
+ },
+ "groups": {
+  "groups": 1841,
+  "groups that hold a titratable residue": 1573,
+  "groups that hold a titratable residue of the membrane-arm core": 234,
+  "titratable residues": 2301,
+  "deposited waters": 905,
+  "residues named but without a side chain": 2
+ },
+ "nd_chains": {
+  "ND1": "H",
+  "ND2": "N",
+  "ND3": "A",
+  "ND4": "M",
+  "ND4L": "K",
+  "ND5": "L",
+  "ND6": "J"
+ },
+ "near_wall_pct": {
+  "new waters": 21.6,
+  "matched points 1": 21.7,
+  "matched points 2": 21.6,
+  "matched points 3": 21.6
+ },
+ "same_surroundings": {
+  "draws": 20,
+  "matched_on": [
+   "region",
+   "npol",
+   "carbon",
+   "close",
+   "nwat"
+  ],
+  "places_left_empty": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "eligible_points": 336043,
+  "strata_of_the_confirmed": 66,
+  "strata_equal": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "settings": {
+  "link": 3.5,
+  "on": 1.0,
+  "beside": 2.4,
+  "draws": 3,
+  "residues": "Asp Glu His Lys Arg Tyr",
+  "G_INT": 0.45,
+  "near_wall": 2.6
+ },
+ "expectations": {
+  "E1": {
+   "says": "among comparable new waters, the share with a 9SMI water within 1 A is lower in the membrane-arm core than outside it",
+   "values": [
+    27.83882783882784,
+    34.368231046931406
+   ],
+   "verdict": "holds",
+   "chance": "1 in 2"
+  },
+  "E2": {
+   "says": "confirmed new waters join 2+ groups more often than new waters with no 9SMI water within 2.4 A",
+   "values": [
+    13.494318181818182,
+    5.384615384615385
+   ],
+   "verdict": "holds",
+   "chance": "1 in 2"
+  },
+  "E3": {
+   "says": "confirmed new waters are apart less often than room-matched random new cavity points, in every draw",
+   "values": [
+    43.89204545454545,
+    63.31210191082803,
+    63.947590870667796,
+    63.44040574809806
+   ],
+   "verdict": "holds",
+   "chance": "1 in 4"
+  },
+  "E4": {
+   "says": "of the cavity waters 9SMI has and 7R44's model lacks, those the list finds are apart less often than those it does not find",
+   "values": [
+    42.54385964912281,
+    49.34497816593886
+   ],
+   "verdict": "holds",
+   "chance": "1 in 2"
+  },
+  "E5": {
+   "says": "added together, the confirmed new waters remove more groups that hold a titratable residue than the same number of room-matched random new cavity points, in every draw",
+   "values": [
+    87,
+    48,
+    35,
+    35
+   ],
+   "verdict": "holds",
+   "chance": "1 in 4"
+  }
+ }
+}

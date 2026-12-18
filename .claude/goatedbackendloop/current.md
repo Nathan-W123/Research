@@ -1,6 +1,6 @@
 # Current task
 Task: T-20
-Status: building
+Status: verifying
 Request: Q-23 auto-picked at its deadline (2026-12-18 21:39 UTC, D-50): where the confirmed new waters of bovine 7R44 sit, by subunit and in the hydrogen-bond network of the membrane arm, with a table and viewer files (backlog 31).
 ## Brief
 - Outcome: one page, two tables of waters and one viewer file that say where in 7R44 the waters of the 9SMI test lie: (a) the 704 new waters of 7R44's list that 9SMI shows within 1 A, the 249 of them that had no evidence before marked; (b) the 1,142 cavity waters 9SMI has where 7R44's model has none, split into found by the list (684) and not found. For each water: subunit, nearest residues, and what it would link in 7R44's network of titratable side chains and deposited waters.
@@ -15,14 +15,20 @@ Request: Q-23 auto-picked at its deadline (2026-12-18 21:39 UTC, D-50): where th
   - E4: of the cavity waters 9SMI has and 7R44's model lacks, those the list finds are "apart" less often than those it does not find (1 in 2).
   - E5: added together, the confirmed new waters remove more groups that hold a titratable residue than the same number of room-matched random new cavity points, in every draw (1 in 4).
 ## Graph
-- N1 · plan · brief and E1-E5 committed before any run · after: none · running · handoff:
-- N2 · build · scripts/where.py: sets, subunits, network classes, tables, files · after: N1 · pending · handoff:
-- N3 · verify · self-check with broken copies; independent review; one fix cycle · after: N2 · pending · handoff:
+- N1 · plan · brief and E1-E5 committed before any run · after: none · done · handoff: brief, E1-E5, D-50, D-51 committed 21:43:38 UTC (3e956ff); script committed 21:48:18 UTC (3d898f2), six seconds before its first run
+- N2 · build · scripts/where.py: sets, subunits, network classes, tables, files · after: N1 · done · handoff: results_cionly/where (where.json, where.md, new_waters_7R44.csv 2,366 rows, waters_9SMI_only.csv 1,142 rows, 7R44_where.pdb/.pml); the six set counts equal the 9SMI page's; 228 of 704 confirmed new waters in the membrane-arm core; E1-E5 hold as written; added after the first run and labelled so on the page: random points with the confirmed waters' surroundings (20 draws), against which E3 and E5 would not hold (apart 43.9% against 38.7%, groups fewer 87 against 92)
+- N3 · verify · self-check with broken copies; independent review; one fix cycle · after: N2 · running · handoff: self-check to its end 22:03:51 UTC: PASS, 14 lines ok, 21 of 21 broken copies caught (14 file edits, 7 rules of the script broken), each criterion of the brief with a broken copy; independent review running
 - N4 · build · README, report document, records, push · after: N3 · pending · handoff:
 ## Progress
 - 2026-12-18 21:39 UTC · Q-23 deadline passed with no answer: option 1 taken (D-50)
 - 2026-12-18 21:43 UTC · brief, E1-E5, D-50, D-51 written; inputs looked at only for names and formats (header chains, the wire script's functions, chain letters free for the viewer file); no count of where the waters lie has been made
+- 2026-12-18 21:48 UTC · first run (9 s): counts tie to the 9SMI page; E1-E5 hold; first results kept in the scratchpad for the comparison
+- 2026-12-18 21:50-21:53 UTC · own sceptic read of the first page, then the same-surroundings points added (the wire script's draw, 20 draws) and the lists of linking waters; no count of the first run changed (compared file to file)
+- 2026-12-18 21:54-22:04 UTC · self-check written (own parser, second network implementation, PyMOL); three of its lines were wrong on the first try and were corrected, each after its cause was found; final run PASS, 14 lines, 21 of 21 broken copies
 ## Observations
+- T-20: the floor I wrote into E3 and E5 before the run (points matched on room) was not like-for-like for a network test: 61% of those points have a carbon within 3 A against 5% of the confirmed waters. The wire page (T-17) had already measured that the class of a point follows its surroundings and L-11 says to match the control to the tested points; I wrote the expectations from the 9SMI page's floor without reading the wire page first. Found in my own read of the first page, before the review; the stricter floor is on the page beside the verdicts.
+- T-20: three check lines failed on the first try for reasons in the check, not the results: the published list prints scores to four decimals (my table printed six), the stored waters are single precision (one grid point of 413,710 sits exactly at the 2.4 A limit), and PyMOL counts the formyl-methionine at the start of each ND chain (a HETATM record) that my count left out. Each was traced before the line was changed; none was loosened to pass.
+- T-20: a patch of mine stopped at an assertion and I ran the check on the old file without noticing for one run (the output still showed the old failure, which is how it was seen). The patch script now prints "patched" and the run is chained on it.
 ## Pending question
 - Open with the owner, never auto-picked: G1 (switch the final list to the boosted list of T-15; recommendation: not yet, D-38); deleting the 12 GB of local data folders
 ## Handoff
