@@ -18,6 +18,7 @@
 - C:names · the neighbours' atom and residue names as one 0/1 input each (train.py input codes O, Opdab, Oepdab; Ag, An for the halves of the 70 inputs); networks on each half, first stage and whole pipeline with the new coding, three runs of both pipelines, waters by kind of neighbour, tie order, seed ceilings, self-check · water_ab/scripts/names1.py, water_ab/results_cionly/names
 - C:sitefiles · the final Complex-I-only list in the layout of the site scripts (same waters, older evidence rules, differences measured), and the site table, candidate viewer files and water wires made from it; the three scripts print data-driven sentences on pages with a list note · water_ab/scripts/ci_sites.py, sites.py, candidates.py, wires.py; water_ab/results_cionly/sites_list, sites, candidates, wires
 - C:model5 · the model for a new Complex I structure: labels with nothing held out, five networks and the second stage on all five structures, stored as plain arrays with a self-test (file hashes, outputs, vocabulary, settings); one command from a PDB or mmCIF file to a ranked water list; names no training structure holds are flagged; two outside structures counted against random orders; self-check with broken copies · water_ab/scripts/predict.py, model5.py, water_ab/model, water_ab/results_cionly/model5 · tasks: T-18
+- C:missed · the new waters of bovine 7R44's leave-one-out list held against 9SMI, the same enzyme at 2.01 A that no step read: carried both ways, ceiling, floors (random order, random points, split by evidence, matched on room), tiers, evidence classes, reverse count, self-check with broken copies · water_ab/scripts/missed.py, water_ab/results_cionly/missed
 ## Tasks
 - T-01 to T-10 · the earlier work with networks trained on X-ray proteins (neighbour-water inputs, cross-structure and map checks, mined negatives, second stage, water lists, site table, viewer files, water wires); numbers in EARLIER.md · 2026-12-16 · done · decided: D-01 to D-24 · taught: L-01 to L-17
 - T-12 · benchmark a published deep water predictor (HydraProt) on Complex I; gate passed on 30 of its test structures; 2 of 5 Complex I structures run; set aside by the user 2026-12-17 19:00 UTC (backlog 16) · 2026-12-17 · blocked · taught: L-19, L-20
@@ -27,6 +28,7 @@
 - T-16 · the names as one input each: the 4-node network finds 61.6% of deposited waters from the 70 inputs' information against 47.2% (boosting 63.8%; P1-P3 hold); with the 5 physics inputs and the second stage no gain over three runs (71.9 / 71.6 / 71.1% against 71.2 / 71.0 / 71.7%; map waters lower in all three; P4, P5 fail): the final list stays (D-40); fewer deposited waters next to atoms with unlisted names · 2026-12-18 · done · decided: D-39, D-40, D-41 · touched: C:names, C:train, C:cionly, C:boost, C:report
 - T-17 · site table, viewer files and water wires made again from the Complex-I-only list: 13,369 sites; 1,371 new sites placed in two or more structures against 1,164-1,226 for the same points in a random order (P1 holds, weak: 1 in 4 by chance); 3,205 candidate waters, 766 of them tier A or B (carbon within 3 A 4.8%, density peak 29.2% against 9.4%); 214 (6.7%) would join two or more network groups, below same-surroundings points (8.9%, 8.2-9.7); the list ties to the published one in all 17,387 rows, classes differ in 106 (D-42); the wires self-check met two cases the older list never had (2 waters at the 3 A carbon limit, 15 of 320,500 random places that cannot be filled): rule changed under D-43, a second review found the new rule trusted the draw's own count, closed; all four checks pass with broken copies · 2026-12-18 · done · decided: D-44, D-42, D-43 · touched: C:sitefiles, C:earlier, C:report
 - T-18 · the final pipeline trained on all five structures and stored as plain arrays; one command from a structure file to a water list; on two outside structures 69.0% (9SMI, bovine) and 79.9% (7Z7V, E. coli) of the deposited cavity waters found against 43.0-44.6% and 50.3-54.0% for the same points in a random order, first K 59.0% / 54.5% against 26.1-28.8% / 20.8-22.2%; P1 and P3 hold, P2's margin has no agreed measure; tier D below the random order on both; independent review: 8 findings, all fixed; check 18 lines, 19 broken copies caught · 2026-12-18 · done · decided: D-45, D-46 · touched: C:model5, C:train, C:features, C:report
+- T-19 · 7R44's new waters against 9SMI: 704 of 2,204 comparable new waters (31.9%) have a 9SMI water within 1 A against 7.1-7.3% of random new cavity points (11.2-12.1% matched on room) and 20.6-21.5% for a random order of the same points; tier A 72.7%, tier D 6.3%; with no evidence before 17.3% against 3.4-3.9%; the list finds 684 of the 1,142 cavity waters 9SMI has and 7R44's model lacks (random order 447-472); P1, P2, P3, P5, P6 hold, P4 does not; independent review: every count confirmed, 12 findings on wording, floors and the check, all fixed · 2026-12-18 · done · decided: D-47, D-48, D-49 · touched: C:missed, C:report
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -137,3 +139,12 @@
 - L-18 --applies-to--> C:model5 · 2026-12-18
 - L-22 --applies-to--> C:model5 · 2026-12-18
 - L-25 --applies-to--> C:model5 · 2026-12-18
+- C:missed --depends-on--> C:xstruct · 2026-12-18
+- C:missed --depends-on--> C:cionly · 2026-12-18
+- C:missed --depends-on--> C:model5 · 2026-12-18
+- C:report --depends-on--> C:missed · 2026-12-18
+- D-48 --governs--> C:missed · 2026-12-18
+- D-49 --governs--> C:missed · 2026-12-18
+- L-11 --applies-to--> C:missed · 2026-12-18
+- L-16 --applies-to--> C:missed · 2026-12-18
+- L-22 --applies-to--> C:missed · 2026-12-18

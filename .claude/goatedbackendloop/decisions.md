@@ -341,3 +341,10 @@
 - Alternatives considered: a global superposition (the two structures are in different states); new fit settings (would be tuned on the result); counting all placed waters instead of the comparable ones (mixes "no water" with "cannot be compared").
 - Source: assumption, unconfirmed (the user was away; made at the start of T-19)
 - Revisit if: the user wants other structures as reference, or a different definition of comparable.
+
+### D-49 · After the review: how the 9SMI page reports (2026-12-18)
+- Decision: (1) the six expectations are judged as scripted, on the published classes; P4 stays "does not hold", with the note that its two classes are not pure. (2) Everything added later is labelled as not written down beforehand: the two kinds of evidence taken apart, the floors split by evidence, random points matched on room, the first stage at equal rank, the evidence itself as rows. (3) The estimate of "the share that is real" stays removed and is named on the page with its two values and the reason. (4) The check breaks the code as well as the data: a made-up room case, a floor-source test, rows by hand for a tier and two floors.
+- Why: review findings 1 to 12 of T-19, each confirmed with my own counts; all but three of the new numbers equal what the review had computed with its own code.
+- Alternatives considered: re-scoring P4 on the split classes (a verdict changed after the result); keeping the estimate with a caveat (a floor is not what a wrong water scores, so the number has no meaning); a second review of the fix cycle (the new numbers were already double-computed; the two planted faults were re-run against the new check and fail).
+- Source: assumption, unconfirmed (the user was away; made in the fix cycle after the independent review)
+- Revisit if: the user wants a single headline floor, or other reference structures.
