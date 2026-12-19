@@ -21,6 +21,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -68,7 +69,7 @@ CHAIN = {"1": "confirmed new water that had evidence before (a density peak or a
 COLOR = {"1": "magenta", "2": "orange", "3": "cyan", "4": "yellow"}  # not red: PyMOL draws deposited water oxygens red
 OBJ = "conf"
 NEW_COLS = ("rank", "tier", "p", "order_score", "x", "y", "z", "in_9SMI", "dist_9SMI_water", "evidence_before", "protein_chain", "subunit", "molecule", "arm_core",
-            "nearest_atom_is_protein", "nearest_residues", "n_links", "links", "n_groups", "n_titr_groups", "network_class", "joins_titratable",
+            "nearest_atom_is_protein", "nearest_atom_residue", "nearest_residues", "n_links", "links", "n_groups", "n_titr_groups", "network_class", "joins_titratable",
             "water_9SMI_only", "subunit_at_9SMI", "arm_core_at_9SMI", "network_class_at_9SMI", "joins_titratable_at_9SMI", "viewer_chain", "viewer_resnum")
 AT_REF = ("another subunit", "another region", "another network class", "joins titratable residues at both positions", "at the list's position only", "at 9SMI's position only")
 FINDER = ("confirmed new water", "new water beside a 9SMI water", "new water with no 9SMI water", "new water, not comparable", "not a new water")
@@ -187,6 +188,7 @@ def sets(a, D, ref_shift=None, floor_pool=None):
         k, _, empty = W.draw(El, quota, np.random.default_rng([seed, j, TAG_LIKE]))
         like.append({"xyz": El["xyz"][k], "state": carried(El["xyz"][k])[0], "arm": El["arm"][k], "surr": {f: El[f][k] for f in W.FEAT}, "empty": int(empty),
                      "near_list": lt.query(El["xyz"][k])[0] <= ON_GRID})
+        like[-1]["tie"] = np.abs(lt.query(El["xyz"][k])[0] - MATCH_R) <= ON_GRID - MATCH_R
     return {"El": El, "like": like, "carry": carried, "moved": moved_ca(A, B, m_ab), "seed": int(seed), "idx": i, "xyz": xyz[i], "new": new, "state": st, "d_ref": d, "tier": tier, "ev": ev, "score": L["score"], "p": L["p_all"][i],
             "matched": [{"idx": m, "xyz": xyz[m], "state": carried(xyz[m])[0], "new": bool((dw_grid[m] > MIN_SEP).all()),
                          "near_wall": float((d_atom[m] < MZ.NEAR_WALL).mean())} for m in matched],
@@ -288,7 +290,7 @@ def describe(a, D, S, r_link=W.R_LINK, nd_swap=False, arm_all=False, merged_all_
     for r, t in by_region(po["arm"], lambda m: {"n": int(m.sum()), "found": int((m & found).sum())}).items():
         regions[r]["9SMI-only waters"] = t
     for j, d_ in enumerate(S["like"]):
-        for r, t in by_region(d_["arm"], lambda mm, d_=d_: {**state_counts(d_["state"], mm), "near_list": int((mm & d_["near_list"]).sum()),
+        for r, t in by_region(d_["arm"], lambda mm, d_=d_: {**state_counts(d_["state"], mm), "near_list": int((mm & d_["near_list"]).sum()), "near_tie": int((mm & d_["tie"]).sum()),
                                                             "away": state_counts(d_["state"], mm & ~d_["near_list"])}).items():
             regions[r][f"{LIKE} {j + 1}"] = t
     dep_ch = W.chain_of(P, P["wx"])
@@ -327,7 +329,8 @@ def describe(a, D, S, r_link=W.R_LINK, nd_swap=False, arm_all=False, merged_all_
     for d_ in same:
         s_ = S["carry"](d_["xyz"])[0]
         overlap.append({"n": int(len(s_)), "within 1 A of a confirmed new water": int((ct.query(d_["xyz"])[0] <= ON_GRID).sum()),
-                        "within 1 A of a water of the list": int((lt.query(d_["xyz"])[0] <= ON_GRID).sum()), "comparable": int((s_ < 3).sum()), "on": int((s_ == 0).sum())})
+                        "within 1 A of a water of the list": int((lt.query(d_["xyz"])[0] <= ON_GRID).sum()), "comparable": int((s_ < 3).sum()), "on": int((s_ == 0).sum()),
+                        "exactly 1 A from a water of the list": int((np.abs(lt.query(d_["xyz"])[0] - MATCH_R) <= ON_GRID - MATCH_R).sum())})
     wi = np.flatnonzero(internal)
     Ki = np.array([net.left_out(int(w)) for w in wi]).reshape(-1, 4)
     si = W.surroundings(P, P["wx"][wi], own=wi)
@@ -369,6 +372,8 @@ def describe(a, D, S, r_link=W.R_LINK, nd_swap=False, arm_all=False, merged_all_
              "at 9SMI's position": dict(zip(AT_REF, [int(sum(pl["chain"][c] != po["chain"][o_] for c, o_ in cp)), int(sum(pl["arm"][c] != po["arm"][o_] for c, o_ in cp)),
                                                      int((ka != kb).sum()), int((ja & jb).sum()), int((ja & ~jb).sum()), int((~ja & jb).sum())]))}
     not_prot = ~P["isatom"][~P["s"]["is_water"]][P["heavy"].query(S["xyz"][new])[1]]
+    near_res = np.array([ln[17:20].strip() for ln in P["s"]["lines"]])[~P["s"]["is_water"]][P["heavy"].query(S["xyz"][new])[1]]
+    by_res = sorted(((n_, int((near_res[not_prot] == n_).sum())) for n_ in set(near_res[not_prot].tolist())), key=lambda t_: (-t_[1], t_[0]))
     # the ND subunits by how far the two models differ
     whole = pct(sum(s_["ca_moved"] for s_ in subunits), sum(s_["ca"] for s_ in subunits))
     nd_rows = [s_ for s_ in subunits if s_["arm_core"]]
@@ -385,7 +390,7 @@ def describe(a, D, S, r_link=W.R_LINK, nd_swap=False, arm_all=False, merged_all_
         Ko = po["K"][o_] if o_ is not None else None
         A_rows.append(dict(zip(NEW_COLS, [int(k) + 1, S["tier"][k], f"{S['p'][k]:.4f}", f"{S['score'][k]:.4f}", *(f"{v:.3f}" for v in S["xyz"][k]), STATE[st[k]],
                                           f"{S['d_ref'][k]:.2f}" if st[k] < 3 and np.isfinite(S["d_ref"][k]) else "", MZ.EV4[ev[k]], pl["chain"][c], sub(pl["chain"][c]),
-                                          P["mol"][pl["chain"][c]], int(pl["arm"][c]), int(not not_prot[c]), pl["near"][c], len(pl["links"][c]), link_text(P, net, pl["links"][c]),
+                                          P["mol"][pl["chain"][c]], int(pl["arm"][c]), int(not not_prot[c]), near_res[c], pl["near"][c], len(pl["links"][c]), link_text(P, net, pl["links"][c]),
                                           int(K[0]), int(K[1]), KLASS[min(int(K[0]), 2)], int(K[1] >= 2),
                                           *((D["ref_label"][S["only"][o_]], sub(po["chain"][o_]), int(po["arm"][o_]), KLASS[min(int(Ko[0]), 2)], int(Ko[1] >= 2)) if o_ is not None else ("",) * 5),
                                           ("2" if ev[k] == 3 else "1") if st[k] == 0 else "", int(k) + 1 if st[k] == 0 else ""])))
@@ -399,8 +404,9 @@ def describe(a, D, S, r_link=W.R_LINK, nd_swap=False, arm_all=False, merged_all_
                                           P["mol"][po["chain"][c]], int(po["arm"][c]), po["near"][c], len(po["links"][c]), link_text(P, net, po["links"][c]), int(K[0]), int(K[1]),
                                           KLASS[min(int(K[0]), 2)], int(K[1] >= 2), "3" if found[c] else "4", num[c]])))
     J = {"target": a.target, "ref": a.ref_name, "seed": S["seed"], "titles": D["titles"], "pairs": pairs, "moved": moved,
-         "nearest_atom_not_protein": {"new waters": int(not_prot.sum()), "confirmed new waters": int((not_prot & cm).sum())},
+         "nearest_atom_not_protein": {"new waters": int(not_prot.sum()), "confirmed new waters": int((not_prot & cm).sum()), "by_residue": [list(t_) for t_ in by_res]},
          "example_rank": int(min(int(k) + 1 for c, k in enumerate(k_new) if st_n[c] == 0)) if n_conf else 0,
+         "tier_by_printed_score": [int(k) + 1 for k in k_new if PR.tier_of(float(f"{S['score'][k]:.4f}"), D["cut"]) != S["tier"][k]],
          "sets": {"new": int(new.sum()), "comparable": int((new & (st < 3)).sum()), "on": int(conf.sum()), "on_no_evidence": int((conf & (ev == 3)).sum()),
                   "only": int(len(S["only"])), "only_found": int(found.sum())},
          "regions": regions, "subunits": subunits, "network": network, "merged": merged, "groups": groups,
@@ -413,7 +419,7 @@ def describe(a, D, S, r_link=W.R_LINK, nd_swap=False, arm_all=False, merged_all_
                                "overlap": overlap,
                                "strata_of_the_confirmed": len(strata(pl["arm"][cm], {k: v[cm] for k, v in pl["surr"].items()})),
                                "strata_equal": [strata(d_["arm"], d_["surr"]) == strata(pl["arm"][cm], {k: v[cm] for k, v in pl["surr"].items()}) for d_ in same]},
-         "settings": {"link": r_link, "on": MATCH_R, "beside": MIN_SEP, "draws": N_DRAWS, "residues": W.MAIN_SET, "G_INT": X.G_INT, "near_wall": MZ.NEAR_WALL}}
+         "settings": {"tier_cutoffs": {k_: float(v_) for k_, v_ in D["cut"].items()}, "link": r_link, "on": MATCH_R, "beside": MIN_SEP, "draws": N_DRAWS, "residues": W.MAIN_SET, "G_INT": X.G_INT, "near_wall": MZ.NEAR_WALL}}
     J["expectations"] = expectations(J)
     return J, A_rows, B_rows
 
@@ -541,9 +547,11 @@ def links_of(links, names=None):
 
 
 def like_draws(J, region=ALL, key="share"):
-    """the points with the new waters' surroundings, per draw: the share confirmed, the share within 1 A of a water of the list (near), or the share confirmed of those away from the list's waters (away)"""
+    """the points with the new waters' surroundings, per draw: the share confirmed, the share within 1 A of a water of the list (near), the share at exactly 1 A (tie), the share confirmed of those within 1 A of a list water (near_on) or away from the list's waters (away)"""
     t = [J["regions"][region][f"{LIKE} {j + 1}"] for j in range(J["like"]["draws"])]
-    return [on_share(x) if key == "share" else pct(x["near_list"], x["n"]) if key == "near" else on_share(x["away"]) for x in t]
+    near_on = lambda x: pct(x["on"] - x["away"]["on"], x["comparable"] - x["away"]["comparable"])  # noqa: E731
+    return [on_share(x) if key == "share" else pct(x["near_list"], x["n"]) if key == "near" else pct(x["near_tie"], x["n"]) if key == "tie" else near_on(x) if key == "near_on"
+            else on_share(x["away"]) for x in t]
 
 
 def per_floor(J, region, floor="matched"):
@@ -577,6 +585,19 @@ def names_of(J):
     return {s_["chain"]: s_["subunit"] for s_ in J["subunits"]}
 
 
+def by_subunit(J):
+    """the share confirmed in each ND subunit with more moved C-alpha atoms than the whole complex, against the range of the other ND subunits"""
+    MV = J["moved"]
+    nd = [s for s in J["subunits"] if s["arm_core"]]
+    more, less = [s for s in nd if s["subunit"] in MV["more"]], [s for s in nd if s["subunit"] in MV["less"]]
+    sh = lambda s: pct(s["on"], s["comparable"])  # noqa: E731
+    lo, hi = min(sh(s) for s in less), max(sh(s) for s in less)
+    below = [s["subunit"] for s in more if sh(s) < lo]
+    return (f"By subunit: {', '.join(f'{s["subunit"]} {sh(s):.1f}% ({s["on"]:,} of {s["comparable"]:,})' for s in more)}, against {lo:.1f}-{hi:.1f}% in the other {len(less)}: "
+            f"{len(below)} of the {len(more)} lie below that range" + (f" ({', '.join(below)})" if below else "") + ". This split was made after the results were seen and has no random floor."
+            )
+
+
 def lead(J):
     S, R, N, M, Q_, MV = J["sets"], J["regions"], J["network"], J["merged"], J["pairs"], J["moved"]
     a, r = R[ARM]["new waters"], R[REST]["new waters"]
@@ -592,7 +613,7 @@ def lead(J):
               + (f"In the ND subunits with a larger share of moved C-alpha atoms than the whole complex ({MV['whole_pct']:.1f}%), which are {', '.join(MV['more'])} "
                  f"({pct(mc['ca_moved'], mc['ca']):.0f}% of theirs moved or missing), {pct(mc['on'], mc['comparable']):.1f}% of the comparable new waters are confirmed and "
                  f"{pct(mc['n'] - mc['comparable'], mc['n']):.0f}% of the new waters cannot be compared; in the other ND subunits ({', '.join(MV['less'])}) {pct(lc['on'], lc['comparable']):.1f}% and "
-                 f"{pct(lc['n'] - lc['comparable'], lc['n']):.0f}%."
+                 f"{pct(lc['n'] - lc['comparable'], lc['n']):.0f}%. " + by_subunit(J)
                  if MV["more"] and MV["less"] else "No ND subunit stands out by the share of its C-alpha atoms that moved."))
     return [f"- **Where:** {a['on']:,} of the {S['on']:,} confirmed new waters ({pct(a['on'], S['on']):.0f}%) lie in the membrane-arm core (the seven ND subunits): "
             + ", ".join(f"{s['subunit']} {s['on']:,}" for s in core) + f". The other {r['on']:,} lie in the rest of the complex; the largest counts are in "
@@ -631,18 +652,31 @@ def shown_subunits(J, n=8):
 
 def check_covers():
     """what `check` does with each part of the page, in the page's words"""
+    code = sorted({n + 1 for n, (_, fn) in enumerate(LINES) if fn.__name__ in {c[3] for c in CODE}})
+    rest = [n + 1 for n in range(len(LINES)) if n + 1 not in code]
+    nums = lambda v: ", ".join(str(x) for x in v)  # noqa: E731
     return ["- **Counted again with other code** (the structure files read by a second parser; plain distances for the waters, search trees over the second parser's atoms for the random points; "
-            "a union-find): the subunit and region of every water, of every deposited water and of every random point; the nearest residues; every water's links by name and distance, its groups and class; "
-            "the class of every deposited water left out; every row of Tables 3 and 4, each random draw included; the surroundings columns; the labels at 9SMI's position, from the two CSV files; "
+            "a union-find): the subunit and region of every water, of every deposited water and of every random point; the nearest residues and the residue name of the nearest atom; "
+            "every water's links by name and distance, its groups and class; the class of every deposited water left out; every row of Tables 3 and 4, each random draw included; "
+            "the surroundings columns of every row in every region; the labels at 9SMI's position, from the two CSV files; "
             "the moved C-alpha atoms (residues paired by number, the check's own fit: equal within two atoms a chain); the titles (as the gemmi library reads them).",
             "- **Drawn again with the script's draw and the same seed, then tested with other code:** every random set (its points are free cavity points, new, 2.4 A apart, with the region and surroundings "
             "the page names).",
-            "- **Taken from the script, not redone:** the carry of a point from one structure into the other (xstruct.py; the 9SMI page's check tests it on made-up pairs). The check only holds its result "
-            "against a coarse fit of its own, the rigid fit of the nearest chain: of the points called confirmed at least 95% must have a 9SMI water within 1.5 A by that fit as well, "
-            "and of the points called without one at most 2% a 9SMI water within 1 A. Also taken: the list itself "
-            "(compared row by row with the published list) and the evidence classes (the 9SMI page's).",
-            "- **Tested on broken copies:** each line of the check must fail on a copy of the results with one thing wrong, and on the output of this script with one line of its code changed. "
-            "`check --tamper` lists them."]
+            "- **The page's sentences:** the short answer, Table 1 with its multiples and the note under it, the ND rows of Table 2, every row of Table 3 with the note on shared sites under it, and the last "
+            "column of the expectations table are built again from `where.json` by the check's own arithmetic and its own table of words (more often, less often, inside the range). "
+            "Each must stand on the page letter for letter; the titles are read again from the two files.",
+            "- **Carried a second way:** the states are the script's (xstruct.py's carry; the 9SMI page's check tests it on made-up pairs) and the counts use them. The check carries every counted point "
+            f"with a fit of its own: the rigid fit of the C-alpha atoms within {LOCAL_R2:g} A of the point, residues paired by chain letter and number, pairs more than {FIT_CUT2:g} A apart after the fit "
+            "dropped once. For the new waters, each draw of matched points, each draw of points with the new waters' surroundings and the same-surroundings points of the network test (their draws together), "
+            f"the two carries must give the same state for at least {100 * AGREE_SAME:.1f}% of the points both can compare, each must confirm at least {100 * AGREE_ON:.0f}% of the points the other confirms, "
+            f"and each must be able to compare at least {100 * AGREE_COMP:.0f}% of the points the other can. For the new waters the two distances to the 9SMI water may differ by more than {AGREE_D} A for "
+            f"at most {100 * AGREE_D_SHARE:.0f}% of them. At least {100 * BACK_SHARE:.0f}% of the 9SMI-only waters must lie within {BACK_R} A of their 9SMI position carried back by the check's fit. "
+            "The values measured, and what a carry 0.25 A off gives, stand beside these limits in the script; three of the broken copies start the script's carry 0.5 A beside the point. "
+            "The coarser test by the rigid fit of the nearest chain is kept.",
+            "- **Taken from the script, not redone:** the list itself (compared row by row with the published list) and the evidence classes (the 9SMI page's).",
+            "- **Tested on broken copies:** every line of the check but the last must fail on a copy of the results with one thing wrong; `check --tamper` lists the copies (the last line's rule is tested on "
+            f"a made-up git status). Lines {nums(code)} must also fail on the output of this script with one piece of its code changed ({len(CODE)} changes). Lines {nums(rest)} have no such copy: "
+            "a changed script still writes files that agree with their own counts and with its own inputs, and the rest test the views of the inputs or the state of the repository."]
 
 
 def render(J, A_rows, B_rows):
@@ -654,9 +688,14 @@ def render(J, A_rows, B_rows):
          f"Made by `scripts/where.py run`. The sets are those of `results_cionly/missed` "
          f"(bovine {J['target']}, 2.40 A, against {J['ref']}, the same enzyme at 2.01 A, which no training, label or evidence step read). "
          "Subunit names, the membrane-arm core and the network test are those of `results_cionly/wires`. Nothing was tuned on this page. "
-         "`scripts/where.py check` recounts the page; what it recounts with its own code is listed at the end.", "",
+         "`scripts/where.py check` tests the page; what it counts again with its own code, and what it takes from this script, is listed at the end.", "",
          "## Short answer", "", *lead(J), "",
          "## Words", "",
+         f"- **The list:** the published water list of {J['target']} (`{MZ.PUBLISHED}`), made by networks and a second stage that were not trained on {J['target']}. **Rank:** a water's place in it, "
+         f"by score. **Tier** A to D: bands of that score ({', '.join(f'{k_} from {v_:.2f}' for k_, v_ in J['settings']['tier_cutoffs'].items())}, D below; the cut-offs of `model/model.json`). "
+         f"The {J['ref']} page gives the share confirmed by tier.",
+         f"- **Cavity point:** a point of the 0.5 A grid in a cavity of {J['target']}, at least {MIN_SEP} A from every non-water atom; *new*, or *free*, when it is also more than {MIN_SEP} A from every "
+         "deposited water. **Floor:** the share that random points reach in the same test.",
          f"- **New water:** a water of the list more than {MIN_SEP} A from every water of {J['target']}'s deposited model ({S['new']:,}). **Comparable** ({S['comparable']:,}): the point can be carried into "
          f"{J['ref']} (the C-alpha atoms around it fit) and has room there, {X.CLASH:.1f} A from every non-water atom.",
          f"- **Confirmed:** a new water with a {J['ref']} water within {MATCH_R:g} A ({S['on']:,}; {S['on_no_evidence']:,} of them had no evidence before: no density peak, no water in another structure). "
@@ -666,7 +705,8 @@ def render(J, A_rows, B_rows):
          f"- **Subunit:** the chain of the nearest protein atom of {J['target']}, named from the PDB header. **Membrane-arm core:** that chain is one of the seven ND subunits "
          f"({', '.join(f'{n} = chain {c}' for n, c in J['nd_chains'].items())}). **Rest of the complex:** the other {len(J['subunits']) - len(J['nd_chains'])} chains: the hydrophilic arm and the "
          f"accessory subunits, those in the membrane included. For {nap['new waters']:,} new waters ({nap['confirmed new waters']:,} confirmed) the nearest atom is not a protein atom "
-         "(a lipid, a cofactor, or the formyl-methionine that starts each ND chain); they too are named by the nearest protein atom.",
+         f"but one of a HETATM record (a lipid, a detergent, a cofactor, an ion or a modified residue; by the model's residue names: {', '.join(f'{n_} {c_}' for n_, c_ in nap['by_residue'])}); "
+         "they too are named by the nearest protein atom.",
          f"- **Network:** the titratable side chains ({J['settings']['residues']}; {G['titratable residues']:,}) and the deposited waters ({G['deposited waters']:,}) of {J['target']}, "
          f"linked when two of their N or O atoms lie within {J['settings']['link']} A. A **group** is a connected part ({G['groups']:,} groups; a lone residue or water is a group of one). "
          "A point tested alone is *apart* (no link), in *one group*, or *joins 2+ groups*. The models have no hydrogens: a link is a distance, not a proven hydrogen bond.",
@@ -690,9 +730,14 @@ def render(J, A_rows, B_rows):
           "| | points with the new waters' surroundings | those of them away from the list's waters | matched points |", "|---|---|---|---|"]
     for r in REGIONS:
         o.append(f"| {r} | {per_floor(J, r, 'like'):.1f} | {per_floor(J, r, 'away'):.1f} | {per_floor(J, r):.1f} |")
-    o += ["", f"{mean_rng(like_draws(J, ALL, 'near'))}% of the points with the new waters' surroundings lie within {MATCH_R:g} A of a water of the list: they are confirmed because they sit in the list's own sites. "
+    own = lambda r_: f"{on_share(R[r_]['new waters']):.1f}% ({side(on_share(R[r_]['new waters']), like_draws(J, r_, 'near_on'))})"  # noqa: E731
+    o += ["", f"{mean_rng(like_draws(J, ALL, 'near'))}% of the points with the new waters' surroundings lie within {MATCH_R:g} A of a water of the list "
+          f"({mean_rng(like_draws(J, ALL, 'tie'))}% of the points at exactly {MATCH_R:g} A, which counts). Those points are confirmed at {mean_rng(like_draws(J, ALL, 'near_on'))}% "
+          f"(core {mean_rng(like_draws(J, ARM, 'near_on'))}%, rest {mean_rng(like_draws(J, REST, 'near_on'))}%); the list's own new waters at {own(ARM)} in the core and {own(REST)} in the rest. "
           f"Away from the list's waters such points are confirmed at {mean_rng(like_draws(J, ALL, 'away'))}%. The first column asks whether the list does better than its surroundings alone; "
-          "the second, whether it does better than the like points it did not choose; matched points only share the distance to the nearest atom.", "",
+          "the second, whether it does better than the like points it did not choose; matched points only share the distance to the nearest atom. "
+          "The surroundings are matched for a whole draw: the part of a draw away from the list's waters need not have the new waters' surroundings. "
+          "The positions of the random points are not stored; `where.py run` makes them again from the seeds.", "",
           "## Table 2. By subunit", "",
           f"| subunit | chain | C-alpha atoms moved | deposited waters | new waters | comparable | confirmed | no evidence before | {J['ref']}-only waters | found by the list |", "|---|---|---|---|---|---|---|---|---|---|"]
     core, top, rest = shown_subunits(J)
@@ -727,7 +772,7 @@ def render(J, A_rows, B_rows):
           f"{nw['new waters']:.1f}% of the new waters, {rng([nw[f'matched points {j + 1}'] for j in range(nd)])}% of the matched points). "
           f"Same-surroundings points: mean of {ns} draws with the lowest and highest draw; places a draw could not fill {MIN_SEP} A apart: {rng(emp, '{:,}')} of {S['on']:,}.", "",
           f"The same-surroundings points are not points without a water: {ovp('within 1 A of a water of the list')}% of them lie within {MATCH_R:g} A of a water of the list "
-          f"({ovp('within 1 A of a confirmed new water')}% within {MATCH_R:g} A of a confirmed new water), and {ovp('on', 'comparable')}% of the comparable ones have a {J['ref']} water within {MATCH_R:g} A. "
+          f"({ovp('exactly 1 A from a water of the list')}% at exactly {MATCH_R:g} A; {ovp('within 1 A of a confirmed new water')}% within {MATCH_R:g} A of a confirmed new water), and {ovp('on', 'comparable')}% of the comparable ones have a {J['ref']} water within {MATCH_R:g} A. "
           "The row asks whether the confirmed waters differ from free points of the same kind of place, many of them water sites as well.", "",
           f"**The same waters from both sides.** {npair:,} of the {S['on']:,} confirmed new waters find a {J['ref']}-only water, so the rows *confirmed new waters* and *{J['ref']}-only waters found by the list* "
           f"are mostly the same waters at two positions within {MATCH_R:g} A of each other. For these {npair:,} pairs:", "",
@@ -804,6 +849,11 @@ def render(J, A_rows, B_rows):
           f"*seen in {J['ref']}*. *Most in* three subunits is now their share. The check no longer claims to recount every number: see below.",
           "- Changed in the files: the list's score is printed with four decimals, as in the published list (six in the first run; one occupancy of the viewer file moved by 0.01). "
           "The membrane-arm tables print subunit names in place of chain letters. Table 2 shows every subunit tied with the eighth.",
+          "- Added after a second independent review, which again found no wrong number: the share confirmed of the random points that lie in the list's own sites and the share at exactly "
+          f"{MATCH_R:g} A (under Table 1), the shares of the single ND subunits behind the two-states sentence and that this split was made after the results, the residue names of the nearest "
+          "non-protein atoms, the words *the list*, *tier*, *cavity point* and *floor*. Taken back: that points near the list's waters *are confirmed because they sit in the list's own sites* "
+          "(most of them are not confirmed). The check now counts the short answer's sentences and Table 1 again from the stored counts, carries every tested point with a fit of its own, "
+          "and counts the surroundings columns for every row.",
           "- Changed in the viewer script: its comment lines no longer hold a semicolon. PyMOL runs what follows a semicolon even in a comment line, so the first script showed the "
           "surroundings of its example water as sticks without saying so.",
           "- No count of the first run changed.", "",
@@ -813,6 +863,8 @@ def render(J, A_rows, B_rows):
           f"for a water that finds a {J['ref']}-only water, that water's label and its subunit, region and class at {J['ref']}'s position (`..._at_9SMI`).",
           f"- `waters_9SMI_only.csv`: the {S['only']:,} {J['ref']}-only waters with their {J['ref']} label, both positions, found or not, subunit, links and network class.",
           "- Positions are printed with three decimals; a link at the 3.5 A limit can fall on the other side when it is counted again from the printed position.",
+          *([f"- The tier is that of the unrounded score. For {len(J['tier_by_printed_score']):,} of the new waters (rank {', '.join(f'{k_:,}' for k_ in J['tier_by_printed_score'])}) "
+             "the printed four-decimal score lies on the other side of a cut-off."] if J["tier_by_printed_score"] else []),
           f"- `7R44_where.pdb`, `7R44_where.pml`: for PyMOL, in {J['target']}'s frame (`pymol 7R44_where.pml`; the script fetches the deposited model, which needs a network connection, or loads your own copy). "
           + " ".join(f"Chain {c} ({COLOR[c]}): {t}." for c, t in CHAIN.items())
           + f" Chain 3 shows mostly the waters of chains 1 and 2 again, at {J['ref']}'s position: hide it to see each water once.",
@@ -892,6 +944,7 @@ CA_TOL = 2  # C-alpha atoms per chain by which the moved atoms may differ: the s
 # of the points called confirmed at least 95% within 1.5 A of a 9SMI water by the coarse fit (measured over the 17 sets tested: 98.4 to 100%; the 9SMI-only waters 99.4%);
 # of those called none at most 2% within 1 A (measured: none)
 SANE_R, SANE_ON, SANE_NONE = 1.5, 0.95, 0.02
+LOCAL_R2, LOCAL_MIN2, CLASH2 = 12.0, 4, 2.0  # the check's own carry: C-alpha pairs within 12 A of the point, at least 4; room = 2.0 A from every non-water atom
 
 
 def raw_atoms(path):
@@ -1141,6 +1194,236 @@ def sane(X_, pts, st, what):
     return bad
 
 
+def local_setup(Ra, Rb):
+    """for the check's own carry from a into b: the C-alpha atoms of a that have a partner in b (same chain letter and residue number), and b's non-water atoms"""
+    ka, kb = [(R_["name"] == "CA") & (R_["el"] == "C") & ~R_["water"] for R_ in (Ra, Rb)]
+    b = {(c, i): x for c, i, x in zip(Rb["chain"][kb], Rb["resid"][kb], Rb["xyz"][kb])}
+    has = np.array([(c, i) in b for c, i in zip(Ra["chain"][ka], Ra["resid"][ka])], bool)
+    A = Ra["xyz"][ka][has]
+    B = np.array([b[(c, i)] for c, i in zip(Ra["chain"][ka][has], Ra["resid"][ka][has])], float)
+    return {"tree": cKDTree(A), "A": A, "B": B, "room": cKDTree(Rb["xyz"][~Rb["water"]])}
+
+
+def carry3(L, q):
+    """the check's own carry: each point by the rigid fit of the C-alpha pairs within LOCAL_R2 of it (pairs beyond FIT_CUT2 after the fit dropped once, then fitted again);
+    nan where fewer than LOCAL_MIN2 pairs are left"""
+    q = np.asarray(q, float)
+    out = np.full((len(q), 3), np.nan)
+    for n, idx in enumerate(L["tree"].query_ball_point(q, LOCAL_R2)):
+        if len(idx) < LOCAL_MIN2:
+            continue
+        P, Q = L["A"][idx], L["B"][idx]
+        R_, t = kabsch2(P, Q)
+        keep = np.linalg.norm(P @ R_.T + t - Q, axis=1) <= FIT_CUT2
+        if keep.sum() < LOCAL_MIN2:
+            continue
+        if not keep.all():
+            R_, t = kabsch2(P[keep], Q[keep])
+        out[n] = q[n] @ R_.T + t
+    return out
+
+
+def states3(X_, q):
+    """state of each point of 7R44 by the check's own carry: 0 a 9SMI water within 1 A, 1 within 2.4 A, 2 none, 3 no fit or no room; and the distance"""
+    c = carry3(X_["local"], q)
+    ok = ~np.isnan(c[:, 0])
+    ok[ok] = X_["local"]["room"].query(c[ok])[0] >= CLASH2
+    d = np.full(len(c), np.inf)
+    d[ok] = X_["trees"]["wat_ref"].query(c[ok])[0]
+    return np.where(~ok, 3, np.where(d <= 1.0, 0, np.where(d <= 2.4, 1, 2))), d
+
+
+# the script's states against the check's own carry. Lowest values measured over the sets tested (new waters, 3 draws of matched points, 10 of like points, the 20 same-surroundings
+# draws together): same state 99.2%, confirmed by the other carry 98.0%, comparable by the other carry 99.2%. With the script's carry 0.25 A off (like points, draw 1): 94.7%, 91.3%, 98.7%;
+# 0.5 A off: 88.1%, 72.4%, 96.3%. Distances of the new waters: more than 0.1 A apart for 1.1% (0.25 A off: 60%). 9SMI-only waters within 0.25 A of the check's carry back: 99.5% (0.25 A off: 48%)
+AGREE_SAME, AGREE_ON, AGREE_COMP = 0.975, 0.96, 0.98
+AGREE_D, AGREE_D_SHARE = 0.1, 0.05
+BACK_R, BACK_SHARE = 0.25, 0.97
+
+
+def agree(X_, pts, st, what, d=None):
+    """what is wrong between the script's states (and, where given, its distances to the 9SMI water) and the check's own carry"""
+    pts, st = np.asarray(pts, float).reshape(-1, 3), np.asarray(st)
+    s3, d3 = states3(X_, pts)
+    both = (st != 3) & (s3 != 3)
+    if both.sum() < 100:
+        return [f"{what}: only {int(both.sum())} points that both carries can compare"]
+    bad = []
+    v = float((st[both] == s3[both]).mean())
+    bad += [f"{what}: the script's state is that of the check's own carry for only {100 * v:.1f}% of the points both can compare"] if v < AGREE_SAME else []
+    for name, x, y in (("the script calls confirmed", st, s3), ("the check's own carry calls confirmed", s3, st)):
+        if (x == 0).sum() >= 100:
+            v = float((y[x == 0] == 0).mean())
+            bad += [f"{what}: of the points {name}, the other carry confirms only {100 * v:.1f}%"] if v < AGREE_ON else []
+    for name, x, y in (("the script", st, s3), ("the check's own carry", s3, st)):
+        v = float((y[x != 3] != 3).mean())
+        bad += [f"{what}: of the points {name} can compare, the other carry can compare only {100 * v:.1f}%"] if v < AGREE_COMP else []
+    if d is not None:
+        d = np.asarray(d, float)
+        m = both & np.isfinite(d) & np.isfinite(d3)
+        v = float((np.abs(d[m] - d3[m]) > AGREE_D).mean()) if m.any() else 1.0
+        bad += [f"{what}: the distance to the 9SMI water differs by more than {AGREE_D} A between the two carries for {100 * v:.1f}% of the points"] if v > AGREE_D_SHARE else []
+    return bad
+
+
+# ---- the page's sentences, built again from the stored counts: the check's own arithmetic and its own table of words
+SIDE_W = ("above every draw", "below every draw", "inside the draws' range")
+APART_W = {SIDE_W[0]: "more often than such points in every draw", SIDE_W[1]: "less often than such points in every draw", SIDE_W[2]: "as often as such points (inside the draws' range)"}
+JOINS_W = {SIDE_W[0]: "more often in every draw", SIDE_W[1]: "less often in every draw", SIDE_W[2]: "at a rate inside the draws' range"}
+
+
+def w_pct(a, b):
+    return 100.0 * a / b if b else float("nan")
+
+
+def w_mean(v):
+    return math.fsum(v) / len(v)
+
+
+def w_mr(v, nd=1):
+    """mean (lowest-highest)"""
+    return f"{w_mean(v):.{nd}f} ({min(v):.{nd}f}-{max(v):.{nd}f})"
+
+
+def w_rng(v, f="{:.1f}"):
+    lo, hi = f.format(min(v)), f.format(max(v))
+    return lo if lo == hi else lo + "-" + hi
+
+
+def w_npct(a, b):
+    return f"{a:,} ({w_pct(a, b):.1f}%)" if b else f"{a:,}"
+
+
+def w_side(x, v, count=False):
+    if x > max(v):
+        return SIDE_W[0]
+    if x < min(v):
+        return SIDE_W[1]
+    return SIDE_W[2] + (f", above {sum(1 for d in v if x > d)} of {len(v)}" if count else "")
+
+
+def words_of(J, titles):
+    """(what, text, loose, table) for every sentence and table row the check builds again from where.json. loose: compared without regard to case and spacing (the titles);
+    table: the row must stand in the table under that region's heading"""
+    R, N, M, S_, Q = J["regions"], J["network"], J["merged"], J["sets"], J["pairs"]
+    nl, ns, nd, t, rf = J["like"]["draws"], J["same_surroundings"]["draws"], J["settings"]["draws"], J["target"], J["ref"]
+    new = {r: R[r]["new waters"] for r in REGIONS}
+    share = {r: w_pct(new[r]["on"], new[r]["comparable"]) for r in REGIONS}
+    lk = {r: [R[r][f"{LIKE} {j + 1}"] for j in range(nl)] for r in REGIONS}
+    like = {r: [w_pct(x["on"], x["comparable"]) for x in lk[r]] for r in REGIONS}
+    away = {r: [w_pct(x["away"]["on"], x["away"]["comparable"]) for x in lk[r]] for r in REGIONS}
+    inown = {r: [w_pct(x["on"] - x["away"]["on"], x["comparable"] - x["away"]["comparable"]) for x in lk[r]] for r in REGIONS}
+    near, tie = [w_pct(x["near_list"], x["n"]) for x in lk[ALL]], [w_pct(x["near_tie"], x["n"]) for x in lk[ALL]]
+    mt = {r: [w_pct(R[r][f"matched points {j + 1}"]["on"], R[r][f"matched points {j + 1}"]["comparable"]) for j in range(nd)] for r in REGIONS}
+    mult = lambda r, v: share[r] / w_mean(v[r])  # noqa: E731
+    out = []
+    add = lambda what, text, loose=False, table=None: out.append((what, text, loose, table))  # noqa: E731
+    # the short answer
+    sub = J["subunits"]
+    name = lambda s: ND_7R44[s["chain"]]  # noqa: E731
+    nd_s = [s for s in sub if s["chain"] in ND_7R44]
+    add("where", f"{new[ARM]['on']:,} of the {S_['on']:,} confirmed new waters ({w_pct(new[ARM]['on'], S_['on']):.0f}%) lie in the membrane-arm core (the seven ND subunits): "
+        + ", ".join(f"{name(s)} {s['on']:,}" for s in sorted(nd_s, key=lambda s: -s["on"])) + f". The other {new[REST]['on']:,} lie in the rest of the complex")
+    add("share confirmed", f"{share[ARM]:.1f}% of the comparable new waters in the membrane-arm core, {share[REST]:.1f}% in the rest. Random cavity points with the new waters' surroundings "
+        f"are confirmed at {w_mr(like[ARM])}% and {w_mr(like[REST])}%: the list's share is {mult(ARM, like):.1f} times theirs in the core and {mult(REST, like):.1f} times in the rest. "
+        f"{w_mr(near)}% of those random points lie within 1 A of a water of the list, in the same sites; the ones away from the list's waters are confirmed at {w_mr(away[ARM])}% and "
+        f"{w_mr(away[REST])}% ({mult(ARM, away):.1f} and {mult(REST, away):.1f} times). Against matched points, which share only the distance to the nearest atom, the multiples are "
+        f"{mult(ARM, mt):.1f} and {mult(REST, mt):.1f}.")
+    add("the two titles", f'{t} is "{titles[0]}", {rf} is "{titles[1]}"', True)
+    whole = w_pct(sum(s["ca_moved"] for s in sub), sum(s["ca"] for s in sub))
+    more = [s for s in nd_s if s["ca"] and w_pct(s["ca_moved"], s["ca"]) > whole]
+    less = [s for s in nd_s if s not in more]
+    tot = lambda v, f: sum(s[f] for s in v)  # noqa: E731
+    if more and less:
+        add("the ND subunits on either side of the whole complex", f"In the ND subunits with a larger share of moved C-alpha atoms than the whole complex ({round(whole, 2):.1f}%), which are "
+            f"{', '.join(name(s) for s in more)} ({w_pct(tot(more, 'ca_moved'), tot(more, 'ca')):.0f}% of theirs moved or missing), {w_pct(tot(more, 'on'), tot(more, 'comparable')):.1f}% of the comparable "
+            f"new waters are confirmed and {w_pct(tot(more, 'n') - tot(more, 'comparable'), tot(more, 'n')):.0f}% of the new waters cannot be compared; in the other ND subunits "
+            f"({', '.join(name(s) for s in less)}) {w_pct(tot(less, 'on'), tot(less, 'comparable')):.1f}% and {w_pct(tot(less, 'n') - tot(less, 'comparable'), tot(less, 'n')):.0f}%.")
+        sh = lambda s: w_pct(s["on"], s["comparable"])  # noqa: E731
+        lo, hi = min(sh(s) for s in less), max(sh(s) for s in less)
+        below = [name(s) for s in more if sh(s) < lo]
+        add("the share confirmed by single ND subunit", "By subunit: " + ", ".join(f"{name(s)} {sh(s):.1f}% ({s['on']:,} of {s['comparable']:,})" for s in more)
+            + f", against {lo:.1f}-{hi:.1f}% in the other {len(less)}: {len(below)} of the {len(more)} lie below that range" + (f" ({', '.join(below)})" if below else "")
+            + ". This split was made after the results were seen and has no random floor.")
+    ne_a, ne_r = R[ARM]["confirmed, no evidence before"], R[REST]["confirmed, no evidence before"]
+    add("no evidence before", f"{ne_a:,} of the core's {new[ARM]['on']:,} confirmed waters ({w_pct(ne_a, new[ARM]['on']):.0f}%) had neither a density peak nor a water in another structure, "
+        f"against {ne_r:,} of {new[REST]['on']:,} ({w_pct(ne_r, new[REST]['on']):.0f}%) in the rest.")
+    conf = N["confirmed new waters"]
+    val = lambda key, r: w_pct(conf[r][key], conf[r]["n"])  # noqa: E731
+    sd = lambda key, r: [w_pct(N[f"{SAME} {j + 1}"][r][key], N[f"{SAME} {j + 1}"][r]["n"]) for j in range(ns)]  # noqa: E731
+    cmp_ = lambda key, r: f"{val(key, r):.1f}% against {w_mr(sd(key, r))}% ({w_side(val(key, r), sd(key, r), True)})"  # noqa: E731
+    add("what they would link", f"Apart, no link to the network: {cmp_('apart', ALL)}. Joins two or more groups: {conf[ALL]['joins 2+ groups']:,} of {S_['on']:,}, {cmp_('joins 2+ groups', ALL)}. "
+        f"In the membrane-arm core: apart {cmp_('apart', ARM)}; joins {conf[ARM]['joins 2+ groups']:,} of {conf[ARM]['n']:,}, {cmp_('joins 2+ groups', ARM)}. "
+        f"{conf[ARM]['joins titratable residues']:,} waters of the core would join groups that each hold a titratable residue")
+    m = M["confirmed new waters"]
+    sm = lambda c: [M[f"{SAME} {j + 1}, same number"][c] for j in range(ns)]  # noqa: E731
+    add("added together", f"the {m[0]:,} confirmed new waters leave {m[2]:,} fewer groups that hold a titratable residue ({m[3]:,} of the membrane-arm core); the same number of same-surroundings points "
+        f"{w_mr(sm(2), 0)} ({w_side(m[2], sm(2), True)}) and {w_mr(sm(3), 0)} ({w_side(m[3], sm(3), True)}); of matched points "
+        f"{w_rng([M[f'matched points {j + 1}, same number'][2] for j in range(nd)], '{:,}')}.")
+    at, npair = Q["at 9SMI's position"], Q["confirmed new waters that find a 9SMI-only water"]
+    add("the same waters from both sides", f"{npair:,} of the {S_['on']:,} confirmed new waters are also the {rf}-only waters found by the list ({S_['only_found']:,})")
+    add("the labels at the other position", f"{at[AT_REF[0]]:,} of the {npair:,} have another subunit at {rf}'s position, {at[AT_REF[1]]:,} another region, {at[AT_REF[2]]:,} another network class.")
+    w = lambda key, r: w_side(val(key, r), sd(key, r))  # noqa: E731
+    ap, jn, apc, jnc = w("apart", ALL), w("joins 2+ groups", ALL), w("apart", ARM), w("joins 2+ groups", ARM)
+    core_w = "the same holds in the membrane-arm core" if (apc, jnc) == (ap, jn) else f"in the membrane-arm core they are apart {APART_W[apc]} and join two or more groups {JOINS_W[jnc]}"
+    end = "The list picks out positions that link the network." if jn == SIDE_W[0] else "The page says where these waters are; it does not show that the list picks out linking positions."
+    add("the last line of the short answer", f"- **So:** the confirmed waters are places where {rf} shows a water. Tested alone against free cavity points with the same surroundings, they are apart from "
+        f"{t}'s network {APART_W[ap]} and join two or more groups {JOINS_W[jn]}; {core_w}. {end}")
+    # Table 1, its multiples and the note under it
+    for r in REGIONS:
+        q = R[r]["9SMI-only waters"]
+        add(f"Table 1, {r}", f"| {r} | {new[r]['n']:,} | {new[r]['comparable']:,} | {new[r]['on']:,} ({share[r]:.1f}%) | {w_mr(like[r])}% | {w_rng(mt[r])}% | {R[r]['confirmed, no evidence before']:,} | "
+            f"{q['n']:,} | {w_npct(q['found'], q['n'])} | {R[r]['deposited waters']['n']:,} |")
+        add(f"Table 1, the multiples, {r}", f"| {r} | {mult(r, like):.1f} | {mult(r, away):.1f} | {mult(r, mt):.1f} |")
+    own = lambda r: f"{share[r]:.1f}% ({w_side(share[r], inown[r])})"  # noqa: E731
+    add("the note under Table 1", f"{w_mr(near)}% of the points with the new waters' surroundings lie within 1 A of a water of the list ({w_mr(tie)}% of the points at exactly 1 A, which counts). "
+        f"Those points are confirmed at {w_mr(inown[ALL])}% (core {w_mr(inown[ARM])}%, rest {w_mr(inown[REST])}%); the list's own new waters at {own(ARM)} in the core and {own(REST)} in the rest. "
+        f"Away from the list's waters such points are confirmed at {w_mr(away[ALL])}%.")
+    # Table 2: the seven ND subunits
+    for s in nd_s:
+        add(f"Table 2, {name(s)}", f"| {name(s)} | {s['chain']} | {w_pct(s['ca_moved'], s['ca']):.0f}% | {s['deposited']:,} | {s['n']:,} | {s['comparable']:,} | {w_npct(s['on'], s['comparable'])} | "
+            f"{s['on_no_evidence']:,} | {s['only']:,} | {w_npct(s['only_found'], s['only'])} |")
+    # Table 3: every row, in the table of its region; the note on shared sites
+    cols = NET[1:] + SURR
+    for r in (ALL, ARM):
+        for row in ("confirmed new waters", "confirmed, no evidence before", "new waters beside a 9SMI water", "new waters with no 9SMI water", "9SMI-only waters found by the list",
+                    "9SMI-only waters not found", "deposited internal waters, each left out"):
+            x = N[row][r]
+            add(f"Table 3, {r}, {row}", f"| {row} | {x['n']:,} | " + " | ".join(f"{w_pct(x[k], x['n']):.1f}%" for k in cols) + " |", False, r)
+        for label, nm in ((f"points with the surroundings of the confirmed new waters ({ns} draws)", SAME), (f"the same, nearby deposited waters not matched ({ns} draws)", NOWAT)):
+            dr = [N[f"{nm} {j + 1}"][r] for j in range(ns)]
+            add(f"Table 3, {r}, {nm}", f"| {label} | {w_rng([x['n'] for x in dr], '{:,}')} | " + " | ".join(w_mr([w_pct(x[k], x["n"]) for x in dr]) + "%" for k in cols) + " |", False, r)
+        dr = [N[f"matched points {j + 1}"][r] for j in range(nd)]
+        add(f"Table 3, {r}, matched points", f"| matched points ({nd} draws) | {w_rng([x['n'] for x in dr], '{:,}')} | " + " | ".join(w_rng([w_pct(x[k], x["n"]) for x in dr]) + "%" for k in cols) + " |", False, r)
+    ov = J["same_surroundings"]["overlap"]
+    ovp = lambda k, b="n": w_mr([w_pct(x[k], x[b]) for x in ov])  # noqa: E731
+    add("the note under Table 3", f"{ovp('within 1 A of a water of the list')}% of them lie within 1 A of a water of the list ({ovp('exactly 1 A from a water of the list')}% at exactly 1 A; "
+        f"{ovp('within 1 A of a confirmed new water')}% within 1 A of a confirmed new water), and {ovp('on', 'comparable')}% of the comparable ones have a {rf} water within 1 A.")
+    # the last column of the expectations table
+    v3, d3 = val("apart", ALL), sd("apart", ALL)
+    add("E1 against the like-for-like floor", f"as a multiple of the points with the new waters' surroundings: {mult(ARM, like):.1f} core, {mult(REST, like):.1f} rest |")
+    add("E3 against the like-for-like floor", f"{v3:.1f}% against {w_mr(d3)}%: {'holds' if v3 < min(d3) else 'does not hold'} ({w_side(v3, d3)}) |")
+    add("E4 against the like-for-like floor", f"not a separate test: {Q['finders'][FINDER[0]]:,} of the {Q['found 9SMI-only waters']:,} found waters are the confirmed new waters themselves |")
+    add("E5 against the like-for-like floor", f"{m[2]:.0f} against {w_mr(sm(2), 0)}: {'holds' if m[2] > max(sm(2)) else 'does not hold'} ({w_side(m[2], sm(2))}) |")
+    return out
+
+
+def c_words(X_, O):
+    """the page's sentences and table rows, built again from where.json by the check's own arithmetic and its own table of words: each must stand on the page"""
+    page = O["where.md"]
+    flat = " ".join(page.split()).upper()
+    bad = []
+    for what, text, loose, table in words_of(O["J"], [title2(p) for p in X_["paths"]]):
+        if table is not None:
+            i = page.find(f"**{table}**\n\n")
+            part = page[i:page.find("\n\n", i + len(table) + 6)] if i >= 0 else ""
+            ok = ("\n" + text + "\n") in (part + "\n")
+        else:
+            ok = " ".join(text.split()).upper() in flat if loose else text in page
+        bad += [f"{what}: not on the page as the stored counts give it: {text[:150]}"] if not ok else []
+    return bad
+
+
 def read_out(folder):
     r = lambda f: open(os.path.join(folder, f)).read()  # noqa: E731
     return {"J": json.loads(r("where.json")), "A": list(csv.DictReader(io.StringIO(r("new_waters_7R44.csv")))), "B": list(csv.DictReader(io.StringIO(r("waters_9SMI_only.csv")))),
@@ -1195,7 +1478,11 @@ def c_rows(X_, O):
             by_d = st if st == STATE[3] else STATE[0] if d <= MATCH_R else STATE[1] if d <= MIN_SEP else STATE[2]
             n += r["in_9SMI"] != st or r["in_9SMI"] != by_d or r["dist_9SMI_water"] != want
         bad += [f"{n:,} new waters whose state or distance to the 9SMI water is not the carry's"] if n else []
-        bad += sane(X_, xyz_of(O["A"]), np.array([STATE.index(r["in_9SMI"]) if r["in_9SMI"] in STATE else 3 for r in O["A"]]), "new waters")
+        st_a = np.array([STATE.index(r["in_9SMI"]) if r["in_9SMI"] in STATE else 3 for r in O["A"]])
+        bad += sane(X_, xyz_of(O["A"]), st_a, "new waters")
+        bad += agree(X_, xyz_of(O["A"]), st_a, "new waters", np.array([float(r["dist_9SMI_water"]) if r["dist_9SMI_water"] else np.nan for r in O["A"]]))
+    odd = [int(r["rank"]) for r in O["A"] if "ABCD"[sum(float(r["order_score"]) < cut[t] for t in "ABC")] != r["tier"]]
+    bad += [f"tiers that the printed score would put elsewhere: ranks {O['J'].get('tier_by_printed_score')} in the page, {odd} from the table"] if O["J"].get("tier_by_printed_score") != odd else []
     if len(O["B"]) != len(S["only"]) or np.abs(xyz_of(O["B"]) - S["only_xyz"]).max() > 6e-4:
         bad.append("the 9SMI-only waters' positions are not the carried positions")
     ref = X_["Rref"]
@@ -1207,6 +1494,11 @@ def c_rows(X_, O):
     ok = ~np.isnan(back[:, 0])
     share = float((np.linalg.norm(back[ok] - q[ok], axis=1) <= SANE_R).mean()) if ok.any() else 0.0
     bad += [f"only {100 * share:.0f}% of the 9SMI-only waters lie within {SANE_R} A of their 9SMI position carried by the chain's rigid fit"] if share < SANE_ON else []
+    back3 = carry3(X_["local_back"], xyz_of(O["B"], ("x_9SMI", "y_9SMI", "z_9SMI")))
+    ok3 = ~np.isnan(back3[:, 0])
+    share3 = float((np.linalg.norm(back3[ok3] - q[ok3], axis=1) <= BACK_R).mean()) if ok3.any() else 0.0
+    bad += [f"only {100 * share3:.1f}% of the 9SMI-only waters lie within {BACK_R} A of their 9SMI position carried back by the check's own fit ({int(ok3.sum()):,} of {len(q):,} fitted)"] \
+        if share3 < BACK_SHARE or ok3.mean() < AGREE_COMP else []
     n = 0
     for i in range(0, len(q), 64):
         dd = np.sqrt(((q[i:i + 64, None, :] - X_["pub"][None]) ** 2).sum(2))
@@ -1229,19 +1521,21 @@ def c_subunit(X_, O):
     prot = (R["rec"] == "ATOM") & ~R["water"]
     key = np.array([f"{c.strip() or '_'}:{rs}{i}" for c, rs, i in zip(R["chain"][prot], R["res"][prot], R["resid"][prot])])
     start = np.flatnonzero(np.r_[True, key[1:] != key[:-1]])
-    hx, hrec = R["xyz"][~R["water"]], R["rec"][~R["water"]]
+    hx, hrec, hres = R["xyz"][~R["water"]], R["rec"][~R["water"]], R["res"][~R["water"]]
     for name, rows, q in (("new waters", O["A"], S["xyz"][S["new"]]), ("9SMI-only waters", O["B"], S["only_xyz"])):
         if len(rows) != len(q):
             bad.append(f"{name}: {len(rows):,} rows for {len(q):,} points")
             continue
-        ch, near, isprot = [], [], []
+        ch, near, isprot, nres = [], [], [], []
         for i in range(0, len(q), 48):
             d = np.sqrt(((q[i:i + 48, None, :] - px[None]) ** 2).sum(2))
             ch.append(pc[d.argmin(1)])
             dr = np.minimum.reduceat(d, start, axis=1)
             near += ["; ".join(f"{key[start[k]]} {row[k]:.1f}" for k in np.argsort(row, kind="stable")[:3]) for row in dr]
-            isprot.append(hrec[np.sqrt(((q[i:i + 48, None, :] - hx[None]) ** 2).sum(2)).argmin(1)] == "ATOM")
-        ch, isprot = np.concatenate(ch), np.concatenate(isprot)
+            kn = np.sqrt(((q[i:i + 48, None, :] - hx[None]) ** 2).sum(2)).argmin(1)
+            isprot.append(hrec[kn] == "ATOM")
+            nres.append(hres[kn])
+        ch, isprot, nres = np.concatenate(ch), np.concatenate(isprot), np.concatenate(nres)
         n = sum(r["protein_chain"] != c for r, c in zip(rows, ch))
         bad += [f"{name}: {n:,} with another chain than the nearest protein atom's"] if n else []
         n = sum(r["molecule"] != mol[c] or r["subunit"] != short_name(mol[c], ND_7R44.get(c)) or int(r["arm_core"]) != int(c in ND_7R44) for r, c in zip(rows, ch))
@@ -1251,6 +1545,9 @@ def c_subunit(X_, O):
         if "nearest_atom_is_protein" in rows[0]:
             n = sum(int(r["nearest_atom_is_protein"]) != int(v) for r, v in zip(rows, isprot))
             bad += [f"{name}: {n:,} whose nearest atom is of another kind than the file says"] if n else []
+        if "nearest_atom_residue" in rows[0]:
+            n = sum(r["nearest_atom_residue"] != str(v) for r, v in zip(rows, nres))
+            bad += [f"{name}: {n:,} whose nearest atom has another residue name in the file"] if n else []
     want = {ND_7R44[c]: c for c in ND_7R44}
     bad += [f"nd_chains: {J['nd_chains']}"] if J["nd_chains"] != dict(sorted(want.items())) else []
     # the deposited waters by subunit and by region
@@ -1322,8 +1619,10 @@ def tables_of(A_rows, B_rows):
             "new waters beside a 9SMI water": [r for r in A_rows if r["in_9SMI"] == "beside"], "new waters with no 9SMI water": [r for r in A_rows if r["in_9SMI"] == "none"],
             "new waters, not comparable": [r for r in A_rows if r["in_9SMI"] == STATE[3]],
             "9SMI-only waters found by the list": [r for r in B_rows if int(r["found_by_list"])], "9SMI-only waters not found": [r for r in B_rows if not int(r["found_by_list"])]}
+    names = [r["nearest_atom_residue"] for r in A_rows if not int(r["nearest_atom_is_protein"])]
     return {"sets": sets_, "regions": regions, "subunits": {c: {k: int(v) for k, v in t.items()} for c, t in sub.items()}, "network": {k: reg(v, net) for k, v in rows.items()},
-            "nearest_atom_not_protein": {"new waters": sum(not int(r["nearest_atom_is_protein"]) for r in A_rows), "confirmed new waters": sum(not int(r["nearest_atom_is_protein"]) for r in conf)},
+            "nearest_atom_not_protein": {"new waters": sum(not int(r["nearest_atom_is_protein"]) for r in A_rows), "confirmed new waters": sum(not int(r["nearest_atom_is_protein"]) for r in conf),
+                                         "by_residue": [[n_, names.count(n_)] for n_ in sorted(set(names), key=lambda n_: (-names.count(n_), n_))]},
             "example_rank": min((int(r["rank"]) for r in conf), default=0)}
 
 
@@ -1442,7 +1741,7 @@ def c_floors(X_, O):
             bad.append(f"matched points {j + 1} are not as far from the nearest atom as the new waters")
         bad += [x for r, mm in regions2(arm2(X_, m["xyz"])) for x in diff_counts(states2(m["state"], mm), Rg[r][f"matched points {j + 1}"], f"regions/{r}/matched points {j + 1}")]
         bad += diff_counts(rows2(X_, m["xyz"]), N[f"matched points {j + 1}"], f"matched points {j + 1}")
-        bad += sane(X_, m["xyz"], m["state"], f"matched points {j + 1}")
+        bad += sane(X_, m["xyz"], m["state"], f"matched points {j + 1}") + agree(X_, m["xyz"], m["state"], f"matched points {j + 1}")
     bad += diff_counts(nwp, J["near_wall_pct"], "near_wall_pct")
     # the same-surroundings draws: free new cavity points, 2.4 A apart, the region and surroundings of the waters whose places they take; their rows by the second implementation
     q_new = S["xyz"][S["new"]]
@@ -1453,6 +1752,7 @@ def c_floors(X_, O):
     if feat(q_new[cm][:200], fast=False) != conf_f[:200]:
         bad.append("the check's two ways of counting surroundings disagree")
     lt, ct = cKDTree(X_["pub"]), cKDTree(X_["pub"][S["new"]][cm])   # the published list's printed positions
+    pool = []
     for name, key, block, keep, tgt in ((SAME, "same", "same_surroundings", (1, 1, 1, 1, 1), conf_f), (NOWAT, "nowat", "nowat", (1, 1, 1, 1, 0), conf_f), (LIKE, "like", "like", (1, 1, 1, 1, 1), new_f)):
         want_on = ["region"] + [k for k, v in zip(W.FEAT, keep[1:]) if v]
         if J[block]["matched_on"] != want_on or J[block]["draws"] != len(X_["draws"][key]):
@@ -1471,32 +1771,44 @@ def c_floors(X_, O):
                 if len(d_["xyz"]) != len(pts) or np.abs(d_["xyz"] - pts).max() > 1e-9:
                     bad.append(f"{tag} are not the draw the page describes")
                     continue
-                near = lt.query(pts)[0] <= GRID2
+                near, tie = lt.query(pts)[0] <= GRID2, np.abs(lt.query(pts)[0] - 1.0) <= GRID2 - 1.0
                 for r, mm in regions2(arm2(X_, pts)):
-                    bad += diff_counts({**states2(d_["state"], mm), "near_list": int((mm & near).sum()), "away": states2(d_["state"], mm & ~near)}, Rg[r][tag], f"regions/{r}/{tag}")
-                bad += sane(X_, pts, d_["state"], tag)
+                    bad += diff_counts({**states2(d_["state"], mm), "near_list": int((mm & near).sum()), "near_tie": int((mm & tie).sum()), "away": states2(d_["state"], mm & ~near)},
+                                       Rg[r][tag], f"regions/{r}/{tag}")
+                bad += sane(X_, pts, d_["state"], tag) + agree(X_, pts, d_["state"], tag)
             else:
                 bad += diff_counts(rows2(X_, pts), N[tag], tag)
                 if key == "same":
                     st = S["carry"](pts)[0]
                     bad += diff_counts({"n": len(pts), "within 1 A of a confirmed new water": int((ct.query(pts)[0] <= GRID2).sum()),
-                                        "within 1 A of a water of the list": int((lt.query(pts)[0] <= GRID2).sum()), "comparable": int((st != 3).sum()), "on": int((st == 0).sum())},
+                                        "within 1 A of a water of the list": int((lt.query(pts)[0] <= GRID2).sum()), "comparable": int((st != 3).sum()), "on": int((st == 0).sum()),
+                                        "exactly 1 A from a water of the list": int((np.abs(lt.query(pts)[0] - 1.0) <= GRID2 - 1.0).sum())},
                                        J[block]["overlap"][j], f"{tag}/overlap")
                     bad += sane(X_, pts, st, tag) if j < 3 else []
+                    pool.append((pts, st))
+    if pool:
+        bad += agree(X_, np.concatenate([p_ for p_, _ in pool]), np.concatenate([s_ for _, s_ in pool]), f"{SAME}, all draws together")
     return bad
 
 
 def c_surr(X_, O):
-    """the surroundings columns of Table 3, counted by plain distances"""
+    """the surroundings columns of Table 3 for every row of waters and every region, counted by plain distances (the deposited waters' row: line 4; the random rows: line 8)"""
     S, R, N = X_["S"], X_["R"], O["J"]["network"]
-    sa, sb = surr2(R, S["xyz"][S["new"]]), surr2(R, S["only_xyz"])
-    st, found = S["state"][S["new"]], S["only_found"]
-    want = {"confirmed new waters": [s_ for s_, m in zip(sa, st == 0) if m], "new waters with no 9SMI water": [s_ for s_, m in zip(sa, st == 2) if m],
-            "9SMI-only waters found by the list": [s_ for s_, m in zip(sb, found) if m], "9SMI-only waters not found": [s_ for s_, m in zip(sb, ~found) if m]}
+    qa, qb = S["xyz"][S["new"]], S["only_xyz"]
+    if len(O["A"]) != len(qa) or len(O["B"]) != len(qb):
+        return ["the tables do not have the points' number of rows"]
+    sa, sb = (np.array([s_[:3] for s_ in surr2(R, q)], int).reshape(-1, 3) for q in (qa, qb))
+    ra, rb = dict(regions2(arm2(X_, qa))), dict(regions2(arm2(X_, qb)))
+    st, ne = np.array([r["in_9SMI"] for r in O["A"]]), np.array([r["evidence_before"] == NEITHER for r in O["A"]], bool)
+    found = np.array([int(r["found_by_list"]) == 1 for r in O["B"]], bool)
+    rows = {"confirmed new waters": (sa, ra, st == "on"), "confirmed, no evidence before": (sa, ra, (st == "on") & ne), "new waters beside a 9SMI water": (sa, ra, st == "beside"),
+            "new waters with no 9SMI water": (sa, ra, st == "none"), "new waters, not comparable": (sa, ra, st == STATE[3]),
+            "9SMI-only waters found by the list": (sb, rb, found), "9SMI-only waters not found": (sb, rb, ~found)}
     bad = []
-    for k, v in want.items():
-        got, cnt = [N[k][ALL][c] for c in SURR], [sum(s_[c] for s_ in v) for c in range(3)]
-        bad += [f"{k}: {got} in the page, {cnt} by plain distances"] if got != cnt else []
+    for k, (s_, reg, m) in rows.items():
+        for r, mr in reg.items():
+            got, cnt = [N[k][r][c] for c in SURR], [int(v) for v in s_[m & mr].sum(0)]
+            bad += [f"{k} / {r}: {got} in the page, {cnt} by plain distances"] if got != cnt else []
     return bad
 
 
@@ -1595,7 +1907,7 @@ def made_up_counts(apart, joins, merged, same_apart, same_joins, same_merged_, m
     st = lambda k: {"n": 20, "comparable": 10, "on": k, "beside": 0, "none": 10 - k}  # noqa: E731
     J = {"target": "AAAA", "ref": "BBBB", "settings": {"draws": 2}, "same_surroundings": {"draws": 2}, "like": {"draws": 2},
          "regions": {r: {"new waters": st(k), "matched points 1": st(matched_on[0]), "matched points 2": st(matched_on[1]),
-                         **{f"{LIKE} {j + 1}": {**st(v[0]), "near_list": 5, "away": {**st(v[1]), "n": 15}} for j, v in enumerate(like)}} for r, k in ((ARM, on[0]), (REST, on[1]), (ALL, on[0] + on[1]))},
+                         **{f"{LIKE} {j + 1}": {**st(v[0]), "near_list": 5, "near_tie": 1, "away": {**st(v[1]), "n": 15}} for j, v in enumerate(like)}} for r, k in ((ARM, on[0]), (REST, on[1]), (ALL, on[0] + on[1]))},
          "network": {"confirmed new waters": net(apart, joins), "new waters with no 9SMI water": net(9, 1), "matched points 1": net(matched_apart[0]), "matched points 2": net(matched_apart[1]),
                      "9SMI-only waters found by the list": net(5), "9SMI-only waters not found": net(5),
                      **{f"{SAME} {j + 1}": net(a_, j_) for j, (a_, j_) in enumerate(zip(same_apart, same_joins))}},
@@ -1674,6 +1986,25 @@ def c_made_up(X_=None, O=None):
           and "picks out positions that link" in so[1] and so[2] == "40.0% against 40.0 (30.0-50.0)%: does not hold (inside the draws' range)" and so[3] == "5 against 4 (3-4): holds (above every draw)"
           and so[4].startswith("not a separate test: 7 of the 9"))
     bad += [f"the words on made-up counts: {so}"] if not ok else []
+    # above every draw; a core that differs from the whole complex; a region with draws of its own (the like points of the core confirmed at 50%)
+    J3 = made_up_counts(apart=6, joins=1, merged=(10, 9, 7, 1), same_apart=(5, 3), same_joins=(2, 4), same_merged_=((10, 9, 6, 0), (10, 9, 9, 0)))
+    J3["network"]["confirmed new waters"][ARM] = {"n": 10, "apart": 2, "one group": 5, "joins 2+ groups": 3, "joins titratable residues": 0}
+    for j in (1, 2):
+        J3["regions"][ARM][f"{LIKE} {j}"] = {"n": 20, "comparable": 10, "on": 5, "beside": 0, "none": 5, "near_list": 5, "near_tie": 1, "away": {"n": 15, "comparable": 6, "on": 1, "beside": 0, "none": 5}}
+    got = [strict_cell(J3, "E1"), [round(like_draws(J3, ARM, k)[0], 2) for k in ("share", "near", "tie", "near_on", "away")], [round(v, 2) for v in like_draws(J3, REST)]]
+    ok = ("network more often than such points in every draw and join two or more groups less often in every draw; in the membrane-arm core they are apart less often than such points in every draw "
+          "and join two or more groups at a rate inside the draws' range" in so_text(J3)
+          and got == ["as a multiple of the points with the new waters' surroundings: 0.2 core, 0.7 rest", [50.0, 25.0, 5.0, 100.0, 16.67], [20.0, 40.0]])
+    bad += [f"the words on made-up counts with a core of its own: {so_text(J3)!r}, {got}"] if not ok else []
+    fm = [mean_rng([1, 2, 6]), mean_rng([2, 4], "{:.0f}"), rng([2, 2]), rng([1.04, 2]), n_pct(1, 4), n_pct(3, 0), w_mr([1, 2, 6]), w_rng([1.04, 2]), w_npct(1, 4), w_side(5, [1, 2]), w_side(1.5, [1, 2, 3], True)]
+    bad += [f"number formats: {fm}"] if fm != ["3.0 (1.0-6.0)", "3 (2-4)", "2.0", "1.0-2.0", "1 (25.0%)", "3", "3.0 (1.0-6.0)", "1.0-2.0", "1 (25.0%)", "above every draw", "inside the draws' range, above 1 of 3"] else []
+    rows_ = [{"rank": "1", "in_9SMI": "on", "arm_core": "1", "joins_titratable": "1", "order_score": "0.2"}, {"rank": "2", "in_9SMI": "on", "arm_core": "1", "joins_titratable": "1", "order_score": "0.9"},
+             {"rank": "3", "in_9SMI": "on", "arm_core": "0", "joins_titratable": "1", "order_score": "0.95"}, {"rank": "4", "in_9SMI": "none", "arm_core": "1", "joins_titratable": "1", "order_score": "0.99"},
+             {"rank": "5", "in_9SMI": "on", "arm_core": "1", "joins_titratable": "0", "order_score": "0.99"}]
+    refs = [{"water_9SMI": "b", "arm_core": "1", "joins_titratable": "1", "found_by_list": "0", "subunit": "ND1"}, {"water_9SMI": "a", "arm_core": "1", "joins_titratable": "1", "found_by_list": "1", "subunit": "ND4"},
+            {"water_9SMI": "c", "arm_core": "0", "joins_titratable": "1", "found_by_list": "1", "subunit": "ND1"}]
+    lk_ = [[r["rank"] for r in linking(rows_)], [r["water_9SMI"] for r in linking_ref(refs)]]
+    bad += [f"the lists of linking waters on made-up rows: {lk_}"] if lk_ != [["2", "1"], ["a", "b"]] else []
     sub = [{"subunit": f"S{k}", "arm_core": 0, "on": v} for k, v in enumerate((9, 8, 5, 5, 5, 1))] + [{"subunit": "ND1", "arm_core": 1, "on": 0}]
     core, top, rest = shown_subunits({"subunits": sub}, n=3)
     bad += [f"shown_subunits: {[s_['subunit'] for s_ in top]}"] if [s_["subunit"] for s_ in core + top + rest] != ["ND1", "S0", "S1", "S2", "S3", "S4", "S5"] or len(top) != 5 else []
@@ -1690,27 +2021,36 @@ def c_made_up(X_=None, O=None):
     Ra = {"name": np.array(["CA"] * 12), "el": np.array(["C"] * 12), "water": np.zeros(12, bool), "chain": np.array(["A"] * 12), "resid": np.array([str(k) for k in range(12)]), "xyz": ca}
     Rb = {**Ra, "xyz": cb[:11], "name": Ra["name"][:11], "el": Ra["el"][:11], "water": Ra["water"][:11], "chain": Ra["chain"][:11], "resid": Ra["resid"][:11]}
     f2 = chain_fits(Ra, Rb)["A"]
+    # the check's own carry on a made-up pair: thirty atoms turned and shifted, three of them displaced by 5 A. A point among them goes where the turn and the shift put it; a far point is not carried
+    pa = np.random.default_rng(5).normal(0, 5, (30, 3))
+    pb = pa @ rot.T + np.array([30.0, -4.0, 11.0])
+    pb[[4, 9, 20]] += np.array([0.0, 5.0, 0.0])
+    Pa = {"name": np.array(["CA"] * 30), "el": np.array(["C"] * 30), "water": np.zeros(30, bool), "chain": np.array(["A"] * 30), "resid": np.array([str(k) for k in range(30)]), "xyz": pa}
+    c3 = carry3(local_setup(Pa, {**Pa, "xyz": pb}), np.array([[0.5, 0.2, -0.3], [300.0, 0.0, 0.0]]))
+    want3 = np.array([0.5, 0.2, -0.3]) @ rot.T + np.array([30.0, -4.0, 11.0])
+    bad += [f"the check's own carry on a made-up pair: {c3.tolist()}, expected {want3.tolist()} and no fit"] if not (np.abs(c3[0] - want3).max() < 1e-6 and np.isnan(c3[1]).all()) else []
     bad += [f"moved C-alpha atoms on a made-up pair: the script {mv}, the check {[f2[k] for k in ('ca', 'unpaired', 'far')]}"] if mv != {"A": {"ca": 12, "unpaired": 1, "far": 2}} or [f2[k] for k in ("ca", "unpaired", "far")] != [12, 1, 2] else []
     return bad
 
 
 def c_others(X_, O):
-    r = subprocess.run(["git", "status", "--porcelain", "--", "."], capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(X_["a"].out)) or ".")
+    r = subprocess.run(["git", "status", "--porcelain", "--", "results_cionly"], capture_output=True, text=True, cwd=os.path.dirname(HERE))
     return [f"git: {r.stderr.strip()[:100]}"] if r.returncode else [f"changed since the last commit: {p}" for p in others_changed(r.stdout)]
 
 
 LINES = (("the sets are the 9SMI page's (counts equal results_cionly/missed)", c_sets),
-         ("rows = the published list's rows, the points computed, 9SMI's own waters; states, distances and found flags follow from them", c_rows),
+         ("rows = the published list's rows, the points computed, 9SMI's own waters; states, distances and found flags follow from them; the check's own carry agrees", c_rows),
          ("subunit, nearest residues and kind of the nearest atom of every water by plain distances; deposited waters by subunit; names read again from the header", c_subunit),
          ("links by name and distance, groups and class of every water by a second implementation; the network's size; every deposited water left out", c_network),
          ("Tables 1-3, the same-waters counts and the verdicts counted again from the two CSV files", c_tables),
          ("the two states: titles as gemmi reads them, moved C-alpha atoms by the check's own fit", c_states),
          ("Table 4 by the second implementation, every random row included", c_merged),
-         ("the random sets: drawn again, free new points, matched as the page says, every row counted by the second implementation", c_floors),
-         ("surroundings columns by plain distances", c_surr),
+         ("the random sets: drawn again, free new points, matched as the page says, every row counted by the second implementation, states by the check's own carry", c_floors),
+         ("surroundings columns of every row of waters, in every region, by plain distances", c_surr),
+         ("the page's sentences and table rows built again from where.json by the check's own arithmetic and words", c_words),
          ("viewer file = the tables, in 7R44's frame; PyMOL loads the script, chains, colours, selection and example as described", c_viewer),
          ("every file is what its own counts and rows give", c_page), ("the results folder is what the inputs give now (not stale, not edited)", c_fresh),
-         ("both views of each structure hold the file's waters", c_same_waters), ("made-up cases with known answers: both implementations, the words, the verdicts, the fit", c_made_up),
+         ("both views of each structure hold the file's waters", c_same_waters), ("made-up cases with known answers: both implementations, the words, the verdicts, the fits", c_made_up),
          ("no other results folder changed since the last commit", c_others))
 
 
@@ -1731,7 +2071,7 @@ def independent(a, D):
     wq, px, pc = R["xyz"][R["water_O"]], R["xyz"][prot], R["chain"][prot]
     wch = np.concatenate([pc[((wq[i:i + 48, None, :] - px[None]) ** 2).sum(2).argmin(1)] for i in range(0, len(wq), 48)])
     internal = np.concatenate([np.sqrt(((wq[i:i + 64, None, :] - D["internal"][None]) ** 2).sum(2)).min(1) < 1e-3 for i in range(0, len(wq), 64)])
-    return {"R": R, "Rref": Rr, "head": header2(t), "net2": Net2(R, R_LINK2, set(ND_7R44)), "px": px, "pc": pc, "pc_ref": Rr["chain"][protr], "trees": trees, "fits2": chain_fits(R, Rr),
+    return {"R": R, "Rref": Rr, "head": header2(t), "net2": Net2(R, R_LINK2, set(ND_7R44)), "px": px, "pc": pc, "pc_ref": Rr["chain"][protr], "trees": trees, "fits2": chain_fits(R, Rr), "local": local_setup(R, Rr), "local_back": local_setup(Rr, R),
             "pub": pub, "paths": (t, rf), "wch": wch, "internal2": internal}
 
 
@@ -1829,8 +2169,33 @@ CODE = (
     ("the last line of the short answer: more often said for less often", r'''"below every draw": "less often than such points in every draw"''', r'''"below every draw": "more often than such points in every draw"''',
      "c_made_up", ""),
     ("Table 2: subunits tied with the eighth left out", r'''while k < len(other) and other[k]["on"] == other[n - 1]["on"]:''', r'''while k < len(other) and other[k]["on"] > other[n - 1]["on"]:''', "c_made_up", ""),
+    ("the last line of the short answer: less often said where the confirmed waters are apart more often", r'''APART = {"above every draw": "more often than such points in every draw"''',
+     r'''APART = {"above every draw": "less often than such points in every draw"''', "c_words", "describe"),
+    ("the like points of every region taken from the whole complex", r'''t = [J["regions"][region][f"{LIKE} {j + 1}"] for j in range(J["like"]["draws"])]''',
+     r'''t = [J["regions"][ALL][f"{LIKE} {j + 1}"] for j in range(J["like"]["draws"])]''', "c_words", "describe"),
+    ("points with the new waters' surroundings carried from 0.5 A beside them", r'''"state": carried(El["xyz"][k])[0], "arm": El["arm"][k]''',
+     r'''"state": carried(El["xyz"][k] + np.array([0.5, 0.0, 0.0]))[0], "arm": El["arm"][k]''', "c_floors", "sets"),
+    ("the new waters carried from 0.5 A beside them", "    st, d = carried(xyz[i])\n", "    st, d = carried(xyz[i] + np.array([0.5, 0.0, 0.0]))\n", "c_rows", "sets"),
+    ("9SMI's waters carried back from 0.5 A beside them", r'''ok, d_own, _, out, fitted = X.carry(B, A, m_ba, B["water"])''',
+     r'''ok, d_own, _, out, fitted = X.carry(B, A, m_ba, B["water"] + np.array([0.5, 0.0, 0.0]))''', "c_rows", "sets"),
+    ("the two titles exchanged in the short answer", r'''is \"{J['titles'][J['target']]}\", {J['ref']} is \"{J['titles'][J['ref']]}\". A water''',
+     r'''is \"{J['titles'][J['ref']]}\", {J['ref']} is \"{J['titles'][J['target']]}\". A water''', "c_words", "describe"),
+    ("the share confirmed in the list's own sites taken of all comparable points", r'''near_on = lambda x: pct(x["on"] - x["away"]["on"], x["comparable"] - x["away"]["comparable"])''',
+     r'''near_on = lambda x: pct(x["on"] - x["away"]["on"], x["comparable"])''', "c_words", "describe"),
+    ("exactly 1 A taken as 0.8 to 1.2 A", r'''like[-1]["tie"] = np.abs(lt.query(El["xyz"][k])[0] - MATCH_R) <= ON_GRID - MATCH_R''',
+     r'''like[-1]["tie"] = np.abs(lt.query(El["xyz"][k])[0] - MATCH_R) <= 0.2''', "c_floors", "sets"),
+    ("the nearest atom's residue name read 3 A beside the water", r'''for ln in P["s"]["lines"]])[~P["s"]["is_water"]][P["heavy"].query(S["xyz"][new])[1]]''',
+     r'''for ln in P["s"]["lines"]])[~P["s"]["is_water"]][P["heavy"].query(S["xyz"][new] + 3.0)[1]]''', "c_subunit", "describe"),
+    ("the single ND subunits counted below the highest of the others", r'''below = [s["subunit"] for s in more if sh(s) < lo]''', r'''below = [s["subunit"] for s in more if sh(s) < hi]''', "c_words", "describe"),
+    ("Table 1: the like points of every region taken from the whole complex", r'''{mean_rng(like_draws(J, r))}% | {rng(draws(J, None, r, 'regions'))}%''',
+     r'''{mean_rng(like_draws(J, ALL))}% | {rng(draws(J, None, r, 'regions'))}%''', "c_words", "describe"),
+    ("the multiples of core and rest exchanged in the expectations table", r'''{per_floor(J, ARM, 'like'):.1f} core, {per_floor(J, REST, 'like'):.1f} rest''',
+     r'''{per_floor(J, REST, 'like'):.1f} core, {per_floor(J, ARM, 'like'):.1f} rest''', "c_words", "describe"),
+    ("the same-surroundings points' confirmed share taken of all points", r'''{ovp('on', 'comparable')}%''', r'''{ovp('on')}%''', "c_words", "describe"),
+    ("the row of the waters beside a 9SMI water holds the confirmed ones too", r'''"new waters beside a 9SMI water": (pl, st_n == 1)''', r'''"new waters beside a 9SMI water": (pl, st_n <= 1)''', "c_surr", "describe"),
+    ("9SMI-only waters: more than 1 A from a deposited water is enough", r'''only = np.flatnonzero(ok & (d_own > MIN_SEP) & internal)''', r'''only = np.flatnonzero(ok & (d_own > MATCH_R) & internal)''', "c_sets", "sets"),
 )
-INDEP = ("R", "Rref", "head", "net2", "px", "pc", "pc_ref", "trees", "fits2", "pub", "paths", "wch", "internal2")
+INDEP = ("R", "Rref", "head", "net2", "px", "pc", "pc_ref", "trees", "fits2", "local", "local_back", "pub", "paths", "wch", "internal2")
 
 
 def broken_copies(a, X_):
@@ -1912,6 +2277,15 @@ def broken_copies(a, X_):
     wx = D["P"]["wx"].copy()
     wx[0] += 0.5
     out.append(("one deposited water moved in the wire script's view", c_same_waters, {"files": F, "X": {"D": {**D, "P": {**D["P"], "wx": wx}}}}))
+    out.append(("the surroundings of the waters beside a 9SMI water changed in the membrane-arm core", c_surr, js(bump("network", "new waters beside a 9SMI water", ARM, SURR[0], by=5))))
+    out.append(("the short answer's last line says less often for more often", c_words, ed("where.md", F["where.md"].replace("network more often than such points", "network less often than such points", 1))))
+    out.append(("a count of Table 1 typed over on the page", c_words, ed("where.md", F["where.md"].replace(f"| {ARM} | ", f"| {ARM} | 9", 1))))
+    out.append(("two more points at exactly 1 A in a draw of the points with the new waters' surroundings", c_floors, js(bump("regions", ARM, f"{LIKE} 3", "near_tie", by=2))))
+    out.append(("three more same-surroundings points at exactly 1 A from a water of the list", c_floors, js(bump("same_surroundings", "overlap", 2, "exactly 1 A from a water of the list", by=3))))
+    out.append(("two more waters beside the first residue name of the nearest non-protein atoms", c_tables, js(bump("nearest_atom_not_protein", "by_residue", 0, 1, by=2))))
+    lipid = lambda rows: next(i for i, r in enumerate(rows) if not int(r["nearest_atom_is_protein"]))  # noqa: E731
+    out.append(("a water's nearest non-protein residue renamed in the table", c_subunit, ed(A, edit_csv(F[A], lipid, "nearest_atom_residue", "XXX"))))
+    out.append(("a rank added to the tiers that the printed score would put elsewhere", c_rows, js(lambda J: J["tier_by_printed_score"].append(5))))
     # the script's own rules broken
     rule = lambda S_=S, **kw: files(*describe(a, D, S_, **kw))  # noqa: E731
     out.append(("rule: links counted within 3.2 A", c_network, rule(r_link=3.2)))
@@ -1956,7 +2330,11 @@ CRITERIA = {"(1) the sets are the 9SMI page's": ("rule: 9SMI's waters moved 3 A"
             "(5) the files recount to the page": ("a confirmed water marked as not seen in 9SMI", "a number typed over on the page", "a water of the viewer file moved 1 A", "the viewer script loads the file under another name",
                                                   "a count changed and every file made again from it: the folder is not what the inputs give"),
             "(7) verdicts as written": ("the verdict of E1 turned over", "code: E5 judged by any draw in place of every draw", "code: the stricter reading of E5: above the lowest draw is enough"),
-            "(review) the same waters from both sides, the two states": ("code: every new water given the same 9SMI-only water", "the title of the target changed", "code: moved C-alpha atoms counted beyond 1 A in place of 2 A")}
+            "(review) the same waters from both sides, the two states": ("code: every new water given the same 9SMI-only water", "the title of the target changed", "code: moved C-alpha atoms counted beyond 1 A in place of 2 A"),
+            "(second review) the page's sentences, the carry by the check's own fit, every surroundings cell": (
+                "code: the last line of the short answer: less often said where the confirmed waters are apart more often", "code: the like points of every region taken from the whole complex",
+                "code: the two titles exchanged in the short answer", "code: points with the new waters' surroundings carried from 0.5 A beside them", "code: the new waters carried from 0.5 A beside them",
+                "code: 9SMI's waters carried back from 0.5 A beside them", "the surroundings of the waters beside a 9SMI water changed in the membrane-arm core")}
 NO_COPY = {"c_others": "its rule is tested on a made-up git status in the made-up cases"}
 
 
