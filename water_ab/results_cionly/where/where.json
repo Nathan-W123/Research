@@ -58,9 +58,66 @@
  },
  "nearest_atom_not_protein": {
   "new waters": 68,
-  "confirmed new waters": 9
+  "confirmed new waters": 9,
+  "by_residue": [
+   [
+    "3PE",
+    23
+   ],
+   [
+    "PC1",
+    10
+   ],
+   [
+    "LMT",
+    8
+   ],
+   [
+    "CDL",
+    6
+   ],
+   [
+    "EHZ",
+    6
+   ],
+   [
+    "FME",
+    6
+   ],
+   [
+    "NDP",
+    3
+   ],
+   [
+    "AYA",
+    1
+   ],
+   [
+    "FMN",
+    1
+   ],
+   [
+    "GTP",
+    1
+   ],
+   [
+    "I49",
+    1
+   ],
+   [
+    "K",
+    1
+   ],
+   [
+    "SF4",
+    1
+   ]
+  ]
  },
  "example_rank": 3,
+ "tier_by_printed_score": [
+  1396
+ ],
  "sets": {
   "new": 2366,
   "comparable": 2204,
@@ -111,6 +168,7 @@
     "beside": 875,
     "none": 899,
     "near_list": 899,
+    "near_tie": 71,
     "away": {
      "n": 1467,
      "comparable": 1371,
@@ -126,6 +184,7 @@
     "beside": 891,
     "none": 895,
     "near_list": 946,
+    "near_tie": 96,
     "away": {
      "n": 1420,
      "comparable": 1331,
@@ -141,6 +200,7 @@
     "beside": 916,
     "none": 874,
     "near_list": 918,
+    "near_tie": 76,
     "away": {
      "n": 1448,
      "comparable": 1342,
@@ -156,6 +216,7 @@
     "beside": 870,
     "none": 883,
     "near_list": 925,
+    "near_tie": 97,
     "away": {
      "n": 1441,
      "comparable": 1344,
@@ -171,6 +232,7 @@
     "beside": 849,
     "none": 891,
     "near_list": 956,
+    "near_tie": 77,
     "away": {
      "n": 1409,
      "comparable": 1300,
@@ -186,6 +248,7 @@
     "beside": 894,
     "none": 874,
     "near_list": 925,
+    "near_tie": 75,
     "away": {
      "n": 1441,
      "comparable": 1333,
@@ -201,6 +264,7 @@
     "beside": 874,
     "none": 875,
     "near_list": 959,
+    "near_tie": 101,
     "away": {
      "n": 1407,
      "comparable": 1299,
@@ -216,6 +280,7 @@
     "beside": 905,
     "none": 870,
     "near_list": 913,
+    "near_tie": 78,
     "away": {
      "n": 1453,
      "comparable": 1344,
@@ -231,6 +296,7 @@
     "beside": 872,
     "none": 903,
     "near_list": 927,
+    "near_tie": 86,
     "away": {
      "n": 1439,
      "comparable": 1333,
@@ -246,6 +312,7 @@
     "beside": 886,
     "none": 899,
     "near_list": 958,
+    "near_tie": 94,
     "away": {
      "n": 1408,
      "comparable": 1310,
@@ -300,6 +367,7 @@
     "beside": 336,
     "none": 335,
     "near_list": 355,
+    "near_tie": 33,
     "away": {
      "n": 564,
      "comparable": 503,
@@ -315,6 +383,7 @@
     "beside": 352,
     "none": 330,
     "near_list": 370,
+    "near_tie": 45,
     "away": {
      "n": 549,
      "comparable": 498,
@@ -330,6 +399,7 @@
     "beside": 335,
     "none": 341,
     "near_list": 374,
+    "near_tie": 28,
     "away": {
      "n": 545,
      "comparable": 490,
@@ -345,6 +415,7 @@
     "beside": 350,
     "none": 317,
     "near_list": 360,
+    "near_tie": 52,
     "away": {
      "n": 559,
      "comparable": 508,
@@ -360,6 +431,7 @@
     "beside": 307,
     "none": 342,
     "near_list": 387,
+    "near_tie": 33,
     "away": {
      "n": 532,
      "comparable": 469,
@@ -375,6 +447,7 @@
     "beside": 347,
     "none": 324,
     "near_list": 352,
+    "near_tie": 29,
     "away": {
      "n": 567,
      "comparable": 504,
@@ -390,6 +463,7 @@
     "beside": 333,
     "none": 325,
     "near_list": 381,
+    "near_tie": 49,
     "away": {
      "n": 538,
      "comparable": 477,
@@ -405,6 +479,7 @@
     "beside": 351,
     "none": 325,
     "near_list": 343,
+    "near_tie": 27,
     "away": {
      "n": 576,
      "comparable": 513,
@@ -420,6 +495,7 @@
     "beside": 321,
     "none": 341,
     "near_list": 357,
+    "near_tie": 35,
     "away": {
      "n": 562,
      "comparable": 497,
@@ -435,6 +511,7 @@
     "beside": 340,
     "none": 330,
     "near_list": 364,
+    "near_tie": 29,
     "away": {
      "n": 555,
      "comparable": 499,
@@ -489,6 +566,7 @@
     "beside": 539,
     "none": 564,
     "near_list": 544,
+    "near_tie": 38,
     "away": {
      "n": 903,
      "comparable": 868,
@@ -504,6 +582,7 @@
     "beside": 539,
     "none": 565,
     "near_list": 576,
+    "near_tie": 51,
     "away": {
      "n": 871,
      "comparable": 833,
@@ -519,6 +598,7 @@
     "beside": 581,
     "none": 533,
     "near_list": 544,
+    "near_tie": 48,
     "away": {
      "n": 903,
      "comparable": 852,
@@ -534,6 +614,7 @@
     "beside": 520,
     "none": 566,
     "near_list": 565,
+    "near_tie": 45,
     "away": {
      "n": 882,
      "comparable": 836,
@@ -549,6 +630,7 @@
     "beside": 542,
     "none": 549,
     "near_list": 569,
+    "near_tie": 44,
     "away": {
      "n": 877,
      "comparable": 831,
@@ -564,6 +646,7 @@
     "beside": 547,
     "none": 550,
     "near_list": 573,
+    "near_tie": 46,
     "away": {
      "n": 874,
      "comparable": 829,
@@ -579,6 +662,7 @@
     "beside": 541,
     "none": 550,
     "near_list": 578,
+    "near_tie": 52,
     "away": {
      "n": 869,
      "comparable": 822,
@@ -594,6 +678,7 @@
     "beside": 554,
     "none": 545,
     "near_list": 570,
+    "near_tie": 51,
     "away": {
      "n": 877,
      "comparable": 831,
@@ -609,6 +694,7 @@
     "beside": 551,
     "none": 562,
     "near_list": 570,
+    "near_tie": 51,
     "away": {
      "n": 877,
      "comparable": 836,
@@ -624,6 +710,7 @@
     "beside": 546,
     "none": 569,
     "near_list": 594,
+    "near_tie": 65,
     "away": {
      "n": 853,
      "comparable": 811,
@@ -3359,140 +3446,160 @@
     "within 1 A of a confirmed new water": 130,
     "within 1 A of a water of the list": 315,
     "comparable": 663,
-    "on": 171
+    "on": 171,
+    "exactly 1 A from a water of the list": 29
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 140,
     "within 1 A of a water of the list": 320,
     "comparable": 665,
-    "on": 198
+    "on": 198,
+    "exactly 1 A from a water of the list": 23
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 135,
     "within 1 A of a water of the list": 309,
     "comparable": 660,
-    "on": 179
+    "on": 179,
+    "exactly 1 A from a water of the list": 39
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 151,
     "within 1 A of a water of the list": 317,
     "comparable": 655,
-    "on": 203
+    "on": 203,
+    "exactly 1 A from a water of the list": 33
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 146,
     "within 1 A of a water of the list": 305,
     "comparable": 668,
-    "on": 190
+    "on": 190,
+    "exactly 1 A from a water of the list": 30
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 137,
     "within 1 A of a water of the list": 281,
     "comparable": 662,
-    "on": 196
+    "on": 196,
+    "exactly 1 A from a water of the list": 24
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 142,
     "within 1 A of a water of the list": 318,
     "comparable": 658,
-    "on": 187
+    "on": 187,
+    "exactly 1 A from a water of the list": 32
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 122,
     "within 1 A of a water of the list": 290,
     "comparable": 656,
-    "on": 182
+    "on": 182,
+    "exactly 1 A from a water of the list": 26
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 152,
     "within 1 A of a water of the list": 326,
     "comparable": 661,
-    "on": 181
+    "on": 181,
+    "exactly 1 A from a water of the list": 39
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 133,
     "within 1 A of a water of the list": 332,
     "comparable": 657,
-    "on": 164
+    "on": 164,
+    "exactly 1 A from a water of the list": 33
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 131,
     "within 1 A of a water of the list": 317,
     "comparable": 649,
-    "on": 190
+    "on": 190,
+    "exactly 1 A from a water of the list": 41
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 157,
     "within 1 A of a water of the list": 333,
     "comparable": 665,
-    "on": 187
+    "on": 187,
+    "exactly 1 A from a water of the list": 39
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 129,
     "within 1 A of a water of the list": 312,
     "comparable": 662,
-    "on": 178
+    "on": 178,
+    "exactly 1 A from a water of the list": 23
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 135,
     "within 1 A of a water of the list": 302,
     "comparable": 660,
-    "on": 192
+    "on": 192,
+    "exactly 1 A from a water of the list": 32
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 144,
     "within 1 A of a water of the list": 305,
     "comparable": 668,
-    "on": 201
+    "on": 201,
+    "exactly 1 A from a water of the list": 31
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 131,
     "within 1 A of a water of the list": 297,
     "comparable": 665,
-    "on": 183
+    "on": 183,
+    "exactly 1 A from a water of the list": 26
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 143,
     "within 1 A of a water of the list": 303,
     "comparable": 670,
-    "on": 190
+    "on": 190,
+    "exactly 1 A from a water of the list": 26
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 134,
     "within 1 A of a water of the list": 330,
     "comparable": 658,
-    "on": 183
+    "on": 183,
+    "exactly 1 A from a water of the list": 31
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 129,
     "within 1 A of a water of the list": 300,
     "comparable": 658,
-    "on": 204
+    "on": 204,
+    "exactly 1 A from a water of the list": 29
    },
    {
     "n": 704,
     "within 1 A of a confirmed new water": 147,
     "within 1 A of a water of the list": 303,
     "comparable": 659,
-    "on": 212
+    "on": 212,
+    "exactly 1 A from a water of the list": 35
    }
   ],
   "strata_of_the_confirmed": 66,
@@ -3520,6 +3627,11 @@
   ]
  },
  "settings": {
+  "tier_cutoffs": {
+   "A": 0.6382306108858984,
+   "B": 0.35278048729537304,
+   "C": 0.08951023669501623
+  },
   "link": 3.5,
   "on": 1.0,
   "beside": 2.4,

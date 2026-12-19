@@ -428,6 +428,45 @@ Most placed waters are new: no deposited water lies within 2.4 Å. The structure
 - **One pair of structures from one laboratory.** 162 of the 2,366 new waters cannot be compared and nothing is said about them. The two water models may share how waters were built, which nothing here can test.
 - **Independent review.** A reviewer recounted every number with its own code and found none wrong; with two fits of its own in place of `xstruct.py`'s, the headline was 31.6% and 31.0%, the ceiling 95.2% and 94.1%. Its findings (mislabelled evidence rows, floors not matched on evidence and room, two faults the check did not catch) are fixed and listed at the end of the page.
 
+## Where are the confirmed new waters? 7R44 by subunit
+
+`results_cionly/where` takes the waters of the section above and says where they sit in 7R44: the 704 new waters that 9SMI confirms (a 9SMI water within 1 Å) and the 1,142 cavity waters 9SMI has where 7R44's model has none. The subunit of a water is the chain of its nearest protein atom; the membrane-arm core is the seven ND subunits. Every definition is reused from the two pages before it; nothing was tuned.
+
+| | new waters | comparable | confirmed | random points with the new waters' surroundings confirmed | matched random points confirmed | confirmed with no evidence before | 9SMI-only waters | found by the list |
+|---|---|---|---|---|---|---|---|---|
+| whole complex | 2,366 | 2,204 | 704 (31.9%) | 19.6 (18.5–21.0)% | 11.2–12.1% | 249 | 1,142 | 684 (59.9%) |
+| membrane-arm core | 919 | 819 | 228 (27.8%) | 18.8 (17.3–21.1)% | 9.1–10.6% | 112 | 398 | 229 (57.5%) |
+| rest of the complex | 1,447 | 1,385 | 476 (34.4%) | 20.1 (19.0–21.0)% | 12.6–13.1% | 137 | 744 | 455 (61.2%) |
+
+The list's share confirmed as a multiple of each random floor's:
+
+| | points with the new waters' surroundings | those of them away from the list's waters | matched points |
+|---|---|---|---|
+| whole complex | 1.6 | 2.6 | 2.7 |
+| membrane-arm core | 1.5 | 2.3 | 2.8 |
+| rest of the complex | 1.7 | 2.7 | 2.7 |
+
+| ND subunit | chain | C-alpha atoms moved | deposited waters | new waters | comparable | confirmed | no evidence before | 9SMI-only waters | found by the list |
+|---|---|---|---|---|---|---|---|---|---|
+| ND1 | H | 10% | 41 | 152 | 111 | 30 (27.0%) | 15 | 68 | 31 |
+| ND2 | N | 0% | 30 | 168 | 159 | 48 (30.2%) | 21 | 81 | 46 |
+| ND3 | A | 36% | 16 | 43 | 32 | 2 (6.2%) | 1 | 8 | 4 |
+| ND4 | M | 0% | 28 | 222 | 218 | 75 (34.4%) | 35 | 115 | 75 |
+| ND4L | K | 0% | 11 | 44 | 38 | 8 (21.1%) | 5 | 14 | 8 |
+| ND5 | L | 1% | 23 | 218 | 201 | 55 (27.4%) | 29 | 82 | 50 |
+| ND6 | J | 15% | 10 | 72 | 60 | 10 (16.7%) | 6 | 30 | 15 |
+
+- **Where:** 228 of the 704 confirmed new waters (32%) lie in the membrane-arm core (the seven ND subunits): ND4 75, ND5 55, ND2 48, ND1 30, ND6 10, ND4L 8, ND3 2. The other 476 lie in the rest of the complex; the largest counts are in NDUFS1 (54), NDUFS2 (46), NDUFS3 (34), together 28% of them.
+- **Share confirmed:** 27.8% of the comparable new waters in the membrane-arm core, 34.4% in the rest. Random cavity points with the new waters' surroundings are confirmed at 18.8 (17.3–21.1)% and 20.1 (19.0–21.0)%: the list's share is 1.5 times theirs in the core and 1.7 times in the rest. 39.4 (38.0–40.5)% of those random points lie within 1 Å of a water of the list, in the same sites; the ones away from the list's waters are confirmed at 11.9 (10.0–14.7)% and 12.5 (10.9–15.1)% (2.3 and 2.7 times). Against matched points, which share only the distance to the nearest atom, the multiples are 2.8 and 2.7.
+- **Two states of the enzyme:** 7R44 is "BOVINE COMPLEX I IN THE PRESENCE OF IM1761092, ACTIVE CLASS IV (COMPOSITE MAP)", 9SMI is "REDUCED BOVINE COMPLEX I IN LIPID NANODISC, NADH-DEACTIVE". A water of one state need not exist in the other. In the ND subunits with a larger share of moved C-alpha atoms than the whole complex (2.7%), which are ND1, ND3, ND6 (16% of theirs moved or missing), 20.7% of the comparable new waters are confirmed and 24% of the new waters cannot be compared; in the other ND subunits (ND2, ND4, ND4L, ND5) 30.2% and 6%. By subunit: ND1 27.0% (30 of 111), ND3 6.2% (2 of 32), ND6 16.7% (10 of 60), against 21.1–34.4% in the other 4: 2 of the 3 lie below that range (ND3, ND6). This split was made after the results were seen and has no random floor.
+- **Waters with no evidence before:** 112 of the core's 228 confirmed waters (49%) had neither a density peak nor a water in another structure, against 137 of 476 (29%) in the rest.
+- **What they would link:** each confirmed water tested alone, held against random points with the same surroundings (20 draws: mean, lowest and highest). Apart, no link to the network: 43.9% against 38.7 (36.2–41.3)% (above every draw). Joins two or more groups: 95 of 704, 13.5% against 13.3 (10.8–16.3)% (inside the draws' range, above 11 of 20). In the membrane-arm core: apart 57.0% against 47.5 (42.5–52.6)% (above every draw); joins 15 of 228, 6.6% against 8.7 (5.7–12.7)% (inside the draws' range, above 2 of 20). 12 waters of the core would join groups that each hold a titratable residue; the page lists them.
+- **The same waters from both sides:** 653 of the 704 confirmed new waters are also the 9SMI-only waters found by the list (684), seen at 9SMI's position. Those two rows of the page's network tables are mostly the same waters, not two tests. The two positions lie within 1 Å of each other and the labels move with them: 79 of the 653 have another subunit at 9SMI's position, 26 another region, 75 another network class.
+- **So:** the confirmed waters are places where 9SMI shows a water. Tested alone against free cavity points with the same surroundings, they are apart from 7R44's network more often than such points in every draw and join two or more groups at a rate inside the draws' range; the same holds in the membrane-arm core. The page says where these waters are; it does not show that the list picks out linking positions.
+- **Written down before the run:** five expectations; 5 hold as written. E3 and E5 were written against matched points, an easy floor. Against the same-surroundings points, added after the first run: E3 43.9% against 38.7 (36.2–41.3)%: does not hold (above every draw); E5 87 against 92 (82–103): does not hold (inside the draws' range).
+- **Files.** `new_waters_7R44.csv` (2,366 new waters) and `waters_9SMI_only.csv` (1,142) give each water's subunit, nearest residues, links and network class. `7R44_where.pml` shows them in PyMOL on the deposited model. The page lists the 12 confirmed waters of the membrane-arm core that would join titratable residues, with the residues they link.
+- **Limits.** Confirmed means seen in 9SMI, one structure from the same laboratory in another state. A link is a distance between N and O atoms; the models have no hydrogens. A water's subunit and class are read at a grid point up to 1 Å from the 9SMI water: single rows are approximate.
+
 ## Reproduce
 
 ```bash
@@ -456,6 +495,7 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 | `scripts/model5.py` | The stored model: labels and networks with nothing held out, the second stage on all five, the files of `model/`, the two outside structures, its check. |
 | `scripts/predict.py` | A structure file to a water list with the stored model. |
 | `scripts/missed.py` | The new waters of 7R44 held against 9SMI, a better-resolved structure of the same enzyme; its check. |
+| `scripts/where.py` | Where those waters sit in 7R44: subunit, nearest residues, network links, viewer file; its check. |
 | `scripts/evaluate.py`, `followup.py`, `position.py`, `waterlist.py`, `waterlist2.py` | Functions the scripts above share (placement, ensemble, second-stage inputs, the older list's row builder). |
 
 `python scripts/ci_only.py selfcheck` checks the rule "nothing of the held-out structure enters training" at each step:
@@ -474,6 +514,8 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 `python scripts/model5.py check --tamper --equiv all --rebuild 7R44` covers the stored model: the stored networks give the Keras models' probabilities and were trained on all five structures; the second stage fitted again gives the stored trees node for node, and the tree walker gives scikit-learn's q on every row; for each of the five structures, `predict.py`'s steps with the networks and second stage that never saw it give its published list, water by water; the cavity grid and the 75 inputs of 7R44 built again from its PDB file equal the training features, and the same file without its water records gives the same grid and the same files for Dowser and pdb2pqr; the numbers and the page of the two outside structures are made again from the folders `predict.py` wrote. Broken copies it must reject: a changed weight, scaling value, tree threshold, branch or leaf, another vocabulary, a changed setting of `model.json`, the networks of another fold, shuffled Dowser energies, a second stage that has seen the structure, a changed row of the published list and a changed count of the outside page.
 
 `python scripts/missed.py check --tamper` covers the comparison with 9SMI: the rows used are the published rows of 7R44 and their evidence classes; the carry gives back known places on a made-up pair of structures, leaves out a region pushed out of shape and denies room to a point with an atom 1.9 Å away; the headline row, a tier, two floors and the reverse count are counted again by hand; the random points come from the whole cavity grid; the page and the numbers on file are the ones the inputs give. Broken copies it must reject: a changed count, a changed digit of the page, the grid moved, the list turned by one row, the waters of either structure moved, the map's peaks moved, the room rule switched off, random points drawn from the p ≥ 0.5 points, the pairing of the wrong direction.
+
+`python scripts/where.py check --tamper` covers the page on where those waters sit: the six set counts are those of the 9SMI page; the rows are the published list's rows of the same rank; every water's subunit, nearest residues, and the kind and residue name of its nearest atom are found again by plain distances with a second parser, and the names read again from the header; every water's links by name and distance, its groups and class, each row of the two network tables with every random draw, the surroundings columns of every row and region, and the labels at 9SMI's position are found again by a second implementation; every random set is drawn again and tested as free new cavity points with the surroundings the page names; the titles and the moved C-alpha atoms are found again with the check's own fit; the page's short answer, its tables by region, by ND subunit and of the network test, and the notes under them are built again from the stored counts with the check's own arithmetic and words; PyMOL loads the viewer script and finds the chains, colours, counts and example described. The states come from the script's carry of a point from one structure into the other; the check carries every counted point a second way, with a local fit of its own, and the two must agree (the same state for at least 97.5% of the points both can compare). Broken copies it must reject: a changed chain, residue, class, link, flag, count, verdict, title, score, position or label in a table; a number or a word typed over on the page; a count changed with every file made again from it; a moved viewer water, a missing colour line, a command behind a semicolon in a comment line of the viewer script; seven rules of the script broken (links at 3.2 Å, two subunit names exchanged, every chain counted as core, the wrong set added together, random points matched on less or drawn from the wrong pool, 9SMI's waters moved); and one-line changes of the script's own code (among them the carry started 0.5 Å beside the point, a wrong word in the short answer, the two titles exchanged), each run through the script and checked on its own output.
 
 Each check is also run on a broken copy that it must reject (a network held against another fold's training set, weights of another fold, a second stage that has seen the held-out structure, for 8OM1 and for 6YJ4; the 75-input list's inputs and second stage, which do change when the energies are shuffled).
 

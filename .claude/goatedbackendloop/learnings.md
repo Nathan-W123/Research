@@ -1,5 +1,5 @@
 # goatedbackendloop learning reference
-Sessions: 0 · Last consolidated: 2026-12-18
+Sessions: 1 · Last consolidated: 2026-12-18
 ## Stated preferences
 - Keep explanations short and concise; give all relevant data as simply as possible · scope: all projects · stated 2026-12-15
 - Use tables and graphs when applicable; avoid flowcharts, seating charts and org charts · scope: all projects · stated 2026-12-15

@@ -32,119 +32,43 @@
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
-- D-02 --governs--> C:negatives · 2026-12-16
-- D-04 --governs--> C:train · 2026-12-16
-- L-04 --applies-to--> C:report · 2026-12-16
-- D-07 --governs--> C:xstruct · 2026-12-16
+- D-02, D-14 --governs--> C:negatives · 2026-12-16
+- D-04, D-29 --governs--> C:train · 2026-12-17
+- L-04, L-06 --applies-to--> C:report · 2026-12-16
+- D-07, D-08 --governs--> C:xstruct · 2026-12-16
 - C:xstruct --depends-on--> C:placement · 2026-12-16
-- C:report --depends-on--> C:xstruct · 2026-12-16
-- D-08 --governs--> C:xstruct · 2026-12-16
+- C:report --depends-on--> C:xstruct, C:mapcheck, C:position, C:cionly, C:earlier, C:independent, C:boost, C:names, C:sitefiles, C:model5, C:missed · 2026-12-18
 - L-06 --applies-to--> C:xstruct · 2026-12-16
-- L-06 --applies-to--> C:report · 2026-12-16
 - C:mapcheck --depends-on--> C:xstruct · 2026-12-16
 - D-10 --governs--> C:mapcheck · 2026-12-16
-- L-11 --applies-to--> C:mapcheck · 2026-12-16
-- L-09 --applies-to--> C:mapcheck · 2026-12-16
-- L-06 --applies-to--> C:mapcheck · 2026-12-16
-- C:report --depends-on--> C:mapcheck · 2026-12-16
-- D-14 --governs--> C:negatives · 2026-12-16
-- C:position --depends-on--> C:placement · 2026-12-16
-- C:position --depends-on--> C:xstruct · 2026-12-16
-- C:report --depends-on--> C:position · 2026-12-16
+- L-06, L-09, L-11 --applies-to--> C:mapcheck · 2026-12-16
+- C:position --depends-on--> C:placement, C:xstruct · 2026-12-16
 - D-16 --governs--> C:position · 2026-12-16
-- L-03 --applies-to--> C:position · 2026-12-16
-- L-15 --applies-to--> C:position · 2026-12-16
-- L-13 --applies-to--> C:position · 2026-12-16
-- D-29 --governs--> C:train · 2026-12-17
-- C:cionly --depends-on--> C:train · 2026-12-17
-- C:cionly --depends-on--> C:xstruct · 2026-12-17
-- C:cionly --depends-on--> C:mapcheck · 2026-12-17
-- C:cionly --depends-on--> C:position · 2026-12-17
-- C:cionly --depends-on--> C:negatives · 2026-12-17
-- C:report --depends-on--> C:cionly · 2026-12-17
-- D-29 --governs--> C:cionly · 2026-12-17
-- D-30 --governs--> C:cionly · 2026-12-17
-- D-32 --governs--> C:cionly · 2026-12-17
-- D-33 --governs--> C:cionly · 2026-12-17
-- D-31 --governs--> C:report · 2026-12-17
-- D-34 --governs--> C:report · 2026-12-17
-- L-11 --applies-to--> C:cionly · 2026-12-17
-- L-16 --applies-to--> C:cionly · 2026-12-17
-- L-06 --applies-to--> C:cionly · 2026-12-17
-- C:papertest --depends-on--> C:features · 2026-12-17
-- C:papertest --depends-on--> C:train · 2026-12-17
-- C:papertest --depends-on--> C:position · 2026-12-17
+- L-03, L-13, L-15 --applies-to--> C:position · 2026-12-16
+- C:cionly --depends-on--> C:train, C:xstruct, C:mapcheck, C:position, C:negatives · 2026-12-17
+- D-29, D-30, D-32, D-33 --governs--> C:cionly · 2026-12-17
+- D-31, D-34 --governs--> C:report · 2026-12-17
+- L-06, L-11, L-16 --applies-to--> C:cionly · 2026-12-17
+- C:papertest --depends-on--> C:features, C:train, C:position · 2026-12-17
 - C:energyinput --depends-on--> C:cionly · 2026-12-17
 - L-24 --applies-to--> C:papertest · 2026-12-17
 - L-24 --applies-to--> C:energyinput · 2026-12-17
-- C:earlier --depends-on--> C:position · 2026-12-16
-- C:earlier --depends-on--> C:mapcheck · 2026-12-16
-- C:earlier --depends-on--> C:xstruct · 2026-12-16
-- C:report --depends-on--> C:earlier · 2026-12-16
-- C:independent --depends-on--> C:cionly · 2026-12-18
-- C:independent --depends-on--> C:energyinput · 2026-12-18
-- C:report --depends-on--> C:independent · 2026-12-18
-- D-35 --governs--> C:independent · 2026-12-18
-- D-36 --governs--> C:independent · 2026-12-18
-- L-16 --applies-to--> C:independent · 2026-12-18
-- L-22 --applies-to--> C:independent · 2026-12-18
-- L-24 --applies-to--> C:independent · 2026-12-18
-- C:boost --depends-on--> C:cionly · 2026-12-18
-- C:boost --depends-on--> C:energyinput · 2026-12-18
-- C:boost --depends-on--> C:independent · 2026-12-18
-- C:report --depends-on--> C:boost · 2026-12-18
-- D-37 --governs--> C:boost · 2026-12-18
-- D-38 --governs--> C:boost · 2026-12-18
-- L-25 --applies-to--> C:boost · 2026-12-18
-- L-26 --applies-to--> C:boost · 2026-12-18
-- L-16 --applies-to--> C:boost · 2026-12-18
-- L-11 --applies-to--> C:boost · 2026-12-18
-- L-02 --applies-to--> C:boost · 2026-12-18
-- C:names --depends-on--> C:train · 2026-12-18
-- C:names --depends-on--> C:cionly · 2026-12-18
-- C:names --depends-on--> C:boost · 2026-12-18
-- C:report --depends-on--> C:names · 2026-12-18
-- D-39 --governs--> C:names · 2026-12-18
-- D-40 --governs--> C:names · 2026-12-18
-- L-01 --applies-to--> C:names · 2026-12-18
-- L-22 --applies-to--> C:names · 2026-12-18
-- L-25 --applies-to--> C:names · 2026-12-18
-- L-26 --applies-to--> C:names · 2026-12-18
-- D-43 --governs--> C:sitefiles · 2026-12-18
-- C:sitefiles --depends-on--> C:cionly · 2026-12-18
-- C:sitefiles --depends-on--> C:earlier · 2026-12-18
-- C:sitefiles --depends-on--> C:xstruct · 2026-12-18
-- C:sitefiles --depends-on--> C:mapcheck · 2026-12-18
-- C:report --depends-on--> C:sitefiles · 2026-12-18
-- D-41 --governs--> C:sitefiles · 2026-12-18
-- D-42 --governs--> C:sitefiles · 2026-12-18
-- D-34 --governs--> C:sitefiles · 2026-12-18
-- L-01 --applies-to--> C:sitefiles · 2026-12-18
-- L-11 --applies-to--> C:sitefiles · 2026-12-18
-- L-16 --applies-to--> C:sitefiles · 2026-12-18
-- L-23 --applies-to--> C:sitefiles · 2026-12-18
-- L-25 --applies-to--> C:sitefiles · 2026-12-18
-- C:model5 --depends-on--> C:cionly · 2026-12-18
-- C:model5 --depends-on--> C:features · 2026-12-18
-- C:model5 --depends-on--> C:train · 2026-12-18
-- C:model5 --depends-on--> C:position · 2026-12-18
-- C:model5 --depends-on--> C:placement · 2026-12-18
-- C:report --depends-on--> C:model5 · 2026-12-18
-- D-44 --governs--> C:model5 · 2026-12-18
-- D-45 --governs--> C:model5 · 2026-12-18
-- D-46 --governs--> C:model5 · 2026-12-18
-- L-10 --applies-to--> C:model5 · 2026-12-18
-- L-11 --applies-to--> C:model5 · 2026-12-18
-- L-16 --applies-to--> C:model5 · 2026-12-18
-- L-18 --applies-to--> C:model5 · 2026-12-18
-- L-22 --applies-to--> C:model5 · 2026-12-18
-- L-25 --applies-to--> C:model5 · 2026-12-18
-- C:missed --depends-on--> C:xstruct · 2026-12-18
-- C:missed --depends-on--> C:cionly · 2026-12-18
-- C:missed --depends-on--> C:model5 · 2026-12-18
-- C:report --depends-on--> C:missed · 2026-12-18
-- D-48 --governs--> C:missed · 2026-12-18
-- D-49 --governs--> C:missed · 2026-12-18
-- L-11 --applies-to--> C:missed · 2026-12-18
-- L-16 --applies-to--> C:missed · 2026-12-18
-- L-22 --applies-to--> C:missed · 2026-12-18
+- C:earlier --depends-on--> C:position, C:mapcheck, C:xstruct · 2026-12-16
+- C:independent --depends-on--> C:cionly, C:energyinput · 2026-12-18
+- D-35, D-36 --governs--> C:independent · 2026-12-18
+- L-16, L-22, L-24 --applies-to--> C:independent · 2026-12-18
+- C:boost --depends-on--> C:cionly, C:energyinput, C:independent · 2026-12-18
+- D-37, D-38 --governs--> C:boost · 2026-12-18
+- L-02, L-11, L-16, L-25, L-26 --applies-to--> C:boost · 2026-12-18
+- C:names --depends-on--> C:train, C:cionly, C:boost · 2026-12-18
+- D-39, D-40 --governs--> C:names · 2026-12-18
+- L-01, L-22, L-25, L-26 --applies-to--> C:names · 2026-12-18
+- D-34, D-41, D-42, D-43 --governs--> C:sitefiles · 2026-12-18
+- C:sitefiles --depends-on--> C:cionly, C:earlier, C:xstruct, C:mapcheck · 2026-12-18
+- L-01, L-11, L-16, L-23, L-25 --applies-to--> C:sitefiles · 2026-12-18
+- C:model5 --depends-on--> C:cionly, C:features, C:train, C:position, C:placement · 2026-12-18
+- D-44, D-45, D-46 --governs--> C:model5 · 2026-12-18
+- L-10, L-11, L-16, L-18, L-22, L-25 --applies-to--> C:model5 · 2026-12-18
+- C:missed --depends-on--> C:xstruct, C:cionly, C:model5 · 2026-12-18
+- D-48, D-49 --governs--> C:missed · 2026-12-18
+- L-11, L-16, L-22 --applies-to--> C:missed · 2026-12-18
