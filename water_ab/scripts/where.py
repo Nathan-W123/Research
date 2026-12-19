@@ -2040,7 +2040,7 @@ def c_others(X_, O):
 
 LINES = (("the sets are the 9SMI page's (counts equal results_cionly/missed)", c_sets),
          ("rows = the published list's rows, the points computed, 9SMI's own waters; states, distances and found flags follow from them; the check's own carry agrees", c_rows),
-         ("subunit, nearest residues and kind of the nearest atom of every water by plain distances; deposited waters by subunit; names read again from the header", c_subunit),
+         ("subunit, nearest residues, kind and residue name of the nearest atom of every water by plain distances; deposited waters by subunit; names read again from the header", c_subunit),
          ("links by name and distance, groups and class of every water by a second implementation; the network's size; every deposited water left out", c_network),
          ("Tables 1-3, the same-waters counts and the verdicts counted again from the two CSV files", c_tables),
          ("the two states: titles as gemmi reads them, moved C-alpha atoms by the check's own fit", c_states),
