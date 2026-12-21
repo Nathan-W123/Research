@@ -1,0 +1,56 @@
+Printed numbers of the checks of the energy-hiding experiment (input codes Bx50, Bx80; scripts/train.py, scripts/ci_only.py).
+
+check 1. B, ci_only, 7R44, seed 1029 trained again with the unmodified train.py (commit f26ab4b) against data/runs_cionly_v2/ci_only/7R44/B_h4_s1029.npz: max |p difference| 0.0 over 1299 test points; loss curves identical: True (82 epochs)
+check 2. the same network through the new code path at rate 0 (code Bx0): max |p difference| against the stored network 0.0, against the network of check 1 0.0; loss curves identical: True ; recorded hide_rate 0.0, hidden rows 0 of 11928 training and 0 of 1512 validation rows
+         code B with the modified train.py: max |p difference| against the stored network 0.0; the same fields in its file as in the stored one: True
+         arrays handed to fit, B against Bx0: identical True (11928, 75) (1512, 75)
+
+check 3. one Bx50 network (ci_only, 7R44, seed 1029) trained again with --dump-fit: the arrays handed to fit against those of code B
+the network of the main run and the one trained again with the dump: max |p difference| 0.0 ; masks equal: True
+recorded in the main run's file: hide_rate 0.5 n_hidden_train 5964 of n_train 11928 ; n_hidden_val 756 of n_val 1512
+same rows and scaling as the stored B network: n_train 11928 n_val 1512 mu equal True sd equal True
+Xtr: rows 11928; scaled energy input exactly 0 in 5964 rows (50.00%), in B's array 0 rows; rows with 0 are the recorded hidden rows: True ; other 74 inputs identical to B's in every row: True (hidden rows: True); energy input of the rows not hidden identical to B's: True ; energy of the hidden rows in B's array: mean 0.002, sd 1.003, min -1.70, max 1.59
+Xva: rows 1512; scaled energy input exactly 0 in 756 rows (50.00%), in B's array 0 rows; rows with 0 are the recorded hidden rows: True ; other 74 inputs identical to B's in every row: True (hidden rows: True); energy input of the rows not hidden identical to B's: True ; energy of the hidden rows in B's array: mean -0.092, sd 1.008, min -1.80, max 1.59
+p of this Bx50 network against the stored B network (same fold, seed): max |difference| 0.7711901217699051 (the networks differ, as they should)
+generator seeds ci_only 7R44 : blocks 3812889980 hiding 2392323498
+generator seeds ci_pair 8OM1_7O71 : blocks 2345238263 hiding 77540277
+
+check 4. Bx50 8OM1: energy columns missing in 196142 of 392285 training rows (50.00%); in 0 of the 107714 rows of 8OM1 itself; q finite for every row of 8OM1: True
+check 4. Bx50 7O71: energy columns missing in 209028 of 418057 training rows (50.00%); in 0 of the 113298 rows of 7O71 itself; q finite for every row of 7O71: True
+check 4. Bx50 7R44: energy columns missing in 215770 of 431539 training rows (50.00%); in 0 of the 103860 rows of 7R44 itself; q finite for every row of 7R44: True
+check 4. Bx50 7ZMB: energy columns missing in 211216 of 422432 training rows (50.00%); in 0 of the 106705 rows of 7ZMB itself; q finite for every row of 7ZMB: True
+check 4. Bx50 6YJ4: energy columns missing in 208013 of 416026 training rows (50.00%); in 0 of the 108390 rows of 6YJ4 itself; q finite for every row of 6YJ4: True
+check 4. Bx80 8OM1: energy columns missing in 321577 of 401971 training rows (80.00%); in 0 of the 112804 rows of 8OM1 itself; q finite for every row of 8OM1: True
+check 4. Bx80 7O71: energy columns missing in 344571 of 430714 training rows (80.00%); in 0 of the 117296 rows of 7O71 itself; q finite for every row of 7O71: True
+check 4. Bx80 7R44: energy columns missing in 353918 of 442398 training rows (80.00%); in 0 of the 105049 rows of 7R44 itself; q finite for every row of 7R44: True
+check 4. Bx80 7ZMB: energy columns missing in 346026 of 432532 training rows (80.00%); in 0 of the 109704 rows of 7ZMB itself; q finite for every row of 7ZMB: True
+check 4. Bx80 6YJ4: energy columns missing in 342134 of 427668 training rows (80.00%); in 0 of the 111314 rows of 6YJ4 itself; q finite for every row of 6YJ4: True
+         lines printed by ci_only.py stage2 (its own assert: the missing cells are exactly the four energy columns of the masked training rows):
+         8OM1: Dowser-energy columns [70, 94, 95, 96] missing in 196142 of 392285 training rows (50.0%), 181943 of the 363755 rows of target rest (50.0%); in 0 of the 107714 rows of 8OM1
+         7O71: Dowser-energy columns [70, 94, 95, 96] missing in 209028 of 418057 training rows (50.0%), 191497 of the 383023 rows of target rest (50.0%); in 0 of the 113298 rows of 7O71
+         7R44: Dowser-energy columns [70, 94, 95, 96] missing in 215770 of 431539 training rows (50.0%), 197201 of the 394217 rows of target rest (50.0%); in 0 of the 103860 rows of 7R44
+         7ZMB: Dowser-energy columns [70, 94, 95, 96] missing in 211216 of 422432 training rows (50.0%), 193213 of the 386210 rows of target rest (50.0%); in 0 of the 106705 rows of 7ZMB
+         6YJ4: Dowser-energy columns [70, 94, 95, 96] missing in 208013 of 416026 training rows (50.0%), 189681 of the 378903 rows of target rest (50.1%); in 0 of the 108390 rows of 6YJ4
+         8OM1: Dowser-energy columns [70, 94, 95, 96] missing in 321577 of 401971 training rows (80.0%), 298513 of the 373101 rows of target rest (80.0%); in 0 of the 112804 rows of 8OM1
+         7O71: Dowser-energy columns [70, 94, 95, 96] missing in 344571 of 430714 training rows (80.0%), 316090 of the 395018 rows of target rest (80.0%); in 0 of the 117296 rows of 7O71
+         7R44: Dowser-energy columns [70, 94, 95, 96] missing in 353918 of 442398 training rows (80.0%), 323632 of the 404466 rows of target rest (80.0%); in 0 of the 105049 rows of 7R44
+         7ZMB: Dowser-energy columns [70, 94, 95, 96] missing in 346026 of 432532 training rows (80.0%), 316836 of the 395976 rows of target rest (80.0%); in 0 of the 109704 rows of 7ZMB
+         6YJ4: Dowser-energy columns [70, 94, 95, 96] missing in 342134 of 427668 training rows (80.0%), 312022 of the 389911 rows of target rest (80.0%); in 0 of the 111314 rows of 6YJ4
+         recorded in the network files:
+         Bx50 ci_only: 25 networks, recorded hide_rate [0.5]; share of training rows hidden 0.4999 to 0.5000, of validation rows 0.4996 to 0.5005; training rows, validation rows, input means and spreads equal to the stored B network of the same fold and seed: True (25 compared)
+         Bx50 ci_pair: 50 networks, recorded hide_rate [0.5]; share of training rows hidden 0.4999 to 0.5001, of validation rows 0.4991 to 0.5009; training rows, validation rows, input means and spreads equal to the stored B network of the same fold and seed: True (50 compared)
+         Bx80 ci_only: 25 networks, recorded hide_rate [0.8]; share of training rows hidden 0.8000 to 0.8000, of validation rows 0.7996 to 0.8004; training rows, validation rows, input means and spreads equal to the stored B network of the same fold and seed: True (25 compared)
+         Bx80 ci_pair: 50 networks, recorded hide_rate [0.8]; share of training rows hidden 0.7999 to 0.8001, of validation rows 0.7992 to 0.8006; training rows, validation rows, input means and spreads equal to the stored B network of the same fold and seed: True (50 compared)
+
+check 5. last line of energy_soft.py: reference rows against the stored comparison: the same counts
+
+score command, code B, modified ci_only.py, into a scratch folder: v2 B h4: 5 structure x fold sets scored (forward pass within 7.7e-07 of the saved predictions)
+         against data/cionly/scores/v2_B_h4.npz: same keys True ; arrays identical True
+
+forward pass of the stored weights against the saved predictions (ci_only.py score):
+         v2 Bx50 h4: 5 structure x fold sets scored (forward pass within 1.7e-06 of the saved predictions)
+         v2pair Bx50 h4: 20 structure x fold sets scored (forward pass within 1.9e-06 of the saved predictions)
+         v2 Bx50h h4: 5 structure x fold sets scored (forward pass within 1.7e-06 of the saved predictions)
+         v2 Bx80 h4: 5 structure x fold sets scored (forward pass within 1.5e-06 of the saved predictions)
+         v2pair Bx80 h4: 20 structure x fold sets scored (forward pass within 2.1e-06 of the saved predictions)
+         v2 Bx80h h4: 5 structure x fold sets scored (forward pass within 1.5e-06 of the saved predictions)

@@ -104,6 +104,13 @@ def make_folds(pid, split_seed=0, n_folds=5):
 
 
 PHYS = "epdab"  # columns of phys: Dowser energy, electrostatic potential, H-bond donors, H-bond acceptors, buriedness
+HIDE = "Bx"  # input codes "Bx<percent>" (Bx50): the 75 inputs of B; in training, Dowser energy is hidden in that share of the rows (run_job)
+
+
+def hide_rate(which):
+    """share of a network's training and validation rows whose Dowser-energy input is hidden; None for every code that is not "Bx<percent>".
+    A trailing "h" (Bx50h) names scores of the same networks with the energy hidden at test time too (ci_only.py score --hide-energy)"""
+    return int(which[len(HIDE):].rstrip("h")) / 100.0 if which.startswith(HIDE) else None
 
 
 # The 70 inputs hold, for each of the 10 nearest atoms, 4 numbers for its names (cos and sin of the atom name's number in the vocabulary, sin and cos of
@@ -162,10 +169,11 @@ def inputs(X, phys, which):
     """A = the 70 descriptor inputs; B = A + all five physics inputs; "A" + letters of PHYS = A + those physics inputs
     (Ae: + Dowser energy only; Apdab: every physics input except Dowser energy).
     Ag = only the 30 distance and angle numbers of the 70; An = only the 40 name numbers.
-    "O" + letters of PHYS = the information of the 70 inputs with the names as one 0 / 1 input per name (610 inputs), + those physics inputs"""
+    "O" + letters of PHYS = the information of the 70 inputs with the names as one 0 / 1 input per name (610 inputs), + those physics inputs.
+    "Bx" + percent (Bx50) = the 75 inputs of B; Dowser energy is hidden in that share of a network's training rows (hide_rate, run_job)"""
     if which == "A":
         return X
-    if which == "B":
+    if which == "B" or which.startswith(HIDE):  # "Bx" codes read the same 75 columns as B
         return np.concatenate([X, phys], axis=1)
     if which in ("Ag", "An"):
         name = (np.arange(X.shape[1]) % PER_ATOM) < N_NAME
@@ -231,9 +239,21 @@ def run_job(job):
     mu, sd = scaling(Zt[tr], which)
     f = lambda Z_, m: ((Z_[m] - mu) / sd).astype(np.float32)  # noqa: E731
     onehot = lambda y_, m: np.stack([y_[m] == 1, y_[m] == 0], 1).astype(np.float32)  # [1,0] = water  # noqa: E731
+    Xtr, Xva, hid = f(Zt, tr), f(Zt, va), {}
+    if hide_rate(which) is not None:  # "Bx" codes: Dowser energy set to its training mean (0 after scaling) in a random share of the training rows
+        hrng = np.random.default_rng([seed, zlib.crc32(f"hide{split}{fold}".encode())])  # and of the validation rows; a generator of its own, so no other draw moves
+        for name, Xs in (("train", Xtr), ("val", Xva)):
+            h = np.zeros(len(Xs), bool)
+            h[hrng.choice(len(Xs), int(round(hide_rate(which) * len(Xs))), replace=False)] = True
+            Xs[h, X.shape[1] + PHYS.index("e")] = 0.0
+            hid.update({f"hidden_{name}": h, f"n_hidden_{name}": int(h.sum())})
+        hid["hide_rate"] = hide_rate(which)
+    if a.dump_fit:  # the arrays handed to fit, as they are (a check of the hiding; not used by any step)
+        os.makedirs(a.dump_fit, exist_ok=True)
+        np.savez_compressed(os.path.join(a.dump_fit, f"{split}_{fold}_{which}_{arch}_s{seed}_fit.npz"), Xtr=Xtr, Xva=Xva)
     model = build(Z.shape[1], ARCHS[arch])
     es = keras.callbacks.EarlyStopping(monitor="val_loss", patience=a.patience, restore_best_weights=True)
-    hist = model.fit(f(Zt, tr), onehot(y_t, tr), validation_data=(f(Zt, va), onehot(y_t, va)), epochs=a.epochs,
+    hist = model.fit(Xtr, onehot(y_t, tr), validation_data=(Xva, onehot(y_t, va)), epochs=a.epochs,
                      batch_size=32, shuffle=True, callbacks=[es], verbose=0)
     p = model.predict(f(Z, te), batch_size=4096, verbose=0)[:, 0] if te.any() else np.zeros(0, np.float32)  # ci_all has no test point
     os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -241,7 +261,7 @@ def run_job(job):
     np.savez_compressed(out + ".npz", p=p.astype(np.float32), y=y[te], pid=pid[te], mu=mu, sd=sd,
                         loss=np.array(hist.history["loss"]), val_loss=np.array(hist.history["val_loss"]),
                         val_ids=np.array(sorted(val_ids)), n_train=int(tr.sum()), n_val=int(va.sum()),
-                        train_pids=np.array(sorted(set(pid_t[tr]))))
+                        train_pids=np.array(sorted(set(pid_t[tr]))), **hid)
     return out, f"epochs={len(hist.history['loss'])} best_val={min(hist.history['val_loss']):.4f}"
 
 
@@ -260,6 +280,7 @@ if __name__ == "__main__":
     ap.add_argument("--epochs", type=int, default=150)
     ap.add_argument("--patience", type=int, default=15)
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--dump-fit", default=None, help="folder: also store the scaled training and validation arrays handed to fit (a check; large for many networks)")
     a = ap.parse_args()
 
     pid, X, phys, y = load_points(a.features)

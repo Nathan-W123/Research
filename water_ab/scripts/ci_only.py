@@ -45,7 +45,7 @@ import mapcheck as MC  # noqa: E402
 import xstruct as XS  # noqa: E402
 from evaluate import MATCH_R, nms_accept  # noqa: E402
 from followup import MIN_SEP, ens_p, greedy, margin, sig  # noqa: E402
-from train import ARCHS, CI_IDS, PHYS, SEEDS, block_validation, inputs, load_points, load_xyz, scaling  # noqa: E402
+from train import ARCHS, CI_IDS, PHYS, SEEDS, block_validation, hide_rate, inputs, load_points, load_xyz, scaling  # noqa: E402
 
 N_POOL = 60000   # isolated cavity points per structure behind the chance levels (as mapcheck.py)
 T_MIN = 0.05     # placed lists are kept down to this probability, so that two lists can be cut to the same length
@@ -250,22 +250,27 @@ def cmd_score(a):
         for tag in a.archs:
             arch, seeds = arch_seeds(tag)
             out, worst = {}, 0.0
+            assert not a.hide_energy or hide_rate(which) is not None, "--hide-energy is for the networks trained with the energy hidden at random (Bx codes)"
             for f in folds:
                 mods = [model(a.runs, a.split, f["fold"], which, arch, seed) for seed in seeds]
                 for pid in f["test"]:
                     assert pid not in f["train"]
                     c = np.load(os.path.join(a.features, f"{pid}_candidates.npz"))
                     Z, M = inputs(c["X"], c["phys"], which), []
+                    Zh = Z.copy() if a.hide_energy else Z
                     tp = np.load(os.path.join(a.features, f"{pid}_points.npz"))
                     Zp = inputs(tp["X"], tp["phys"], which)
                     for d, W in mods:
                         assert not set(d["train_pids"]) & set(f["test"]) and set(d["train_pids"]) <= set(f["train"])  # leak rule, from what the training run recorded
                         worst = max(worst, float(np.abs(sig(margin(Zp, d["mu"], d["sd"], W)) - d["p"][d["pid"] == pid]).max()))  # this forward pass against the saved Keras one
-                        M.append(margin(Z, d["mu"], d["sd"], W))
+                        if a.hide_energy:  # the energy input at the network's own stored mean: 0 after scaling, as in the hidden rows of its training
+                            Zh[:, c["X"].shape[1] + PHYS.index("e")] = d["mu"][c["X"].shape[1] + PHYS.index("e")]
+                        M.append(margin(Zh, d["mu"], d["sd"], W))
                     out[pid if len(f["test"]) == 1 else f"{pid}@{f['fold']}"] = np.stack(M).astype(np.float32)
             assert worst < 1e-4, worst
-            np.savez(os.path.join(a.work, "scores", f"{a.name}_{which}_{tag}.npz"), **out)
-            print(f"{a.name} {which} {tag}: {len(out)} structure x fold sets scored (forward pass within {worst:.1e} of the saved predictions)", flush=True)
+            code = which + ("h" if a.hide_energy else "")
+            np.savez(os.path.join(a.work, "scores", f"{a.name}_{code}_{tag}.npz"), **out)
+            print(f"{a.name} {code} {tag}: {len(out)} structure x fold sets scored (forward pass within {worst:.1e} of the saved predictions)", flush=True)
 
 
 def placed_list(xyz, p):
@@ -291,11 +296,27 @@ def fold_waters(a, held, s):
 def stage2_keep(PO, which):
     """columns of the second stage's inputs that a first stage with the input code `which` may use: its own inputs, the field of its scores,
     and the Dowser-energy columns of the field only if Dowser energy is among its inputs"""
-    phys = list(range(len(PHYS))) if which == "B" else [PHYS.index(ch) for ch in which[1:]]
+    phys = list(range(len(PHYS))) if which == "B" or hide_rate(which) is not None else [PHYS.index(ch) for ch in which[1:]]
     has_e = PHYS.index("e") in phys
     n_x = PO.N_X - len(PHYS)
     assert len(PO.FIELD_NAMES) == PO.N_OWN + PO.N_FIELD
     return np.array(list(range(n_x)) + [n_x + k for k in phys] + [n_x + len(PHYS) + k for k, name in enumerate(PO.FIELD_NAMES) if has_e or not name.startswith(("E_", "share_lower_E"))])
+
+
+def stage2_hide(PO, X, XT, which, T):
+    """second stage of a "Bx" first stage, in place: every Dowser-energy column (the point's own energy input and the energy columns of the field) set to
+    missing in a random share (the share of the code) of the training rows, by a generator fixed by the held-out structure T; gradient boosting takes
+    missing values as they are. The rows of T keep the energy, unless the code ends in "h" (energy hidden at test time): then all of them lose it.
+    Returns the mask of the training rows changed and the columns"""
+    keep, e_in = stage2_keep(PO, which), PO.N_X - len(PHYS) + PHYS.index("e")
+    cols = np.flatnonzero((keep == e_in) | np.isin(keep, [PO.N_X + k for k, name in enumerate(PO.FIELD_NAMES) if name.startswith(("E_", "share_lower_E"))]))
+    assert len(cols) == 4 and not np.isnan(X).any() and not np.isnan(XT).any()
+    hid = np.zeros(len(X), bool)
+    hid[np.random.default_rng(zlib.crc32(f"stage2 hide {T}".encode())).choice(len(X), int(round(hide_rate(which) * len(X))), replace=False)] = True
+    X[np.ix_(np.flatnonzero(hid), cols)] = np.nan
+    if which.endswith("h"):
+        XT[:, cols] = np.nan
+    return hid, cols
 
 
 def stage2_inputs(PO, P, m, pool, which="B"):
@@ -365,6 +386,15 @@ def cmd_stage2(a):
     out = {t: {} for t in a.targets}
     for T in CI_IDS:
         X, lab, pool, XT, p = stage2_data(a, PO, E, outer, nested, T, which=a.first)
+        if hide_rate(a.first) is not None:
+            hid, cols = stage2_hide(PO, X, XT, a.first, T)
+            used = (lab == 1) | (lab == 0) | (lab == 2)  # the rows a fit with target "rest" uses
+            nan_tr, nan_te = np.isnan(X[:, cols]).all(1), np.isnan(XT[:, cols]).any(1)
+            assert np.array_equal(nan_tr, hid) and np.isnan(X).sum() == len(cols) * hid.sum() and np.isnan(XT).sum() == len(cols) * nan_te.sum()
+            print(f"{T}: Dowser-energy columns {cols.tolist()} missing in {int(hid.sum())} of {len(X)} training rows ({100 * hid.mean():.1f}%), "
+                  f"{int((hid & used).sum())} of the {int(used.sum())} rows of target rest ({100 * hid[used].mean():.1f}%); in {int(nan_te.sum())} of the {len(XT)} rows of {T}", flush=True)
+            for target in a.targets:
+                out[target].update({f"{T}|hidden_train_rows": int(hid.sum()), f"{T}|train_rows": len(X), f"{T}|hidden_test_rows": int(nan_te.sum())})
         for target in a.targets:
             q, acc, sc, n_rows, n_wat = stage2_fit(E.cand[T]["xyz"], X, lab, pool, XT, p, target, range(a.seed0, a.seed0 + a.refits), a.shuffle)
             out[target].update({f"{T}|i": acc, f"{T}|s": sc, f"{T}|pool": pool, f"{T}|q": q.astype(np.float32)})
@@ -1150,7 +1180,8 @@ if __name__ == "__main__":
     ap.add_argument("cmd", choices=["evidence", "build", "score", "stage2", "tally", "waters", "report", "readme", "selfcheck"])
     ap.add_argument("--out", default="results_cionly")
     ap.add_argument("--list", default="scores:v2_B_h4", help="waters: the placed list written out")
-    ap.add_argument("--first", default="B", help="stage2, waters: input code of the first stage (B = all 75 inputs; Apdab = no Dowser energy, and then none in the second stage either)")
+    ap.add_argument("--first", default="B", help="stage2, waters: input code of the first stage (B = all 75 inputs; Apdab = no Dowser energy, and then none in the second stage either; "
+                                             "Bx50 = B with Dowser energy hidden in half the training rows of both stages)")
     ap.add_argument("--also", default=None, help="waters: a second list to cross-reference")
     ap.add_argument("--also-name", default="other", help="waters: name of the second list in the column <name>_rank")
     ap.add_argument("--suffix", default="", help="waters: suffix of the output file names")
@@ -1173,6 +1204,7 @@ if __name__ == "__main__":
     ap.add_argument("--split", default="ci_only")
     ap.add_argument("--name", default="v0")
     ap.add_argument("--inputs", nargs="*", default=["A", "B"])
+    ap.add_argument("--hide-energy", action="store_true", help="score: Bx networks with the Dowser-energy input at each network's stored mean (hidden at test time); stored under the code <inputs>h")
     ap.add_argument("--archs", nargs="*", default=["h4"])
     ap.add_argument("--models", nargs="*", default=[])
     ap.add_argument("--match", default=None, help="label of the model whose number of placed waters (p >= 0.5) every list is also cut to; ref: the numbers in N_REF")
