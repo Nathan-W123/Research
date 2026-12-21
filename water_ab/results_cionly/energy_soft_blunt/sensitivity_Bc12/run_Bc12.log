@@ -1,0 +1,94 @@
+== 18:37:03 python3 scripts/train.py --features data/features --workers 2 --train-features data/cionly/v2/{fold} --archs h4 --inputs Bc12 --runs data/runs_cionlysoft_blunt --splits ci_only
+238 proteins, 19159 points (7887 water), 5 folds
+[1/25] data/runs_cionlysoft_blunt/ci_only/8OM1/Bc12_h4_s1030: epochs=39 best_val=0.4698
+[2/25] data/runs_cionlysoft_blunt/ci_only/8OM1/Bc12_h4_s1031: epochs=100 best_val=0.4375
+[3/25] data/runs_cionlysoft_blunt/ci_only/8OM1/Bc12_h4_s1029: epochs=150 best_val=0.3988
+[4/25] data/runs_cionlysoft_blunt/ci_only/8OM1/Bc12_h4_s1032: epochs=51 best_val=0.3972
+[5/25] data/runs_cionlysoft_blunt/ci_only/8OM1/Bc12_h4_s1033: epochs=50 best_val=0.4253
+[6/25] data/runs_cionlysoft_blunt/ci_only/7O71/Bc12_h4_s1029: epochs=43 best_val=0.4197
+[7/25] data/runs_cionlysoft_blunt/ci_only/7O71/Bc12_h4_s1030: epochs=141 best_val=0.4527
+[8/25] data/runs_cionlysoft_blunt/ci_only/7O71/Bc12_h4_s1032: epochs=33 best_val=0.4143
+[9/25] data/runs_cionlysoft_blunt/ci_only/7O71/Bc12_h4_s1031: epochs=150 best_val=0.4295
+[10/25] data/runs_cionlysoft_blunt/ci_only/7O71/Bc12_h4_s1033: epochs=35 best_val=0.4345
+[11/25] data/runs_cionlysoft_blunt/ci_only/7R44/Bc12_h4_s1029: epochs=86 best_val=0.4009
+[12/25] data/runs_cionlysoft_blunt/ci_only/7R44/Bc12_h4_s1030: epochs=117 best_val=0.4395
+[13/25] data/runs_cionlysoft_blunt/ci_only/7R44/Bc12_h4_s1031: epochs=150 best_val=0.4109
+[14/25] data/runs_cionlysoft_blunt/ci_only/7R44/Bc12_h4_s1032: epochs=109 best_val=0.4182
+[15/25] data/runs_cionlysoft_blunt/ci_only/7R44/Bc12_h4_s1033: epochs=48 best_val=0.4401
+[16/25] data/runs_cionlysoft_blunt/ci_only/7ZMB/Bc12_h4_s1029: epochs=150 best_val=0.3685
+[17/25] data/runs_cionlysoft_blunt/ci_only/7ZMB/Bc12_h4_s1030: epochs=150 best_val=0.3934
+[18/25] data/runs_cionlysoft_blunt/ci_only/7ZMB/Bc12_h4_s1031: epochs=66 best_val=0.3848
+[19/25] data/runs_cionlysoft_blunt/ci_only/7ZMB/Bc12_h4_s1032: epochs=49 best_val=0.4114
+[20/25] data/runs_cionlysoft_blunt/ci_only/7ZMB/Bc12_h4_s1033: epochs=35 best_val=0.4328
+[21/25] data/runs_cionlysoft_blunt/ci_only/6YJ4/Bc12_h4_s1030: epochs=73 best_val=0.4177
+[22/25] data/runs_cionlysoft_blunt/ci_only/6YJ4/Bc12_h4_s1029: epochs=111 best_val=0.3890
+[23/25] data/runs_cionlysoft_blunt/ci_only/6YJ4/Bc12_h4_s1032: epochs=63 best_val=0.4157
+[24/25] data/runs_cionlysoft_blunt/ci_only/6YJ4/Bc12_h4_s1031: epochs=91 best_val=0.4046
+[25/25] data/runs_cionlysoft_blunt/ci_only/6YJ4/Bc12_h4_s1033: epochs=31 best_val=0.4109
+== took 446 s
+== 18:44:29 python3 scripts/train.py --features data/features --workers 2 --train-features data/cionly/v2/{fold} --archs h4 --inputs Bc12 --runs data/runs_cionlysoft_bluntpair --splits ci_pair
+238 proteins, 19159 points (7887 water), 10 folds
+[1/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7O71/Bc12_h4_s1030: epochs=58 best_val=0.4578
+[2/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7O71/Bc12_h4_s1031: epochs=45 best_val=0.4844
+[3/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7O71/Bc12_h4_s1029: epochs=109 best_val=0.4153
+[4/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7O71/Bc12_h4_s1033: epochs=62 best_val=0.4950
+[5/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7O71/Bc12_h4_s1032: epochs=81 best_val=0.4475
+[6/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7R44/Bc12_h4_s1029: epochs=50 best_val=0.4385
+[7/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7R44/Bc12_h4_s1030: epochs=48 best_val=0.4212
+[8/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7R44/Bc12_h4_s1032: epochs=39 best_val=0.3935
+[9/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7R44/Bc12_h4_s1031: epochs=102 best_val=0.4204
+[10/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7R44/Bc12_h4_s1033: epochs=57 best_val=0.4166
+[11/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7ZMB/Bc12_h4_s1030: epochs=52 best_val=0.4183
+[12/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7ZMB/Bc12_h4_s1029: epochs=112 best_val=0.3920
+[13/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7ZMB/Bc12_h4_s1031: epochs=85 best_val=0.3583
+[14/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7ZMB/Bc12_h4_s1032: epochs=101 best_val=0.3477
+[15/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_7ZMB/Bc12_h4_s1033: epochs=79 best_val=0.3854
+[16/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_6YJ4/Bc12_h4_s1030: epochs=63 best_val=0.3913
+[17/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_6YJ4/Bc12_h4_s1029: epochs=96 best_val=0.3924
+[18/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_6YJ4/Bc12_h4_s1032: epochs=45 best_val=0.4160
+[19/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_6YJ4/Bc12_h4_s1031: epochs=77 best_val=0.4042
+[20/50] data/runs_cionlysoft_bluntpair/ci_pair/8OM1_6YJ4/Bc12_h4_s1033: epochs=37 best_val=0.4021
+[21/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_7R44/Bc12_h4_s1029: epochs=46 best_val=0.4391
+[22/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_7R44/Bc12_h4_s1030: epochs=50 best_val=0.4298
+[23/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_7R44/Bc12_h4_s1032: epochs=37 best_val=0.4093
+[24/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_7R44/Bc12_h4_s1033: epochs=37 best_val=0.4912
+[25/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_7R44/Bc12_h4_s1031: epochs=101 best_val=0.4161
+[26/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_7ZMB/Bc12_h4_s1029: epochs=45 best_val=0.4047
+[27/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_7ZMB/Bc12_h4_s1030: epochs=48 best_val=0.4113
+[28/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_7ZMB/Bc12_h4_s1031: epochs=49 best_val=0.3577
+[29/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_7ZMB/Bc12_h4_s1032: epochs=55 best_val=0.4242
+[30/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_6YJ4/Bc12_h4_s1029: epochs=47 best_val=0.3798
+[31/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_7ZMB/Bc12_h4_s1033: epochs=60 best_val=0.3720
+[32/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_6YJ4/Bc12_h4_s1030: epochs=48 best_val=0.3808
+[33/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_6YJ4/Bc12_h4_s1031: epochs=66 best_val=0.3137
+[34/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_6YJ4/Bc12_h4_s1033: epochs=82 best_val=0.3441
+[35/50] data/runs_cionlysoft_bluntpair/ci_pair/7O71_6YJ4/Bc12_h4_s1032: epochs=109 best_val=0.3813
+[36/50] data/runs_cionlysoft_bluntpair/ci_pair/7R44_7ZMB/Bc12_h4_s1030: epochs=39 best_val=0.4148
+[37/50] data/runs_cionlysoft_bluntpair/ci_pair/7R44_7ZMB/Bc12_h4_s1029: epochs=77 best_val=0.4216
+[38/50] data/runs_cionlysoft_bluntpair/ci_pair/7R44_7ZMB/Bc12_h4_s1032: epochs=96 best_val=0.4201
+[39/50] data/runs_cionlysoft_bluntpair/ci_pair/7R44_7ZMB/Bc12_h4_s1031: epochs=127 best_val=0.3845
+[40/50] data/runs_cionlysoft_bluntpair/ci_pair/7R44_6YJ4/Bc12_h4_s1029: epochs=69 best_val=0.3756
+[41/50] data/runs_cionlysoft_bluntpair/ci_pair/7R44_7ZMB/Bc12_h4_s1033: epochs=91 best_val=0.4132
+[42/50] data/runs_cionlysoft_bluntpair/ci_pair/7R44_6YJ4/Bc12_h4_s1031: epochs=49 best_val=0.3532
+[43/50] data/runs_cionlysoft_bluntpair/ci_pair/7R44_6YJ4/Bc12_h4_s1030: epochs=140 best_val=0.3792
+[44/50] data/runs_cionlysoft_bluntpair/ci_pair/7R44_6YJ4/Bc12_h4_s1032: epochs=71 best_val=0.3942
+[45/50] data/runs_cionlysoft_bluntpair/ci_pair/7R44_6YJ4/Bc12_h4_s1033: epochs=75 best_val=0.3972
+[46/50] data/runs_cionlysoft_bluntpair/ci_pair/7ZMB_6YJ4/Bc12_h4_s1029: epochs=78 best_val=0.3360
+[47/50] data/runs_cionlysoft_bluntpair/ci_pair/7ZMB_6YJ4/Bc12_h4_s1030: epochs=69 best_val=0.3864
+[48/50] data/runs_cionlysoft_bluntpair/ci_pair/7ZMB_6YJ4/Bc12_h4_s1032: epochs=40 best_val=0.3837
+[49/50] data/runs_cionlysoft_bluntpair/ci_pair/7ZMB_6YJ4/Bc12_h4_s1031: epochs=110 best_val=0.3970
+[50/50] data/runs_cionlysoft_bluntpair/ci_pair/7ZMB_6YJ4/Bc12_h4_s1033: epochs=70 best_val=0.3622
+== took 523 s
+== 18:53:12 python3 scripts/ci_only.py score --runs data/runs_cionlysoft_blunt --name v2 --inputs Bc12 --archs h4
+v2 Bc12 h4: 5 structure x fold sets scored (forward pass within 1.3e-06 of the saved predictions)
+== took 16 s
+== 18:53:28 python3 scripts/ci_only.py score --runs data/runs_cionlysoft_bluntpair --split ci_pair --name v2pair --inputs Bc12 --archs h4
+v2pair Bc12 h4: 20 structure x fold sets scored (forward pass within 1.5e-06 of the saved predictions)
+== took 47 s
+== 18:54:15 python3 scripts/ci_only.py stage2 --name v2 --first Bc12 --targets rest
+8OM1 rest rows 316798 waters 58736 placed 4010
+7O71 rest rows 333290 waters 70232 placed 3990
+7R44 rest rows 343319 waters 75513 placed 3591
+7ZMB rest rows 336713 waters 74063 placed 3858
+6YJ4 rest rows 330602 waters 76880 placed 4106
+== took 691 s
