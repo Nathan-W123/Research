@@ -363,3 +363,10 @@
 - Source: assumption, unconfirmed
 - Revisit if: the group has its own residue list or path definition.
 
+### D-53 · The final net stays; hide 80% is not adopted (2026-12-21)
+- Decision: the final list keeps its 75-input networks. The hidden-energy variant (train.py code Bx80) is not adopted.
+- Why: over three sets of seeds it finds 70.8% of the deposited waters against 71.3% (2,866 against 2,888), map waters 34.3% against 34.3%; the gain is 7 more of the 110 deposited waters at sites Dowser dislikes and a list 4.6 points less tied to Dowser's own. Not confirmed by the rule written before the second and third run (energy_soft.py --confirm).
+- Alternatives considered: switch to hide 80% for its looser tie to Dowser; the capped inputs (Bc6, Bc12), which gained nothing or lost as much as leaving the energy out.
+- Source: stated by user ("Keep final net"), after the three-run result. Made while the loop was paused; D-52 is left for the paused task T-20.
+- Revisit if: independence from Dowser's energy becomes the main claim; the no-energy list remains the list for that.
+
