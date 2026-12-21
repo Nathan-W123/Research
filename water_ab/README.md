@@ -467,6 +467,42 @@ The list's share confirmed as a multiple of each random floor's:
 - **Files.** `new_waters_7R44.csv` (2,366 new waters) and `waters_9SMI_only.csv` (1,142) give each water's subunit, nearest residues, links and network class. `7R44_where.pml` shows them in PyMOL on the deposited model. The page lists the 12 confirmed waters of the membrane-arm core that would join titratable residues, with the residues they link.
 - **Limits.** Confirmed means seen in 9SMI, one structure from the same laboratory in another state. A link is a distance between N and O atoms; the models have no hydrogens. A water's subunit and class are read at a grid point up to 1 Å from the 9SMI water: single rows are approximate.
 
+## Softening the Dowser-energy input: hide it or cap it
+
+The energy input lifts accuracy, but it ties the list to Dowser, and the list finds few of the waters at sites Dowser dislikes (lowest energy within 1 Å above −6 kcal/mol: 110 deposited internal waters, 1,357 map waters). Two softer ways of feeding the energy were each trained once, with everything else as in the final pipeline, and scored by `scripts/energy_soft.py`, which was written and committed before either was trained. Three runs of the final pipeline with different seeds give the noise level.
+
+- **Hide.** The energy input is replaced by its training mean in a random half (or 80%) of each network's training and validation rows, and is missing in the same share of the second stage's training rows. The structure being predicted keeps its energies.
+- **Cap.** The energy is capped from above, min(E, −6) or min(E, −12), wherever it enters. It can still say how good a good site is, not how bad a bad one is.
+
+| list | deposited internal waters found | map waters found | new waters on a density peak | disliked sites: deposited waters found (of 110) | disliked sites: map waters found (of 1,357) | placed waters beside an energy-alone water | reading |
+|---|---|---|---|---|---|---|---|
+| final list, three runs | 71.0–71.7% | 33.9–34.6% | 25.1–25.2% | 30–33 | 56–59 | 63.0–63.5% | |
+| no-energy list | 69.6% | 33.6% | 24.3% | 40 | 93 | 52.8% | shrinks the blind spot, regains independence |
+| energy hidden in 50% of training rows | 70.8% | 34.4% | 25.5% | 40 | 69 | 60.6% | shrinks the blind spot, regains independence |
+| energy hidden in 80% of training rows | 71.5% | 34.5% | 25.4% | 38 | 75 | 58.6% | keeps the accuracy, shrinks the blind spot, regains independence |
+| energy capped at −6 | 70.4% | 33.7% | 24.9% | 30 | 63 | 63.0% | none of the three |
+| energy capped at −12 | 69.8% | 34.2% | 24.7% | 40 | 82 | 58.0% | shrinks the blind spot, regains independence |
+
+The readings were fixed in advance: *keeps the accuracy* = deposited and map waters found both at least the lowest of the three runs; *shrinks the blind spot* = more deposited and more map waters at disliked sites than the highest run; *regains independence* = a smaller share beside an energy-alone water than the lowest run.
+
+- **Hiding works, capping does not.** With the energy hidden in 80% of the rows the list passes all three readings. At 50% it misses the first by 8 deposited waters (2,869 against 2,877). A cap at −6 changes nothing for the better: the capped value still marks a site as disliked. A cap at −12 finds as many deposited waters at disliked sites as the no-energy list (40 and 40) and loses about as much accuracy (69.8% and 69.6% of the deposited waters found).
+- **The gain is small.** 38–40 of the 110 deposited waters at disliked sites are found, against 30–33; 69–75 of the 1,357 map waters, against 56–59. The blind spot shrinks; it does not close. The share of waters beside an energy-alone water falls from 63.0–63.5% to 58.6–60.6% (no-energy list: 52.8%).
+- **One network, with or without the energy.** The same first-stage networks scored with the energy withheld find 56.0% and 56.1% of the deposited waters; the first stage trained without the energy finds 56.5%.
+- **Limits.** One set of seeds per variant. The 50% and 80% lists differ by 27 deposited waters, and the three final runs span 26, so the share to hide is not settled. The final list is unchanged.
+
+**Would a better energy help?** Dowser's energy sees the protein alone: no waters, lipids, cofactors or ions. `scripts/blind_spot.py` counts, for each water, the atoms within 3.5 Å that the energy calculation left out.
+
+| deposited internal waters | waters | another deposited water beside it | a lipid, cofactor or other left-out atom beside it | protein N or O atoms beside it (mean) |
+|---|---|---|---|---|
+| at sites Dowser dislikes (> −6) | 110 | 56% | 6% | 1.2 |
+| all | 4,050 | 66% | 3% | 2.3 |
+| found by the final list | 2,883 | 62% | 3% | 2.6 |
+| missed by the final list | 1,167 | 75% | 3% | 1.7 |
+
+The waters at disliked sites do not have left-out neighbours more often than other waters; they have fewer protein partners (1.2 against 2.3). Lipid and cofactor atoms sit beside 3% of the deposited waters and 7% of the map waters (14% of the map waters at disliked sites). The waters the list misses do have a water neighbour more often (75% against 62%), but the earlier test that gave the network its neighbouring waters as inputs gained at most 1.8 points on X-ray proteins and nothing on Complex I (−2.8 to +0.7 points; commit `eb70401`). A richer energy has not been built.
+
+Tables: [`results_cionly/energy_soft/energy_soft.md`](results_cionly/energy_soft/energy_soft.md), [`results_cionly/blind_spot/blind_spot.md`](results_cionly/blind_spot/blind_spot.md). The two runs' own logs and checks: `results_cionly/energy_soft_hide/`, `results_cionly/energy_soft_blunt/`.
+
 ## Reproduce
 
 ```bash
@@ -496,6 +532,7 @@ The three comparison rows that involve X-ray proteins are not rebuilt by `run_al
 | `scripts/predict.py` | A structure file to a water list with the stored model. |
 | `scripts/missed.py` | The new waters of 7R44 held against 9SMI, a better-resolved structure of the same enzyme; its check. |
 | `scripts/where.py` | Where those waters sit in 7R44: subunit, nearest residues, network links, viewer file; its check. |
+| `scripts/energy_soft.py`, `blind_spot.py` | The yardstick for softened energy inputs (train.py input codes `Bx50`, `Bc6`); what surrounds the waters at sites Dowser dislikes. `run_blunt.sh`, `blunt_check.py`: the capped run and its checks. |
 | `scripts/evaluate.py`, `followup.py`, `position.py`, `waterlist.py`, `waterlist2.py` | Functions the scripts above share (placement, ensemble, second-stage inputs, the older list's row builder). |
 
 `python scripts/ci_only.py selfcheck` checks the rule "nothing of the held-out structure enters training" at each step:

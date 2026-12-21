@@ -165,16 +165,34 @@ def one_hot(X, phys, cols):
     return out
 
 
+def energy_cap(which):
+    """the level (kcal/mol) the Dowser energy is capped at from above for the input code `which`: "Bc" + a number = minus that number
+    (Bc6: -6, Bc12: -12); None for every other code"""
+    return -float(which[2:]) if which.startswith("Bc") else None
+
+
+def capped(e, cap):
+    """Dowser energies capped from above, E' = min(E, cap): at or below the cap an energy is what it was, above it every energy is the cap.
+    Applied to the energy as stored (kcal/mol), before any scaling. A new array; the one passed in is not changed."""
+    return np.minimum(e, np.asarray(cap, e.dtype))
+
+
 def inputs(X, phys, which):
     """A = the 70 descriptor inputs; B = A + all five physics inputs; "A" + letters of PHYS = A + those physics inputs
     (Ae: + Dowser energy only; Apdab: every physics input except Dowser energy).
     Ag = only the 30 distance and angle numbers of the 70; An = only the 40 name numbers.
     "O" + letters of PHYS = the information of the 70 inputs with the names as one 0 / 1 input per name (610 inputs), + those physics inputs.
-    "Bx" + percent (Bx50) = the 75 inputs of B; Dowser energy is hidden in that share of a network's training rows (hide_rate, run_job)"""
+    "Bx" + percent (Bx50) = the 75 inputs of B; Dowser energy is hidden in that share of a network's training rows (hide_rate, run_job).
+    "Bc" + a number = B with the Dowser energy capped from above at minus that number (energy_cap, capped): Bc6 = min(E, -6)"""
     if which == "A":
         return X
     if which == "B" or which.startswith(HIDE):  # "Bx" codes read the same 75 columns as B
         return np.concatenate([X, phys], axis=1)
+    if energy_cap(which) is not None:
+        Z = np.concatenate([X, phys], axis=1)
+        e = X.shape[1] + PHYS.index("e")
+        Z[:, e] = capped(Z[:, e], energy_cap(which))
+        return Z
     if which in ("Ag", "An"):
         name = (np.arange(X.shape[1]) % PER_ATOM) < N_NAME
         return X[:, name if which == "An" else ~name]

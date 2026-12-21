@@ -1,0 +1,891 @@
+{
+ "placed": 13323,
+ "poor_above": -6.0,
+ "good_at_or_below": -12.0,
+ "sources": {
+  "no network: lowest Dowser energy first": "energy:",
+  "final first stage (75 inputs)": "scores:v2_B_h4",
+  "no-energy first stage (70 + 4 inputs)": "scores:v2_Apdab_h4",
+  "final list, run 1": "stage2:stage2_v2_rest",
+  "final list, run 2 (other seeds)": "stage2:stage2_v2.h4.s2_rest_s5",
+  "final list, run 3 (other seeds)": "stage2:stage2_v2.h4.s3_rest_s10",
+  "no-energy list": "stage2:stage2_v2-Apdab_rest",
+  "hidden in 50% of training rows: list": "stage2:stage2_v2-Bx50_rest",
+  "hidden in 50%: first stage": "scores:v2_Bx50_h4",
+  "hidden in 50%, and withheld at test time: first stage": "scores:v2_Bx50h_h4",
+  "hidden in 80% of training rows: list": "stage2:stage2_v2-Bx80_rest",
+  "hidden in 80%: first stage": "scores:v2_Bx80_h4",
+  "hidden in 80%, and withheld at test time: first stage": "scores:v2_Bx80h_h4",
+  "capped at -6: list": "stage2:stage2_v2-Bc6_rest",
+  "capped at -6: first stage": "scores:v2_Bc6_h4",
+  "capped at -12: list": "stage2:stage2_v2-Bc12_rest",
+  "capped at -12: first stage": "scores:v2_Bc12_h4"
+ },
+ "lists": {
+  "no network: lowest Dowser energy first": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2473,
+   "n_map": 4729,
+   "map_found": 1407,
+   "new": 7795,
+   "new_density": 1742,
+   "chance_density": 0.09762422823609566,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 0,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 0,
+    "7O71": 0,
+    "7R44": 0,
+    "7ZMB": 0,
+    "6YJ4": 0
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1528,
+   "deposited_good_found_by_structure": {
+    "8OM1": 554,
+    "7O71": 357,
+    "7R44": 256,
+    "7ZMB": 285,
+    "6YJ4": 76
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 0,
+   "map_poor_found_by_structure": {
+    "8OM1": 0,
+    "7O71": 0,
+    "7R44": 0,
+    "7ZMB": 0,
+    "6YJ4": 0
+   },
+   "map_good_n": 1262,
+   "map_good_found": 697,
+   "map_good_found_by_structure": {
+    "8OM1": 27,
+    "7O71": 158,
+    "7R44": 193,
+    "7ZMB": 59,
+    "6YJ4": 260
+   },
+   "near_energy": 100.0
+  },
+  "final first stage (75 inputs)": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2594,
+   "n_map": 4729,
+   "map_found": 1513,
+   "new": 8154,
+   "new_density": 1843,
+   "chance_density": 0.10112252730318062,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 33,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 15,
+    "7O71": 6,
+    "7R44": 0,
+    "7ZMB": 11,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1497,
+   "deposited_good_found_by_structure": {
+    "8OM1": 539,
+    "7O71": 375,
+    "7R44": 242,
+    "7ZMB": 279,
+    "6YJ4": 62
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 93,
+   "map_poor_found_by_structure": {
+    "8OM1": 23,
+    "7O71": 36,
+    "7R44": 6,
+    "7ZMB": 14,
+    "6YJ4": 14
+   },
+   "map_good_n": 1262,
+   "map_good_found": 649,
+   "map_good_found_by_structure": {
+    "8OM1": 23,
+    "7O71": 118,
+    "7R44": 198,
+    "7ZMB": 54,
+    "6YJ4": 256
+   },
+   "near_energy": 56.57884860767094,
+   "rank_corr_favourable": 0.4302762460849566
+  },
+  "no-energy first stage (70 + 4 inputs)": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2287,
+   "n_map": 4729,
+   "map_found": 1332,
+   "new": 8402,
+   "new_density": 1616,
+   "chance_density": 0.10275052860653347,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 40,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 18,
+    "7O71": 8,
+    "7R44": 0,
+    "7ZMB": 13,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1286,
+   "deposited_good_found_by_structure": {
+    "8OM1": 456,
+    "7O71": 319,
+    "7R44": 218,
+    "7ZMB": 244,
+    "6YJ4": 49
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 110,
+   "map_poor_found_by_structure": {
+    "8OM1": 27,
+    "7O71": 41,
+    "7R44": 7,
+    "7ZMB": 21,
+    "6YJ4": 14
+   },
+   "map_good_n": 1262,
+   "map_good_found": 525,
+   "map_good_found_by_structure": {
+    "8OM1": 19,
+    "7O71": 91,
+    "7R44": 164,
+    "7ZMB": 41,
+    "6YJ4": 210
+   },
+   "near_energy": 44.08166328904901,
+   "rank_corr_favourable": 0.2057634520036476
+  },
+  "final list, run 1": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2883,
+   "n_map": 4729,
+   "map_found": 1605,
+   "new": 7862,
+   "new_density": 1970,
+   "chance_density": 0.10153783346976712,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 31,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 13,
+    "7O71": 9,
+    "7R44": 0,
+    "7ZMB": 8,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1626,
+   "deposited_good_found_by_structure": {
+    "8OM1": 581,
+    "7O71": 388,
+    "7R44": 274,
+    "7ZMB": 306,
+    "6YJ4": 77
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 56,
+   "map_poor_found_by_structure": {
+    "8OM1": 14,
+    "7O71": 19,
+    "7R44": 6,
+    "7ZMB": 7,
+    "6YJ4": 10
+   },
+   "map_good_n": 1262,
+   "map_good_found": 721,
+   "map_good_found_by_structure": {
+    "8OM1": 32,
+    "7O71": 142,
+    "7R44": 208,
+    "7ZMB": 61,
+    "6YJ4": 278
+   },
+   "near_energy": 63.10890940478871
+  },
+  "final list, run 2 (other seeds)": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2877,
+   "n_map": 4729,
+   "map_found": 1634,
+   "new": 7867,
+   "new_density": 1982,
+   "chance_density": 0.1006492556029914,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 30,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 12,
+    "7O71": 8,
+    "7R44": 0,
+    "7ZMB": 9,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1630,
+   "deposited_good_found_by_structure": {
+    "8OM1": 604,
+    "7O71": 375,
+    "7R44": 267,
+    "7ZMB": 305,
+    "6YJ4": 79
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 58,
+   "map_poor_found_by_structure": {
+    "8OM1": 11,
+    "7O71": 24,
+    "7R44": 6,
+    "7ZMB": 6,
+    "6YJ4": 11
+   },
+   "map_good_n": 1262,
+   "map_good_found": 722,
+   "map_good_found_by_structure": {
+    "8OM1": 29,
+    "7O71": 136,
+    "7R44": 214,
+    "7ZMB": 60,
+    "6YJ4": 283
+   },
+   "near_energy": 63.46918862118142
+  },
+  "final list, run 3 (other seeds)": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2903,
+   "n_map": 4729,
+   "map_found": 1629,
+   "new": 7896,
+   "new_density": 1991,
+   "chance_density": 0.10068126942101625,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 33,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 15,
+    "7O71": 8,
+    "7R44": 0,
+    "7ZMB": 9,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1643,
+   "deposited_good_found_by_structure": {
+    "8OM1": 586,
+    "7O71": 391,
+    "7R44": 282,
+    "7ZMB": 306,
+    "6YJ4": 78
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 59,
+   "map_poor_found_by_structure": {
+    "8OM1": 11,
+    "7O71": 24,
+    "7R44": 6,
+    "7ZMB": 5,
+    "6YJ4": 13
+   },
+   "map_good_n": 1262,
+   "map_good_found": 724,
+   "map_good_found_by_structure": {
+    "8OM1": 32,
+    "7O71": 137,
+    "7R44": 221,
+    "7ZMB": 62,
+    "6YJ4": 272
+   },
+   "near_energy": 62.98131051564963
+  },
+  "no-energy list": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2817,
+   "n_map": 4729,
+   "map_found": 1591,
+   "new": 7945,
+   "new_density": 1934,
+   "chance_density": 0.10637228131337584,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 40,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 17,
+    "7O71": 8,
+    "7R44": 0,
+    "7ZMB": 14,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1557,
+   "deposited_good_found_by_structure": {
+    "8OM1": 584,
+    "7O71": 362,
+    "7R44": 262,
+    "7ZMB": 292,
+    "6YJ4": 57
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 93,
+   "map_poor_found_by_structure": {
+    "8OM1": 23,
+    "7O71": 37,
+    "7R44": 8,
+    "7ZMB": 11,
+    "6YJ4": 14
+   },
+   "map_good_n": 1262,
+   "map_good_found": 674,
+   "map_good_found_by_structure": {
+    "8OM1": 27,
+    "7O71": 125,
+    "7R44": 204,
+    "7ZMB": 51,
+    "6YJ4": 267
+   },
+   "near_energy": 52.80342265255573
+  },
+  "hidden in 50% of training rows: list": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2869,
+   "n_map": 4729,
+   "map_found": 1625,
+   "new": 7835,
+   "new_density": 1999,
+   "chance_density": 0.10379353320996895,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 40,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 17,
+    "7O71": 10,
+    "7R44": 0,
+    "7ZMB": 12,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1603,
+   "deposited_good_found_by_structure": {
+    "8OM1": 574,
+    "7O71": 387,
+    "7R44": 272,
+    "7ZMB": 297,
+    "6YJ4": 73
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 69,
+   "map_poor_found_by_structure": {
+    "8OM1": 15,
+    "7O71": 25,
+    "7R44": 7,
+    "7ZMB": 8,
+    "6YJ4": 14
+   },
+   "map_good_n": 1262,
+   "map_good_found": 714,
+   "map_good_found_by_structure": {
+    "8OM1": 25,
+    "7O71": 138,
+    "7R44": 216,
+    "7ZMB": 57,
+    "6YJ4": 278
+   },
+   "near_energy": 60.56443743901524
+  },
+  "hidden in 50%: first stage": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2499,
+   "n_map": 4729,
+   "map_found": 1435,
+   "new": 8203,
+   "new_density": 1741,
+   "chance_density": 0.10667509358190963,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 41,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 18,
+    "7O71": 9,
+    "7R44": 0,
+    "7ZMB": 13,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1400,
+   "deposited_good_found_by_structure": {
+    "8OM1": 500,
+    "7O71": 350,
+    "7R44": 226,
+    "7ZMB": 264,
+    "6YJ4": 60
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 103,
+   "map_poor_found_by_structure": {
+    "8OM1": 26,
+    "7O71": 37,
+    "7R44": 5,
+    "7ZMB": 19,
+    "6YJ4": 16
+   },
+   "map_good_n": 1262,
+   "map_good_found": 595,
+   "map_good_found_by_structure": {
+    "8OM1": 23,
+    "7O71": 110,
+    "7R44": 175,
+    "7ZMB": 50,
+    "6YJ4": 237
+   },
+   "near_energy": 50.52916009907678,
+   "rank_corr_favourable": 0.2922420352104689
+  },
+  "hidden in 50%, and withheld at test time: first stage": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2268,
+   "n_map": 4729,
+   "map_found": 1288,
+   "new": 8505,
+   "new_density": 1577,
+   "chance_density": 0.09571957305225609,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 36,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 15,
+    "7O71": 9,
+    "7R44": 0,
+    "7ZMB": 11,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1255,
+   "deposited_good_found_by_structure": {
+    "8OM1": 442,
+    "7O71": 313,
+    "7R44": 210,
+    "7ZMB": 242,
+    "6YJ4": 48
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 118,
+   "map_poor_found_by_structure": {
+    "8OM1": 26,
+    "7O71": 51,
+    "7R44": 5,
+    "7ZMB": 22,
+    "6YJ4": 14
+   },
+   "map_good_n": 1262,
+   "map_good_found": 513,
+   "map_good_found_by_structure": {
+    "8OM1": 19,
+    "7O71": 88,
+    "7R44": 154,
+    "7ZMB": 43,
+    "6YJ4": 209
+   },
+   "near_energy": 42.52045335134729,
+   "rank_corr_favourable": 0.20035216601628475
+  },
+  "hidden in 80% of training rows: list": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2896,
+   "n_map": 4729,
+   "map_found": 1631,
+   "new": 7889,
+   "new_density": 2003,
+   "chance_density": 0.10478020811520644,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 38,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 17,
+    "7O71": 9,
+    "7R44": 0,
+    "7ZMB": 11,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1617,
+   "deposited_good_found_by_structure": {
+    "8OM1": 583,
+    "7O71": 388,
+    "7R44": 268,
+    "7ZMB": 310,
+    "6YJ4": 68
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 75,
+   "map_poor_found_by_structure": {
+    "8OM1": 17,
+    "7O71": 27,
+    "7R44": 9,
+    "7ZMB": 8,
+    "6YJ4": 14
+   },
+   "map_good_n": 1262,
+   "map_good_found": 721,
+   "map_good_found_by_structure": {
+    "8OM1": 30,
+    "7O71": 138,
+    "7R44": 207,
+    "7ZMB": 64,
+    "6YJ4": 282
+   },
+   "near_energy": 58.597913382871724
+  },
+  "hidden in 80%: first stage": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2477,
+   "n_map": 4729,
+   "map_found": 1429,
+   "new": 8203,
+   "new_density": 1728,
+   "chance_density": 0.10892571999992784,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 43,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 17,
+    "7O71": 9,
+    "7R44": 0,
+    "7ZMB": 16,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1399,
+   "deposited_good_found_by_structure": {
+    "8OM1": 506,
+    "7O71": 340,
+    "7R44": 236,
+    "7ZMB": 260,
+    "6YJ4": 57
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 102,
+   "map_poor_found_by_structure": {
+    "8OM1": 25,
+    "7O71": 37,
+    "7R44": 7,
+    "7ZMB": 18,
+    "6YJ4": 15
+   },
+   "map_good_n": 1262,
+   "map_good_found": 581,
+   "map_good_found_by_structure": {
+    "8OM1": 20,
+    "7O71": 103,
+    "7R44": 173,
+    "7ZMB": 49,
+    "6YJ4": 236
+   },
+   "near_energy": 49.42580499887413,
+   "rank_corr_favourable": 0.2712097806332612
+  },
+  "hidden in 80%, and withheld at test time: first stage": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2272,
+   "n_map": 4729,
+   "map_found": 1345,
+   "new": 8442,
+   "new_density": 1637,
+   "chance_density": 0.10049761279898461,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 38,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 16,
+    "7O71": 8,
+    "7R44": 0,
+    "7ZMB": 13,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1278,
+   "deposited_good_found_by_structure": {
+    "8OM1": 448,
+    "7O71": 316,
+    "7R44": 226,
+    "7ZMB": 241,
+    "6YJ4": 47
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 117,
+   "map_poor_found_by_structure": {
+    "8OM1": 28,
+    "7O71": 45,
+    "7R44": 7,
+    "7ZMB": 21,
+    "6YJ4": 16
+   },
+   "map_good_n": 1262,
+   "map_good_found": 529,
+   "map_good_found_by_structure": {
+    "8OM1": 20,
+    "7O71": 90,
+    "7R44": 162,
+    "7ZMB": 37,
+    "6YJ4": 220
+   },
+   "near_energy": 43.43616302634542,
+   "rank_corr_favourable": 0.20333283758574713
+  },
+  "capped at -6: list": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2853,
+   "n_map": 4729,
+   "map_found": 1593,
+   "new": 7889,
+   "new_density": 1963,
+   "chance_density": 0.10488865514229243,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 30,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 12,
+    "7O71": 7,
+    "7R44": 0,
+    "7ZMB": 10,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1599,
+   "deposited_good_found_by_structure": {
+    "8OM1": 587,
+    "7O71": 382,
+    "7R44": 265,
+    "7ZMB": 296,
+    "6YJ4": 69
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 63,
+   "map_poor_found_by_structure": {
+    "8OM1": 15,
+    "7O71": 24,
+    "7R44": 7,
+    "7ZMB": 6,
+    "6YJ4": 11
+   },
+   "map_good_n": 1262,
+   "map_good_found": 698,
+   "map_good_found_by_structure": {
+    "8OM1": 30,
+    "7O71": 136,
+    "7R44": 219,
+    "7ZMB": 53,
+    "6YJ4": 260
+   },
+   "near_energy": 63.04886286872326
+  },
+  "capped at -6: first stage": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2591,
+   "n_map": 4729,
+   "map_found": 1458,
+   "new": 8112,
+   "new_density": 1774,
+   "chance_density": 0.10392302870573207,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 35,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 16,
+    "7O71": 6,
+    "7R44": 0,
+    "7ZMB": 12,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1493,
+   "deposited_good_found_by_structure": {
+    "8OM1": 549,
+    "7O71": 367,
+    "7R44": 243,
+    "7ZMB": 269,
+    "6YJ4": 65
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 82,
+   "map_poor_found_by_structure": {
+    "8OM1": 18,
+    "7O71": 36,
+    "7R44": 6,
+    "7ZMB": 11,
+    "6YJ4": 11
+   },
+   "map_good_n": 1262,
+   "map_good_found": 634,
+   "map_good_found_by_structure": {
+    "8OM1": 25,
+    "7O71": 120,
+    "7R44": 185,
+    "7ZMB": 54,
+    "6YJ4": 250
+   },
+   "near_energy": 56.72145913082639,
+   "rank_corr_favourable": 0.5367876505331999
+  },
+  "capped at -12: list": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2826,
+   "n_map": 4729,
+   "map_found": 1618,
+   "new": 7965,
+   "new_density": 1970,
+   "chance_density": 0.10584803263725104,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 40,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 18,
+    "7O71": 9,
+    "7R44": 0,
+    "7ZMB": 12,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1586,
+   "deposited_good_found_by_structure": {
+    "8OM1": 575,
+    "7O71": 388,
+    "7R44": 260,
+    "7ZMB": 291,
+    "6YJ4": 72
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 82,
+   "map_poor_found_by_structure": {
+    "8OM1": 24,
+    "7O71": 29,
+    "7R44": 7,
+    "7ZMB": 11,
+    "6YJ4": 11
+   },
+   "map_good_n": 1262,
+   "map_good_found": 696,
+   "map_good_found_by_structure": {
+    "8OM1": 30,
+    "7O71": 144,
+    "7R44": 203,
+    "7ZMB": 55,
+    "6YJ4": 264
+   },
+   "near_energy": 57.97493057119267
+  },
+  "capped at -12: first stage": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2436,
+   "n_map": 4729,
+   "map_found": 1409,
+   "new": 8297,
+   "new_density": 1699,
+   "chance_density": 0.10354565898489272,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 38,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 17,
+    "7O71": 7,
+    "7R44": 0,
+    "7ZMB": 13,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1381,
+   "deposited_good_found_by_structure": {
+    "8OM1": 489,
+    "7O71": 341,
+    "7R44": 233,
+    "7ZMB": 260,
+    "6YJ4": 58
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 114,
+   "map_poor_found_by_structure": {
+    "8OM1": 26,
+    "7O71": 44,
+    "7R44": 6,
+    "7ZMB": 24,
+    "6YJ4": 14
+   },
+   "map_good_n": 1262,
+   "map_good_found": 588,
+   "map_good_found_by_structure": {
+    "8OM1": 20,
+    "7O71": 108,
+    "7R44": 175,
+    "7ZMB": 50,
+    "6YJ4": 235
+   },
+   "near_energy": 48.36748480072056,
+   "rank_corr_favourable": 0.316941884100779
+  }
+ },
+ "readings": {
+  "hidden in 50% of training rows: list": {
+   "keeps the accuracy": false,
+   "shrinks the blind spot": true,
+   "regains independence": true
+  },
+  "hidden in 50%: first stage": {
+   "keeps the accuracy": false,
+   "shrinks the blind spot": true,
+   "regains independence": true
+  },
+  "hidden in 50%, and withheld at test time: first stage": {
+   "keeps the accuracy": false,
+   "shrinks the blind spot": true,
+   "regains independence": true
+  },
+  "hidden in 80% of training rows: list": {
+   "keeps the accuracy": true,
+   "shrinks the blind spot": true,
+   "regains independence": true
+  },
+  "hidden in 80%: first stage": {
+   "keeps the accuracy": false,
+   "shrinks the blind spot": true,
+   "regains independence": true
+  },
+  "hidden in 80%, and withheld at test time: first stage": {
+   "keeps the accuracy": false,
+   "shrinks the blind spot": true,
+   "regains independence": true
+  },
+  "capped at -6: list": {
+   "keeps the accuracy": false,
+   "shrinks the blind spot": false,
+   "regains independence": false
+  },
+  "capped at -6: first stage": {
+   "keeps the accuracy": false,
+   "shrinks the blind spot": true,
+   "regains independence": true
+  },
+  "capped at -12: list": {
+   "keeps the accuracy": false,
+   "shrinks the blind spot": true,
+   "regains independence": true
+  },
+  "capped at -12: first stage": {
+   "keeps the accuracy": false,
+   "shrinks the blind spot": true,
+   "regains independence": true
+  },
+  "no-energy list": {
+   "keeps the accuracy": false,
+   "shrinks the blind spot": true,
+   "regains independence": true
+  }
+ },
+ "ties": []
+}

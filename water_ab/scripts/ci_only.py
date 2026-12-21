@@ -45,7 +45,7 @@ import mapcheck as MC  # noqa: E402
 import xstruct as XS  # noqa: E402
 from evaluate import MATCH_R, nms_accept  # noqa: E402
 from followup import MIN_SEP, ens_p, greedy, margin, sig  # noqa: E402
-from train import ARCHS, CI_IDS, PHYS, SEEDS, block_validation, hide_rate, inputs, load_points, load_xyz, scaling  # noqa: E402
+from train import ARCHS, CI_IDS, PHYS, SEEDS, block_validation, capped, energy_cap, hide_rate, inputs, load_points, load_xyz, scaling  # noqa: E402
 
 N_POOL = 60000   # isolated cavity points per structure behind the chance levels (as mapcheck.py)
 T_MIN = 0.05     # placed lists are kept down to this probability, so that two lists can be cut to the same length
@@ -296,7 +296,7 @@ def fold_waters(a, held, s):
 def stage2_keep(PO, which):
     """columns of the second stage's inputs that a first stage with the input code `which` may use: its own inputs, the field of its scores,
     and the Dowser-energy columns of the field only if Dowser energy is among its inputs"""
-    phys = list(range(len(PHYS))) if which == "B" or hide_rate(which) is not None else [PHYS.index(ch) for ch in which[1:]]
+    phys = list(range(len(PHYS))) if which == "B" or hide_rate(which) is not None or energy_cap(which) is not None else [PHYS.index(ch) for ch in which[1:]]
     has_e = PHYS.index("e") in phys
     n_x = PO.N_X - len(PHYS)
     assert len(PO.FIELD_NAMES) == PO.N_OWN + PO.N_FIELD
@@ -320,7 +320,14 @@ def stage2_hide(PO, X, XT, which, T):
 
 
 def stage2_inputs(PO, P, m, pool, which="B"):
-    return np.column_stack([P["Z"][pool], PO.field(P, m, pool)]).astype(np.float32)[:, stage2_keep(PO, which)]
+    """the second stage's inputs of the points `pool`. With a capped-energy code (train.energy_cap) the Dowser energy is capped the same way
+    here: the energy among the 75 inputs, and the energies of all the protein's points that the field's energy columns are computed from"""
+    Zp, cap = P["Z"][pool], energy_cap(which)
+    if cap is not None:
+        Zp, e = Zp.copy(), PO.N_X - len(PHYS) + PHYS.index("e")  # copies: P["Z"] and P["E"] keep the stored energies
+        Zp[:, e] = capped(Zp[:, e], cap)
+        P = dict(P, E=capped(P["E"], cap))
+    return np.column_stack([Zp, PO.field(P, m, pool)]).astype(np.float32)[:, stage2_keep(PO, which)]
 
 
 def stage2_rows(a, PO, pid, m, wat, which="B"):
@@ -921,8 +928,20 @@ def check_set(E, a, variant, held, folder):
     return bad
 
 
+SOFT_RUNS = {"Bx": "runs_cionlysoft_hide", "Bc": "runs_cionlysoft_blunt"}  # softened-energy first stages (energy_soft.py): input code -> their runs folder, + "pair" for ci_pair
+
+
+def score_runs(a, name, which):
+    """the runs folder that holds the networks behind the score file <name>_<which>_<model>.npz"""
+    soft = SOFT_RUNS.get(which[:2])
+    return os.path.join(os.path.dirname(a.runs), soft + ("pair" if name.endswith("pair") else "") if soft else f"runs_cionly_{name}")
+
+
 def train_set(a, runs, fold):
-    """the folder a runs folder took its training points from (run_all.sh): labels as deposited for v0, else the label variant's set of the fold"""
+    """the folder a runs folder took its training points from (run_all.sh): labels as deposited for v0, else the label variant's set of the fold;
+    the softened-energy networks were trained on the final labels (v2)"""
+    if os.path.basename(runs).replace("pair", "") in SOFT_RUNS.values():
+        return os.path.join(a.work, "v2", fold)
     v = os.path.basename(runs)[len("runs_cionly_"):].replace("pair", "")
     return a.base_features if v == "v0" else os.path.join(a.work, v, fold)
 
@@ -1033,7 +1052,8 @@ def cmd_selfcheck(a):
     # 4. trained models: the held-out structure is in no training or validation set
     import glob
     cache, caught = {}, None
-    for runs in sorted(glob.glob(a.runs_glob)):
+    soft = [os.path.join(os.path.dirname(a.runs), b + s_) for b in SOFT_RUNS.values() for s_ in ("", "pair")]
+    for runs in sorted(glob.glob(a.runs_glob)) + [r for r in soft if os.path.isdir(r)]:
         folds = {(f["split"], f["fold"]): f for f in json.load(open(os.path.join(runs, "folds.json")))}
         n, bad = 0, []
         for f in sorted(glob.glob(os.path.join(runs, "ci_*", "*", "*.npz"))):
@@ -1061,7 +1081,9 @@ def cmd_selfcheck(a):
         arch, seeds = arch_seeds(tag)
         if arch not in ARCHS:  # not a network of train.py: gradient boosting, fitted again from its training sets by boost1.py selfcheck
             continue
-        runs, split = os.path.join(os.path.dirname(a.runs), f"runs_cionly_{name}"), "ci_pair" if name.endswith("pair") else "ci_only"
+        runs, split = score_runs(a, name, which), "ci_pair" if name.endswith("pair") else "ci_only"
+        hidden = hide_rate(which) is not None and which.endswith("h")  # scores with the energy input at each network's stored mean (score --hide-energy)
+        net = which[:-1] if hidden else which
         S, worst = np.load(sf), 0.0
         for key in S.files:
             pid, fold = key.split("@") if "@" in key else (key, key)
@@ -1070,12 +1092,15 @@ def cmd_selfcheck(a):
                 pick = np.sort(rng.choice(len(c["xyz"]), 2000, replace=False))
                 cand[pid] = (pick, c["X"][pick], c["phys"][pick])
             pick, X, phys = cand[pid]
-            Z, M = inputs(X, phys, which), S[key][:, pick]
+            Z, M, e = inputs(X, phys, net), S[key][:, pick], X.shape[1] + PHYS.index("e")
             for k, seed in enumerate(seeds):
-                d, W = model(runs, split, fold, which, arch, seed)
+                d, W = model(runs, split, fold, net, arch, seed)
+                if hidden:
+                    Z = Z.copy()
+                    Z[:, e] = d["mu"][e]
                 worst = max(worst, float(np.abs(margin(Z, d["mu"], d["sd"], W) - M[k]).max()))
             if wrong is None and split == "ci_only":  # broken copy: the same scores against the weights of another fold
-                d, W = model(runs, split, next(c for c in CI_IDS if c != fold), which, arch, seeds[0])
+                d, W = model(runs, split, next(c for c in CI_IDS if c != fold), net, arch, seeds[0])
                 wrong = float(np.abs(margin(Z, d["mu"], d["sd"], W) - M[0]).max())
         say(f"scores {os.path.basename(sf)[:-4]}: forward pass from the weight files, 2,000 points per structure", worst < 5e-3, f"largest difference {worst:.1e}")
     if wrong is not None:

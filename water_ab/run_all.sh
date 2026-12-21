@@ -154,5 +154,28 @@ python scripts/model5.py check --tamper --equiv all --rebuild 7R44 --ci-dir "$CI
 #   python scripts/where.py run --ci-dir "$CI_DIR"
 #   python scripts/where.py check --tamper --ci-dir "$CI_DIR"
 
+# 13b. softened Dowser-energy inputs (train.py input codes Bx50 / Bx80: energy hidden in that share of the training rows; Bc6 / Bc12: energy
+#      capped from above at -6 / -12 kcal/mol), each through both stages and one yardstick (about 35 minutes per code on 2 CPUs).
+#      results_cionly/energy_soft/energy_soft.md; the final list is not changed. blind_spot.py: what surrounds the waters at sites Dowser dislikes.
+#   H="--features data/features --workers 4 --archs h4 --train-features data/cionly/v2/{fold}"
+#   for c in Bx50 Bx80; do
+#     python scripts/train.py $H --inputs $c --runs data/runs_cionlysoft_hide --splits ci_only
+#     python scripts/train.py $H --inputs $c --runs data/runs_cionlysoft_hidepair --splits ci_pair
+#     python scripts/ci_only.py score --runs data/runs_cionlysoft_hide --name v2 --inputs $c --archs h4
+#     python scripts/ci_only.py score --runs data/runs_cionlysoft_hide --name v2 --inputs $c --archs h4 --hide-energy   # the same networks, energy withheld: code ${c}h
+#     python scripts/ci_only.py score --runs data/runs_cionlysoft_hidepair --split ci_pair --name v2pair --inputs $c --archs h4
+#     python scripts/ci_only.py stage2 --name v2 --first $c --targets rest
+#   done
+#   scripts/run_blunt.sh Bc6; scripts/run_blunt.sh Bc12
+#   python scripts/blunt_check.py --code Bc6                                       # the cap acted where it should and nowhere else
+#   python scripts/energy_soft.py --out results_cionly/energy_soft --lists \
+#     "hidden in 50% of training rows: list=stage2:stage2_v2-Bx50_rest" "hidden in 50%: first stage=scores:v2_Bx50_h4" \
+#     "hidden in 50%, and withheld at test time: first stage=scores:v2_Bx50h_h4" \
+#     "hidden in 80% of training rows: list=stage2:stage2_v2-Bx80_rest" "hidden in 80%: first stage=scores:v2_Bx80_h4" \
+#     "hidden in 80%, and withheld at test time: first stage=scores:v2_Bx80h_h4" \
+#     "capped at -6: list=stage2:stage2_v2-Bc6_rest" "capped at -6: first stage=scores:v2_Bc6_h4" \
+#     "capped at -12: list=stage2:stage2_v2-Bc12_rest" "capped at -12: first stage=scores:v2_Bc12_h4"
+#   python scripts/blind_spot.py --ci-dir "$CI_DIR"                                 # -> results_cionly/blind_spot/
+
 # 14. the tables of README.md, between its two marker lines
 python scripts/ci_only.py readme
