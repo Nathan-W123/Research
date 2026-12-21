@@ -14,6 +14,8 @@
   "hidden in 50%: first stage": "scores:v2_Bx50_h4",
   "hidden in 50%, and withheld at test time: first stage": "scores:v2_Bx50h_h4",
   "hidden in 80% of training rows: list": "stage2:stage2_v2-Bx80_rest",
+  "hidden in 80% of training rows: list, run 2 (other seeds)": "stage2:stage2_v2-Bx80.h4.s2_rest_s5",
+  "hidden in 80% of training rows: list, run 3 (other seeds)": "stage2:stage2_v2-Bx80.h4.s3_rest_s10",
   "hidden in 80%: first stage": "scores:v2_Bx80_h4",
   "hidden in 80%, and withheld at test time: first stage": "scores:v2_Bx80h_h4",
   "capped at -6: list": "stage2:stage2_v2-Bc6_rest",
@@ -543,6 +545,100 @@
    },
    "near_energy": 58.597913382871724
   },
+  "hidden in 80% of training rows: list, run 2 (other seeds)": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2867,
+   "n_map": 4729,
+   "map_found": 1614,
+   "new": 7896,
+   "new_density": 1981,
+   "chance_density": 0.10588557877815306,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 38,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 15,
+    "7O71": 9,
+    "7R44": 0,
+    "7ZMB": 13,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1605,
+   "deposited_good_found_by_structure": {
+    "8OM1": 575,
+    "7O71": 381,
+    "7R44": 275,
+    "7ZMB": 300,
+    "6YJ4": 74
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 73,
+   "map_poor_found_by_structure": {
+    "8OM1": 16,
+    "7O71": 27,
+    "7R44": 11,
+    "7ZMB": 6,
+    "6YJ4": 13
+   },
+   "map_good_n": 1262,
+   "map_good_found": 706,
+   "map_good_found_by_structure": {
+    "8OM1": 31,
+    "7O71": 135,
+    "7R44": 203,
+    "7ZMB": 60,
+    "6YJ4": 277
+   },
+   "near_energy": 58.57539593184718
+  },
+  "hidden in 80% of training rows: list, run 3 (other seeds)": {
+   "placed": 13323,
+   "n_int": 4050,
+   "found": 2835,
+   "n_map": 4729,
+   "map_found": 1615,
+   "new": 7910,
+   "new_density": 1982,
+   "chance_density": 0.10599729434033446,
+   "deposited_poor_n": 110,
+   "deposited_poor_found": 40,
+   "deposited_poor_found_by_structure": {
+    "8OM1": 16,
+    "7O71": 10,
+    "7R44": 0,
+    "7ZMB": 13,
+    "6YJ4": 1
+   },
+   "deposited_good_n": 2112,
+   "deposited_good_found": 1582,
+   "deposited_good_found_by_structure": {
+    "8OM1": 585,
+    "7O71": 370,
+    "7R44": 258,
+    "7ZMB": 303,
+    "6YJ4": 66
+   },
+   "map_poor_n": 1357,
+   "map_poor_found": 78,
+   "map_poor_found_by_structure": {
+    "8OM1": 15,
+    "7O71": 30,
+    "7R44": 9,
+    "7ZMB": 8,
+    "6YJ4": 16
+   },
+   "map_good_n": 1262,
+   "map_good_found": 704,
+   "map_good_found_by_structure": {
+    "8OM1": 24,
+    "7O71": 126,
+    "7R44": 203,
+    "7ZMB": 64,
+    "6YJ4": 287
+   },
+   "near_energy": 58.470314493732644
+  },
   "hidden in 80%: first stage": {
    "placed": 13323,
    "n_int": 4050,
@@ -851,6 +947,16 @@
    "shrinks the blind spot": true,
    "regains independence": true
   },
+  "hidden in 80% of training rows: list, run 2 (other seeds)": {
+   "keeps the accuracy": false,
+   "shrinks the blind spot": true,
+   "regains independence": true
+  },
+  "hidden in 80% of training rows: list, run 3 (other seeds)": {
+   "keeps the accuracy": false,
+   "shrinks the blind spot": true,
+   "regains independence": true
+  },
   "hidden in 80%: first stage": {
    "keeps the accuracy": false,
    "shrinks the blind spot": true,
@@ -887,5 +993,74 @@
    "regains independence": true
   }
  },
- "ties": []
+ "ties": [],
+ "confirm": {
+  "runs": [
+   "hidden in 80% of training rows: list",
+   "hidden in 80% of training rows: list, run 2 (other seeds)",
+   "hidden in 80% of training rows: list, run 3 (other seeds)"
+  ],
+  "mean": {
+   "found": 2866.0,
+   "map_found": 1620.0,
+   "deposited_poor_found": 38.666666666666664,
+   "map_poor_found": 75.33333333333333,
+   "near_energy": 58.54787460281718
+  },
+  "final_mean": {
+   "found": 2887.6666666666665,
+   "map_found": 1622.6666666666667,
+   "deposited_poor_found": 31.333333333333332,
+   "map_poor_found": 57.666666666666664,
+   "near_energy": 63.18646951387325
+  },
+  "range": {
+   "found": [
+    2835,
+    2896
+   ],
+   "map_found": [
+    1614,
+    1631
+   ],
+   "deposited_poor_found": [
+    38,
+    40
+   ],
+   "map_poor_found": [
+    73,
+    78
+   ],
+   "near_energy": [
+    58.470314493732644,
+    58.597913382871724
+   ]
+  },
+  "final_range": {
+   "found": [
+    2877,
+    2903
+   ],
+   "map_found": [
+    1605,
+    1634
+   ],
+   "deposited_poor_found": [
+    30,
+    33
+   ],
+   "map_poor_found": [
+    56,
+    59
+   ],
+   "near_energy": [
+    62.98131051564963,
+    63.46918862118142
+   ]
+  },
+  "keeps the accuracy": false,
+  "shrinks the blind spot": true,
+  "regains independence": true,
+  "confirmed": false
+ }
 }

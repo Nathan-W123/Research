@@ -480,15 +480,26 @@ The energy input lifts accuracy, but it ties the list to Dowser, and the list fi
 | no-energy list | 69.6% | 33.6% | 24.3% | 40 | 93 | 52.8% | shrinks the blind spot, regains independence |
 | energy hidden in 50% of training rows | 70.8% | 34.4% | 25.5% | 40 | 69 | 60.6% | shrinks the blind spot, regains independence |
 | energy hidden in 80% of training rows | 71.5% | 34.5% | 25.4% | 38 | 75 | 58.6% | keeps the accuracy, shrinks the blind spot, regains independence |
+| energy hidden in 80%, run 2 (other seeds) | 70.8% | 34.1% | 25.1% | 38 | 73 | 58.6% | shrinks the blind spot, regains independence |
+| energy hidden in 80%, run 3 (other seeds) | 70.0% | 34.2% | 25.1% | 40 | 78 | 58.5% | shrinks the blind spot, regains independence |
 | energy capped at −6 | 70.4% | 33.7% | 24.9% | 30 | 63 | 63.0% | none of the three |
 | energy capped at −12 | 69.8% | 34.2% | 24.7% | 40 | 82 | 58.0% | shrinks the blind spot, regains independence |
 
 The readings were fixed in advance: *keeps the accuracy* = deposited and map waters found both at least the lowest of the three runs; *shrinks the blind spot* = more deposited and more map waters at disliked sites than the highest run; *regains independence* = a smaller share beside an energy-alone water than the lowest run.
 
-- **Hiding works, capping does not.** With the energy hidden in 80% of the rows the list passes all three readings. At 50% it misses the first by 8 deposited waters (2,869 against 2,877). A cap at −6 changes nothing for the better: the capped value still marks a site as disliked. A cap at −12 finds as many deposited waters at disliked sites as the no-energy list (40 and 40) and loses about as much accuracy (69.8% and 69.6% of the deposited waters found).
+- **Hiding does better than capping.** With the energy hidden in 80% of the rows the list of the first run passes all three readings (its accuracy does not hold over three runs: below). At 50% it misses the first by 8 deposited waters (2,869 against 2,877). A cap at −6 changes nothing for the better: the capped value still marks a site as disliked. A cap at −12 finds as many deposited waters at disliked sites as the no-energy list (40 and 40) and loses about as much accuracy (69.8% and 69.6% of the deposited waters found).
 - **The gain is small.** 38–40 of the 110 deposited waters at disliked sites are found, against 30–33; 69–75 of the 1,357 map waters, against 56–59. The blind spot shrinks; it does not close. The share of waters beside an energy-alone water falls from 63.0–63.5% to 58.6–60.6% (no-energy list: 52.8%).
 - **One network, with or without the energy.** The same first-stage networks scored with the energy withheld find 56.0% and 56.1% of the deposited waters; the first stage trained without the energy finds 56.5%.
-- **Limits.** One set of seeds per variant. The 50% and 80% lists differ by 27 deposited waters, and the three final runs span 26, so the share to hide is not settled. The final list is unchanged.
+- **Limits.** One set of seeds for the 50% variant and for each cap. The 50% and 80% lists of the first run differ by 27 deposited waters, and the three final runs span 26, so the share to hide is not settled. The final list is unchanged.
+
+**The 80% variant, three runs.** It was trained twice more, with the two other sets of seeds the final pipeline has. The rule was written before those runs (`energy_soft.py --confirm`): confirmed if the mean of the three runs keeps the accuracy, and every run shrinks the blind spot and regains independence.
+
+| three runs: mean (range) | deposited internal waters found | map waters found | disliked sites: deposited waters found | disliked sites: map waters found | placed waters beside an energy-alone water |
+|---|---|---|---|---|---|
+| final list | 71.3% (2,877–2,903) | 34.3% (1,605–1,634) | 31.3 (30–33) | 57.7 (56–59) | 63.2% (63.0–63.5%) |
+| energy hidden in 80% of training rows | 70.8% (2,835–2,896) | 34.3% (1,614–1,631) | 38.7 (38–40) | 75.3 (73–78) | 58.5% (58.5–58.6%) |
+
+Keeps the accuracy: no. Shrinks the blind spot: yes. Regains independence: yes. **Not confirmed.** Against the final list, on average: deposited waters found −22 (−0.5 points), map waters found −3 (−0.1 points), deposited waters at disliked sites +7.3 of 110, map waters at disliked sites +17.7 of 1,357, share beside an energy-alone water −4.6 points. So hiding is a trade, not a free gain: a little accuracy for a few more waters at the sites Dowser dislikes and a looser tie to Dowser. The first run's accuracy was the best of the three.
 
 **Would a better energy help?** Dowser's energy sees the protein alone: no waters, lipids, cofactors or ions. `scripts/blind_spot.py` counts, for each water, the atoms within 3.5 Å that the energy calculation left out.
 
