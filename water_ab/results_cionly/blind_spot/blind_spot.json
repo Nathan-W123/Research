@@ -1,0 +1,189 @@
+{
+ "radius": 3.5,
+ "bins": [
+  "\u2264 \u221215",
+  "\u221215 to \u221212",
+  "\u221212 to \u22129",
+  "\u22129 to \u22126",
+  "> \u22126"
+ ],
+ "left_out_atoms": {
+  "8OM1": 2143,
+  "7O71": 2053,
+  "7R44": 1796,
+  "7ZMB": 1754,
+  "6YJ4": 1753
+ },
+ "kinds": {
+  "deposited internal waters": {
+   "all": {
+    "n": 4050,
+    "found": 2883,
+    "water": 2655,
+    "other": 115,
+    "either": 2707,
+    "polar_mean": 2.342469135802469,
+    "polar_none_or_one": 1139
+   },
+   "bins": [
+    {
+     "n": 886,
+     "found": 705,
+     "water": 530,
+     "other": 10,
+     "either": 535,
+     "polar_mean": 3.146726862302483,
+     "polar_none_or_one": 81
+    },
+    {
+     "n": 1226,
+     "found": 921,
+     "water": 780,
+     "other": 39,
+     "either": 798,
+     "polar_mean": 2.534257748776509,
+     "polar_none_or_one": 233
+    },
+    {
+     "n": 1246,
+     "found": 894,
+     "water": 852,
+     "other": 36,
+     "either": 869,
+     "polar_mean": 2.073836276083467,
+     "polar_none_or_one": 418
+    },
+    {
+     "n": 582,
+     "found": 332,
+     "water": 431,
+     "other": 23,
+     "either": 439,
+     "polar_mean": 1.4982817869415808,
+     "polar_none_or_one": 333
+    },
+    {
+     "n": 110,
+     "found": 31,
+     "water": 62,
+     "other": 7,
+     "either": 66,
+     "polar_mean": 1.2363636363636363,
+     "polar_none_or_one": 74
+    }
+   ],
+   "found": {
+    "n": 2883,
+    "found": 2883,
+    "water": 1781,
+    "other": 84,
+    "either": 1823,
+    "polar_mean": 2.6132500867152273,
+    "polar_none_or_one": 567
+   },
+   "missed": {
+    "n": 1167,
+    "found": 0,
+    "water": 874,
+    "other": 31,
+    "either": 884,
+    "polar_mean": 1.673521850899743,
+    "polar_none_or_one": 572
+   },
+   "missed, with a left-out neighbour": 884,
+   "missed, at a disliked site": 79
+  },
+  "map waters": {
+   "all": {
+    "n": 4729,
+    "found": 1605,
+    "water": 822,
+    "other": 351,
+    "either": 1140,
+    "polar_mean": 1.6489744131951787,
+    "polar_none_or_one": 2384
+   },
+   "bins": [
+    {
+     "n": 439,
+     "found": 255,
+     "water": 85,
+     "other": 4,
+     "either": 89,
+     "polar_mean": 2.733485193621868,
+     "polar_none_or_one": 72
+    },
+    {
+     "n": 823,
+     "found": 466,
+     "water": 170,
+     "other": 23,
+     "either": 188,
+     "polar_mean": 2.2551640340218713,
+     "polar_none_or_one": 221
+    },
+    {
+     "n": 1163,
+     "found": 518,
+     "water": 261,
+     "other": 58,
+     "either": 305,
+     "polar_mean": 1.6818572656921753,
+     "polar_none_or_one": 567
+    },
+    {
+     "n": 947,
+     "found": 310,
+     "water": 194,
+     "other": 75,
+     "either": 258,
+     "polar_mean": 1.1647307286166844,
+     "polar_none_or_one": 643
+    },
+    {
+     "n": 1357,
+     "found": 56,
+     "water": 112,
+     "other": 191,
+     "either": 300,
+     "polar_mean": 1.2402358142962417,
+     "polar_none_or_one": 881
+    }
+   ],
+   "found": {
+    "n": 1605,
+    "found": 1605,
+    "water": 306,
+    "other": 55,
+    "either": 350,
+    "polar_mean": 2.1981308411214955,
+    "polar_none_or_one": 500
+   },
+   "missed": {
+    "n": 3124,
+    "found": 0,
+    "water": 516,
+    "other": 296,
+    "either": 790,
+    "polar_mean": 1.3668373879641484,
+    "polar_none_or_one": 1884
+   },
+   "missed, with a left-out neighbour": 790,
+   "missed, at a disliked site": 1301
+  }
+ },
+ "left_out_residues": {
+  "3PE": 3206,
+  "CDL": 1915,
+  "LMT": 1120,
+  "PC1": 685,
+  "PLC": 498,
+  "LMN": 318,
+  "FME": 260,
+  "SF4": 240,
+  "NDP": 240,
+  "EHZ": 217,
+  "FMN": 155,
+  "T7X": 149
+ }
+}
