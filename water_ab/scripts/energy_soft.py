@@ -21,6 +21,10 @@ seeds) give the noise of each measure. A variant
   regains independence    if its share of waters beside an energy-alone water is below the lowest of the three.
 The no-energy list is the other end of the scale: what leaving the energy out altogether gives.
 
+A variant trained three times (--confirm, written before its second and third run existed) is confirmed if
+  the mean of its three runs keeps the accuracy (mean deposited and mean map waters found both not below the lowest final run),
+  every one of its three runs shrinks the blind spot, and every one regains independence, each as read above.
+
   python3 scripts/energy_soft.py --lists "name=stage2:stage2_v2-<code>_rest" "name=scores:v2_<code>_h4" --out results_cionly/energy_soft
 """
 import argparse
@@ -72,6 +76,19 @@ def verdict(r, runs):
             VERDICTS[2]: bool(r["near_energy"] < min(x["near_energy"] for x in runs))}
 
 
+def confirm(res, verd, names, runs):
+    """the rule of the module text for a variant with three runs: its three lists against the three runs of the final pipeline"""
+    assert len(names) == 3, f"three runs of the variant are needed, {len(names)} given"
+    mean = lambda k, rows: float(np.mean([r[k] for r in rows]))  # noqa: E731
+    V, keys = [res[n] for n in names], ("found", "map_found", "deposited_poor_found", "map_poor_found", "near_energy")
+    out = {"runs": names, "mean": {k: mean(k, V) for k in keys}, "final_mean": {k: mean(k, runs) for k in keys},
+           "range": {k: [min(r[k] for r in V), max(r[k] for r in V)] for k in keys}, "final_range": {k: [min(r[k] for r in runs), max(r[k] for r in runs)] for k in keys},
+           VERDICTS[0]: bool(mean("found", V) >= min(r["found"] for r in runs) and mean("map_found", V) >= min(r["map_found"] for r in runs)),
+           VERDICTS[1]: all(verd[n][VERDICTS[1]] for n in names), VERDICTS[2]: all(verd[n][VERDICTS[2]] for n in names)}
+    out["confirmed"] = bool(all(out[v] for v in VERDICTS))
+    return out
+
+
 def ties(res, path):
     """the reference rows against the stored comparison of the two lists (independent.py): the same counts, or this script measures something else"""
     d = json.load(open(path))
@@ -111,6 +128,7 @@ def table(res, verd):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--lists", nargs="*", default=[], help='"name=source" of each list to score beside the reference rows (sources as ci_only.load_list reads them)')
+    ap.add_argument("--confirm", default=None, help="start of the names of the three runs of one variant among --lists (second-stage lists only): read by the rule for three runs")
     ap.add_argument("--out", default=None, help="folder for energy_soft.json and energy_soft.md (nothing is written without it)")
     ap.add_argument("--work", default="data/cionly")
     ap.add_argument("--features", default="data/features")
@@ -131,10 +149,23 @@ def main():
     verd = {lab: verdict(res[lab], [res[x] for x in RUNS]) for lab in [n for n, _ in extra] + [NOEN]}
     L = table(res, verd)
     print("\n".join(L))
+    conf = None
+    if a.confirm:
+        conf = confirm(res, verd, [n for n, src in extra if n.startswith(a.confirm) and src.startswith("stage2:")], [res[x] for x in RUNS])
+        n_int, n_map = res[RUNS[0]]["n_int"], res[RUNS[0]]["n_map"]
+        m, f = conf["mean"], conf["final_mean"]
+        L += ["", f"**{a.confirm}, three runs against the three runs of the final list** (means; range of the three runs in brackets)", "",
+              "| | deposited internal waters found | map waters found | blind spot: deposited waters found | blind spot: map waters found | placed waters beside an energy-alone water |", "|---|---|---|---|---|---|"]
+        for lab, mm, rr in (("final list", f, conf["final_range"]), (a.confirm, m, conf["range"])):
+            L.append(f"| {lab} | {100 * mm['found'] / n_int:.1f}% ({rr['found'][0]:,}–{rr['found'][1]:,}) | {100 * mm['map_found'] / n_map:.1f}% ({rr['map_found'][0]:,}–{rr['map_found'][1]:,}) | "
+                     f"{mm['deposited_poor_found']:.1f} ({rr['deposited_poor_found'][0]}–{rr['deposited_poor_found'][1]}) | {mm['map_poor_found']:.1f} ({rr['map_poor_found'][0]}–{rr['map_poor_found'][1]}) | "
+                     f"{mm['near_energy']:.1f}% ({rr['near_energy'][0]:.1f}–{rr['near_energy'][1]:.1f}%) |")
+        L += ["", "Rule for three runs: " + "; ".join(f"{v}: {'yes' if conf[v] else 'no'}" for v in VERDICTS) + f". Confirmed: {'yes' if conf['confirmed'] else 'no'}."]
+        print("\n".join(L[-7:]))
     print("reference rows against the stored comparison:", "the same counts" if not bad else "DIFFERENT: " + "; ".join(bad))
     if a.out:
         os.makedirs(a.out, exist_ok=True)
-        json.dump({"placed": sum(CO.N_REF.values()), "poor_above": POOR, "good_at_or_below": GOOD, "sources": dict(REFS + extra), "lists": res, "readings": verd, "ties": bad},
+        json.dump({"placed": sum(CO.N_REF.values()), "poor_above": POOR, "good_at_or_below": GOOD, "sources": dict(REFS + extra), "lists": res, "readings": verd, "ties": bad, "confirm": conf},
                   open(os.path.join(a.out, "energy_soft.json"), "w"), indent=1)
         open(os.path.join(a.out, "energy_soft.md"), "w").write("\n".join(L) + "\n")
     sys.exit(1 if bad else 0)

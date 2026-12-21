@@ -303,16 +303,17 @@ def stage2_keep(PO, which):
     return np.array(list(range(n_x)) + [n_x + k for k in phys] + [n_x + len(PHYS) + k for k, name in enumerate(PO.FIELD_NAMES) if has_e or not name.startswith(("E_", "share_lower_E"))])
 
 
-def stage2_hide(PO, X, XT, which, T):
+def stage2_hide(PO, X, XT, which, T, seed0=0):
     """second stage of a "Bx" first stage, in place: every Dowser-energy column (the point's own energy input and the energy columns of the field) set to
-    missing in a random share (the share of the code) of the training rows, by a generator fixed by the held-out structure T; gradient boosting takes
-    missing values as they are. The rows of T keep the energy, unless the code ends in "h" (energy hidden at test time): then all of them lose it.
-    Returns the mask of the training rows changed and the columns"""
+    missing in a random share (the share of the code) of the training rows, by a generator fixed by the held-out structure T and, for a run with
+    other refit seeds (seed0 > 0), by seed0; gradient boosting takes missing values as they are. The rows of T keep the energy, unless the code
+    ends in "h" (energy hidden at test time): then all of them lose it. Returns the mask of the training rows changed and the columns"""
     keep, e_in = stage2_keep(PO, which), PO.N_X - len(PHYS) + PHYS.index("e")
     cols = np.flatnonzero((keep == e_in) | np.isin(keep, [PO.N_X + k for k, name in enumerate(PO.FIELD_NAMES) if name.startswith(("E_", "share_lower_E"))]))
     assert len(cols) == 4 and not np.isnan(X).any() and not np.isnan(XT).any()
     hid = np.zeros(len(X), bool)
-    hid[np.random.default_rng(zlib.crc32(f"stage2 hide {T}".encode())).choice(len(X), int(round(hide_rate(which) * len(X))), replace=False)] = True
+    key = f"stage2 hide {T}" + (f" {seed0}" if seed0 else "")  # seed0 = 0: the generator of the first run, unchanged
+    hid[np.random.default_rng(zlib.crc32(key.encode())).choice(len(X), int(round(hide_rate(which) * len(X))), replace=False)] = True
     X[np.ix_(np.flatnonzero(hid), cols)] = np.nan
     if which.endswith("h"):
         XT[:, cols] = np.nan
@@ -394,7 +395,7 @@ def cmd_stage2(a):
     for T in CI_IDS:
         X, lab, pool, XT, p = stage2_data(a, PO, E, outer, nested, T, which=a.first)
         if hide_rate(a.first) is not None:
-            hid, cols = stage2_hide(PO, X, XT, a.first, T)
+            hid, cols = stage2_hide(PO, X, XT, a.first, T, a.seed0)
             used = (lab == 1) | (lab == 0) | (lab == 2)  # the rows a fit with target "rest" uses
             nan_tr, nan_te = np.isnan(X[:, cols]).all(1), np.isnan(XT[:, cols]).any(1)
             assert np.array_equal(nan_tr, hid) and np.isnan(X).sum() == len(cols) * hid.sum() and np.isnan(XT).sum() == len(cols) * nan_te.sum()
