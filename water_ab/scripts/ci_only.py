@@ -45,7 +45,7 @@ import mapcheck as MC  # noqa: E402
 import xstruct as XS  # noqa: E402
 from evaluate import MATCH_R, nms_accept  # noqa: E402
 from followup import MIN_SEP, ens_p, greedy, margin, sig  # noqa: E402
-from train import ARCHS, CI_IDS, PHYS, SEEDS, block_validation, inputs, load_points, load_xyz, scaling  # noqa: E402
+from train import ARCHS, CI_IDS, PHYS, SEEDS, block_validation, capped, energy_cap, inputs, load_points, load_xyz, scaling  # noqa: E402
 
 N_POOL = 60000   # isolated cavity points per structure behind the chance levels (as mapcheck.py)
 T_MIN = 0.05     # placed lists are kept down to this probability, so that two lists can be cut to the same length
@@ -291,7 +291,7 @@ def fold_waters(a, held, s):
 def stage2_keep(PO, which):
     """columns of the second stage's inputs that a first stage with the input code `which` may use: its own inputs, the field of its scores,
     and the Dowser-energy columns of the field only if Dowser energy is among its inputs"""
-    phys = list(range(len(PHYS))) if which == "B" else [PHYS.index(ch) for ch in which[1:]]
+    phys = list(range(len(PHYS))) if which == "B" or energy_cap(which) is not None else [PHYS.index(ch) for ch in which[1:]]
     has_e = PHYS.index("e") in phys
     n_x = PO.N_X - len(PHYS)
     assert len(PO.FIELD_NAMES) == PO.N_OWN + PO.N_FIELD
@@ -299,7 +299,14 @@ def stage2_keep(PO, which):
 
 
 def stage2_inputs(PO, P, m, pool, which="B"):
-    return np.column_stack([P["Z"][pool], PO.field(P, m, pool)]).astype(np.float32)[:, stage2_keep(PO, which)]
+    """the second stage's inputs of the points `pool`. With a capped-energy code (train.energy_cap) the Dowser energy is capped the same way
+    here: the energy among the 75 inputs, and the energies of all the protein's points that the field's energy columns are computed from"""
+    Zp, cap = P["Z"][pool], energy_cap(which)
+    if cap is not None:
+        Zp, e = Zp.copy(), PO.N_X - len(PHYS) + PHYS.index("e")  # copies: P["Z"] and P["E"] keep the stored energies
+        Zp[:, e] = capped(Zp[:, e], cap)
+        P = dict(P, E=capped(P["E"], cap))
+    return np.column_stack([Zp, PO.field(P, m, pool)]).astype(np.float32)[:, stage2_keep(PO, which)]
 
 
 def stage2_rows(a, PO, pid, m, wat, which="B"):
