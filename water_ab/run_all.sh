@@ -166,9 +166,18 @@ python scripts/model5.py check --tamper --equiv all --rebuild 7R44 --ci-dir "$CI
 #     python scripts/ci_only.py score --runs data/runs_cionlysoft_hidepair --split ci_pair --name v2pair --inputs $c --archs h4
 #     python scripts/ci_only.py stage2 --name v2 --first $c --targets rest
 #   done
+#   H80="$H --inputs Bx80 --seeds 1034 1035 1036 1037 1038 1039 1040 1041 1042 1043"   # the 80% variant with the two other sets of seeds: runs 2 and 3
+#   python scripts/train.py $H80 --runs data/runs_cionlysoft_hide --splits ci_only
+#   python scripts/train.py $H80 --runs data/runs_cionlysoft_hidepair --splits ci_pair
+#   python scripts/ci_only.py score --runs data/runs_cionlysoft_hide --name v2 --inputs Bx80 --archs h4.s2 h4.s3
+#   python scripts/ci_only.py score --runs data/runs_cionlysoft_hidepair --split ci_pair --name v2pair --inputs Bx80 --archs h4.s2 h4.s3
+#   python scripts/ci_only.py stage2 --name v2 --first Bx80 --arch h4.s2 --targets rest --seed0 5
+#   python scripts/ci_only.py stage2 --name v2 --first Bx80 --arch h4.s3 --targets rest --seed0 10
 #   scripts/run_blunt.sh Bc6; scripts/run_blunt.sh Bc12
 #   python scripts/blunt_check.py --code Bc6                                       # the cap acted where it should and nowhere else
-#   python scripts/energy_soft.py --out results_cionly/energy_soft --lists \
+#   python scripts/energy_soft.py --out results_cionly/energy_soft --confirm "hidden in 80% of training rows" --lists \
+#     "hidden in 80% of training rows: list, run 2 (other seeds)=stage2:stage2_v2-Bx80.h4.s2_rest_s5" \
+#     "hidden in 80% of training rows: list, run 3 (other seeds)=stage2:stage2_v2-Bx80.h4.s3_rest_s10" \
 #     "hidden in 50% of training rows: list=stage2:stage2_v2-Bx50_rest" "hidden in 50%: first stage=scores:v2_Bx50_h4" \
 #     "hidden in 50%, and withheld at test time: first stage=scores:v2_Bx50h_h4" \
 #     "hidden in 80% of training rows: list=stage2:stage2_v2-Bx80_rest" "hidden in 80%: first stage=scores:v2_Bx80_h4" \
