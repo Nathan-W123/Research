@@ -15,6 +15,7 @@ the subunit names, the membrane-arm core and the network test are the wire scrip
                   A point tested alone is apart (no link), in one group, or joins 2+ groups.
 
   python scripts/where.py run     -> results_cionly/where/ (where.json, where.md, two CSV files, a viewer file)
+                                     (reads the 9SMI page's missed.json for its floors of the waters with no evidence)
   python scripts/where.py check [--tamper]
 """
 import argparse
@@ -293,6 +294,13 @@ def describe(a, D, S, r_link=W.R_LINK, nd_swap=False, arm_all=False, merged_all_
         for r, t in by_region(d_["arm"], lambda mm, d_=d_: {**state_counts(d_["state"], mm), "near_list": int((mm & d_["near_list"]).sum()), "near_tie": int((mm & d_["tie"]).sum()),
                                                             "away": state_counts(d_["state"], mm & ~d_["near_list"])}).items():
             regions[r][f"{LIKE} {j + 1}"] = t
+    # added on the third review: the comparable new waters of each region by the evidence they had and by tier, and the 9SMI page's floors of the waters with no evidence
+    tier_n = np.asarray(S["tier"])[new]
+    tally = lambda m: {"comparable": int((m & (st_n < 3)).sum()), "on": int((m & (st_n == 0)).sum())}  # noqa: E731
+    by_evidence = by_region(pl["arm"], lambda m: {"no evidence": tally(m & (ev_n == 3)), "evidence": tally(m & (ev_n < 3))})
+    by_tier = by_region(pl["arm"], lambda m: {t_: tally(m & (tier_n == t_)) for t_ in PR.TIERS})
+    m9 = json.load(open(os.path.join(a.missed, "missed.json")))["by_evidence"]
+    floors_ne = {k: [{f: int(m9[f"{k} {j + 1}"][NEITHER][f]) for f in ("comparable", "on")} for j in range(N_DRAWS)] for k in MZ.FLOORS}
     dep_ch = W.chain_of(P, P["wx"])
     internal = cKDTree(D["internal"]).query(P["wx"])[0] < 1e-3
     for r, t in by_region(np.array([c in P["nd"] for c in dep_ch], bool), lambda m: {"n": int(m.sum()), "internal": int((m & internal).sum())}).items():
@@ -381,6 +389,11 @@ def describe(a, D, S, r_link=W.R_LINK, nd_swap=False, arm_all=False, merged_all_
     less = [s_ for s_ in nd_rows if s_ not in more]
     moved = {"cut": X.FIT_CUT, "whole_pct": round(whole, 2), "more": [s_["subunit"] for s_ in more], "less": [s_["subunit"] for s_ in less],
              **{k: {f: int(sum(s_[f] for s_ in v)) for f in ("ca", "ca_moved", "n", "comparable", "on")} for k, v in (("more_counts", more), ("less_counts", less))}}
+    # added on the third review: found 9SMI-only waters whose finder is a new water that the carry into 9SMI does not confirm (the two directions of the carry disagree)
+    odd = [int(c_o) for c_o in fc if new[S["only_k"][c_o]] and st[S["only_k"][c_o]] != 0]
+    odd_d = [float(f"{S['only_d'][c_o]:.2f}") for c_o in odd]
+    disagree = {"n": len(odd), "ranks": sorted({int(S["only_k"][c_o]) + 1 for c_o in odd}), "dist_list_water": [min(odd_d), max(odd_d)] if odd else [],
+                "in_the_subunits_that_moved_more": int(sum(sub(pl["chain"][row_of[int(S["only_k"][c_o])]]) in moved["more"] for c_o in odd))}
 
     # the two tables of waters
     A_rows = []
@@ -419,7 +432,8 @@ def describe(a, D, S, r_link=W.R_LINK, nd_swap=False, arm_all=False, merged_all_
                                "overlap": overlap,
                                "strata_of_the_confirmed": len(strata(pl["arm"][cm], {k: v[cm] for k, v in pl["surr"].items()})),
                                "strata_equal": [strata(d_["arm"], d_["surr"]) == strata(pl["arm"][cm], {k: v[cm] for k, v in pl["surr"].items()}) for d_ in same]},
-         "settings": {"tier_cutoffs": {k_: float(v_) for k_, v_ in D["cut"].items()}, "link": r_link, "on": MATCH_R, "beside": MIN_SEP, "draws": N_DRAWS, "residues": W.MAIN_SET, "G_INT": X.G_INT, "near_wall": MZ.NEAR_WALL}}
+         "settings": {"tier_cutoffs": {k_: float(v_) for k_, v_ in D["cut"].items()}, "link": r_link, "on": MATCH_R, "beside": MIN_SEP, "draws": N_DRAWS, "residues": W.MAIN_SET, "G_INT": X.G_INT, "near_wall": MZ.NEAR_WALL},
+         "by_evidence": by_evidence, "by_tier": by_tier, "floors_no_evidence": floors_ne, "carry_disagrees": disagree}
     J["expectations"] = expectations(J)
     return J, A_rows, B_rows
 
@@ -515,6 +529,96 @@ def strict_cell(J, k):
 def rng(v, f="{:.1f}"):
     lo, hi = f.format(min(v)), f.format(max(v))
     return lo if lo == hi else f"{lo}-{hi}"
+
+
+# ---- added on the third review (2026-12-23): counts with their base
+AHEAD = {"above every draw": "ahead of them in every draw", "below every draw": "behind them in every draw", "inside the draws' range": "not ahead of them (inside the draws' range)"}
+
+
+def ahead_text(J):
+    """the list's share confirmed against the random points that lie in the list's own sites, in each region"""
+    w = {r_: AHEAD[side(on_share(J["regions"][r_]["new waters"]), like_draws(J, r_, "near_on"))] for r_ in (ARM, REST)}
+    return f"in both regions the list is {w[ARM]}" if w[ARM] == w[REST] else f"in the core the list is {w[ARM]}, in the rest {w[REST]}"
+
+
+def at_mix(mix, rates):
+    """the share confirmed (per cent) that the classes of `rates` (class -> comparable, on) give when each class holds as many comparable waters as in `mix`"""
+    n = sum(t["comparable"] for t in mix.values())
+    if not n or any(mix[k]["comparable"] and not rates[k]["comparable"] for k in mix):
+        return float("nan")
+    return 100.0 * sum(mix[k]["comparable"] * rates[k]["on"] / rates[k]["comparable"] for k in mix if mix[k]["comparable"]) / n
+
+
+def none_at_mix(mix, rates):
+    """of the confirmed waters, the per cent with no evidence, if the comparable waters of `mix` were confirmed at the shares of `rates` (both: class -> comparable, on)"""
+    if any(mix[k]["comparable"] and not rates[k]["comparable"] for k in mix):
+        return float("nan")
+    on = {k: mix[k]["comparable"] * rates[k]["on"] / rates[k]["comparable"] if mix[k]["comparable"] else 0.0 for k in mix}
+    return pct(on["no evidence"], sum(on.values()))
+
+
+def part_of(x, a_, b_):
+    """how far x lies from a_ on the way to b_, in per cent of the way"""
+    return pct(x - a_, b_ - a_) if b_ != a_ else float("nan")
+
+
+def no_evidence_text(J):
+    """the confirmed waters with no evidence against how many such waters each region holds; the whole complex beside the 9SMI page's floors"""
+    B_, F_ = J["by_evidence"], J["floors_no_evidence"]
+    ne, ev = {r_: B_[r_]["no evidence"] for r_ in REGIONS}, {r_: B_[r_]["evidence"] for r_ in REGIONS}
+    tot = {r_: ne[r_]["comparable"] + ev[r_]["comparable"] for r_ in REGIONS}
+    held = {r_: pct(ne[r_]["comparable"], tot[r_]) for r_ in REGIONS}
+    p = {r_: pct(ne[r_]["on"], ne[r_]["on"] + ev[r_]["on"]) for r_ in REGIONS}
+    of = lambda t: f"{on_share(t):.1f}% ({t['on']:,} of {t['comparable']:,})"  # noqa: E731
+    at = none_at_mix(B_[ARM], B_[REST])
+    fl = {k: rng([on_share(t) for t in v]) for k, v in F_.items()}
+    return (f"The core holds {'more' if held[ARM] > held[REST] else 'no more'} waters with no evidence: {ne[ARM]['comparable']:,} of its {tot[ARM]:,} comparable new waters ({held[ARM]:.0f}%), "
+            f"against {ne[REST]['comparable']:,} of {tot[REST]:,} ({held[REST]:.0f}%) in the rest. Of the waters with no evidence {of(ne[ARM])} are confirmed in the core and {of(ne[REST])} in the rest; "
+            f"of the waters with evidence {of(ev[ARM])} and {of(ev[REST])}. With the rest's two shares confirmed and the core's own numbers of waters, the {p[ARM]:.0f}% would be {at:.0f}%: "
+            f"the number of waters with no evidence, not a higher share of them confirmed, accounts for {part_of(at, p[REST], p[ARM]):.0f}% of the difference between the {p[REST]:.0f}% and the {p[ARM]:.0f}%. "
+            f"In the whole complex {of(ne[ALL])} of the waters with no evidence are confirmed. The {J['ref']} page's two floors for such waters, whole complex, {len(F_['random points'])} draws each: "
+            f"random cavity points with no evidence {fl['random points']}%, waters with no evidence placed in a random order {fl['random order']}%. "
+            "No floor by region was drawn, and the page does not test whether the two regions' shares differ.")
+
+
+TIER_TITLE = "**E1 by tier of the list and region** (made after the results were seen, on the third review; no random floor)"
+
+
+def tier_lines(J):
+    """the share confirmed by tier in the core and in the rest, tier D's share of each region, and each region's shares by tier at the core's mix of tiers"""
+    T = J["by_tier"]
+    tiers = list(T[ARM])
+    tot = {r_: {f: sum(T[r_][t_][f] for t_ in tiers) for f in ("comparable", "on")} for r_ in (ARM, REST)}
+    cell = lambda t: f"{t['on']:,} of {t['comparable']:,} ({on_share(t):.1f}%)"  # noqa: E731
+    last = tiers[-1]
+    std = at_mix(T[ARM], T[REST])
+    lower = sum(on_share(T[ARM][t_]) < on_share(T[REST][t_]) for t_ in tiers)
+    return [TIER_TITLE, "", "| tier | membrane-arm core: confirmed of the comparable new waters | rest of the complex: confirmed of the comparable new waters |", "|---|---|---|",
+            *[f"| {t_} | {cell(T[ARM][t_])} | {cell(T[REST][t_])} |" for t_ in tiers], f"| all tiers | {cell(tot[ARM])} | {cell(tot[REST])} |",
+            f"| tier {last} among the region's comparable new waters | {T[ARM][last]['comparable']:,} of {tot[ARM]['comparable']:,} ({pct(T[ARM][last]['comparable'], tot[ARM]['comparable']):.1f}%) | "
+            f"{T[REST][last]['comparable']:,} of {tot[REST]['comparable']:,} ({pct(T[REST][last]['comparable'], tot[REST]['comparable']):.1f}%) |",
+            f"| all tiers, at the core's mix of tiers | {at_mix(T[ARM], T[ARM]):.1f}% | {std:.1f}% |", "",
+            f"E1 compares the two regions over all tiers. The last row applies each region's shares by tier to the numbers of comparable new waters that the core has in each tier: "
+            f"the rest would then be confirmed at {std:.1f}%, not {on_share(tot[REST]):.1f}%, so the mix of tiers accounts for "
+            f"{part_of(std, on_share(tot[REST]), on_share(tot[ARM])):.0f}% of the difference to the core's {on_share(tot[ARM]):.1f}%. The core's share is the lower one in {lower} of the {len(tiers)} tiers. "
+            f"E1 {J['expectations']['E1']['verdict']} as written; this table does not change its verdict.", ""]
+
+
+def any_of(names):
+    """A, B or C"""
+    return " or ".join([", ".join(names[:-1]), names[-1]]) if len(names) > 1 else "".join(names) or "no subunit"
+
+
+def disagree_text(J):
+    """the found 9SMI-only waters whose finder is a new water that the carry into 9SMI does not confirm"""
+    Q_, d, MV = J["pairs"], J["carry_disagrees"], J["moved"]
+    f = Q_["finders"]
+    if not d["n"]:
+        return f"Every new water of the list that finds a {J['ref']}-only water is itself confirmed: the two directions of the carry agree."
+    return (f"For {d['n']:,} of the {Q_['found 9SMI-only waters']:,} found {J['ref']}-only waters the two directions of the carry disagree: the {J['ref']} water, carried into {J['target']}, lies within "
+            f"{MATCH_R:g} A of a new water of the list ({rng(d['dist_list_water'], '{:.2f}')} A), but that new water, carried into {J['ref']}, is beside a {J['ref']} water ({f[FINDER[1]]:,}), "
+            f"has none within {MIN_SEP} A ({f[FINDER[2]]:,}) or cannot be compared ({f[FINDER[3]]:,}). For {d['in_the_subunits_that_moved_more']:,} of the {d['n']:,} the new water lies in "
+            f"{any_of(MV['more'])}, the ND subunits that the two-states line of the short answer names. Ranks of these new waters: {', '.join(f'{k_:,}' for k_ in d['ranks'])}.")
 
 
 def n_pct(a, b):
@@ -617,16 +721,20 @@ def lead(J):
                  if MV["more"] and MV["less"] else "No ND subunit stands out by the share of its C-alpha atoms that moved."))
     return [f"- **Where:** {a['on']:,} of the {S['on']:,} confirmed new waters ({pct(a['on'], S['on']):.0f}%) lie in the membrane-arm core (the seven ND subunits): "
             + ", ".join(f"{s['subunit']} {s['on']:,}" for s in core) + f". The other {r['on']:,} lie in the rest of the complex; the largest counts are in "
-            + ", ".join(f"{s['subunit']} ({s['on']:,})" for s in other) + f", together {pct(sum(s['on'] for s in other), r['on']):.0f}% of them.",
+            + ", ".join(f"{s['subunit']} ({s['on']:,})" for s in other) + f", together {pct(sum(s['on'] for s in other), r['on']):.0f}% of them. "
+            f"For comparison, the core holds {a['comparable']:,} of the {S['comparable']:,} comparable new waters ({pct(a['comparable'], S['comparable']):.0f}%), "
+            f"and these three subunits hold {sum(s['comparable'] for s in other):,} of the rest's {r['comparable']:,} ({pct(sum(s['comparable'] for s in other), r['comparable']):.0f}%).",
             f"- **Share confirmed:** {on_share(a):.1f}% of the comparable new waters in the membrane-arm core, {on_share(r):.1f}% in the rest. Random cavity points with the new waters' surroundings "
             f"are confirmed at {mean_rng(like_draws(J, ARM))}% and {mean_rng(like_draws(J, REST))}%: the list's share is {per_floor(J, ARM, 'like'):.1f} times theirs in the core and "
-            f"{per_floor(J, REST, 'like'):.1f} times in the rest. {mean_rng(like_draws(J, ALL, 'near'))}% of those random points lie within {MATCH_R:g} A of a water of the list, in the same sites; "
-            f"the ones away from the list's waters are confirmed at {mean_rng(like_draws(J, ARM, 'away'))}% and {mean_rng(like_draws(J, REST, 'away'))}% "
+            f"{per_floor(J, REST, 'like'):.1f} times in the rest. {mean_rng(like_draws(J, ALL, 'near'))}% of those random points lie within {MATCH_R:g} A of a water of the list "
+            f"(any of its waters, new or not), in the same sites. Those are confirmed at {mean_rng(like_draws(J, ARM, 'near_on'))}% in the core and {mean_rng(like_draws(J, REST, 'near_on'))}% in the rest, "
+            f"against the list's {on_share(a):.1f}% and {on_share(r):.1f}%: {ahead_text(J)}. "
+            f"The ones away from the list's waters are confirmed at {mean_rng(like_draws(J, ARM, 'away'))}% and {mean_rng(like_draws(J, REST, 'away'))}% "
             f"({per_floor(J, ARM, 'away'):.1f} and {per_floor(J, REST, 'away'):.1f} times). Against matched points, which share only the distance to the nearest atom, "
             f"the multiples are {per_floor(J, ARM):.1f} and {per_floor(J, REST):.1f}.",
             states,
             f"- **Waters with no evidence before:** {ne_a:,} of the core's {a['on']:,} confirmed waters ({pct(ne_a, a['on']):.0f}%) had neither a density peak nor a water in another structure, "
-            f"against {ne_r:,} of {r['on']:,} ({pct(ne_r, r['on']):.0f}%) in the rest.",
+            f"against {ne_r:,} of {r['on']:,} ({pct(ne_r, r['on']):.0f}%) in the rest. " + no_evidence_text(J),
             f"- **What they would link:** each confirmed water tested alone, held against random points with the same surroundings ({ns} draws: mean, lowest and highest). "
             f"Apart, no link to the network: {cmp_('apart', ALL)}. Joins two or more groups: {c[ALL]['joins 2+ groups']:,} of {S['on']:,}, {cmp_('joins 2+ groups', ALL)}. "
             f"In the membrane-arm core: apart {cmp_('apart', ARM)}; joins {c[ARM]['joins 2+ groups']:,} of {c[ARM]['n']:,}, {cmp_('joins 2+ groups', ARM)}. "
@@ -662,10 +770,16 @@ def check_covers():
             "the moved C-alpha atoms (residues paired by number, the check's own fit: equal within two atoms a chain); the titles (as the gemmi library reads them).",
             "- **Drawn again with the script's draw and the same seed, then tested with other code:** every random set (its points are free cavity points, new, 2.4 A apart, with the region and surroundings "
             "the page names).",
-            "- **The page's sentences:** every sentence and table row that carries a count is built again from `where.json` and the two CSV files by the check's own arithmetic and its own table of words "
-            "(more often, less often, inside the range): the short answer, the counts under *Words*, Tables 1 to 4 with their notes, the tables of the same waters from both sides, the two lists of "
-            "linking waters, the expectations table in both readings, the counts under *Files*, and the titles, read again from the two files. Each must stand on the page letter for letter. "
-            "Not built again: the sentences without a count.",
+            "- **The page's sentences:** every sentence and table row that carries a count of waters, points, pairs, groups, atoms or draws is built again from `where.json` and the two CSV files by the "
+            "check's own arithmetic and its own table of words (more often, less often, inside the range, ahead, more): the short answer, the counts under *Words*, Tables 1 to 4 with their notes, the "
+            "tables of the same waters from both sides, the two lists of linking waters, the expectations table in both readings with the closing sentence on E3 and E5 and the table of E1 by tier, "
+            "the counts under *Files* and in the list of changes, and the titles, read again from the two files. Each must stand on the page letter for letter. "
+            "The numbers added on the third review are counted for this from the rows of the two CSV files, not taken from `where.json`: the largest counts of the rest and the two bases of the *Where* "
+            "line, the waters with and without evidence in each region, the table by tier, the finders for which the carry disagrees. The two floors of the waters with no evidence are read from the "
+            "9SMI page's `missed.json`. Not built again: the sentences without a count, and the settings the page repeats (distances such as 1 A, 2.4 A and 3.5 A, the resolutions).",
+            "- **The viewer script and the names:** each legend line of the viewer script is held against the colour command of the same chain, both read by the check, against the colour PyMOL gives "
+            "that chain and against the words the check holds for it; the chain colours under *Files* likewise. Every rule that makes a short subunit name is tested on a molecule name with a typed-out "
+            "answer; the check itself still names the subunits of the rows with the script's rules.",
             "- **Carried a second way:** the states are the script's (xstruct.py's carry; the 9SMI page's check tests it on made-up pairs) and the counts use them. The check carries every counted point "
             f"with a fit of its own: the rigid fit of the C-alpha atoms within {LOCAL_R2:g} A of the point, residues paired by chain letter and number, pairs more than {FIT_CUT2:g} A apart after the fit "
             "dropped once. For the new waters, each draw of matched points, each draw of points with the new waters' surroundings and the same-surroundings points of the network test (their draws together), "
@@ -674,7 +788,9 @@ def check_covers():
             f"at most {100 * AGREE_D_SHARE:.0f}% of them. At least {100 * BACK_SHARE:.0f}% of the 9SMI-only waters must lie within {BACK_R} A of their 9SMI position carried back by the check's fit. "
             "The values measured, and what a carry 0.25 A off gives, stand beside these limits in the script; three of the broken copies start the script's carry 0.5 A beside the point. "
             "The coarser test by the rigid fit of the nearest chain is kept.",
-            "- **Taken from the script, not redone:** the list itself (compared row by row with the published list) and the evidence classes (the 9SMI page's).",
+            "- **Taken from the script, not redone:** the list itself (compared row by row with the published list) and the evidence a water had (the 9SMI page's rule). Since the third review the kind "
+            "of evidence of every row is held against the published list's own columns `density_peak` and `other_structures`, by a mapping written out in the check; the peaks and the other structures' "
+            "waters themselves are not looked up again.",
             "- **Tested on broken copies:** every line of the check but the last must fail on a copy of the results with one thing wrong; `check --tamper` lists the copies (the last line's rule is tested on "
             f"a made-up git status). Lines {nums(code)} must also fail on the output of this script with one piece of its code changed ({len(CODE)} changes). Lines {nums(rest)} have no such copy: "
             "a changed script still writes files that agree with their own counts and with its own inputs, and the rest test the views of the inputs or the state of the repository."]
@@ -694,7 +810,7 @@ def render(J, A_rows, B_rows):
          "## Words", "",
          f"- **The list:** the published water list of {J['target']} (`{MZ.PUBLISHED}`), made by networks and a second stage that were not trained on {J['target']}. **Rank:** a water's place in it, "
          f"by score. **Tier** A to D: bands of that score ({', '.join(f'{k_} from {v_:.2f}' for k_, v_ in J['settings']['tier_cutoffs'].items())}, D below; the cut-offs of `model/model.json`). "
-         f"The {J['ref']} page gives the share confirmed by tier.",
+         f"The {J['ref']} page gives the share confirmed by tier. **A water of the list** is any of its waters, new or not, unless the page says *new*.",
          f"- **Cavity point:** a point of the 0.5 A grid in a cavity of {J['target']}, at least {MIN_SEP} A from every non-water atom; *new*, or *free*, when it is also more than {MIN_SEP} A from every "
          "deposited water. **Floor:** the share that random points reach in the same test.",
          f"- **New water:** a water of the list more than {MIN_SEP} A from every water of {J['target']}'s deposited model ({S['new']:,}). **Comparable** ({S['comparable']:,}): the point can be carried into "
@@ -711,11 +827,15 @@ def render(J, A_rows, B_rows):
          f"- **Network:** the titratable side chains ({J['settings']['residues']}; {G['titratable residues']:,}) and the deposited waters ({G['deposited waters']:,}) of {J['target']}, "
          f"linked when two of their N or O atoms lie within {J['settings']['link']} A. A **group** is a connected part ({G['groups']:,} groups; a lone residue or water is a group of one). "
          "A point tested alone is *apart* (no link), in *one group*, or *joins 2+ groups*. The models have no hydrogens: a link is a distance, not a proven hydrogen bond.",
-         f"- **Matched points:** random new cavity points, {MIN_SEP} A apart, as far from the nearest atom as the list's new waters ({nd} draws; the floor of the 9SMI page).",
+         f"- **Matched points:** random new cavity points, {MIN_SEP} A apart, as far from the nearest atom as the list's new waters ({nd} draws; the floor of the 9SMI page). "
+         "E3 and E5, written before the run, call them *room-matched random new cavity points*: room is the distance to the nearest atom.",
          f"- **Same-surroundings points:** random new cavity points, {MIN_SEP} A apart, each in the region and with the surroundings of the water whose place it takes: the number of N and O atoms "
          f"within 3.5 A, a carbon within 3 A or not, an N or O atom within 3 A or not, the number of deposited waters within 3.5 A (the wire page's rule). Two kinds: one point for each confirmed new water, "
          f"for the network test ({ns} draws); one for each new water, carried into {J['ref']} like the waters, for the share confirmed ({nl} draws). "
-         "They are free cavity points, not points without a water: many lie in the sites the list's waters occupy (the notes under Tables 1 and 3 say how many).",
+         "They are free cavity points, not points without a water: many lie in the sites the list's waters occupy (the notes under Tables 1 and 3 say how many). "
+         f"**Like points** (the note under Table 1) are the second kind. *The like points the list did not choose* are those of them more than {MATCH_R:g} A from every water of the list.",
+         f"- **Deposited internal water:** a deposited water of {J['target']} inside a cavity (the positives of the training data; {R[ALL]['deposited waters']['internal']:,} of the "
+         f"{R[ALL]['deposited waters']['n']:,} deposited waters). **Left out** (Table 3): the water is taken out of the network and its own position is tested like any other point.",
          f"- **Moved C-alpha atom:** a C-alpha atom of {J['target']} with no partner in {J['ref']}'s model, or more than {MV['cut']:g} A from it after the chain's own rigid fit.", "",
          "## Table 1. By region", "",
          "| | new waters | comparable | confirmed | points with the new waters' surroundings confirmed | matched points confirmed | confirmed with no evidence before | "
@@ -733,10 +853,10 @@ def render(J, A_rows, B_rows):
         o.append(f"| {r} | {per_floor(J, r, 'like'):.1f} | {per_floor(J, r, 'away'):.1f} | {per_floor(J, r):.1f} |")
     own = lambda r_: f"{on_share(R[r_]['new waters']):.1f}% ({side(on_share(R[r_]['new waters']), like_draws(J, r_, 'near_on'))})"  # noqa: E731
     o += ["", f"{mean_rng(like_draws(J, ALL, 'near'))}% of the points with the new waters' surroundings lie within {MATCH_R:g} A of a water of the list "
-          f"({mean_rng(like_draws(J, ALL, 'tie'))}% of the points at exactly {MATCH_R:g} A, which counts). Those points are confirmed at {mean_rng(like_draws(J, ALL, 'near_on'))}% "
+          f"(any of its waters, new or not; {mean_rng(like_draws(J, ALL, 'tie'))}% of the points at exactly {MATCH_R:g} A, which counts). Those points are confirmed at {mean_rng(like_draws(J, ALL, 'near_on'))}% "
           f"(core {mean_rng(like_draws(J, ARM, 'near_on'))}%, rest {mean_rng(like_draws(J, REST, 'near_on'))}%); the list's own new waters at {own(ARM)} in the core and {own(REST)} in the rest. "
           f"Away from the list's waters such points are confirmed at {mean_rng(like_draws(J, ALL, 'away'))}%. The first column asks whether the list does better than its surroundings alone; "
-          "the second, whether it does better than the like points it did not choose; matched points only share the distance to the nearest atom. "
+          "the second, whether it does better than the like points the list did not choose; matched points only share the distance to the nearest atom. "
           "The surroundings are matched for a whole draw: the part of a draw away from the list's waters need not have the new waters' surroundings. "
           "The positions of the random points are not stored; `where.py run` makes them again from the seeds.", "",
           "## Table 2. By subunit", "",
@@ -781,7 +901,7 @@ def render(J, A_rows, B_rows):
     o += [f"| {k} | {at[k]:,} |" for k in AT_REF[:3]]
     o += [f"| joins titratable residues at both positions / at the list's position only / at {J['ref']}'s position only | {at[AT_REF[3]]:,} / {at[AT_REF[4]]:,} / {at[AT_REF[5]]:,} |", "",
           f"| the water of the list that finds a found {J['ref']}-only water is a | waters |", "|---|---|", *[f"| {k} | {v:,} |" for k, v in Q_["finders"].items()],
-          f"| all | {Q_['found 9SMI-only waters']:,} |", "", f"Not a new water: a water of the list within {MIN_SEP} A of a deposited water.", "",
+          f"| all | {Q_['found 9SMI-only waters']:,} |", "", f"Not a new water: a water of the list within {MIN_SEP} A of a deposited water. " + disagree_text(J), "",
           "## Table 4. Sets of waters added together", "",
           "| waters added to the network | n | groups fewer | groups that hold a titratable residue fewer | of the membrane-arm core fewer |", "|---|---|---|---|---|"]
     mm = [M[f"matched points {j + 1}, same number"] for j in range(nd)]
@@ -826,6 +946,7 @@ def render(J, A_rows, B_rows):
     held = [k for k, e in E.items() if e["verdict"] == "holds"]
     o += ["", f"{len(held)} of {len(E)} hold as written ({', '.join(held) if held else 'none'}). The brief with these lines was committed before the script existed.", "",
           stricter_text(J), "",
+          *tier_lines(J),
           "## How to read it", "",
           f"- **Confirmed means seen in {J['ref']}, not proven.** {J['ref']} models waters where its map is good. A region where few new waters are confirmed can be a region where {J['ref']} shows few waters "
           "(Table 2 gives the deposited and the 9SMI-only waters beside the new ones).",
@@ -857,6 +978,13 @@ def render(J, A_rows, B_rows):
           "and counts the surroundings columns for every row.",
           "- Changed in the viewer script: its comment lines no longer hold a semicolon. PyMOL runs what follows a semicolon even in a comment line, so the first script showed the "
           "surroundings of its example water as sticks without saying so.",
+          "- Added on 2026-12-23 after a third independent review, which found no wrong number but counts given without their base, and five changes of this script's code that the check let pass: "
+          "the bases in the *Where* line of the short answer; the waters with no evidence against how many such waters each region holds, with the whole complex beside the "
+          f"{J['ref']} page's floors; the random points in the list's own sites in the *Share confirmed* line; the table of E1 by tier and region; the sentence on the found {J['ref']}-only waters "
+          "for which the two directions of the carry disagree; the words *a water of the list*, *room-matched*, *like points*, *deposited internal water* and *left out*. "
+          "The check now builds these sentences, the largest-counts clause of the *Where* line and the closing sentence on E3 and E5 again, counts the new numbers from the rows of the two CSV files, "
+          "holds every row's kind of evidence against the published list's own columns, and tests the legend lines of the viewer script and every naming rule. "
+          "Every count stored by the earlier runs is unchanged, and so are the two CSV files and the viewer files.",
           "- No count of the first run changed.", "",
           "## What the check covers", "", *check_covers(), "",
           "## Files", "",
@@ -1271,6 +1399,37 @@ def agree(X_, pts, st, what, d=None):
 SIDE_W = ("above every draw", "below every draw", "inside the draws' range")
 APART_W = {SIDE_W[0]: "more often than such points in every draw", SIDE_W[1]: "less often than such points in every draw", SIDE_W[2]: "as often as such points (inside the draws' range)"}
 JOINS_W = {SIDE_W[0]: "more often in every draw", SIDE_W[1]: "less often in every draw", SIDE_W[2]: "at a rate inside the draws' range"}
+# added on the third review
+AHEAD_W = {SIDE_W[0]: "ahead of them in every draw", SIDE_W[1]: "behind them in every draw", SIDE_W[2]: "not ahead of them (inside the draws' range)"}
+END_W = {2: "Both hold against them as well.", 1: "Only one of the two holds against them.", 0: "Neither holds against them."}
+MORE_W = {True: "more", False: "no more"}
+TIER_TITLE2 = "**E1 by tier of the list and region** (made after the results were seen, on the third review; no random floor)"
+# the kind of evidence a new water had, from the published list's own columns: (density_peak, other_structures not empty) -> the words of the table
+EV_PUB = {("1", True): "a peak in the own map and a water in another structure", ("1", False): "a peak in the own map only", ("0", True): "a water in another structure only", ("0", False): "neither"}
+# the viewer script's legend: words that the line of each chain must hold
+LEGEND2 = {"1": ("confirmed new water", "had evidence before"), "2": ("confirmed new water", "had no evidence before"), "3": ("lacks, found by the list",), "4": ("lacks, not found by the list",)}
+
+
+def w_or(names):
+    return (", ".join(names[:-1]) + " or " + names[-1]) if len(names) > 1 else (names[0] if names else "no subunit")
+
+
+def w_mix(n_by, rows_by):
+    """the share confirmed (per cent) when class k holds n_by[k] comparable waters and is confirmed at the share of the rows rows_by[k]"""
+    tot, on = sum(n_by.values()), 0.0
+    for k, n in n_by.items():
+        if n and not rows_by[k]:
+            return float("nan")
+        on += n * sum(1 for r in rows_by[k] if r["in_9SMI"] == "on") / len(rows_by[k]) if n else 0.0
+    return 100.0 * on / tot if tot else float("nan")
+
+
+def floors9(folder):
+    """the 9SMI page's floors of the waters with no evidence, read from its missed.json: name -> [(confirmed, comparable) of each draw]; and its own count for the list"""
+    m = json.load(open(os.path.join(folder, "missed.json")))
+    ev = m["by_evidence"]
+    fl = {k: [(ev[f"{k} {j + 1}"]["neither"]["on"], ev[f"{k} {j + 1}"]["neither"]["comparable"]) for j in range(m["settings"]["draws"])] for k in ("random points", "random order")}
+    return fl, (ev["model"]["neither"]["on"], ev["model"]["neither"]["comparable"])
 
 
 def w_pct(a, b):
@@ -1313,7 +1472,7 @@ def w_links(links, names):
     return ", ".join(out)
 
 
-def words_of(J, titles, A_rows, B_rows):
+def words_of(J, titles, A_rows, B_rows, floors=None):
     """(what, text, loose, table) for every sentence and table row with a count, built again from where.json and the two tables. loose: compared without regard to case and
     spacing (the titles); table: the row must stand in the table that follows this heading"""
     R, N, M, S_, Q = J["regions"], J["network"], J["merged"], J["sets"], J["pairs"]
@@ -1335,9 +1494,12 @@ def words_of(J, titles, A_rows, B_rows):
     nd_s = [s for s in sub if s["chain"] in ND_7R44]
     add("where", f"{new[ARM]['on']:,} of the {S_['on']:,} confirmed new waters ({w_pct(new[ARM]['on'], S_['on']):.0f}%) lie in the membrane-arm core (the seven ND subunits): "
         + ", ".join(f"{name(s)} {s['on']:,}" for s in sorted(nd_s, key=lambda s: -s["on"])) + f". The other {new[REST]['on']:,} lie in the rest of the complex")
+    aw = {r: AHEAD_W[w_side(share[r], inown[r])] for r in (ARM, REST)}
+    ahead = f"in both regions the list is {aw[ARM]}" if aw[ARM] == aw[REST] else f"in the core the list is {aw[ARM]}, in the rest {aw[REST]}"
     add("share confirmed", f"{share[ARM]:.1f}% of the comparable new waters in the membrane-arm core, {share[REST]:.1f}% in the rest. Random cavity points with the new waters' surroundings "
         f"are confirmed at {w_mr(like[ARM])}% and {w_mr(like[REST])}%: the list's share is {mult(ARM, like):.1f} times theirs in the core and {mult(REST, like):.1f} times in the rest. "
-        f"{w_mr(near)}% of those random points lie within 1 A of a water of the list, in the same sites; the ones away from the list's waters are confirmed at {w_mr(away[ARM])}% and "
+        f"{w_mr(near)}% of those random points lie within 1 A of a water of the list (any of its waters, new or not), in the same sites. Those are confirmed at {w_mr(inown[ARM])}% in the core and "
+        f"{w_mr(inown[REST])}% in the rest, against the list's {share[ARM]:.1f}% and {share[REST]:.1f}%: {ahead}. The ones away from the list's waters are confirmed at {w_mr(away[ARM])}% and "
         f"{w_mr(away[REST])}% ({mult(ARM, away):.1f} and {mult(REST, away):.1f} times). Against matched points, which share only the distance to the nearest atom, the multiples are "
         f"{mult(ARM, mt):.1f} and {mult(REST, mt):.1f}.")
     add("the two titles", f'{t} is "{titles[0]}", {rf} is "{titles[1]}"', True)
@@ -1387,7 +1549,7 @@ def words_of(J, titles, A_rows, B_rows):
             f"{q['n']:,} | {w_npct(q['found'], q['n'])} | {R[r]['deposited waters']['n']:,} |")
         add(f"Table 1, the multiples, {r}", f"| {r} | {mult(r, like):.1f} | {mult(r, away):.1f} | {mult(r, mt):.1f} |")
     own = lambda r: f"{share[r]:.1f}% ({w_side(share[r], inown[r])})"  # noqa: E731
-    add("the note under Table 1", f"{w_mr(near)}% of the points with the new waters' surroundings lie within 1 A of a water of the list ({w_mr(tie)}% of the points at exactly 1 A, which counts). "
+    add("the note under Table 1", f"{w_mr(near)}% of the points with the new waters' surroundings lie within 1 A of a water of the list (any of its waters, new or not; {w_mr(tie)}% of the points at exactly 1 A, which counts). "
         f"Those points are confirmed at {w_mr(inown[ALL])}% (core {w_mr(inown[ARM])}%, rest {w_mr(inown[REST])}%); the list's own new waters at {own(ARM)} in the core and {own(REST)} in the rest. "
         f"Away from the list's waters such points are confirmed at {w_mr(away[ALL])}%.")
     # Table 2: the seven ND subunits
@@ -1416,6 +1578,8 @@ def words_of(J, titles, A_rows, B_rows):
     add("E3 against the like-for-like floor", f"{v3:.1f}% against {w_mr(d3)}%: {'holds' if v3 < min(d3) else 'does not hold'} ({w_side(v3, d3)}) |")
     add("E4 against the like-for-like floor", f"not a separate test: {Q['finders'][FINDER[0]]:,} of the {Q['found 9SMI-only waters']:,} found waters are the confirmed new waters themselves |")
     add("E5 against the like-for-like floor", f"{m[2]:.0f} against {w_mr(sm(2), 0)}: {'holds' if m[2] > max(sm(2)) else 'does not hold'} ({w_side(m[2], sm(2))}) |")
+    add("E3 and E5 against the same-surroundings points: the closing sentence",
+        f"The last column reads them against the same-surroundings points ({ns} draws, added after the first run). {END_W[int(v3 < min(d3)) + int(m[2] > max(sm(2)))]}")
     # Table 2: the other subunits shown (eight and those tied with the eighth), the row of the rest, the note
     other = sorted([s for s in sub if s["chain"] not in ND_7R44], key=lambda s: (-s["on"], s["subunit"]))
     k = 8
@@ -1482,6 +1646,78 @@ def words_of(J, titles, A_rows, B_rows):
     odd = [int(r["rank"]) for r in A_rows if "ABCD"[sum(float(r["order_score"]) < cut[k_] for k_ in "ABC")] != r["tier"]]
     if odd:
         add("files: tiers and the printed score", f"For {len(odd):,} of the new waters (rank {', '.join(f'{k_:,}' for k_ in odd)}) the printed four-decimal score lies on the other side of a cut-off.")
+    # ---- added on the third review: counted here from the rows of the two CSV files (the floors from the 9SMI page's missed.json), not read from where.json
+    comp = [r for r in A_rows if r["in_9SMI"] != "not comparable"]
+    rr = {ALL: comp, ARM: [r for r in comp if r["arm_core"] == "1"], REST: [r for r in comp if r["arm_core"] != "1"]}
+    k_on = lambda rows: sum(1 for r in rows if r["in_9SMI"] == "on")  # noqa: E731
+    by_ch = {}
+    for r in rr[REST]:
+        t_ = by_ch.setdefault(r["protein_chain"], [r["subunit"], 0, 0])
+        t_[1] += r["in_9SMI"] == "on"
+        t_[2] += 1
+    top = sorted(by_ch.values(), key=lambda t_: (-t_[1], t_[0]))[:3]
+    add("where: the largest counts of the rest and the two bases", "the largest counts are in " + ", ".join(f"{t_[0]} ({t_[1]:,})" for t_ in top)
+        + f", together {w_pct(sum(t_[1] for t_ in top), k_on(rr[REST])):.0f}% of them. For comparison, the core holds {len(rr[ARM]):,} of the {len(comp):,} comparable new waters "
+        f"({w_pct(len(rr[ARM]), len(comp)):.0f}%), and these three subunits hold {sum(t_[2] for t_ in top):,} of the rest's {len(rr[REST]):,} ({w_pct(sum(t_[2] for t_ in top), len(rr[REST])):.0f}%).")
+    cls = {r: {"none": [x for x in rr[r] if x["evidence_before"] == "neither"], "some": [x for x in rr[r] if x["evidence_before"] != "neither"]} for r in REGIONS}
+    of = lambda rows: f"{w_pct(k_on(rows), len(rows)):.1f}% ({k_on(rows):,} of {len(rows):,})"  # noqa: E731
+    held = {r: w_pct(len(cls[r]["none"]), len(rr[r])) for r in REGIONS}
+    p_ne = {r: w_pct(k_on(cls[r]["none"]), k_on(rr[r])) for r in REGIONS}
+    exp_ = {k: w_mix({k: len(cls[ARM][k])}, cls[REST]) * len(cls[ARM][k]) / 100.0 if cls[ARM][k] else 0.0 for k in ("none", "some")}   # confirmed waters the core's numbers would give at the rest's shares
+    at = w_pct(exp_["none"], exp_["none"] + exp_["some"])
+    add("no evidence: how many such waters each region holds", f"The core holds {MORE_W[held[ARM] > held[REST]]} waters with no evidence: {len(cls[ARM]['none']):,} of its {len(rr[ARM]):,} comparable new waters "
+        f"({held[ARM]:.0f}%), against {len(cls[REST]['none']):,} of {len(rr[REST]):,} ({held[REST]:.0f}%) in the rest.")
+    add("no evidence: the shares confirmed with and without evidence", f"Of the waters with no evidence {of(cls[ARM]['none'])} are confirmed in the core and {of(cls[REST]['none'])} in the rest; "
+        f"of the waters with evidence {of(cls[ARM]['some'])} and {of(cls[REST]['some'])}.")
+    add("no evidence: the core's numbers at the rest's shares", f"With the rest's two shares confirmed and the core's own numbers of waters, the {p_ne[ARM]:.0f}% would be {at:.0f}%: the number of waters with no evidence, "
+        f"not a higher share of them confirmed, accounts for {w_pct(at - p_ne[REST], p_ne[ARM] - p_ne[REST]):.0f}% of the difference between the {p_ne[REST]:.0f}% and the {p_ne[ARM]:.0f}%.")
+    if floors is not None:
+        fl = {k: w_rng([w_pct(a_, b_) for a_, b_ in v]) for k, v in floors.items()}
+        add("no evidence: the whole complex and the 9SMI page's floors", f"In the whole complex {of(cls[ALL]['none'])} of the waters with no evidence are confirmed. The {rf} page's two floors for such waters, "
+            f"whole complex, {len(floors['random points'])} draws each: random cavity points with no evidence {fl['random points']}%, waters with no evidence placed in a random order {fl['random order']}%. "
+            "No floor by region was drawn")
+    tr = {r: {t_: [x for x in rr[r] if x["tier"] == t_] for t_ in "ABCD"} for r in (ARM, REST)}
+    cell = lambda rows: f"{k_on(rows):,} of {len(rows):,} ({w_pct(k_on(rows), len(rows)):.1f}%)"  # noqa: E731
+    TT = TIER_TITLE2 + "\n\n"
+    for t_ in "ABCD":
+        add(f"E1 by tier, tier {t_}", f"| {t_} | {cell(tr[ARM][t_])} | {cell(tr[REST][t_])} |", False, TT)
+    add("E1 by tier, all tiers", f"| all tiers | {cell(rr[ARM])} | {cell(rr[REST])} |", False, TT)
+    add("E1 by tier, tier D among the comparable", f"| tier D among the region's comparable new waters | {len(tr[ARM]['D']):,} of {len(rr[ARM]):,} ({w_pct(len(tr[ARM]['D']), len(rr[ARM])):.1f}%) | "
+        f"{len(tr[REST]['D']):,} of {len(rr[REST]):,} ({w_pct(len(tr[REST]['D']), len(rr[REST])):.1f}%) |", False, TT)
+    mix = {t_: len(tr[ARM][t_]) for t_ in "ABCD"}
+    sh_c, sh_r, std = w_pct(k_on(rr[ARM]), len(rr[ARM])), w_pct(k_on(rr[REST]), len(rr[REST])), w_mix(mix, tr[REST])
+    add("E1 by tier, at the core's mix of tiers", f"| all tiers, at the core's mix of tiers | {w_mix(mix, tr[ARM]):.1f}% | {std:.1f}% |", False, TT)
+    lower = sum(1 for t_ in "ABCD" if w_pct(k_on(tr[ARM][t_]), len(tr[ARM][t_])) < w_pct(k_on(tr[REST][t_]), len(tr[REST][t_])))
+    add("E1 by tier, the note", f"the rest would then be confirmed at {std:.1f}%, not {sh_r:.1f}%, so the mix of tiers accounts for {w_pct(std - sh_r, sh_c - sh_r):.0f}% of the difference to the core's {sh_c:.1f}%. "
+        f"The core's share is the lower one in {lower} of the 4 tiers. E1 {'holds' if sh_c < sh_r else 'does not hold'} as written;")
+    by_rank = {int(r["rank"]): r for r in A_rows}
+    n_found = sum(1 for r in B_rows if r["found_by_list"] == "1")
+    odd_ = [(r, by_rank[int(r["list_rank"])]) for r in B_rows if r["found_by_list"] == "1" and int(r["list_rank"]) in by_rank and by_rank[int(r["list_rank"])]["in_9SMI"] != "on"]
+    if odd_:
+        kind = lambda k_: sum(1 for _, x in odd_ if x["in_9SMI"] == k_)  # noqa: E731
+        more_n = [name(s) for s in more]
+        add("the finders for which the two directions of the carry disagree", f"For {len(odd_):,} of the {n_found:,} found {rf}-only waters the two directions of the carry disagree: the {rf} water, carried into {t}, "
+            f"lies within 1 A of a new water of the list ({w_rng([float(r['dist_list_water']) for r, _ in odd_], '{:.2f}')} A), but that new water, carried into {rf}, is beside a {rf} water ({kind('beside'):,}), "
+            f"has none within 2.4 A ({kind('none'):,}) or cannot be compared ({kind('not comparable'):,}). For {sum(1 for _, x in odd_ if ND_7R44.get(x['protein_chain']) in more_n):,} of the {len(odd_):,} "
+            f"the new water lies in {w_or(more_n)}, the ND subunits that the two-states line of the short answer names. Ranks of these new waters: "
+            + ", ".join(f"{k_:,}" for k_ in sorted({int(x["rank"]) for _, x in odd_})) + ".")
+    else:
+        add("the finders for which the two directions of the carry disagree", f"Every new water of the list that finds a {rf}-only water is itself confirmed: the two directions of the carry agree.")
+    # counts the page repeats: the numbers of draws, the chains, the pairs under Table 3, the deposited internal waters
+    dep = R[ALL]["deposited waters"]
+    add("words: deposited internal waters", f"(the positives of the training data; {dep['internal']:,} of the {dep['n']:,} deposited waters)")
+    add("words: the rest of the complex", f"**Rest of the complex:** the other {len(sub) - len(nd_s)} chains:")
+    add("words: the seven ND chains", "(" + ", ".join(f"{n_} = chain {c_}" for n_, c_ in sorted((v_, k_) for k_, v_ in ND_7R44.items())) + ")")
+    add("words: draws of the matched points", f"as far from the nearest atom as the list's new waters ({nd} draws;")
+    add("words: draws of the same-surroundings points", f"for the network test ({ns} draws); one for each new water, carried into {rf} like the waters, for the share confirmed ({nl} draws)")
+    add("the short answer: draws of the same-surroundings points", f"held against random points with the same surroundings ({ns} draws: mean, lowest and highest)")
+    add("the note under Table 1: the draws", f"Points with the new waters' surroundings: mean of {nl} draws with the lowest and highest")
+    add("the note under Table 1: the matched points' draws", f"matched points: the {nd} draws.")
+    add("the note under Table 3: the draws", f"Same-surroundings points: mean of {ns} draws with the lowest and highest draw")
+    add("the pairs under Table 3", f"{npair:,} of the {S_['on']:,} confirmed new waters find a {rf}-only water")
+    add("the pairs under Table 3, their number", f"For these {npair:,} pairs:")
+    add("changes: draws of the same-surroundings points", f"(Tables 3 and 4, {ns} draws)")
+    add("changes: draws of the points with the new waters' surroundings", f"(Table 1, {nl} draws)")
     # the expectations as written
     E = J["expectations"]
     no9, fa, nf = N["new waters with no 9SMI water"][ALL], N["9SMI-only waters found by the list"][ALL], N["9SMI-only waters not found"][ALL]
@@ -1504,7 +1740,7 @@ def c_words(X_, O):
     page = O["where.md"]
     flat = " ".join(page.split()).upper()
     bad = []
-    for what, text, loose, table in words_of(O["J"], [title2(p) for p in X_["paths"]], O["A"], O["B"]):
+    for what, text, loose, table in words_of(O["J"], [title2(p) for p in X_["paths"]], O["A"], O["B"], floors9(X_["a"].missed)[0]):
         if table is not None:
             i = page.find(table)
             part = page[i:page.find("\n\n", i + len(table))] if i >= 0 else ""
@@ -1543,7 +1779,11 @@ def c_sets(X_, O):
     m = json.load(open(os.path.join(X_["a"].missed, "missed.json")))
     want = {"new": m["rows"]["model|new"]["n"], "comparable": m["rows"]["model|new"]["comparable"], "on": m["rows"]["model|new"]["on"],
             "on_no_evidence": m["by_evidence"]["model"][NEITHER]["on"], "only": m["reverse"]["missed_in_a_cavity"], "only_found": m["reverse"]["lists"]["model"]["found"]}
-    return diff_counts(want, O["J"]["sets"], "sets")
+    bad = diff_counts(want, O["J"]["sets"], "sets")
+    # added on the third review: the floors of the waters with no evidence and the list's own count of them, read here from the 9SMI page's file
+    fl, own = floors9(X_["a"].missed)
+    bad += diff_counts({k: [{"comparable": c_, "on": o_} for o_, c_ in v] for k, v in fl.items()}, O["J"].get("floors_no_evidence", {}), "floors_no_evidence")
+    return bad + diff_counts({"comparable": own[1], "on": own[0]}, O["J"].get("by_evidence", {}).get(ALL, {}).get("no evidence", {}), "by_evidence/whole complex/no evidence")
 
 
 def c_rows(X_, O):
@@ -1558,6 +1798,10 @@ def c_rows(X_, O):
             or r["order_score"] != pub[int(r["rank"])]["order_score"] or r["p"] != pub[int(r["rank"])]["p"]
             or r["tier"] != tier(int(r["rank"])) or not pub[int(r["rank"])]["class"].startswith("new"))
     bad += [f"{n:,} new waters differ from the published row of their rank"] if n else []
+    # added on the third review: the kind of evidence of every row is the one the published list's own two columns give (the mapping is the check's)
+    n = sum(1 for r in O["A"] if int(r["rank"]) in pub
+            and r["evidence_before"] != EV_PUB.get((pub[int(r["rank"])]["density_peak"].strip(), bool(pub[int(r["rank"])]["other_structures"].strip()))))
+    bad += [f"{n:,} new waters whose kind of evidence is not the one the published list's columns density_peak and other_structures give"] if n else []
     k_new = np.flatnonzero(S["new"])
     if len(O["A"]) != len(k_new) or np.abs(xyz_of(O["A"]) - S["xyz"][S["new"]]).max() > 6e-4:
         bad.append("the new waters' positions are not the list's")
@@ -1712,7 +1956,11 @@ def tables_of(A_rows, B_rows):
             "new waters, not comparable": [r for r in A_rows if r["in_9SMI"] == STATE[3]],
             "9SMI-only waters found by the list": [r for r in B_rows if int(r["found_by_list"])], "9SMI-only waters not found": [r for r in B_rows if not int(r["found_by_list"])]}
     names = [r["nearest_atom_residue"] for r in A_rows if not int(r["nearest_atom_is_protein"])]
-    return {"sets": sets_, "regions": regions, "subunits": {c: {k: int(v) for k, v in t.items()} for c, t in sub.items()}, "network": {k: reg(v, net) for k, v in rows.items()},
+    # added on the third review: the comparable new waters by evidence and by tier
+    tally = lambda v: {"comparable": sum(r["in_9SMI"] != "not comparable" for r in v), "on": sum(r["in_9SMI"] == "on" for r in v)}  # noqa: E731
+    by_ev = reg(A_rows, lambda v: {"no evidence": tally([r for r in v if r["evidence_before"] == "neither"]), "evidence": tally([r for r in v if r["evidence_before"] != "neither"])})
+    by_tier = reg(A_rows, lambda v: {t_: tally([r for r in v if r["tier"] == t_]) for t_ in "ABCD"})
+    return {"by_evidence": by_ev, "by_tier": by_tier, "sets": sets_, "regions": regions, "subunits": {c: {k: int(v) for k, v in t.items()} for c, t in sub.items()}, "network": {k: reg(v, net) for k, v in rows.items()},
             "nearest_atom_not_protein": {"new waters": sum(not int(r["nearest_atom_is_protein"]) for r in A_rows), "confirmed new waters": sum(not int(r["nearest_atom_is_protein"]) for r in conf),
                                          "by_residue": [[n_, names.count(n_)] for n_ in sorted(set(names), key=lambda n_: (-names.count(n_), n_))]},
             "example_rank": min((int(r["rank"]) for r in conf), default=0)}
@@ -1730,6 +1978,16 @@ def pairs_of(A_rows, B_rows):
             "at 9SMI's position": dict(zip(AT_REF, [sum(x["protein_chain"] != y["protein_chain"] for x, y in cp), sum(x["arm_core"] != y["arm_core"] for x, y in cp),
                                                     sum(x["network_class"] != y["network_class"] for x, y in cp), sum(j(x) and j(y) for x, y in cp), sum(j(x) and not j(y) for x, y in cp),
                                                     sum(j(y) and not j(x) for x, y in cp)]))}
+
+
+def disagree_of(J, A_rows, B_rows):
+    """the found 9SMI-only waters whose finder is a new water that is not confirmed, counted from the two tables; the ND subunits with more moved C-alpha atoms than the whole complex from the subunit rows"""
+    by_rank = {int(r["rank"]): r for r in A_rows}
+    odd = [(r, by_rank[int(r["list_rank"])]) for r in B_rows if int(r["found_by_list"]) and int(r["list_rank"]) in by_rank and by_rank[int(r["list_rank"])]["in_9SMI"] != "on"]
+    whole = 100.0 * sum(s["ca_moved"] for s in J["subunits"]) / max(sum(s["ca"] for s in J["subunits"]), 1)
+    more = {s["chain"] for s in J["subunits"] if s["chain"] in ND_7R44 and s["ca"] and 100.0 * s["ca_moved"] / s["ca"] > whole}
+    d = [float(r["dist_list_water"]) for r, _ in odd]
+    return {"n": len(odd), "ranks": sorted({int(x["rank"]) for _, x in odd}), "dist_list_water": [min(d), max(d)] if d else [], "in_the_subunits_that_moved_more": sum(x["protein_chain"] in more for _, x in odd)}
 
 
 def pair_columns(A_rows, B_rows):
@@ -1750,11 +2008,12 @@ def pair_columns(A_rows, B_rows):
 def c_tables(X_, O):
     J, T = O["J"], tables_of(O["A"], O["B"])
     got = {"sets": J["sets"], "regions": J["regions"], "network": J["network"], "nearest_atom_not_protein": J["nearest_atom_not_protein"], "example_rank": J["example_rank"],
-           "subunits": {s["chain"]: s for s in J["subunits"]}}
+           "subunits": {s["chain"]: s for s in J["subunits"]}, "by_evidence": J.get("by_evidence", {}), "by_tier": J.get("by_tier", {})}
     bad = diff_counts({k: v for k, v in T.items() if k != "subunits"}, got)
     bad += diff_counts(T["subunits"], got["subunits"], "subunits")
     bad += [f"subunits/{s['chain']}: counts in the page, no water in the tables" for s in J["subunits"] if s["chain"] not in T["subunits"] and (s["n"] or s["only"])]
     bad += diff_counts(pairs_of(O["A"], O["B"]), J["pairs"], "pairs") + pair_columns(O["A"], O["B"])
+    bad += diff_counts(disagree_of(J, O["A"], O["B"]), J.get("carry_disagrees", {}), "carry_disagrees")
     if expectations(J) != J["expectations"]:
         bad.append("the verdicts stored are not those the stored counts give")
     return bad
@@ -1945,11 +2204,28 @@ def c_viewer(X_, O):
         return bad + [f"PyMOL: the script leaves the objects {cmd.get_object_list()}, not deposited and {OBJ}"]
     got = {c: cmd.count_atoms(f"{OBJ} and chain {c}") for c in CHAIN}
     bad += [f"PyMOL: atoms by chain {got}, the page's sets {want}"] if got != want else []
+    seen = {}
     for c in CHAIN:
         col = set()
         cmd.iterate(f"{OBJ} and chain {c}", "col.add(color)", space={"col": col})
+        seen[c] = col
         if col != {cmd.get_color_index(COLOR[c])}:
             bad.append(f"PyMOL: chain {c} is not {COLOR[c]}")
+    # added on the third review: each legend line `# chain (colour) = what it shows` against the colour command of that chain, both read here from the script's text,
+    # against the colour PyMOL gave the chain and against the words the check holds for it; the chain colours on the page likewise
+    col_cmd = {m_.group(2): m_.group(1) for m_ in re.finditer(r"^color (\w+), (?:\w+) and chain (\w+)[ \t]*$", text, re.M)}
+    legend = {m_.group(1): (m_.group(2), m_.group(3)) for m_ in re.finditer(r"^# (\w+) \((\w+)\) = (.*)$", text, re.M)}
+    for c in ("1", "2", "3", "4"):
+        if c not in legend or c not in col_cmd:
+            bad.append(f"PyMOL: the script has no legend line or no colour command for chain {c}")
+            continue
+        if legend[c][0] != col_cmd[c] or seen.get(c) != {cmd.get_color_index(legend[c][0])}:
+            bad.append(f"PyMOL: the legend calls chain {c} {legend[c][0]}; its colour command says {col_cmd[c]}")
+        if any(w_ not in legend[c][1] for w_ in LEGEND2[c]):
+            bad.append(f"PyMOL: the legend of chain {c} does not say {' ... '.join(LEGEND2[c])}: {legend[c][1][:80]}")
+        k_ = O["where.md"].find(f"Chain {c} ({col_cmd[c]}): ")
+        if k_ < 0 or any(w_ not in O["where.md"][k_:].split(". ")[0] for w_ in LEGEND2[c]):
+            bad.append(f"the page's line on the viewer file does not give chain {c} the colour of its colour command ({col_cmd[c]}) with the words {' ... '.join(LEGEND2[c])}")
     core = cmd.count_atoms("arm_core and name CA")
     # every residue with a C-alpha atom, the formyl-methionine at the start of each ND chain (a HETATM record) included
     n_ca = int(((X_["R"]["name"] == "CA") & (X_["R"]["el"] == "C") & np.isin(X_["R"]["chain"], list(ND_7R44))).sum())
@@ -2059,6 +2335,44 @@ def c_made_up(X_=None, O=None):
     names = [short_name("NADH DEHYDROGENASE [UBIQUINONE] IRON-SULFUR PROTEIN 2, MITOCHONDRIAL"), short_name("NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 10"),
              short_name("NADH-UBIQUINONE OXIDOREDUCTASE 75 KDA SUBUNIT, MITOCHONDRIAL"), short_name("x", "ND4L"), short_name("SOMETHING ELSE")]
     bad += [f"short names: {names}"] if names != ["NDUFS2", "NDUFB10", "NDUFS1", "ND4L", "SOMETHING ELSE"] else []
+    # added on the third review: every rule of the short names, with the molecule names of the header and a typed-out answer each
+    rules = {"NADH DEHYDROGENASE [UBIQUINONE] IRON-SULFUR PROTEIN 7, MITOCHONDRIAL": "NDUFS7", "NADH DEHYDROGENASE [UBIQUINONE] FLAVOPROTEIN 3, MITOCHONDRIAL": "NDUFV3",
+             "NADH-UBIQUINONE OXIDOREDUCTASE 75 KDA SUBUNIT, MITOCHONDRIAL": "NDUFS1", "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 9, MITOCHONDRIAL": "NDUFA9",
+             "NADH DEHYDROGENASE [UBIQUINONE] 1 ALPHA SUBCOMPLEX SUBUNIT 13": "NDUFA13", "NADH DEHYDROGENASE [UBIQUINONE] 1 BETA SUBCOMPLEX SUBUNIT 11, MITOCHONDRIAL": "NDUFB11",
+             "NADH DEHYDROGENASE [UBIQUINONE] 1 SUBUNIT C2": "NDUFC2", "ACYL CARRIER PROTEIN, MITOCHONDRIAL": "NDUFAB1", "Nadh dehydrogenase [ubiquinone] flavoprotein 1, mitochondrial": "NDUFV1"}
+    got = {m_: short_name(m_) for m_ in rules}
+    bad += [f"short names by rule: {[(m_, got[m_]) for m_ in rules if got[m_] != rules[m_]][:3]}"] if got != rules else []
+    bad += [f"short names: {len(SHORT)} rules, the made-up cases cover 7"] if len(SHORT) != 7 else []
+    # the sentences added on the third review, on made-up counts with typed-out answers
+    cnt = lambda c_, o_: {"comparable": c_, "on": o_}  # noqa: E731
+    Jm = {"ref": "BBBB", "target": "AAAA", "expectations": {"E1": {"verdict": "holds"}},
+          "by_evidence": {ARM: {"no evidence": cnt(30, 3), "evidence": cnt(10, 6)}, REST: {"no evidence": cnt(10, 1), "evidence": cnt(10, 9)}, ALL: {"no evidence": cnt(40, 4), "evidence": cnt(20, 15)}},
+          "floors_no_evidence": {"random points": [cnt(100, 3), cnt(100, 5)], "random order": [cnt(50, 5), cnt(50, 6)]},
+          "by_tier": {ARM: {"A": cnt(10, 5), "B": cnt(30, 3)}, REST: {"A": cnt(20, 20), "B": cnt(10, 0)}},
+          "pairs": {"finders": {FINDER[1]: 1, FINDER[2]: 0, FINDER[3]: 1}, "found 9SMI-only waters": 9}, "moved": {"more": ["ND1", "ND6"]},
+          "carry_disagrees": {"n": 2, "ranks": [7, 1200], "dist_list_water": [0.5, 0.9], "in_the_subunits_that_moved_more": 1}}
+    ne_t, tl, dt = no_evidence_text(Jm), tier_lines(Jm), disagree_text(Jm)
+    want_ne = ("The core holds more waters with no evidence: 30 of its 40 comparable new waters (75%), against 10 of 20 (50%) in the rest. Of the waters with no evidence 10.0% (3 of 30) are confirmed in the core "
+               "and 10.0% (1 of 10) in the rest; of the waters with evidence 60.0% (6 of 10) and 90.0% (9 of 10). With the rest's two shares confirmed and the core's own numbers of waters, the 33% would be 25%: "
+               "the number of waters with no evidence, not a higher share of them confirmed, accounts for 64% of the difference between the 10% and the 33%. In the whole complex 10.0% (4 of 40) of the "
+               "waters with no evidence are confirmed. The BBBB page's two floors for such waters, whole complex, 2 draws each: random cavity points with no evidence 3.0-5.0%, "
+               "waters with no evidence placed in a random order 10.0-12.0%. No floor by region was drawn")
+    bad += [f"the waters with no evidence on made-up counts: {ne_t!r}"] if not ne_t.startswith(want_ne) else []
+    Jn = {**Jm, "by_evidence": {**Jm["by_evidence"], ARM: Jm["by_evidence"][REST], REST: Jm["by_evidence"][ARM]}}
+    bad += [f"the waters with no evidence, regions exchanged: {no_evidence_text(Jn)[:60]!r}"] if not no_evidence_text(Jn).startswith("The core holds no more waters with no evidence: 10 of its 20") else []
+    want_tl = ["| A | 5 of 10 (50.0%) | 20 of 20 (100.0%) |", "| B | 3 of 30 (10.0%) | 0 of 10 (0.0%) |", "| all tiers | 8 of 40 (20.0%) | 20 of 30 (66.7%) |",
+               "| tier B among the region's comparable new waters | 30 of 40 (75.0%) | 10 of 30 (33.3%) |", "| all tiers, at the core's mix of tiers | 20.0% | 25.0% |"]
+    want_note = ("the rest would then be confirmed at 25.0%, not 66.7%, so the mix of tiers accounts for 89% of the difference to the core's 20.0%. The core's share is the lower one in 1 of the 2 tiers. "
+                 "E1 holds as written; this table does not change its verdict.")
+    bad += [f"E1 by tier on made-up counts: {tl}"] if tl[0] != TIER_TITLE2 or tl[4:9] != want_tl or want_note not in tl[10] else []
+    want_dt = ("For 2 of the 9 found BBBB-only waters the two directions of the carry disagree: the BBBB water, carried into AAAA, lies within 1 A of a new water of the list (0.50-0.90 A), but that new water, "
+               "carried into BBBB, is beside a BBBB water (1), has none within 2.4 A (0) or cannot be compared (1). For 1 of the 2 the new water lies in ND1 or ND6, the ND subunits that the two-states line "
+               "of the short answer names. Ranks of these new waters: 7, 1,200.")
+    none_dt = disagree_text({**Jm, "carry_disagrees": {"n": 0, "ranks": [], "dist_list_water": [], "in_the_subunits_that_moved_more": 0}})
+    bad += [f"the carry sentence on made-up counts: {dt!r}, {none_dt!r}"] if dt != want_dt or none_dt != "Every new water of the list that finds a BBBB-only water is itself confirmed: the two directions of the carry agree." else []
+    nums = [round(at_mix({"A": cnt(10, 5), "B": cnt(30, 3)}, {"A": cnt(20, 20), "B": cnt(10, 0)}), 3), round(none_at_mix(Jm["by_evidence"][ARM], Jm["by_evidence"][REST]), 3), round(part_of(43.0, 29.0, 49.0), 3),
+            round(w_mix({"A": 10, "B": 30}, {"A": [{"in_9SMI": "on"}] * 4, "B": [{"in_9SMI": "none"}] * 3}), 3), any_of(["ND1"]), any_of(["ND1", "ND3", "ND6"]), w_or(["ND1", "ND3", "ND6"]), w_or(["ND2"])]
+    bad += [f"the mix of classes on made-up counts: {nums}"] if nums != [25.0, 25.0, 70.0, 25.0, "ND1", "ND1, ND3 or ND6", "ND1, ND3 or ND6", "ND2"] or not math.isnan(part_of(1.0, 2.0, 2.0)) else []
     oc = others_changed(" M water_ab/results_cionly/missed/missed.md\n?? water_ab/results_cionly/where/where.md\n M water_ab/scripts/where.py\nR  a -> water_ab/results_cionly/wires/x.csv\n")
     bad += [f"others_changed: {oc}"] if oc != ["water_ab/results_cionly/missed/missed.md", "water_ab/results_cionly/wires/x.csv"] else []
     # the expectations as written: two sets of counts with opposite answers for E3, E4 and E5 (E5 by the column of the titratable groups, in every draw)
@@ -2088,6 +2402,20 @@ def c_made_up(X_=None, O=None):
           "and join two or more groups at a rate inside the draws' range" in so_text(J3)
           and got == ["as a multiple of the points with the new waters' surroundings: 0.2 core, 0.7 rest", [50.0, 25.0, 5.0, 100.0, 16.67], [20.0, 40.0]])
     bad += [f"the words on made-up counts with a core of its own: {so_text(J3)!r}, {got}"] if not ok else []
+    # added on the third review: the closing sentence on E3 and E5 (neither, both, one of the two) and the list against the random points in its own sites
+    J4 = made_up_counts(apart=2, joins=3, merged=(10, 9, 7, 1), same_apart=(5, 3), same_joins=(2, 4), same_merged_=((10, 9, 6, 0), (10, 9, 9, 0)))
+    ends = [stricter_text(J_).rsplit("). ", 1)[-1] for J_ in (J1, J2, J4)]
+    bad += [f"the closing sentence on E3 and E5 on made-up counts: {ends}"] if ends != ["Neither holds against them.", "Both hold against them as well.", "Only one of the two holds against them."] else []
+    ah = []
+    for k_rest in (3, 6, 2):   # the rest's share 30%, 60%, 20% against draws of 25% and 50%; the core's 10% against 25% and 25%
+        Ja = made_up_counts(apart=4, joins=3, merged=(10, 9, 7, 1), same_apart=(5, 3), same_joins=(2, 4), same_merged_=((10, 9, 6, 0), (10, 9, 9, 0)), on=(1, k_rest))
+        for j, (c_on, r_on) in enumerate(((2, 4), (2, 5))):
+            Ja["regions"][ARM][f"{LIKE} {j + 1}"] = {"n": 20, "comparable": 10, "on": c_on, "beside": 0, "none": 10 - c_on, "near_list": 5, "near_tie": 1, "away": {"n": 15, "comparable": 6, "on": 1, "beside": 0, "none": 5}}
+            Ja["regions"][REST][f"{LIKE} {j + 1}"] = {"n": 20, "comparable": 10, "on": r_on, "beside": 0, "none": 10 - r_on, "near_list": 5, "near_tie": 1, "away": {"n": 15, "comparable": 6, "on": 3, "beside": 0, "none": 3}}
+        ah.append(ahead_text(Ja))
+    bad += [f"the list against the random points in its own sites, on made-up counts: {ah}"] if ah != [
+        "in the core the list is behind them in every draw, in the rest not ahead of them (inside the draws' range)", "in the core the list is behind them in every draw, in the rest ahead of them in every draw",
+        "in both regions the list is behind them in every draw"] else []
     fm = [mean_rng([1, 2, 6]), mean_rng([2, 4], "{:.0f}"), rng([2, 2]), rng([1.04, 2]), n_pct(1, 4), n_pct(3, 0), w_mr([1, 2, 6]), w_rng([1.04, 2]), w_npct(1, 4), w_side(5, [1, 2]), w_side(1.5, [1, 2, 3], True)]
     bad += [f"number formats: {fm}"] if fm != ["3.0 (1.0-6.0)", "3 (2-4)", "2.0", "1.0-2.0", "1 (25.0%)", "3", "3.0 (1.0-6.0)", "1.0-2.0", "1 (25.0%)", "above every draw", "inside the draws' range, above 1 of 3"] else []
     rows_ = [{"rank": "1", "in_9SMI": "on", "arm_core": "1", "joins_titratable": "1", "order_score": "0.2"}, {"rank": "2", "in_9SMI": "on", "arm_core": "1", "joins_titratable": "1", "order_score": "0.9"},
@@ -2130,19 +2458,20 @@ def c_others(X_, O):
     return [f"git: {r.stderr.strip()[:100]}"] if r.returncode else [f"changed since the last commit: {p}" for p in others_changed(r.stdout)]
 
 
-LINES = (("the sets are the 9SMI page's (counts equal results_cionly/missed)", c_sets),
-         ("rows = the published list's rows, the points computed, 9SMI's own waters; states, distances and found flags follow from them; the check's own carry agrees", c_rows),
+LINES = (("the sets are the 9SMI page's (counts equal results_cionly/missed), its floors of the waters with no evidence included", c_sets),
+         ("rows = the published list's rows, the points computed, 9SMI's own waters; states, distances and found flags follow from them; the check's own carry agrees; "
+          "the kind of evidence is the published list's own columns'", c_rows),
          ("subunit, nearest residues, kind and residue name of the nearest atom of every water by plain distances; deposited waters by subunit; names read again from the header", c_subunit),
          ("links by name and distance, groups and class of every water by a second implementation; the network's size; every deposited water left out", c_network),
-         ("Tables 1-3, the same-waters counts and the verdicts counted again from the two CSV files", c_tables),
+         ("Tables 1-3, the same-waters counts, the counts by evidence and by tier and the verdicts counted again from the two CSV files", c_tables),
          ("the two states: titles as gemmi reads them, moved C-alpha atoms by the check's own fit", c_states),
          ("Table 4 by the second implementation, every random row included", c_merged),
          ("the random sets: drawn again, free new points, matched as the page says, every row counted by the second implementation, states by the check's own carry", c_floors),
          ("surroundings columns of every row of waters, in every region, by plain distances", c_surr),
-         ("every sentence and table row with a count built again from where.json and the two tables by the check's own arithmetic and words", c_words),
-         ("viewer file = the tables, in 7R44's frame; PyMOL loads the script, chains, colours, selection and example as described", c_viewer),
+         ("every sentence and table row with a count built again from where.json and the two tables by the check's own arithmetic and words; the third review's numbers counted from the rows", c_words),
+         ("viewer file = the tables, in 7R44's frame; PyMOL loads the script, chains, colours, legend lines, selection and example as described", c_viewer),
          ("every file is what its own counts and rows give", c_page), ("the results folder is what the inputs give now (not stale, not edited)", c_fresh),
-         ("both views of each structure hold the file's waters", c_same_waters), ("made-up cases with known answers: both implementations, the words, the verdicts, the fits", c_made_up),
+         ("both views of each structure hold the file's waters", c_same_waters), ("made-up cases with known answers: both implementations, the words, the verdicts, the fits, every naming rule", c_made_up),
          ("no other results folder changed since the last commit", c_others))
 
 
@@ -2291,6 +2620,35 @@ CODE = (
      "c_words", "describe"),
     ("Table 2: confirmed as a share of all new waters, not of the comparable", r'''{n_pct(s['on'], s['comparable'])}''', r'''{n_pct(s['on'], s['n'])}''', "c_words", "describe"),
     ("Words: the numbers of new and of comparable waters exchanged", r'''({S['new']:,}). **Comparable** ({S['comparable']:,})''', r'''({S['comparable']:,}). **Comparable** ({S['new']:,})''', "c_words", "describe"),
+    # the third review's five changes that the check let pass, as the reviewer wrote them
+    ("lead: 'together X% of them' taken of all confirmed waters, not of those in the rest", r'''{pct(sum(s['on'] for s in other), r['on']):.0f}% of them''', r'''{pct(sum(s['on'] for s in other), S['on']):.0f}% of them''',
+     "c_words", "describe"),
+    ("stricter_text: counts the expectations that do NOT hold", r'''[sum(v["holds"] for v in t.values())]''', r'''[sum(not v["holds"] for v in t.values())]''', "c_words", "describe"),
+    ("sets: the two kinds of evidence exchanged", r'''ev = MZ.ev4_of(*MZ.evid_of(E, T, xyz[i]))''', r'''ev = MZ.ev4_of(*MZ.evid_of(E, T, xyz[i])[::-1])''', "c_rows", "sets"),
+    ("pml_text: the colour legend of the viewer script reversed", r'''o += [f"# {c} ({COLOR[c]}) = {txt}" for c, txt in CHAIN.items()]''',
+     r'''o += [f"# {c} ({COLOR[str(5 - int(c))]}) = {txt}" for c, txt in CHAIN.items()]''', "c_viewer", "describe"),
+    ("SHORT: the alpha-subcomplex subunits named NDUFB", r'''(r"ALPHA SUBCOMPLEX SUBUNIT\s+(\d+)", "NDUFA{}")''', r'''(r"ALPHA SUBCOMPLEX SUBUNIT\s+(\d+)", "NDUFB{}")''', "c_made_up", ""),
+    # one-line changes of the code added on the third review
+    ("the Where line: the core's comparable new waters as a share of all new waters, not of the comparable", r'''({pct(a['comparable'], S['comparable']):.0f}%), "''',
+     r'''({pct(a['comparable'], S['new']):.0f}%), "''', "c_words", "describe"),
+    ("waters with a water in another structure only counted among the waters with no evidence", r'''{"no evidence": tally(m & (ev_n == 3)), "evidence": tally(m & (ev_n < 3))}''',
+     r'''{"no evidence": tally(m & (ev_n >= 2)), "evidence": tally(m & (ev_n < 2))}''', "c_tables", "describe"),
+    ("the waters with no evidence: the rest's numbers at the core's shares, in place of the core's numbers at the rest's", r'''at = none_at_mix(B_[ARM], B_[REST])''', r'''at = none_at_mix(B_[REST], B_[ARM])''',
+     "c_words", "describe"),
+    ("the floors of the waters with no evidence read from the points that had a water in another structure", r'''m9[f"{k} {j + 1}"][NEITHER][f]''', r'''m9[f"{k} {j + 1}"][MZ.EV4[2]][f]''', "c_sets", "describe"),
+    ("the share with no evidence at another region's shares: the waters with evidence counted", r'''return pct(on["no evidence"], sum(on.values()))''', r'''return pct(on["evidence"], sum(on.values()))''',
+     "c_made_up", ""),
+    ("the list held against the random points away from its waters, where the page speaks of those in its own sites", r'''like_draws(J, r_, "near_on"))] for r_ in (ARM, REST)}''',
+     r'''like_draws(J, r_, "away"))] for r_ in (ARM, REST)}''', "c_words", "describe"),
+    ("the random points in the list's own sites: core and rest exchanged", r'''{mean_rng(like_draws(J, ARM, 'near_on'))}% in the core and {mean_rng(like_draws(J, REST, 'near_on'))}% in the rest''',
+     r'''{mean_rng(like_draws(J, REST, 'near_on'))}% in the core and {mean_rng(like_draws(J, ARM, 'near_on'))}% in the rest''', "c_words", "describe"),
+    ("the table by tier: the tiers counted in reverse order (tier A's waters under D)", r'''{t_: tally(m & (tier_n == t_)) for t_ in PR.TIERS})''',
+     r'''{t_: tally(m & (tier_n == u_)) for t_, u_ in zip(PR.TIERS, PR.TIERS[::-1])})''', "c_tables", "describe"),
+    ("the table by tier: the rest's shares at its own mix of tiers, in place of the core's", r'''std = at_mix(T[ARM], T[REST])''', r'''std = at_mix(T[REST], T[REST])''', "c_words", "describe"),
+    ("the carry sentence: finders beside a 9SMI water left out of the count", r'''if new[S["only_k"][c_o]] and st[S["only_k"][c_o]] != 0]''', r'''if new[S["only_k"][c_o]] and st[S["only_k"][c_o]] == 3]''',
+     "c_tables", "describe"),
+    ("the carry sentence: the finders with no 9SMI water and those not comparable exchanged", r'''({f[FINDER[2]]:,}) or cannot be compared ({f[FINDER[3]]:,})''',
+     r'''({f[FINDER[3]]:,}) or cannot be compared ({f[FINDER[2]]:,})''', "c_words", "describe"),
 )
 INDEP = ("R", "Rref", "head", "net2", "px", "pc", "pc_ref", "trees", "fits2", "local", "local_back", "pub", "paths", "wch", "internal2")
 
@@ -2383,6 +2741,16 @@ def broken_copies(a, X_):
     lipid = lambda rows: next(i for i, r in enumerate(rows) if not int(r["nearest_atom_is_protein"]))  # noqa: E731
     out.append(("a water's nearest non-protein residue renamed in the table", c_subunit, ed(A, edit_csv(F[A], lipid, "nearest_atom_residue", "XXX"))))
     out.append(("a rank added to the tiers that the printed score would put elsewhere", c_rows, js(lambda J: J["tier_by_printed_score"].append(5))))
+    # added on the third review: the new counts, the kind of evidence, the legend
+    out.append(("three more confirmed waters of tier D in the core, in the table of E1 by tier", c_words, js(bump("by_tier", ARM, "D", "on", by=3))))
+    out.append(("two more comparable waters of tier A in the rest, in the stored counts by tier", c_tables, js(bump("by_tier", REST, "A", "comparable", by=2))))
+    out.append(("twenty more waters with no evidence in the core, in the sentence on the waters with no evidence", c_words, js(bump("by_evidence", ARM, "no evidence", "comparable", by=20))))
+    out.append(("the page says the core holds fewer waters with no evidence", c_words,
+                ed("where.md", F["where.md"].replace("The core holds more waters with no evidence", "The core holds fewer waters with no evidence", 1))))
+    out.append(("a floor of the waters with no evidence changed", c_sets, js(bump("floors_no_evidence", "random points", 0, "on", by=10))))
+    out.append(("one more found water for which the two directions of the carry disagree", c_tables, js(bump("carry_disagrees", "n"))))
+    out.append(("a water's kind of evidence changed in the table", c_rows, ed(A, edit_csv(F[A], 11, "evidence_before", lambda v: MZ.EV4[1] if v != MZ.EV4[1] else MZ.EV4[2]))))
+    out.append(("the legend of chain 3 given the colour of chain 4 in the viewer script", c_viewer, ed(f"{t}_where.pml", F[f"{t}_where.pml"].replace(f"# 3 ({COLOR['3']}) = ", f"# 3 ({COLOR['4']}) = ", 1))))
     # the script's own rules broken
     rule = lambda S_=S, **kw: files(*describe(a, D, S_, **kw))  # noqa: E731
     out.append(("rule: links counted within 3.2 A", c_network, rule(r_link=3.2)))
@@ -2431,7 +2799,16 @@ CRITERIA = {"(1) the sets are the 9SMI page's": ("rule: 9SMI's waters moved 3 A"
             "(second review) the page's sentences, the carry by the check's own fit, every surroundings cell": (
                 "code: the last line of the short answer: less often said where the confirmed waters are apart more often", "code: the like points of every region taken from the whole complex",
                 "code: the two titles exchanged in the short answer", "code: points with the new waters' surroundings carried from 0.5 A beside them", "code: the new waters carried from 0.5 A beside them",
-                "code: 9SMI's waters carried back from 0.5 A beside them", "the surroundings of the waters beside a 9SMI water changed in the membrane-arm core")}
+                "code: 9SMI's waters carried back from 0.5 A beside them", "the surroundings of the waters beside a 9SMI water changed in the membrane-arm core"),
+            "(third review) counts with their base, the sentences built again, the kind of evidence, the legend lines, every naming rule": (
+                "code: lead: 'together X% of them' taken of all confirmed waters, not of those in the rest", "code: stricter_text: counts the expectations that do NOT hold",
+                "code: sets: the two kinds of evidence exchanged", "code: pml_text: the colour legend of the viewer script reversed", "code: SHORT: the alpha-subcomplex subunits named NDUFB",
+                "code: the Where line: the core's comparable new waters as a share of all new waters, not of the comparable",
+                "code: waters with a water in another structure only counted among the waters with no evidence",
+                "code: the list held against the random points away from its waters, where the page speaks of those in its own sites",
+                "code: the table by tier: the tiers counted in reverse order (tier A's waters under D)", "code: the carry sentence: finders beside a 9SMI water left out of the count",
+                "three more confirmed waters of tier D in the core, in the table of E1 by tier", "twenty more waters with no evidence in the core, in the sentence on the waters with no evidence",
+                "a water's kind of evidence changed in the table", "the legend of chain 3 given the colour of chain 4 in the viewer script")}
 NO_COPY = {"c_others": "its rule is tested on a made-up git status in the made-up cases"}
 
 

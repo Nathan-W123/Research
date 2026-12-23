@@ -3640,6 +3640,139 @@
   "G_INT": 0.45,
   "near_wall": 2.6
  },
+ "by_evidence": {
+  "whole complex": {
+   "no evidence": {
+    "comparable": 1437,
+    "on": 249
+   },
+   "evidence": {
+    "comparable": 767,
+    "on": 455
+   }
+  },
+  "membrane-arm core": {
+   "no evidence": {
+    "comparable": 603,
+    "on": 112
+   },
+   "evidence": {
+    "comparable": 216,
+    "on": 116
+   }
+  },
+  "rest of the complex": {
+   "no evidence": {
+    "comparable": 834,
+    "on": 137
+   },
+   "evidence": {
+    "comparable": 551,
+    "on": 339
+   }
+  }
+ },
+ "by_tier": {
+  "whole complex": {
+   "A": {
+    "comparable": 165,
+    "on": 120
+   },
+   "B": {
+    "comparable": 615,
+    "on": 333
+   },
+   "C": {
+    "comparable": 673,
+    "on": 204
+   },
+   "D": {
+    "comparable": 751,
+    "on": 47
+   }
+  },
+  "membrane-arm core": {
+   "A": {
+    "comparable": 47,
+    "on": 34
+   },
+   "B": {
+    "comparable": 219,
+    "on": 114
+   },
+   "C": {
+    "comparable": 237,
+    "on": 65
+   },
+   "D": {
+    "comparable": 316,
+    "on": 15
+   }
+  },
+  "rest of the complex": {
+   "A": {
+    "comparable": 118,
+    "on": 86
+   },
+   "B": {
+    "comparable": 396,
+    "on": 219
+   },
+   "C": {
+    "comparable": 436,
+    "on": 139
+   },
+   "D": {
+    "comparable": 435,
+    "on": 32
+   }
+  }
+ },
+ "floors_no_evidence": {
+  "random points": [
+   {
+    "comparable": 2205,
+    "on": 74
+   },
+   {
+    "comparable": 2248,
+    "on": 77
+   },
+   {
+    "comparable": 2244,
+    "on": 87
+   }
+  ],
+  "random order": [
+   {
+    "comparable": 1729,
+    "on": 202
+   },
+   {
+    "comparable": 1640,
+    "on": 195
+   },
+   {
+    "comparable": 1620,
+    "on": 180
+   }
+  ]
+ },
+ "carry_disagrees": {
+  "n": 5,
+  "ranks": [
+   178,
+   515,
+   1037,
+   1659,
+   1972
+  ],
+  "dist_list_water": [
+   0.57,
+   0.81
+  ],
+  "in_the_subunits_that_moved_more": 4
+ },
  "expectations": {
   "E1": {
    "says": "among comparable new waters, the share with a 9SMI water within 1 A is lower in the membrane-arm core than outside it",
