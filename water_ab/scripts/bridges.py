@@ -18,15 +18,25 @@ network and the random points those of scripts/wires.py, the carry that of scrip
   like points    random new cavity points with the region and surroundings of a set's points, one per point, 2.4 A apart
 
   python scripts/bridges.py run   -> results_cionly/bridges/ (bridges.json, bridges.md, pairs.csv, clusters.csv, bridges_7R44.pdb, bridges_7R44.pml)
+  python scripts/bridges.py check [--tamper]   the self-check: the page counted again from the inputs with other code; with --tamper, on broken copies as well
 
 compute() makes every count and writes nothing; render() makes the page from what compute() returns; files() makes the six texts.
 The numbers fixed before any water of the list was added to the network are in GATE: the run stops if one of them is not reproduced.
 """
 import argparse
+import copy
+import csv
+import hashlib
 import heapq
+import io
 import json
+import math
 import os
+import re
+import subprocess
 import sys
+import tempfile
+import zlib
 from collections import Counter
 
 import numpy as np
@@ -132,11 +142,11 @@ class Core:
         return np.bincount(lab[:self.nR])[lab[:self.nR]] >= BIG
 
 
-def like_points(K, S, pts, tag, n):
+def like_points(K, S, pts, tag, n, keys=W.FEAT):
     """n draws of random new cavity points with the region and the surroundings (wires.FEAT) of the points pts, one per point, 2.4 A apart;
-    with each draw the places it could not fill"""
+    with each draw the places it could not fill. keys: the surroundings matched (all of them; fewer in a broken copy of the self-check)"""
     El = S["El"]
-    quota = W.quotas(El, W.in_arm(K.P, pts), W.surroundings(K.P, pts), W.FEAT)
+    quota = W.quotas(El, W.in_arm(K.P, pts), W.surroundings(K.P, pts), keys)
     out = []
     for j in range(n):
         k, _, empty = W.draw(El, quota, np.random.default_rng([S["seed"], j, tag]))
@@ -197,13 +207,23 @@ def gate(name, got, want=None):
 
 
 # ----------------------------------------------------------------------------- every count of the page
-def compute(a, D=None, S=None, n_draws=N_DRAWS, n_pick=N_PICK, gates=True):
-    """every count of the page (J) and the rows of the files (tables). Writes nothing. gates: stop if a number fixed in advance is not reproduced"""
+def compute(a, D=None, S=None, n_draws=N_DRAWS, n_pick=N_PICK, gates=True, r_link=W.R_LINK, w9_sep=MIN_SEP, w9_extra=None, arm_all=False, tags=None, like_keys=W.FEAT,
+            pick_seed=SEED_PICK, list_xyz=None, found_seed=None, ties_above=False, kept=None):
+    """every count of the page (J) and the rows of the files (tables). Writes nothing. gates: stop if a number fixed in advance is not reproduced.
+    The keywords after gates are switches of the self-check, each a rule broken on purpose (the defaults are the page's rules): r_link the link distance; w9_sep how far a W9 water
+    must lie from every deposited water; w9_extra points counted among W9 that are not 9SMI's waters; arm_all every chain taken as membrane-arm core; tags and like_keys the random
+    streams and the matched surroundings of the like points; pick_seed the seed of the random sets; list_xyz other positions in place of the list's; found_seed the found flags
+    shuffled; ties_above a tie with the highest draw read as above. kept: a dict that receives the points of the like draws"""
     D = WH.load(a) if D is None else D
     S = WH.sets(a, D) if S is None else S
+    TIES["above"] = bool(ties_above)
+    S = S if list_xyz is None else {**S, "xyz": np.asarray(list_xyz, float)}
+    tags = dict(TAG) if tags is None else tags
     chk = gate if gates else (lambda name, got, want=None: got)
     P = D["P"]
-    K = Core(P)
+    if arm_all:
+        P = {**P, "nd": {c: P["nd"].get(c, W.ND[k % len(W.ND)]) for k, c in enumerate(dict.fromkeys(P["prot_chain"].tolist()))}}
+    K = Core(P, r_link)
     net, T, arm, nR = K.net, K.T, K.arm, K.nR
     E0 = K.edges(np.zeros((0, 3)))
     lab0 = K.parts(E0)
@@ -214,7 +234,7 @@ def compute(a, D=None, S=None, n_draws=N_DRAWS, n_pick=N_PICK, gates=True):
     A, B = D["A"], D["B"]
     m_ba, _ = X.match_chains(B, A)
     ok, d_own, _, out, fitted = X.carry(B, A, m_ba, B["water"])
-    w9 = np.flatnonzero(ok & (d_own > MIN_SEP))
+    w9 = np.flatnonzero(ok & (d_own > w9_sep))
     internal = np.zeros(len(out), bool)
     internal[fitted] = cKDTree(D["L"]["xyz"]).query(out[fitted])[0] <= X.G_INT
     cav = internal[w9]                                   # over W9: in a cavity of 7R44
@@ -222,7 +242,10 @@ def compute(a, D=None, S=None, n_draws=N_DRAWS, n_pick=N_PICK, gates=True):
         raise ValueError("the cavity waters of W9 are not the 9SMI-only waters of where.sets")
     x9 = out[w9]
     found = np.zeros(len(w9), bool)                      # over W9: a cavity water with a water of the list within 1 A
-    found[np.flatnonzero(cav)[S["only_found"]]] = True
+    found[np.flatnonzero(cav)[S["only_found"] if found_seed is None else np.random.default_rng(found_seed).permutation(S["only_found"])]] = True
+    if w9_extra is not None:
+        x9, w9 = np.vstack([x9, w9_extra]), np.r_[w9, np.full(len(w9_extra), -1)]
+        cav, found = np.r_[cav, np.zeros(len(w9_extra), bool)], np.r_[found, np.zeros(len(w9_extra), bool)]
     chk("W9", int(len(w9))), chk("W9 in a cavity", int(cav.sum()))
     E9 = K.edges(x9)
     lab9 = K.parts(E9)
@@ -262,7 +285,7 @@ def compute(a, D=None, S=None, n_draws=N_DRAWS, n_pick=N_PICK, gates=True):
                "found": [int(((klass == c) & found).sum()) for c in range(3)]}
 
     # the choice among 9SMI's cavity waters: those the list finds against random sets of the same number
-    rng, idx_cav, n_found = np.random.default_rng(SEED_PICK), np.flatnonzero(cav), int(found.sum())
+    rng, idx_cav, n_found = np.random.default_rng(pick_seed), np.flatnonzero(cav), int(found.sum())
     picks = []
     for _ in range(n_pick):
         keep = np.zeros(len(w9), bool)
@@ -288,7 +311,9 @@ def compute(a, D=None, S=None, n_draws=N_DRAWS, n_pick=N_PICK, gates=True):
         if own["all merges"] != net.merged(pts, arm)[2]:
             raise ValueError(f"{name_}: the core groups left differ from wires.Net.merged")
         rows, empty = [], []
-        for q, e in like_points(K, S, pts, TAG[name_], n_draws):
+        for q, e in like_points(K, S, pts, tags[name_], n_draws, like_keys):
+            if kept is not None:
+                kept.setdefault(name_, []).append(q)
             lab = K.labels(q)
             rows.append({"points": int(len(q)), **K.count(lab)})
             empty.append(e)
@@ -305,7 +330,7 @@ def compute(a, D=None, S=None, n_draws=N_DRAWS, n_pick=N_PICK, gates=True):
     confirmed_only = {"list": sets[CONF]["list"], "like": like_conf}
 
     # made after the expectations: the core's titratable residues in large groups, whole arm and along it
-    K9 = Core(WH.view(os.path.join(a.ref_dir, f"{a.ref_name}.pdb")))
+    K9 = Core(WH.view(os.path.join(a.ref_dir, f"{a.ref_name}.pdb")), r_link)
     lab_ref = K9.labels(np.zeros((0, 3)))
     networks = {a.target: {"core groups": K.n, "titratable residues of the core": int(arm.sum()), "core residues in large groups": K.count(lab0)["core residues in large groups"]},
                 f"{a.target} with W9": {"core groups": K.n - t9["all merges"], "titratable residues of the core": int(arm.sum()), "core residues in large groups": t9["core residues in large groups"]},
@@ -403,9 +428,12 @@ def compute(a, D=None, S=None, n_draws=N_DRAWS, n_pick=N_PICK, gates=True):
 
 
 # ----------------------------------------------------------------------------- reading the counts
+TIES = {"above": False}  # compute's switch ties_above sets it for a broken copy of the self-check
+
+
 def side(x, v):
     """where a value lies against the draws; a tie with the highest or the lowest draw is inside the range"""
-    return SIDE[0] if x > max(v) else SIDE[1] if x < min(v) else SIDE[2]
+    return SIDE[0] if x > max(v) or (TIES["above"] and x == max(v)) else SIDE[1] if x < min(v) else SIDE[2]
 
 
 def verdict(ok):
@@ -559,6 +587,19 @@ def verdict_rows(J):
     return out
 
 
+def check_covers():
+    """the page's last section, written from the lists of the self-check below: its lines, its broken copies, what no line covers, and what is not reviewed"""
+    n = len(EDITS) + len(RULES) + len(CODE)
+    o = [f"`python scripts/bridges.py check` reads the inputs again and prints {len(LINES)} numbered lines, each `ok` or `FAIL` with what is wrong. The counts are made a second time with other code: "
+         "both structure files are read by the map page's second parser, links are plain distances, every pair of core groups is held as an explicit pair and the groups come from a union-find of the check's own. "
+         "The expectations are read again from the text committed before the run, and every line of this page down to this section is built again from `bridges.json` and the two CSV files. "
+         f"`check --tamper` then makes {n} broken copies, each of which must fail the line named for it: {len(EDITS)} edits of the stored files, {len(RULES)} rules broken through switches of the analysis "
+         f"and {len(CODE)} one-line changes of the script's own analysis code (the changed script writes its own files and its own check judges them).", "",
+         "What each line rebuilds:", ""]
+    o += [f"{k + 1}. {label[0].upper()}{label[1:]}." for k, (label, _) in enumerate(LINES)]
+    return o + ["", "Not covered by any line:", ""] + [f"- {x}" for x in NOT_COVERED] + ["", REVIEW2]
+
+
 def render(J, tables):
     t, ref, G, N, Z, T, S, C, ch, cls, AL, E, st, WY = (J[k] for k in ("target", "ref", "groups", "networks", "sizes", "targets", "sets", "confirmed_only", "choice", "classes", "along", "expectations", "settings", "ways"))
     n, cav, rs, a = st["draws"], T["cavity waters alone"], ch["random sets"], S[ALLNEW]
@@ -695,7 +736,7 @@ def render(J, tables):
           f"{ref} water outside {t}'s cavities and are out of the list's reach by construction, unless cavity points join the same groups another way. Beyond the {cav['breaks']:,} the list closes "
           f"{beyond(a)[0]:,} breaks, like points {mean_rng(beyond(a)[1])} ({side(*beyond(a))}).",
           "- **No residue list from the literature was used.** The core is the seven ND subunits and the residues are all their Asp, Glu, His, Lys, Arg and Tyr. The page does not say which of them carry protons.", "",
-          "## What the check covers", "", "The self-check is added in the next step.", ""]
+          "## What the check covers", "", *check_covers(), ""]
     return "\n".join(o)
 
 
@@ -743,9 +784,1779 @@ def cmd_run(a):
     print(F["bridges.md"])
 
 
+# ----------------------------------------------------------------------------- self-check
+# The check reads both structure files again with where.py's second parser and takes the network of the deposited model from where.Net2 (plain distances, a union-find):
+# nothing of wires.Net, wires.parts or the class Core above is used for the numbers it compares with. What this page adds is counted again here with other code: every group
+# of the model is one node, points are added by explicit links, the pairs of core groups are explicit sets, and the groups come from a union-find. The like points are drawn
+# again with wires.py's draw and the seeds typed below, then tested and counted with the check's code. The numbers and the expectations typed below are the brief's.
+R_LINK2, ON2, BESIDE2, CLASH2, G_INT2, BIG2, BIN2 = 3.5, 1.0, 2.4, 2.0, 0.45, 5, 20.0
+N_DRAWS2, N_PICK2, SEED_PICK2, LOW2, HIGH2, POINTS2, SIZE2 = 20, 1000, 20261224, 2.5, 97.5, 14.0, (26, 36)
+ALL2, AB2, CONF2 = "all new waters", "new waters of tiers A and B", "confirmed new waters"
+SETS2 = (ALL2, AB2, CONF2)
+TAG2 = {ALL2: 23, AB2: 29, CONF2: 31}
+ROWS2 = ("points", "all merges", "breaks closed", "breaks closed in reach", "pairs joined", "target pairs closed")
+LARGE2 = "core residues in large groups"
+SIDE_W = ("above every draw", "below every draw", "inside the draws' range")
+HOLDS = {True: "holds", False: "does not hold"}
+ND2 = ("ND1", "ND2", "ND3", "ND4", "ND4L", "ND5", "ND6")
+KLASS2 = ("needed", "in a group that joins core groups, not needed alone", "other")
+# the numbers of the task's definitions, typed from the brief
+BRIEF = {"groups": 1841, "groups that hold a titratable residue": 1573, "core groups": 234, "W9": 2720, "W9 in a cavity": 1142, "target pairs": 182, "groups in a target pair": 96,
+         "clusters": 28, "breaks": 68, "breaks closed by the cavity waters alone": 33, "new": 2366, "confirmed": 704, "found": 684}
+# the expectations as committed before the run, typed from the brief: about, then (measure, forecast as written) for each part
+FORECAST = {"E1": ("breaks closed by all 2,366 new waters, against like points", (("breaks closed", "inside the draws' range or below it (holds if not above every draw)"),)),
+            "E2": ("precision of all new waters, against like points", (("precision", "above every draw"),)),
+            "E3": ("the 704 confirmed new waters alone, against each like draw's own confirmed points",
+                   (("breaks closed", "above every draw"), ("breaks closed per 100 confirmed points", "not above every draw"))),
+            "E4": ("breaks closed by the 684 found 9SMI-only waters at 9SMI's positions, against 1,000 random sets of 684 of the 1,142",
+                   (("breaks closed", "inside the 2.5th-97.5th percentile range (ends included)"),
+                    ("share found among the needed cavity waters against the share among the others", "within 14 points"))),
+            "E5": ("the new waters of tiers A and B, against like points drawn for them", (("breaks closed", "inside the draws' range"), ("precision", "above every draw")))}
+SIZE_TEXT = "all new waters close 26-36 of the 68 breaks"
+# the viewer's legend: words that the line of each chain must hold
+LEGEND2 = {"1": ("9SMI water", "needed"), "2": ("other 9SMI water",), "3": ("new water of the list", ", confirmed"), "4": ("new water of the list", "not confirmed")}
+# 9SMI's waters carried into 7R44: the script's carry (xstruct.py, the map page's) against the check's own (where.carry3, the rigid fit of the C-alpha pairs within 12 A).
+# Measured on the 2,720 W9 waters: all of them fitted by the check's carry, 99.5% within 0.25 A of it. The limits are the map page's for its 9SMI-only waters
+BACK_R, BACK_SHARE, BACK_FIT = WH.BACK_R, WH.BACK_SHARE, WH.AGREE_COMP
+
+
+def w_mean(v):
+    return math.fsum(v) / len(v)
+
+
+def w_side(x, v):
+    """the brief's words: above every draw (strictly greater than the highest), below every draw (strictly less than the lowest), otherwise inside the draws' range"""
+    s = sorted(v)
+    return SIDE_W[0] if x > s[-1] else SIDE_W[1] if x < s[0] else SIDE_W[2]
+
+
+def w_pctl(v, q):
+    """the q-th percentile by straight-line interpolation between the sorted values"""
+    s = sorted(v)
+    pos = (len(s) - 1) * q / 100.0
+    lo = int(math.floor(pos))
+    return float(s[lo]) if lo + 1 >= len(s) else float(s[lo] + (pos - lo) * (s[lo + 1] - s[lo]))
+
+
+def w_mr(v, nd=1, ends=None):
+    """mean (lowest-highest): the mean with nd decimals; the ends as whole numbers, or with `ends` decimals"""
+    if ends is None:
+        return f"{w_mean(v):,.{nd}f} ({min(v):,}-{max(v):,})"
+    return f"{w_mean(v):.{nd}f} ({min(v):.{ends}f}-{max(v):.{ends}f})"
+
+
+def w_share(x, n):
+    return f"{x:,} of {n:,} ({100.0 * x / n:.1f}%)"
+
+
+def w_rng(v):
+    return f"{min(v):,}" if min(v) == max(v) else f"{min(v):,}-{max(v):,}"
+
+
+def w_prec(t):
+    return t["breaks closed"] / t["all merges"] if t["all merges"] else float("nan")
+
+
+def w_rate(t):
+    return 100.0 * t["breaks closed"] / t["points"] if t["points"] else float("nan")
+
+
+def differ(want, got, path=""):
+    """places where two nested counts differ, either way"""
+    if isinstance(want, dict):
+        if not isinstance(got, dict):
+            return [f"{path}: {str(got)[:40]} in the file, a table of counts expected"]
+        bad = [x for k in want for x in (differ(want[k], got[k], f"{path}/{k}") if k in got else [f"{path}/{k}: missing in the file"])]
+        return bad + [f"{path}/{k}: in the file, not counted by the check" for k in got if k not in want]
+    if isinstance(want, (list, tuple)) and isinstance(got, (list, tuple)) and len(want) == len(got) and want and isinstance(want[0], (dict, list, tuple)):
+        return [x for n, (w_, g_) in enumerate(zip(want, got)) for x in differ(w_, g_, f"{path}[{n + 1}]")]
+    same = list(want) == list(got) if isinstance(want, (list, tuple)) and isinstance(got, (list, tuple)) else want == got and type(want) is type(got) or (
+        isinstance(want, (int, float)) and isinstance(got, (int, float)) and not isinstance(want, bool) and not isinstance(got, bool) and want == got)
+    return [] if same else [f"{path}: {str(got)[:60]} in the file, {str(want)[:60]} counted again"]
+
+
+class Again:
+    """the network of one model again, on where.Net2 (the file read by the second parser, plain distances): every group of the model is one node; points are added by
+    explicit links and the groups come from the check's own union-find"""
+
+    def __init__(self, net, names):
+        self.net, self.r, self.nR, self.names = net, net.r, net.nR, names
+        p = list(net.p)
+        root = [WH.find(p, n) for n in range(len(p))]
+        num = {g: k for k, g in enumerate(dict.fromkeys(root))}
+        self.of = [num[g] for g in root]                                              # node of the model -> its group
+        self.nG = len(num)
+        self.arm = [bool(v) for v in net.arm]
+        self.core = sorted({self.of[n] for n in range(self.nR) if self.arm[n]})       # the core groups
+        self.sub = [names.get(lb.split(":")[0], "") for lb in net.rlabel]
+        self.name = [f"{s}:{lb.split(':')[1]}" for s, lb in zip(self.sub, net.rlabel)]
+        self.res = {g: [n for n in range(self.nR) if self.arm[n] and self.of[n] == g] for g in self.core}   # the core residues of each core group, in file order
+
+    def links(self, pts):
+        """the points' links: per point the groups of the model it links to, and the pairs of points within r"""
+        pts = np.asarray(pts, float).reshape(-1, 3)
+        if not len(pts):
+            return [], []
+        return [sorted({self.of[n] for n in L}) for L in self.net.links(pts)], [(int(i), int(j)) for i, j in WH.near2(pts, pts, self.r) if i < j]
+
+    def groups(self, E, keep=None):
+        """the group of every model group and of every point (the points are the last nodes). keep: the points that stay"""
+        gl, pp = E
+        p = list(range(self.nG + len(gl)))
+        for c, gs in enumerate(gl):
+            if keep is None or keep[c]:
+                for g in gs:
+                    WH.Net2.join(p, self.nG + c, g)
+        for i, j in pp:
+            if keep is None or (keep[i] and keep[j]):
+                WH.Net2.join(p, self.nG + i, self.nG + j)
+        return [WH.find(p, k) for k in range(len(p))]
+
+    def pairs(self, lab):
+        """the explicit set of the pairs of core groups that lie in one group"""
+        by = {}
+        for g in self.core:
+            by.setdefault(lab[g], []).append(g)
+        return {(g, h) for m in by.values() for i, g in enumerate(m) for h in m[i + 1:]}
+
+    def left(self, pairs, among=None):
+        """the groups left when the core groups (or those of `among`) are merged along these pairs"""
+        among = self.core if among is None else among
+        k = {g: i for i, g in enumerate(among)}
+        p = list(range(len(k)))
+        for g, h in pairs:
+            if g in k and h in k:
+                WH.Net2.join(p, k[g], k[h])
+        return len({WH.find(p, i) for i in range(len(p))})
+
+    def large(self, lab):
+        """per titratable residue: does its group hold BIG2 or more titratable residues"""
+        size = Counter(lab[self.of[n]] for n in range(self.nR))
+        return [size[lab[self.of[n]]] >= BIG2 for n in range(self.nR)]
+
+    def tally(self, lab, target=None, reach=None):
+        """the brief's measures of a set of points, from the groups after it is added"""
+        joined, lg = self.pairs(lab), self.large(lab)
+        t = {"all merges": len(self.core) - self.left(joined), "pairs joined": len(joined), LARGE2: sum(1 for n in range(self.nR) if self.arm[n] and lg[n])}
+        if target is not None:
+            t.update({"breaks closed": len(self.core) - self.left(joined & target), "breaks closed in reach": len(self.core) - self.left(joined & target & reach),
+                      "target pairs closed": len(joined & target)})
+        return t
+
+    def text(self, gs):
+        """the core residues of these groups as ND4:GLU123, by subunit and file order"""
+        return " ".join(self.name[n] for n in sorted((n for g in gs for n in self.res[g]), key=lambda n: (ND2.index(self.sub[n]), n)))
+
+    def subs(self, gs):
+        return sorted({self.sub[n] for g in gs for n in self.res[g]}, key=ND2.index)
+
+
+def axis2(R, names):
+    """the arm's axis again: the C-alpha atoms of the amino acids (N, CA and C present) of the seven ND chains; the eigenvector of their covariance with the largest
+    eigenvalue, turned to point from ND1 to ND5; zero at the lowest of these atoms"""
+    key = list(zip(R["chain"].tolist(), R["resid"].tolist(), R["res"].tolist()))
+    back = {}
+    for k, n in zip(key, R["name"].tolist()):
+        if n in ("N", "C"):
+            back.setdefault(k, set()).add(n)
+    ca = np.array([n == "CA" and e == "C" and not w and k[0] in names and len(back.get(k, ())) == 2 for k, n, e, w in zip(key, R["name"].tolist(), R["el"].tolist(), R["water"].tolist())], bool)
+    x = R["xyz"][ca]
+    c = x.mean(0)
+    u = np.linalg.eigh(np.cov((x - c).T))[1][:, -1]
+    cen = {names[ch]: R["xyz"][ca & (R["chain"] == ch)].mean(0) for ch in names}
+    u = -u if (cen["ND5"] - cen["ND1"]) @ u < 0 else u
+    pr = (x - c) @ u
+    return {"c": c, "u": u, "zero": float(pr.min()), "length": float(pr.max() - pr.min())}
+
+
+def graph_of(nG, E):
+    """neighbours of every node of a network with points added: the model's groups first, then the points"""
+    gl, pp = E
+    adj = [[] for _ in range(nG + len(gl))]
+    for c, gs in enumerate(gl):
+        for g in gs:
+            adj[nG + c].append(g), adj[g].append(nG + c)
+    for i, j in pp:
+        adj[nG + i].append(nG + j), adj[nG + j].append(nG + i)
+    return adj
+
+
+WAY = 10 ** 9  # one added point on a way weighs more than any sum of ranks
+
+
+def fewest(adj, nG, src, cost):
+    """the check's own search from the group src: per node the smallest (added points on a way) * WAY + (sum of their costs). A group on the way costs nothing"""
+    best, heap = {src: 0}, [(0, src)]
+    while heap:
+        d, v = heapq.heappop(heap)
+        if d > best[v]:
+            continue
+        for u in adj[v]:
+            nd_ = d + (WAY + cost[u - nG] if u >= nG else 0)
+            if u not in best or nd_ < best[u]:
+                best[u] = nd_
+                heapq.heappush(heap, (nd_, u))
+    return best
+
+
+def needed2(N, E, lab, n_pts):
+    """per added point: is it needed (left out alone, at least one pair of core groups comes apart), and does it lie in a group that joins core groups.
+    Each group of the larger network is taken alone: its points, its links, its core groups; one union-find for every point left out"""
+    gl, pp = E
+    by = {}
+    for g in N.core:
+        by.setdefault(lab[g], []).append(g)
+    comp = [lab[N.nG + k] for k in range(n_pts)]
+    joins = {c for c, m in by.items() if len(m) >= 2}
+    pts_of, pp_of = {}, {}
+    for k in range(n_pts):
+        if comp[k] in joins:
+            pts_of.setdefault(comp[k], []).append(k)
+    for i, j in pp:
+        if comp[i] in joins:
+            pp_of.setdefault(comp[i], []).append((i, j))
+    needed = [False] * n_pts
+    for c, pts in pts_of.items():
+        cg = by[c]
+        full = len(cg) * (len(cg) - 1) // 2
+        for out in pts:
+            p = {}
+
+            def find(x):
+                p.setdefault(x, x)
+                while p[x] != x:
+                    p[x] = p[p[x]]
+                    x = p[x]
+                return x
+            for k in pts:
+                if k != out:
+                    for g in gl[k]:
+                        x, y = find(N.nG + k), find(g)
+                        if x != y:
+                            p[x] = y
+            for i, j in pp_of.get(c, ()):
+                if i != out and j != out:
+                    x, y = find(N.nG + i), find(N.nG + j)
+                    if x != y:
+                        p[x] = y
+            still = sum(1 for i, g in enumerate(cg) for h in cg[i + 1:] if find(g) == find(h))
+            needed[out] = still < full
+    return needed, [c in joins for c in comp]
+
+
+def recount(a, D, S, Xw):
+    """every count of the page again, in the layout of bridges.json, with the rows of the two CSV files and what the lines of the check need beside them.
+    Xw: where.independent (the second parser's atoms, where.Net2 of the deposited model, search trees, the check's own fits)"""
+    t, ref, R, Rr, names, T = a.target, a.ref_name, Xw["R"], Xw["Rref"], Xw["head"][1], Xw["trees"]
+    plain_draw, plain_carry = getattr(W.draw, "plain", W.draw), getattr(S["carry"], "plain", S["carry"])
+    N = Again(Xw["net2"], names)
+    nC, base = len(N.core), list(range(N.nG))
+    G, Q = {}, {"N": N}
+    G["groups"] = {"groups": N.nG, "groups that hold a titratable residue": len({N.of[n] for n in range(N.nR)}), "core groups": nC, "titratable residues": N.nR,
+                   "titratable residues of the core": sum(N.arm), "deposited waters": len(N.net.wx)}
+    # the list as the map page's two files give it: rank, tier, confirmed; the 9SMI-only waters with their found flags
+    A_rows = list(csv.DictReader(open(os.path.join(a.where, f"new_waters_{t}.csv"))))
+    B_rows = list(csv.DictReader(open(os.path.join(a.where, f"waters_{ref}_only.csv"))))
+    rank = np.array([int(r["rank"]) for r in A_rows], int)
+    lx = S["xyz"][rank - 1]
+    member = {ALL2: np.ones(len(rank), bool), AB2: np.array([r["tier"] in ("A", "B") for r in A_rows], bool), CONF2: np.array([r["in_9SMI"] == "on" for r in A_rows], bool)}
+    Q.update({"A_rows": A_rows, "B_rows": B_rows, "rank": rank, "lx": lx, "tier_of": {int(r["rank"]): r["tier"] for r in A_rows}, "conf_of": {int(r["rank"]): int(r["in_9SMI"] == "on") for r in A_rows},
+              "list_off": float(np.abs(lx - np.array([[float(r[c]) for c in "xyz"] for r in A_rows])).max()), "pub_off": float(np.abs(lx - Xw["pub"][rank - 1]).max())})
+    # W9 by the check's own rule, from the positions the map page's carry gives 9SMI's waters (read here by the second parser)
+    ref_w = Rr["xyz"][Rr["water_O"]]
+    out = X.carry(D["B"], D["A"], X.match_chains(D["B"], D["A"])[0], ref_w)[3]
+    fit = ~np.isnan(out[:, 0])
+    ok = fit.copy()
+    ok[fit] = (T["heavy"].query(out[fit])[0] >= CLASH2) & (T["wat"].query(out[fit])[0] > BESIDE2)
+    w9 = np.flatnonzero(ok)
+    x9 = out[w9]
+    cav = cKDTree(D["L"]["xyz"]).query(x9)[0] <= G_INT2
+    n9 = len(w9)
+    back = WH.carry3(Xw["local_back"], ref_w[w9])
+    fb = ~np.isnan(back[:, 0])
+    Q.update({"x9": x9, "cav": cav, "w9": w9, "carry3": (float(fb.mean()), float((np.linalg.norm(back[fb] - x9[fb], axis=1) <= BACK_R).mean()) if fb.any() else 0.0)})
+    bx = np.array([[float(r[c]) for c in "xyz"] for r in B_rows], float).reshape(-1, 3)
+    Q["cav_off"] = float(np.abs(bx - x9[cav]).max()) if len(bx) == int(cav.sum()) else float("inf")
+    found = np.zeros(n9, bool)
+    if len(bx) == int(cav.sum()):
+        found[np.flatnonzero(cav)[np.array([int(r["found_by_list"]) == 1 for r in B_rows], bool)]] = True
+    d_pub = cKDTree(Xw["pub"]).query(x9)[0]
+    Q["found_off"] = int(((d_pub <= ON2) != found)[cav & (np.abs(d_pub - ON2) > 2e-3)].sum())   # the map page's flags against plain distances to the published list's printed positions
+    # the target
+    E9 = N.links(x9)
+    lab9, lab_cav = N.groups(E9), N.groups(E9, keep=cav.tolist())
+    TP, RP = N.pairs(lab9), N.pairs(lab_cav)
+    by9 = {}
+    for g in N.core:
+        by9.setdefault(lab9[g], []).append(g)
+    clus = {c: m for c, m in by9.items() if len(m) >= 2}
+    t9, t_cav = N.tally(lab9, TP, RP), N.tally(lab_cav, TP, RP)
+    G["targets"] = {"pairs": len(TP), "groups": sum(len(m) for m in clus.values()), "breaks": nC - N.left(TP), "clusters": len(clus),
+                    "cavity waters alone": {"breaks": nC - N.left(RP), "pairs": len(RP)}}
+    # the axis, the bins, the numbers of the groups and of the clusters
+    ax = axis2(R, names)
+    at = (N.net.ax - ax["c"]) @ ax["u"] - ax["zero"]
+    pos = [w_mean(at[N.net.an == n].tolist()) for n in range(N.nR)]
+    armv = np.array(N.arm, bool)
+    b_lo = int(math.floor(min(p for p, m in zip(pos, N.arm) if m) / BIN2))
+    bin_of = np.array([int(math.floor(p / BIN2)) - b_lo for p in pos], int)
+    n_bin = int(bin_of[armv].max()) + 1
+    by_bin = lambda lg: [int(((bin_of == b) & armv & np.array(lg, bool)).sum()) for b in range(n_bin)]  # noqa: E731
+    gpos = {g: w_mean([pos[n] for n in N.res[g]]) for g in N.core}
+    gnum = {g: k + 1 for k, g in enumerate(sorted(N.core, key=lambda g: (gpos[g], g)))}
+    span = {c: (min(float(at[N.net.an == n].min()) for g in m for n in N.res[g]), max(float(at[N.net.an == n].max()) for g in m for n in N.res[g])) for c, m in clus.items()}
+    c_order = sorted(clus, key=lambda c: (span[c][0], min(gnum[g] for g in clus[c])))
+    cnum = {c: k + 1 for k, c in enumerate(c_order)}
+    Q.update({"gnum": gnum, "group_of": {v: k for k, v in gnum.items()}, "TP": TP})
+    # needed, in a group that joins core groups, other
+    needed, in_join = needed2(N, E9, lab9, n9)
+    klass = np.where(np.array(needed, bool), 0, np.where(np.array(in_join, bool), 1, 2))
+    G["classes"] = {"W9": [int((klass == c).sum()) for c in range(3)], "cavity waters": [int(((klass == c) & cav).sum()) for c in range(3)], "found": [int(((klass == c) & found).sum()) for c in range(3)]}
+    # the random sets of cavity waters
+    rng, idx_cav, n_found = np.random.default_rng(SEED_PICK2), np.flatnonzero(cav), int(found.sum())
+    closed = lambda lab: nC - N.left(N.pairs(lab) & TP)  # noqa: E731
+    picks = []
+    for _ in range(N_PICK2):
+        keep = np.zeros(n9, bool)
+        keep[rng.choice(idx_cav, n_found, replace=False)] = True
+        picks.append(closed(N.groups(E9, keep=keep.tolist())))
+    finders = sorted({int(r["list_rank"]) for r in B_rows if int(r["found_by_list"])})
+    count = lambda pts: (lambda lab: (lab, N.pairs(lab), N.tally(lab, TP, RP)))(N.groups(N.links(pts)))  # noqa: E731  groups, pairs joined, measures of a set of points
+    G["choice"] = {"cavity waters": int(cav.sum()), "found": n_found, "breaks closed by the found waters": closed(N.groups(E9, keep=found.tolist())),
+                   "random sets": {"n": N_PICK2, "seed": SEED_PICK2, "breaks closed": picks, "mean": w_mean(picks), "low": w_pctl(picks, LOW2), "high": w_pctl(picks, HIGH2)},
+                   "waters of the list that find them": len(finders), "breaks closed by those waters of the list": count(S["xyz"][np.array(finders, int) - 1])[2]["breaks closed"]}
+    ctl = [count(d_["xyz"])[2] for d_ in S["like"]]
+    G["control"] = {"breaks closed": [c_["breaks closed"] for c_ in ctl], "all merges": [c_["all merges"] for c_ in ctl]}
+    # the three sets and their like points, drawn again from the brief's seeds
+    P, seed = D["P"], zlib.crc32(f"{t}|{ref}".encode())
+    El = W.eligible(P)
+    grid = D["L"]["xyz"]
+    free = grid[(T["heavy"].query(grid)[0] >= BESIDE2 - 1e-6) & (T["wat"].query(grid)[0] > BESIDE2)]   # the eligible points by the check's own distances to the second parser's atoms
+    Q["eligible_off"] = float(np.abs(free - El["xyz"]).max()) if len(free) == len(El["xyz"]) else float("inf")
+    pub_rows = sorted((r for r in csv.DictReader(open(a.published)) if r["structure"] == t), key=lambda r: int(r["rank"]))
+    Q["score_off"] = float(np.abs(np.asarray(S["score"], float) - np.array([float(r["order_score"]) for r in pub_rows])).max()) if len(pub_rows) == len(S["score"]) else float("inf")
+    draws, own, like = {}, {}, {}
+    for k in SETS2:
+        pts = lx[member[k]]
+        quota = W.quotas(El, W.in_arm(P, pts), W.surroundings(P, pts), W.FEAT)
+        draws[k] = [El["xyz"][plain_draw(El, quota, np.random.default_rng([seed, j, TAG2[k]]))[0]] for j in range(N_DRAWS2)]
+        own[k], like[k] = count(pts), [count(q) for q in draws[k]]
+    states = [plain_carry(q)[0] for q in draws[ALL2]]
+    like_conf = [count(q[st == 0]) for q, st in zip(draws[ALL2], states)]
+    row = lambda n, c_: {"points": int(n), **c_[2]}  # noqa: E731
+    G["sets"] = {k: {"tag": TAG2[k], "list": row(member[k].sum(), own[k]), "like": [row(len(q), c_) for q, c_ in zip(draws[k], like[k])],
+                     "places_left_empty": [int(member[k].sum()) - len(q) for q in draws[k]]} for k in SETS2}
+    G["confirmed_only"] = {"list": G["sets"][CONF2]["list"], "like": [row(int((st == 0).sum()), c_) for st, c_ in zip(states, like_conf)]}
+    Q.update({"draws": draws, "states": states, "member": member, "seed": seed, "eligible": len(free)})
+    # the networks of Table 1 and the residues in large groups along the arm
+    names9 = WH.header2(Xw["paths"][1])[1]
+    N9 = Again(WH.Net2(Rr, R_LINK2, set(names9)), names9)
+    G["networks"] = {t: {"core groups": nC, "titratable residues of the core": sum(N.arm), LARGE2: N.tally(base)[LARGE2]},
+                     f"{t} with W9": {"core groups": nC - t9["all merges"], "titratable residues of the core": sum(N.arm), LARGE2: t9[LARGE2]},
+                     f"{ref}, its own model": {"core groups": len(N9.core), "titratable residues of the core": sum(N9.arm), LARGE2: N9.tally(list(range(N9.nG)))[LARGE2],
+                                               "titratable residues": N9.nR, "waters": len(N9.net.wx)}}
+    G["along"] = {"bin": BIN2, "from": [float(BIN2 * (b_lo + b)) for b in range(n_bin)], "core residues": by_bin([True] * N.nR), t: by_bin(N.large(base)), f"{t} with W9": by_bin(N.large(lab9)),
+                  ALL2: by_bin(N.large(own[ALL2][0])), "like": [by_bin(N.large(c_[0])) for c_ in like[ALL2]]}
+    G["axis"] = {"length": round(ax["length"], 1)}
+    # the clusters and the table by subunit
+    shut = lambda joined, m: len(m) - N.left(joined, among=m)  # noqa: E731  breaks of one cluster closed by a set: its groups minus the groups left when merged along the pairs joined
+    JL, JC, Jk, Jc = own[ALL2][1], own[CONF2][1], [c_[1] for c_ in like[ALL2]], [c_[1] for c_ in like_conf]
+    cl_rows = []
+    for c in c_order:
+        m = clus[c]
+        lk, lc = [shut(j_, m) for j_ in Jk], [shut(j_, m) for j_ in Jc]
+        cl_rows.append(dict(zip(CLUSTER_COLS2, (str(v) for v in (cnum[c], len(m), len(m) - 1, N.text(m), " ".join(N.subs(m)), f"{span[c][0]:.1f}", f"{span[c][1]:.1f}",
+                                                                 sum(1 for k in range(n9) if lab9[N.nG + k] == c), shut(RP, m), shut(JL, m), f"{w_mean(lk):.2f}", min(lk), max(lk),
+                                                                 shut(JC, m), f"{w_mean(lc):.2f}", min(lc), max(lc))))))
+    by_sub = {}
+    for s in ND2:
+        gs = [g for g in N.core if s in N.subs([g])]
+        cs = [c for c in c_order if s in N.subs(clus[c])]
+        by_sub[s] = {"core groups": len(gs), "in a cluster": sum(1 for g in gs if lab9[g] in clus), "clusters": len(cs), "breaks": sum(len(clus[c]) - 1 for c in cs),
+                     "closed by the cavity waters alone": sum(shut(RP, clus[c]) for c in cs), "closed by all new waters": sum(shut(JL, clus[c]) for c in cs),
+                     "like": [sum(shut(j_, clus[c]) for c in cs) for j_ in Jk]}
+    one = [c for c in c_order if len(N.subs(clus[c])) == 1]
+    big = max(c_order, key=lambda c: (len(clus[c]), -cnum[c]))
+    G["targets"].update({"clusters of one subunit": {"clusters": len(one), "breaks": sum(len(clus[c]) - 1 for c in one)}, "largest cluster": {"groups": len(clus[big]), "cluster": cnum[big]},
+                         "by_subunit": by_sub})
+    G["example_cluster"] = cnum[big]
+    # the pairs: every two core groups that W9 joins or that all new waters join; the fewest added points on a way by the check's own search
+    adj9, EL = graph_of(N.nG, E9), N.links(lx)
+    adjL = graph_of(N.nG, EL)
+    order = sorted(N.core, key=gnum.get)
+    pr_rows, way = [], {}
+    for i, g in enumerate(order):
+        b9 = bL = None
+        for h in order[i + 1:]:
+            key = (min(g, h), max(g, h))
+            in9, inL = key in TP, key in JL
+            if not (in9 or inL):
+                continue
+            b9 = fewest(adj9, N.nG, g, [0] * n9) if in9 and b9 is None else b9
+            bL = fewest(adjL, N.nG, g, rank.tolist()) if inL and bL is None else bL
+            way[(gnum[g], gnum[h])] = (divmod(bL[h], WAY) if inL else None)
+            pr_rows.append(dict(zip(PAIR_COLS2[:-1], (str(v) for v in (gnum[g], gnum[h], N.text([g]), N.text([h]), " ".join(N.subs([g])), " ".join(N.subs([h])), cnum[lab9[g]] if in9 else "", int(in9),
+                                                                      b9[h] // WAY if in9 else "", int(inL), int(key in JC), sum(1 for j_ in Jk if key in j_))))))
+    pr_rows.sort(key=lambda r: (r["cluster"] == "", int(r["cluster"] or 0), int(r["group_a"]), int(r["group_b"])))
+    # the viewer's W9 waters: those in the groups of the clusters
+    view9 = [("1" if needed[k] else "2", k + 1, float(x9[k][0]), float(x9[k][1]), float(x9[k][2]), 1.0, float(cnum[lab9[N.nG + k]])) for k in range(n9) if in_join[k]]
+    G["sizes"] = {"W9": n9, "in a cavity": int(cav.sum()), "found by the list": n_found, "waters of the reference": len(ref_w), "new": len(rank), "confirmed": int(member[CONF2].sum()),
+                  "tiers A and B": int(member[AB2].sum())}
+    G["nd_chains"] = {n_: c for c, n_ in sorted(names.items(), key=lambda kv: kv[1])}
+    Q.update({"clusters": cl_rows, "pairs": pr_rows, "way": way, "view9": view9, "G": G})
+    return Q
+
+
+OBJ2 = "bridges"   # the viewer's object, and the columns of the two tables, typed again
+PAIR_COLS2 = ("group_a", "group_b", "residues_a", "residues_b", "subunits_a", "subunits_b", "cluster", "in_9SMI", "fewest_9SMI_waters", "closed_by_list", "closed_by_confirmed",
+              "like_draws_that_close_it", "list_waters_on_a_way")
+CLUSTER_COLS2 = ("cluster", "groups", "breaks", "core_residues", "subunits", "axis_min", "axis_max", "waters_9SMI", "in_reach", "closed_by_list", "like_mean", "like_lowest", "like_highest",
+                 "closed_by_confirmed", "like_confirmed_mean", "like_confirmed_lowest", "like_confirmed_highest")
+
+
+def judge(J):
+    """E1-E5 and the size forecast read again from the committed text (FORECAST): the stored counts in, the layout of the stored expectations out"""
+    S_, ch, cls = J["sets"], J["choice"], J["classes"]
+    brk = lambda x: x["breaks closed"]  # noqa: E731
+
+    def drawn(k, i, fn, s, holds):
+        x, v = fn(s["list"]), [fn(d) for d in s["like"]]
+        return {"measure": FORECAST[k][1][i][0], "forecast": FORECAST[k][1][i][1], "value": x, "draws": v, "side": w_side(x, v), "verdict": HOLDS[holds(w_side(x, v))]}
+    above, not_above, inside = (lambda w: w == SIDE_W[0]), (lambda w: w != SIDE_W[0]), (lambda w: w == SIDE_W[2])
+    x4, picks = ch["breaks closed by the found waters"], ch["random sets"]["breaks closed"]
+    lo, hi = w_pctl(picks, LOW2), w_pctl(picks, HIGH2)
+    fa, na, fb, nb = cls["found"][0], cls["cavity waters"][0], sum(cls["found"][1:]), sum(cls["cavity waters"][1:])
+    gap = abs(100.0 * fa / na - 100.0 * fb / nb)
+    return {"E1": {"about": FORECAST["E1"][0], "parts": [drawn("E1", 0, brk, S_[ALL2], not_above)]},
+            "E2": {"about": FORECAST["E2"][0], "parts": [drawn("E2", 0, w_prec, S_[ALL2], above)]},
+            "E3": {"about": FORECAST["E3"][0], "parts": [drawn("E3", 0, brk, J["confirmed_only"], above), drawn("E3", 1, w_rate, J["confirmed_only"], not_above)]},
+            "E4": {"about": FORECAST["E4"][0], "parts": [{"measure": FORECAST["E4"][1][0][0], "forecast": FORECAST["E4"][1][0][1], "value": x4, "range": [lo, hi], "verdict": HOLDS[lo <= x4 <= hi]},
+                                                         {"measure": FORECAST["E4"][1][1][0], "forecast": FORECAST["E4"][1][1][1], "value": [[fa, na], [fb, nb]], "points": round(gap, 4),
+                                                          "verdict": HOLDS[gap <= POINTS2]}]},
+            "E5": {"about": FORECAST["E5"][0], "parts": [drawn("E5", 0, brk, S_[AB2], inside), drawn("E5", 1, w_prec, S_[AB2], above)]},
+            "size": {"about": SIZE_TEXT, "value": brk(S_[ALL2]["list"]), "inside": SIZE2[0] <= brk(S_[ALL2]["list"]) <= SIZE2[1]}}
+
+
+# ---- the page's lines, built again from the stored counts and rows: the check's own arithmetic, formats and table of words
+MORE_W = {SIDE_W[0]: "more of these breaks than like points in every draw", SIDE_W[1]: "fewer of these breaks than like points in every draw",
+          SIDE_W[2]: "as many of these breaks as like points do (inside the draws' range)"}
+SHARE_W = {SIDE_W[0]: "a larger share of their merges are breaks that 9SMI closes than in every draw of like points",
+           SIDE_W[1]: "a smaller share of their merges are breaks that 9SMI closes than in every draw of like points",
+           SIDE_W[2]: "the share of their merges that are breaks 9SMI closes is inside the range of the like points' draws"}
+LAST = "## What the check covers"
+
+
+def words_of(J, pairs, clusters, titles):
+    """(what, line) for every line of the page down to the heading of its last section, built again from bridges.json and the rows of the two CSV files. Nothing of render or of
+    the functions it words with is called. What the rows hold is counted from the rows; the settings are the check's typed constants; the expectations are judge()'s"""
+    t, ref = J["target"], J["ref"]
+    G, N, Z, T, S_, C_, ch, cls, AL, st = (J[k] for k in ("groups", "networks", "sizes", "targets", "sets", "confirmed_only", "choice", "classes", "along", "settings"))
+    a, ab, cf, n = S_[ALL2], S_[AB2], S_[CONF2], N_DRAWS2
+    num = lambda r, c: int(r[c])  # noqa: E731
+    core, ncl, breaks, in_cl, reach = G["core groups"], len(clusters), sum(num(r, "breaks") for r in clusters), sum(num(r, "groups") for r in clusters), sum(num(r, "in_reach") for r in clusters)
+    tp = sum(num(r, "in_9SMI") for r in pairs)
+    cavp = T["cavity waters alone"]["pairs"]
+    of = lambda s, fn: (fn(s["list"]), [fn(d) for d in s["like"]])  # noqa: E731
+    cnt = lambda key: (lambda x: x[key])  # noqa: E731
+
+    def cells(s, kind):
+        if kind == "precision":
+            x, v = of(s, w_prec)
+            return f"{s['list']['breaks closed']:,} of {s['list']['all merges']:,} ({x:.3f})", w_mr(v, 3, 3), w_side(x, v)
+        if kind == "per 100":
+            x, v = of(s, w_rate)
+            return f"{x:.2f}", w_mr(v, 2, 2), w_side(x, v)
+        x, v = of(s, cnt(kind))
+        return f"{x:,}", w_mr(v), w_side(x, v)
+    held = lambda s, kind: "{} against {}: {}".format(*cells(s, kind))  # noqa: E731
+    lb, lp = of(a, cnt("breaks closed")), of(a, w_prec)
+    cb = of(C_, cnt("breaks closed"))
+    out = []
+    add = lambda what, text: out.append((what, text))  # noqa: E731
+    add("the title", f"# The breaks that {ref} closes in the membrane arm's network of {t}, and the list's new waters")
+    add("", "")
+    add("the lead paragraph",
+        f"Made by `scripts/bridges.py run`. The network of bovine {t} (2.40 A; titratable side chains and deposited waters, linked within {R_LINK2} A) falls into "
+        f"{core:,} groups in the membrane-arm core. The waters of {ref} (the same enzyme at 2.01 A), carried into {t}, join {in_cl:,} of these groups into "
+        f"{ncl:,} clusters: {breaks:,} breaks closed. The question was whether the {Z['new']:,} new waters of {t}'s list close these breaks, and whether they close more of them "
+        f"than random free cavity points with the same surroundings (like points). They close {lb[0]:,} of the {breaks:,}; like points close "
+        f"{w_mr(lb[1])}, so the list's count is {w_side(*lb)}. Of the list's {a['list']['all merges']:,} merges, {lb[0]:,} are breaks "
+        f"that {ref} closes (precision {lp[0]:.3f}); like points reach {w_mr(lp[1], 3, 3)}: "
+        f"{w_side(*lp)}. The {Z['confirmed']:,} confirmed new waters alone close {cb[0]:,}; the confirmed points of the like draws close "
+        f"{w_mr(cb[1])}: {w_side(*cb)}. Nothing was tuned on this page; the expectations near the end were written before any water of the list "
+        "was added to the network.")
+    add("", "")
+    add("heading", "## Short answer")
+    add("", "")
+    fa, na, fb, nb = cls["found"][0], cls["cavity waters"][0], sum(cls["found"][1:]), sum(cls["cavity waters"][1:])
+    picks = ch["random sets"]["breaks closed"]
+    p_mean, p_lo, p_hi = w_mean(picks), w_pctl(picks, LOW2), w_pctl(picks, HIGH2)
+    add("short answer: the target",
+        f"- **The target, made without the list:** {t}'s network has {core:,} core groups. The {Z['W9']:,} carried waters of {ref} (W9) join {in_cl:,} of them into {ncl:,} clusters: "
+        f"{tp:,} target pairs, {breaks:,} breaks. The {Z['in a cavity']:,} of them that lie in a cavity of {t} close {reach:,} of the {breaks:,} alone ({cavp:,} pairs); "
+        f"for the other {breaks - reach:,}, {ref}'s way runs through a water outside the cavities, where the list places no water.")
+    add("short answer: all new waters",
+        f"- **All {Z['new']:,} new waters** (E1, E2; like points: mean of {n} draws with the lowest and highest): breaks closed {held(a, 'breaks closed')}. All merges {held(a, 'all merges')}. "
+        f"Precision {held(a, 'precision')}.")
+    add("short answer: tiers A and B",
+        f"- **The {ab['list']['points']:,} new waters of tiers A and B** (E5), against like points drawn for them: breaks closed {held(ab, 'breaks closed')}. Precision {held(ab, 'precision')}.")
+    add("short answer: the confirmed new waters",
+        f"- **The {cf['list']['points']:,} confirmed new waters** (E3), against the confirmed points of the like draws of all new waters ({w_mr([d['points'] for d in C_['like']])} points a draw): "
+        f"breaks closed {held(C_, 'breaks closed')}; per 100 confirmed points {held(C_, 'per 100')}. Against like points drawn for the confirmed waters themselves, {cf['list']['points']:,} a draw "
+        f"(not among the expectations): breaks closed {held(cf, 'breaks closed')}; all merges {held(cf, 'all merges')}; precision {held(cf, 'precision')}.")
+    add("short answer: which cavity waters the list has",
+        f"- **Which of {ref}'s cavity waters the list has** (E4): the {ch['found']:,} that the list finds close {ch['breaks closed by the found waters']:,} breaks at {ref}'s positions; "
+        f"random sets of {ch['found']:,} of the {ch['cavity waters']:,} close {p_mean:.1f} ({LOW2:g}th-{HIGH2:g}th percentile {p_lo:g}-{p_hi:g}). "
+        f"The list finds {w_share(fa, na)} of the needed cavity waters and {w_share(fb, nb)} of the others.")
+    add("short answer: so",
+        f"- **So:** the list's new waters close {MORE_W[w_side(*lb)]}, and {SHARE_W[w_side(*lp)]}. "
+        f"Like points close {w_mr(lb[1])} of the {breaks:,} breaks, so a break closed by the list does not show that the water is there. "
+        "A closed break is a statement about distances in two models; the page does not show that protons move along any of these links.")
+    add("", "")
+    add("heading", "## Words")
+    add("", "")
+    add("words: network, group, core group",
+        f"- **Network, group, core group:** the titratable side chains (Asp Glu His Lys Arg Tyr; {G['titratable residues']:,}) and the deposited waters ({G['deposited waters']:,}) of {t}, linked when two of their "
+        f"N or O atoms lie within {R_LINK2} A (the wire page's network). A *group* is a connected part ({G['groups']:,} groups; {G['groups that hold a titratable residue']:,} hold a titratable residue). "
+        f"A *core group* holds a titratable residue of the membrane-arm core, the seven ND subunits ({core:,} groups; {G['titratable residues of the core']:,} such residues).")
+    add("words: W9",
+        f"- **W9:** the waters of {ref}'s model carried into {t} (the local fit of `xstruct.py`, as on the map page) and kept when the fit holds, no non-water atom of {t} lies within {CLASH2:.1f} A "
+        f"and every deposited water of {t} is more than {BESIDE2} A away: {Z['W9']:,} of {ref}'s {Z['waters of the reference']:,} waters. *Cavity waters*: the {Z['in a cavity']:,} of them within "
+        f"{G_INT2} A of a cavity grid point of {t} (the map page's {ref}-only waters); the list *finds* {Z['found by the list']:,} of them (a water of the list within {ON2:g} A).")
+    add("words: adding points",
+        f"- **Adding points:** the points of a set are added to the network together. Each links to the residues and waters within {R_LINK2} A and to the other points of the set within {R_LINK2} A.")
+    add("words: target pair, cluster, break",
+        f"- **Target pair, cluster, break:** a *target pair* is two core groups that lie in one group once W9 is added ({tp:,} pairs among {in_cl:,} groups). Merged along the target pairs "
+        f"these groups fall into {ncl:,} *clusters*; a cluster of k groups is k-1 *breaks* ({breaks:,}). A set of points *closes* a target pair if the two groups lie in one group once the set "
+        f"is added. *Breaks closed* by a set: {core:,} minus the groups left when the core groups are merged along the target pairs it closes. *In reach*: the {reach:,} breaks that the "
+        "cavity waters close alone.")
+    add("words: all merges, precision",
+        f"- **All merges, precision:** *all merges* of a set: {core:,} minus the core groups left once the set is added, whether {ref} joins them or not. *Precision*: breaks closed / all merges.")
+    add("words: the list, new water, confirmed",
+        f"- **The list, new water, confirmed:** as on the map page (`results_cionly/where`). The list is the published water list of {t}; tiers A to D are bands of its score. A *new water* is a water of the list "
+        f"more than {BESIDE2} A from every deposited water ({Z['new']:,}). *Confirmed*: a new water with a {ref} water within {ON2:g} A after it is carried into {ref} ({Z['confirmed']:,}).")
+    add("words: like points",
+        f"- **Like points** of a set: random new cavity points (on the 0.5 A grid, {BESIDE2} A from every atom of the model, more than {BESIDE2} A from every deposited water; {st['eligible_points']:,} "
+        f"such points), one for each point of the set, {BESIDE2} A apart, each in the region and with the surroundings of the point whose place it takes (the wire page's rule: the number of N and O atoms "
+        f"within 3.5 A, a carbon within 3 A or not, an N or O atom within 3 A or not, the number of deposited waters within 3.5 A). {n} draws for each set. They are free cavity points, not points without a water.")
+    add("words: above, below, inside",
+        "- **Above every draw, below every draw, inside the draws' range:** a value is *above every draw* if it is greater than the highest draw, *below every draw* if it is less than the lowest, "
+        "otherwise *inside the draws' range*; a tie with the highest or the lowest draw is inside.")
+    add("words: needed water", "- **Needed water:** a W9 water without which at least one target pair comes apart, the other W9 waters staying in place.")
+    add("", "")
+    add("heading", "## Table 1. The networks and the target (no water of the list)")
+    add("", "")
+    big = lambda x: w_share(x[LARGE2], x["titratable residues of the core"])  # noqa: E731
+    own9 = N[f"{ref}, its own model"]
+    add("Table 1: labels", f"| network | waters in it | core groups | core residues in groups of {BIG2} or more titratable residues |")
+    add("Table 1: rule", "|---|---|---|---|")
+    add("Table 1: the deposited model", f"| {t} | {G['deposited waters']:,} deposited | {N[t]['core groups']:,} | {big(N[t])} |")
+    add("Table 1: with W9", f"| {t} with W9 | {G['deposited waters']:,} deposited and {Z['W9']:,} carried from {ref} | {N[f'{t} with W9']['core groups']:,} | {big(N[f'{t} with W9'])} |")
+    add("Table 1: 9SMI's own model", f"| {ref}, its own model (its own residues and waters) | {own9['waters']:,} | {own9['core groups']:,} | {big(own9)} |")
+    add("", "")
+    one = [r for r in clusters if len(r["subunits"].split()) == 1]
+    top = max(clusters, key=lambda r: (num(r, "groups"), -num(r, "cluster")))
+    add("Table 1: the target in words",
+        f"W9 leaves {core - breaks:,} of the {core:,} core groups: {breaks:,} breaks closed, {tp:,} target pairs among {in_cl:,} groups in {ncl:,} clusters "
+        f"(Table 6). The cavity waters alone close {reach:,} of the {breaks:,} breaks ({cavp:,} of the {tp:,} pairs). {len(one):,} of the "
+        f"{ncl:,} clusters hold core residues of one subunit only ({sum(num(r, 'breaks') for r in one):,} breaks); the largest cluster (number {top['cluster']}) joins "
+        f"{num(top, 'groups'):,} groups. By subunit:")
+    add("", "")
+    add("by subunit: labels", "| subunit | core groups | of them in a cluster | clusters | their breaks | in reach | closed by all new waters | closed by like points | |")
+    add("by subunit: rule", "|---|---|---|---|---|---|---|---|---|")
+    for s in ND2:
+        v, mine = T["by_subunit"][s], [r for r in clusters if s in r["subunits"].split()]
+        tot = lambda c: sum(num(r, c) for r in mine)  # noqa: E731
+        add(f"by subunit: {s}", f"| {s} | {v['core groups']:,} | {v['in a cluster']:,} | {len(mine):,} | {tot('breaks'):,} | {tot('in_reach'):,} | {tot('closed_by_list'):,} | "
+            f"{w_mr(v['like'])} | {w_side(tot('closed_by_list'), v['like'])} |")
+    add("", "")
+    add("by subunit: note", "A core group counts for every subunit it holds a core residue of, and a cluster for every subunit of its groups, so the rows add to more than the totals. "
+        f"Like points: those of all new waters, mean of {n} draws with the lowest and highest.")
+    add("", "")
+    add("heading", "## Table 2. Three sets of the list's new waters, each against its own like points")
+    add("", "")
+    add("Table 2: labels", "| | all new waters | their like points | | tiers A and B | their like points | | confirmed new waters | their like points | |")
+    add("Table 2: rule", "|---|---|---|---|---|---|---|---|---|---|")
+    name2 = {"points": "points", "all merges": "all merges (core groups fewer)", "breaks closed": f"breaks closed (of {breaks:,})",
+             "breaks closed in reach": f"breaks closed among the {reach:,} in reach", "pairs joined": "pairs of core groups joined",
+             "target pairs closed": f"target pairs closed (of {tp:,})", "precision": "precision: breaks closed of all merges"}
+    short2 = {"all merges": "all merges", "breaks closed": "breaks closed", "breaks closed in reach": f"breaks closed among the {reach:,} in reach", "pairs joined": "pairs of core groups joined",
+              "target pairs closed": "target pairs closed", "precision": "precision"}
+    rows2 = ("points", "all merges", "breaks closed", "breaks closed in reach", "pairs joined", "target pairs closed", "precision")
+    for row in rows2:
+        add(f"Table 2: {row}", f"| {name2[row]} | " + " | ".join(" | ".join(cells(S_[k], row)) for k in SETS2) + " |")
+    off = [f"{k}, {short2[row]}: {cells(S_[k], row)[2]}" for k in SETS2 for row in rows2[1:] if cells(S_[k], row)[2] != SIDE_W[2]]
+    add("", "")
+    add("Table 2: note",
+        f"Like points: mean of {n} draws with the lowest and highest draw; each set has its own draws, one point for each water of the set. Places a draw could not fill: "
+        + ", ".join(f"{w_rng(S_[k]['places_left_empty'])} of {S_[k]['list']['points']:,}" for k in SETS2) + ". Pairs joined: every two core groups that end in one group, target pair or not. "
+        + (f"Outside the draws' range: {'; '.join(off)}. " if off else "No value of the table lies outside the draws' range. ")
+        + f"The table holds {len(SETS2) * (len(rows2) - 1)} comparisons beside the first row, and they are not independent; a value that is itself a like draw falls outside the range of {n} draws "
+        f"2 times in {n + 1}.")
+    add("", "")
+    add("heading", "## Table 3. Confirmed points only")
+    add("", "")
+    add("Table 3: labels", f"| | the {C_['list']['points']:,} confirmed new waters | the confirmed points of each like draw of all new waters | |")
+    add("Table 3: rule", "|---|---|---|---|")
+    for kind, label in (("points", "confirmed points"), ("breaks closed", name2["breaks closed"]), ("per 100", "breaks closed per 100 confirmed points")):
+        add(f"Table 3: {label}", f"| {label} | " + " | ".join(cells(C_, kind)) + " |")
+    add("", "")
+    add("Table 3: note",
+        f"A like draw's confirmed points are those of its points with a {ref} water within {ON2:g} A after the carry into {ref}: the test the confirmed new waters passed. "
+        f"They are fewer than the confirmed new waters, so the count and the rate are both given. Mean of {n} draws with the lowest and highest.")
+    add("", "")
+    add("heading", f"## Table 4. Which of {ref}'s cavity waters the list has")
+    add("", "")
+    add("Table 4: labels", "| waters added to the network | waters | breaks closed |")
+    add("Table 4: rule", "|---|---|---|")
+    add("Table 4: the found cavity waters", f"| cavity waters found by the list, at {ref}'s positions | {ch['found']:,} | {ch['breaks closed by the found waters']:,} |")
+    add("Table 4: the random sets",
+        f"| random sets of {ch['found']:,} of the {ch['cavity waters']:,} cavity waters, at {ref}'s positions ({len(picks):,} sets) | {ch['found']:,} | mean {p_mean:.1f}; {LOW2:g}th-{HIGH2:g}th percentile "
+        f"{p_lo:g}-{p_hi:g}; lowest-highest {min(picks):,}-{max(picks):,} |")
+    add("Table 4: the list's waters that find them",
+        f"| the list's waters that find them, at the list's own positions | {ch['waters of the list that find them']:,} | {ch['breaks closed by those waters of the list']:,} |")
+    add("", "")
+    add("Table 4, classes: labels", f"| a W9 water is | of all {Z['W9']:,} | of the {Z['in a cavity']:,} cavity waters | of these found by the list |")
+    add("Table 4, classes: rule", "|---|---|---|---|")
+    for c, k in enumerate(KLASS2):
+        add(f"Table 4, classes: {k}", f"| {k} | {cls['W9'][c]:,} | {cls['cavity waters'][c]:,} | {w_share(cls['found'][c], cls['cavity waters'][c])} |")
+    add("", "")
+    add("Table 4: note",
+        f"Needed against the rest: the list finds {w_share(fa, na)} of the needed cavity waters and {w_share(fb, nb)} of the others. The third row of the first table is a description: "
+        f"the random sets are sets of {ref}'s positions, the list's waters lie up to {ON2:g} A from them.")
+    add("", "")
+    add("heading", "## Table 5. Core residues in large groups (made after the expectations were written; a description, no verdict)")
+    add("", "")
+    nc = G["titratable residues of the core"]
+    add("Table 5: labels", f"| network | core residues in groups of {BIG2} or more titratable residues | with the set's like points in its place | |")
+    add("Table 5: rule", "|---|---|---|---|")
+    add("Table 5: the deposited model", f"| {t} | {big(N[t])} | | |")
+    add("Table 5: with W9", f"| {t} with W9 | {big(N[f'{t} with W9'])} | | |")
+    for k in SETS2:
+        x, v = of(S_[k], cnt(LARGE2))
+        add(f"Table 5: {k}", f"| {t} with {'' if k == ALL2 else 'the '}{k} | {w_share(x, nc)} | {w_mr(v)} of {nc:,} | {w_side(x, v)} |")
+    add("", "")
+    add("Table 5: the bins in words",
+        f"By position along the arm (bins of {BIN2:g} A; the axis is the first principal axis of the C-alpha atoms of the seven ND subunits, from ND1 to ND5, zero at the lowest of these atoms; "
+        "a residue stands at the mean of its titratable N and O atoms). Each cell: core residues in large groups of the bin's core residues.")
+    add("", "")
+    add("bins: labels", "| along the arm (A) | " + " | ".join(f"{x:g} to {x + BIN2:g}" for x in AL["from"]) + " |")
+    add("bins: rule", "|---|" + "---|" * len(AL["from"]))
+    for label, v in ((t, AL[t]), (f"{t} with W9", AL[f"{t} with W9"]), (f"{t} with all new waters", AL[ALL2])):
+        add(f"bins: {label}", f"| {label} | " + " | ".join(f"{x:,} of {b:,}" for x, b in zip(v, AL["core residues"])) + " |")
+    per_bin = [[d[b] for d in AL["like"]] for b in range(len(AL["from"]))]
+    add("bins: the like points", f"| {t} with their like points ({n} draws) | " + " | ".join(f"{w_mr(v)} of {b:,}" for v, b in zip(per_bin, AL["core residues"])) + " |")
+    wb = [w_side(x, v) for x, v in zip(AL[ALL2], per_bin)]
+    add("", "")
+    add("bins: note", f"All new waters against their like points, bin by bin: {', '.join(f'{k} in {wb.count(k):,}' for k in SIDE_W)} of the {len(per_bin):,} bins.")
+    add("", "")
+    add("heading", f"## Table 6. The {ncl:,} clusters")
+    add("", "")
+    add("Table 6: labels", "| cluster | subunits | along the arm (A) | groups | breaks | in reach | W9 waters in its group | closed by all new waters | by their like points | closed by the confirmed new waters | "
+        "by the like draws' confirmed points |")
+    add("Table 6: rule", "|---|---|---|---|---|---|---|---|---|---|---|")
+    for r in clusters:
+        add(f"Table 6: cluster {r['cluster']}",
+            f"| {r['cluster']} | {r['subunits']} | {float(r['axis_min']):.0f} to {float(r['axis_max']):.0f} | {r['groups']} | {r['breaks']} | {r['in_reach']} | {num(r, 'waters_9SMI'):,} | {r['closed_by_list']} | "
+            f"{float(r['like_mean']):.1f} ({r['like_lowest']}-{r['like_highest']}) | {r['closed_by_confirmed']} | "
+            f"{float(r['like_confirmed_mean']):.1f} ({r['like_confirmed_lowest']}-{r['like_confirmed_highest']}) |")
+    tot = lambda c: sum(num(r, c) for r in clusters)  # noqa: E731
+    add("Table 6: all", f"| all | | | {in_cl:,} | {breaks:,} | {reach:,} | | {tot('closed_by_list'):,} | {w_mr(lb[1])} | {tot('closed_by_confirmed'):,} | {w_mr(cb[1])} |")
+    add("", "")
+    w_all = [w_side(num(r, "closed_by_list"), [num(r, "like_lowest"), num(r, "like_highest")]) for r in clusters]
+    w_conf = [w_side(num(r, "closed_by_confirmed"), [num(r, "like_confirmed_lowest"), num(r, "like_confirmed_highest")]) for r in clusters]
+    both = [r for r in pairs if num(r, "in_9SMI") and num(r, "closed_by_list")]
+    on_way = {tk for r in pairs for tk in r["list_waters_on_a_way"].split()}
+    add("Table 6: note and the files",
+        f"Clusters are numbered along the arm. Breaks closed of one cluster: its groups minus the groups left when they are merged along the target pairs the set closes. All new waters close every break of "
+        f"{sum(1 for r in clusters if num(r, 'closed_by_list') == num(r, 'breaks')):,} clusters and no break of {sum(1 for r in clusters if num(r, 'closed_by_list') == 0):,}. "
+        f"Like points: mean of {n} draws with the lowest and highest. Cluster by cluster the count of all new waters is "
+        f"{', '.join(f'{k} in {w_all.count(k):,}' for k in SIDE_W)} of the {ncl:,} clusters; the count of the confirmed new waters {', '.join(f'{k} in {w_conf.count(k):,}' for k in SIDE_W)}; "
+        f"over all clusters: {w_side(*lb)} for all new waters, {w_side(*cb)} for the confirmed new waters. "
+        "`clusters.csv` holds these rows with the core residues of each cluster (as `ND4:GLU123`). "
+        f"`pairs.csv` has one row for each of the {len(pairs):,} pairs of core groups that W9 joins ({tp:,}) or that all new waters join ({sum(num(r, 'closed_by_list') for r in pairs):,}; "
+        f"{len(both):,} are both): the fewest {ref} waters on a way between the two groups, how many of the {n} like draws close the pair, and the list's waters on one way with "
+        f"the fewest of them, each as rank:tier:confirmed. `bridges_{t}.pdb` and `bridges_{t}.pml` show the {tot('waters_9SMI'):,} W9 waters in the groups of the clusters "
+        f"({cls['W9'][0]:,} of them needed) and the {len({tk.split(':')[0] for tk in on_way}):,} waters of the list on these ways ({len({tk.split(':')[0] for tk in on_way if tk.endswith(':1')}):,} confirmed) in PyMOL.")
+    add("", "")
+    add("heading", "## Written down before the run")
+    add("", "")
+    add("expectations: labels", "| | about | measure | forecast, as written | value | like points, or the random sets | | verdict |")
+    add("expectations: rule", "|---|---|---|---|---|---|---|---|")
+    E, parts = judge(J), []
+    for k, (about, fc) in FORECAST.items():
+        for p in E[k]["parts"]:
+            parts.append((k, p))
+            if "draws" in p:
+                nd = 3 if p["measure"] == "precision" else 2 if "per 100" in p["measure"] else None
+                val = f"{p['value']:,}" if nd is None else f"{p['value']:.{nd}f}"
+                drw = (w_mr(p["draws"]) if nd is None else w_mr(p["draws"], nd, nd)) + f"; the value is above {sum(1 for d in p['draws'] if p['value'] > d)} of the {n} draws"
+                word = p["side"]
+            elif "range" in p:
+                val, drw = f"{p['value']:,}", f"mean {p_mean:.1f}, {LOW2:g}th-{HIGH2:g}th percentile {p['range'][0]:g}-{p['range'][1]:g}"
+                word = "inside that range" if p["range"][0] <= p["value"] <= p["range"][1] else "outside that range"
+            else:
+                val, drw, word = f"{w_share(fa, na)} against {w_share(fb, nb)}", "", f"{p['points']:.1f} points apart"
+            add(f"expectations: {k}, {p['measure']}", f"| {k} | {about} | {p['measure']} | {p['forecast']} | {val} | {drw} | {word} | {p['verdict']} |")
+    lost = [f"{k} ({p['measure']}: forecast {p['forecast'].split(' (')[0]}, found {p['side']})" if "side" in p else f"{k} ({p['measure']})" for k, p in parts if p["verdict"] != HOLDS[True]]
+    ctl = J["control"]
+    cp = [b / m for b, m in zip(ctl["breaks closed"], ctl["all merges"])]
+    add("", "")
+    add("expectations: how many hold, the size forecast",
+        f"{sum(1 for _, p in parts if p['verdict'] == HOLDS[True])} of the {len(parts)} forecasts hold" + (f"; not: {'; '.join(lost)}." if lost else ".")
+        + f" Size forecast (not a verdict on the list): {E['size']['about']}. They close {E['size']['value']:,}: {'inside' if E['size']['inside'] else 'outside'} the forecast.")
+    add("", "")
+    add("expectations: when they were written, the control's level",
+        f"These lines were written after a pilot on the two deposited models and after the control's level was measured with the map page's {len(cp)} draws of like points (breaks closed "
+        f"{min(ctl['breaks closed'])}-{max(ctl['breaks closed'])}, precision {min(cp):.2f}-{max(cp):.2f}), and before any water of the list was added to the network. "
+        f"With {n} draws a like draw comes out *above every draw* of the others 1 time in {n + 1}. One merge can turn a verdict at the edge of the range.")
+    add("", "")
+    add("heading", "## Limits")
+    add("", "")
+    d = lambda x: x["breaks closed"] - x["breaks closed in reach"]  # noqa: E731
+    by_draws = [num(r, "like_draws_that_close_it") for r in both]
+    add("limits: the two titles (compared without regard to case and spacing)",
+        f"- **One pair of structures, in two states of the enzyme.** {t} is \"{titles[0]}\", {ref} is \"{titles[1]}\". A water or a link of one state need not exist in the other. "
+        f"The targets are what {ref}'s waters join in {t}'s model.")
+    add("limits: a link is a distance", f"- **A link is a distance** between N and O atoms ({R_LINK2} A). The models have no hydrogens, so a link is not a proven hydrogen bond.")
+    add("limits: a closed break is geometry",
+        "- **A closed break is geometry.** It says that waters at these positions would link two groups of residues. It does not show that protons move there, and the page names no proton path.")
+    add("limits: random points close many of the same breaks",
+        f"- **Random points close many of the same breaks.** Like points close {w_mr(lb[1])} of the {breaks:,} breaks, the list {lb[0]:,}. "
+        f"Of the {len(both):,} target pairs the list closes, {sum(1 for v in by_draws if v > 0):,} are also closed by at least one of the "
+        f"{n} like draws and {sum(1 for v in by_draws if 2 * v >= n):,} by half of them or more. So a closed break is weak evidence that the water is there.")
+    add("limits: reach",
+        f"- **Reach.** The list places waters only at cavity grid points of {t}. The cavity waters alone close {reach:,} of the {breaks:,} breaks; the other {breaks - reach:,} need a "
+        f"{ref} water outside {t}'s cavities and are out of the list's reach by construction, unless cavity points join the same groups another way. Beyond the {reach:,} the list closes "
+        f"{d(a['list']):,} breaks, like points {w_mr([d(x) for x in a['like']])} ({w_side(d(a['list']), [d(x) for x in a['like']])}).")
+    add("limits: no residue list",
+        "- **No residue list from the literature was used.** The core is the seven ND subunits and the residues are all their Asp, Glu, His, Lys, Arg and Tyr. The page does not say which of them carry protons.")
+    add("", "")
+    add("heading", LAST)
+    return out
+
+
+OUT = ("bridges.json", "bridges.md", "pairs.csv", "clusters.csv", "bridges_{t}.pdb", "bridges_{t}.pml")
+
+
+def parse_out(F, t="7R44"):
+    """the six files as texts, with the counts, the rows and the viewer's atoms read from them"""
+    O = dict(F)
+    O.update({"J": json.loads(F["bridges.json"]), "pairs": list(csv.DictReader(io.StringIO(F["pairs.csv"]))), "clusters": list(csv.DictReader(io.StringIO(F["clusters.csv"]))),
+              "viewer": [(ln[21], int(ln[22:26]), float(ln[30:38]), float(ln[38:46]), float(ln[46:54]), float(ln[54:60]), float(ln[60:66])) for ln in F[f"bridges_{t}.pdb"].splitlines() if ln.startswith("HETATM")]})
+    return O
+
+
+def read_out(folder, t="7R44"):
+    return parse_out({f.format(t=t): open(os.path.join(folder, f.format(t=t))).read() for f in OUT}, t)
+
+
+def others_changed(status_text):
+    """paths of results_cionly outside this page's folder that `git status --porcelain` reports"""
+    paths = [ln[3:].split(" -> ")[-1].strip().strip('"') for ln in status_text.splitlines() if ln.strip()]
+    return [p for p in paths if "results_cionly/" in p and "results_cionly/bridges" not in p]
+
+
+def spaced(pts, r):
+    """no two points closer than r"""
+    return len(cKDTree(pts).query_pairs(r - 1e-9)) == 0
+
+
+def slim(t):
+    """the measures of Table 2 without the residues in large groups (Table 5 has those)"""
+    return {k: v for k, v in t.items() if k != LARGE2}
+
+
+# ---- the lines of the check. Each returns the list of what is wrong ([] = ok). X_: the inputs read and counted again, O: the output folder read from disk
+def c_inputs(X_, O):
+    """the list is the published list; the sets are the map page's and have the brief's sizes; the settings are the brief's; the group counts are the map page's"""
+    J, Q, a, D = O["J"], X_["Q"], X_["a"], X_["D"]
+    bad = list(Q["pub_bad"])
+    pub = {int(r["rank"]): r for r in csv.DictReader(open(a.published)) if r["structure"] == a.target}
+    n = sum(1 for r in Q["A_rows"] if int(r["rank"]) not in pub or not pub[int(r["rank"])]["class"].startswith("new"))
+    bad += [f"{n:,} new waters of the map page are not new waters of the published list"] if n or sum(1 for r in pub.values() if r["class"].startswith("new")) != len(Q["A_rows"]) else []
+    bad += [f"the list's positions differ from the map page's or the published list's by up to {max(Q['list_off'], Q['pub_off']):.4f} A"] if max(Q["list_off"], Q["pub_off"]) > 6e-4 else []
+    bad += ["the points the like draws are taken from are not the grid points free by the check's own distances"] if Q["eligible_off"] > 1e-9 else []
+    bad += [f"the list's scores differ from the published list's by up to {Q['score_off']:.5f}"] if Q["score_off"] > 5.1e-5 else []   # the published list prints four decimals
+    wj = json.load(open(os.path.join(a.where, "where.json")))
+    ws = wj["sets"]
+    bad += differ({"new": ws["new"], "confirmed": ws["on"], "in a cavity": ws["only"], "found by the list": ws["only_found"]}, {k: J["sizes"].get(k) for k in ("new", "confirmed", "in a cavity", "found by the list")},
+                  "sizes against the map page's where.json")
+    bad += differ({"new": BRIEF["new"], "confirmed": BRIEF["confirmed"], "in a cavity": BRIEF["W9 in a cavity"], "found by the list": BRIEF["found"]},
+                  {k: J["sizes"].get(k) for k in ("new", "confirmed", "in a cavity", "found by the list")}, "sizes against the brief")
+    bad += differ(Q["G"]["sizes"], J["sizes"], "sizes")
+    wg = wj["groups"]
+    bad += differ({"groups": wg["groups"], "groups that hold a titratable residue": wg["groups that hold a titratable residue"], "core groups": wg["groups that hold a titratable residue of the membrane-arm core"],
+                   "titratable residues": wg["titratable residues"], "deposited waters": wg["deposited waters"]}, {k: v for k, v in J["groups"].items() if k != "titratable residues of the core"},
+                  "groups against the map page's where.json")
+    bad += differ(Q["G"]["groups"], J["groups"], "groups")
+    bad += differ({k: BRIEF[k] for k in ("groups", "groups that hold a titratable residue", "core groups")}, {k: J["groups"].get(k) for k in ("groups", "groups that hold a titratable residue", "core groups")},
+                  "groups against the brief")
+    want = {"link": R_LINK2, "on": ON2, "beside": BESIDE2, "clash": CLASH2, "G_INT": G_INT2, "residues": "Asp Glu His Lys Arg Tyr", "draws": N_DRAWS2, "tags": TAG2,
+            "matched_on": ["region", "npol", "carbon", "close", "nwat"], "random_sets": N_PICK2, "random_sets_seed": SEED_PICK2, "large": BIG2, "bin": BIN2, "percentiles": [LOW2, HIGH2],
+            "eligible_points": Q["eligible"]}
+    bad += differ(want, J["settings"], "settings") + differ(Q["G"]["nd_chains"], J["nd_chains"], "nd_chains")
+    bad += [f"seed: {J.get('seed')} in the file, {Q['seed']} from the two names"] if J.get("seed") != Q["seed"] else []
+    bad += [f"nd_chains: the header read again gives {Q['G']['nd_chains']}, the map page's check holds {WH.ND_7R44}"] if Q["G"]["nd_chains"] != {v: k for k, v in WH.ND_7R44.items()} else []
+    for pid, tt in zip((a.target, a.ref_name), Q["titles2"]):
+        bad += [f"title of {pid}: {J['titles'].get(pid)!r} in the file, {tt!r} as gemmi reads it"] if " ".join(J["titles"].get(pid, "").split()).upper() != tt.upper() else []
+    return bad
+
+
+def c_target(X_, O):
+    """the network, W9 and the targets by the second implementation; Table 1's networks; the table by subunit"""
+    J, Q, S = O["J"], X_["Q"], X_["S"]
+    G = Q["G"]
+    bad = [f"W9: only {100 * Q['carry3'][1]:.1f}% of the waters lie within {BACK_R} A of their 9SMI position carried by the check's own fit ({100 * Q['carry3'][0]:.1f}% fitted by it)"] \
+        if Q["carry3"][1] < BACK_SHARE or Q["carry3"][0] < BACK_FIT else []
+    cav = Q["cav"]
+    if int(cav.sum()) != len(S["only"]) or not np.array_equal(Q["w9"][cav], S["only"]) or np.abs(Q["x9"][cav] - S["only_xyz"]).max() > 1e-9 or Q["cav_off"] > 6e-4:
+        bad.append("the cavity waters of W9, by the check's rule, are not the 9SMI-only waters of where.sets and of the map page's file")
+    tg = {k: v for k, v in J["targets"].items()}
+    got = {"groups": J["groups"].get("groups"), "groups that hold a titratable residue": J["groups"].get("groups that hold a titratable residue"), "core groups": J["groups"].get("core groups"),
+           "W9": J["sizes"].get("W9"), "W9 in a cavity": J["sizes"].get("in a cavity"), "target pairs": tg.get("pairs"), "groups in a target pair": tg.get("groups"), "clusters": tg.get("clusters"),
+           "breaks": tg.get("breaks"), "breaks closed by the cavity waters alone": tg.get("cavity waters alone", {}).get("breaks")}
+    bad += differ({k: v for k, v in BRIEF.items() if k in got}, got, "the brief's numbers")
+    bad += differ({k: G["sizes"][k] for k in ("W9", "in a cavity", "waters of the reference")}, {k: J["sizes"].get(k) for k in ("W9", "in a cavity", "waters of the reference")}, "sizes")
+    return bad + differ(G["targets"], tg, "targets") + differ({k: {x: y for x, y in v.items() if x != LARGE2} for k, v in G["networks"].items()},
+                                                               {k: {x: y for x, y in v.items() if x != LARGE2} for k, v in J["networks"].items()}, "networks")
+
+
+def c_sets(X_, O):
+    """Table 2, the list's three sets: points added by explicit links, pairs as explicit sets, the check's union-find"""
+    J, G = O["J"], X_["Q"]["G"]
+    bad = [f"the sets of the file are {list(J['sets'])}"] if list(J["sets"]) != list(SETS2) else []
+    for k in SETS2:
+        bad += differ(slim(G["sets"][k]["list"]), slim(J["sets"].get(k, {}).get("list", {})), f"sets/{k}/list")
+        bad += [f"sets/{k}/tag: {J['sets'].get(k, {}).get('tag')} in the file, the brief's stream is {TAG2[k]}"] if J["sets"].get(k, {}).get("tag") != TAG2[k] else []
+    return bad
+
+
+def draw_props(Xw, Q, D):
+    """what is wrong with the like points as the check draws them from the brief's seeds: every point must be a free new cavity point of the grid, the points of a draw 2.4 A apart,
+    and a draw must have, stratum by stratum, the region and the surroundings of the waters whose places it takes (the check's own counts of both)"""
+    T, bad = Xw["trees"], []
+    grid = cKDTree(D["L"]["xyz"])
+    feat = lambda q, fast=True: [(int(a_),) + s_[3] for a_, s_ in zip(WH.arm2(Xw, q), WH.surr_fast(Xw, q) if fast else WH.surr2(Xw["R"], q))]  # noqa: E731
+    for k in SETS2:
+        pts = Q["lx"][Q["member"][k]]
+        tgt = Counter(feat(pts))
+        if k == ALL2 and feat(pts[:150], fast=False) != feat(pts[:150]):
+            bad.append("the check's two ways of counting surroundings disagree")
+        for j, q in enumerate(Q["draws"][k]):
+            tag = f"{k}, like draw {j + 1}"
+            if T["wat"].query(q)[0].min() <= BESIDE2 - 1e-3 or T["heavy"].query(q)[0].min() < BESIDE2 - 1e-3 or grid.query(q)[0].max() > 1e-3 or not spaced(q, BESIDE2):
+                bad.append(f"{tag} holds points that are not free new cavity points {BESIDE2} A apart")
+            have = Counter(feat(q))
+            if sum((have - tgt).values()) or sum((tgt - have).values()) != len(pts) - len(q):
+                bad.append(f"{tag} does not have the region and surroundings of the waters whose places it takes ({len(pts) - len(q)} places empty)")
+    return bad
+
+
+def c_draws(X_, O):
+    """the like draws: drawn again from the seeds they are the points compute draws; free new cavity points, 2.4 A apart, matched stratum by stratum; every row recounted"""
+    J, Q = O["J"], X_["Q"]
+    G, bad = Q["G"], list(Q["draw_bad"])
+    for k in SETS2:
+        kept = X_["kept"].get(k, [])
+        if len(kept) != N_DRAWS2:
+            bad.append(f"{k}: compute made {len(kept)} draws, the brief says {N_DRAWS2}")
+        for j, q in enumerate(Q["draws"][k]):
+            if j < len(kept) and (len(kept[j]) != len(q) or np.abs(np.asarray(kept[j]) - q).max() > 1e-9):
+                bad.append(f"{k}, like draw {j + 1}: the points compute draws are not the draw from the brief's seed [{Q['seed']}, {j}, {TAG2[k]}] with every surrounding matched")
+        got = J["sets"].get(k, {})
+        bad += differ([slim(x) for x in G["sets"][k]["like"]], [slim(x) for x in got.get("like", [])], f"sets/{k}/like")
+        bad += differ(G["sets"][k]["places_left_empty"], got.get("places_left_empty"), f"sets/{k}/places_left_empty")
+    return bad + differ(G["control"], J["control"], "control")
+
+
+def c_confirmed(X_, O):
+    """Table 3: the confirmed points of each like draw of all new waters (their state after the carry), their number and their breaks; the states against the check's own carry"""
+    J, Q = O["J"], X_["Q"]
+    bad = differ({"list": slim(Q["G"]["confirmed_only"]["list"]), "like": [slim(x) for x in Q["G"]["confirmed_only"]["like"]]},
+                 {"list": slim(J["confirmed_only"]["list"]), "like": [slim(x) for x in J["confirmed_only"]["like"]]}, "confirmed_only")
+    return bad + Q["agree"]
+
+
+def c_choice(X_, O):
+    """Table 4: the found flags, the random sets drawn again and recounted, the classes by leave-one-out, the shares"""
+    J, Q = O["J"], X_["Q"]
+    bad = [f"{Q['found_off']:,} cavity waters whose found flag in the map page's file is not what plain distances to the published list give"] if Q["found_off"] else []
+    return bad + differ(Q["G"]["choice"], J["choice"], "choice") + differ(Q["G"]["classes"], J["classes"], "classes")
+
+
+def c_large(X_, O):
+    """Table 5: the core residues in large groups of every network, set and draw; the bins along the arm with the axis found again"""
+    J, G = O["J"], X_["Q"]["G"]
+    bad = differ({k: v[LARGE2] for k, v in G["networks"].items()}, {k: v.get(LARGE2) for k, v in J["networks"].items()}, "networks, residues in large groups")
+    for k in SETS2:
+        got = J["sets"].get(k, {})
+        bad += differ([G["sets"][k]["list"][LARGE2]] + [x[LARGE2] for x in G["sets"][k]["like"]], [got.get("list", {}).get(LARGE2)] + [x.get(LARGE2) for x in got.get("like", [])], f"sets/{k}, residues in large groups")
+    bad += differ([x[LARGE2] for x in G["confirmed_only"]["like"]], [x.get(LARGE2) for x in J["confirmed_only"]["like"]], "confirmed_only, residues in large groups")
+    return bad + differ(G["along"], J["along"], "along") + differ(G["axis"], J["axis"], "axis")
+
+
+def c_clusters(X_, O):
+    """clusters.csv: every cell of every row counted again"""
+    Q, rows = X_["Q"], O["clusters"]
+    bad = [f"clusters.csv has {len(rows)} rows, the check counts {len(Q['clusters'])} clusters"] if len(rows) != len(Q["clusters"]) else []
+    bad += [f"clusters.csv has the columns {list(rows[0])}"] if rows and list(rows[0]) != list(CLUSTER_COLS2) else []
+    for r, w in zip(rows, Q["clusters"]):
+        off = [f"{c} {r.get(c)!r} in the file, {w[c]!r} counted again" for c in CLUSTER_COLS2 if r.get(c) != w[c]]
+        bad += [f"cluster {w['cluster']}: " + "; ".join(off[:3])] if off else []
+    return bad + differ(Q["G"]["example_cluster"], O["J"].get("example_cluster"), "example_cluster")
+
+
+def way_of(text):
+    """the list's waters named on a way: (rank, tier, confirmed) of each, or None if the cell is not written as rank:tier:confirmed"""
+    out = []
+    for tk in text.split():
+        m = re.fullmatch(r"(\d+):([A-D]):([01])", tk)
+        if not m:
+            return None
+        out.append((int(m.group(1)), m.group(2), int(m.group(3))))
+    return out
+
+
+def ways_of(pairs, conf_of):
+    """the counts of the ways that bridges.json holds, from the rows of pairs.csv"""
+    tally = lambda v: {str(k): n for k, n in sorted(Counter(v).items())}  # noqa: E731
+    num = lambda r, c: int(r[c])  # noqa: E731
+    on = {int(tk.split(":")[0]) for r in pairs for tk in r["list_waters_on_a_way"].split()}
+    both = [r for r in pairs if num(r, "in_9SMI") and num(r, "closed_by_list")]
+    return {"pairs": len(pairs), "in 9SMI": sum(num(r, "in_9SMI") for r in pairs), "joined by all new waters": sum(num(r, "closed_by_list") for r in pairs), "in 9SMI and closed by all new waters": len(both),
+            "fewest 9SMI waters": tally(num(r, "fewest_9SMI_waters") for r in pairs if num(r, "in_9SMI")), "list waters on a way": tally(len(r["list_waters_on_a_way"].split()) for r in pairs if num(r, "closed_by_list")),
+            "list waters on the ways": len(on), "of them confirmed": sum(conf_of.get(k, 0) for k in on), "closed by the list, by like draws": tally(num(r, "like_draws_that_close_it") for r in both),
+            "not closed by the list, by like draws": tally(num(r, "like_draws_that_close_it") for r in pairs if num(r, "in_9SMI") and not num(r, "closed_by_list"))}
+
+
+def c_pairs(X_, O):
+    """pairs.csv: every row counted again; each named way joins its two groups when added alone, has the fewest list waters and, among such ways, the smallest sum of ranks
+    (the check's own search); the fewest 9SMI waters; the counts of the ways in bridges.json from the rows"""
+    Q, rows, S = X_["Q"], O["pairs"], X_["S"]
+    N, bad = Q["N"], []
+    bad += [f"pairs.csv has {len(rows)} rows, the check counts {len(Q['pairs'])} pairs"] if len(rows) != len(Q["pairs"]) else []
+    if not rows or list(rows[0]) != list(PAIR_COLS2):
+        return bad + [f"pairs.csv has the columns {list(rows[0]) if rows else []}"]
+    n_way = 0
+    for r, w in zip(rows, Q["pairs"]):
+        off = [f"{c} {r.get(c)!r} in the file, {w[c]!r} counted again" for c in PAIR_COLS2[:-1] if r.get(c) != w[c]]
+        bad += [f"pair {w['group_a']}-{w['group_b']}: " + "; ".join(off[:3])] if off else []
+        best, named = Q["way"].get((int(w["group_a"]), int(w["group_b"]))), way_of(r.get("list_waters_on_a_way", ""))
+        if best is None:
+            n_way += bool(r.get("list_waters_on_a_way"))
+            continue
+        if named is None or len({k for k, _, _ in named}) != len(named) or any(Q["tier_of"].get(k) != tr or Q["conf_of"].get(k) != cf for k, tr, cf in named):
+            bad.append(f"pair {w['group_a']}-{w['group_b']}: the waters on the way are not new waters of the list written as rank:tier:confirmed ({r.get('list_waters_on_a_way', '')[:40]})")
+            continue
+        ranks = [k for k, _, _ in named]
+        if (len(ranks), sum(ranks)) != best or ranks != sorted(ranks):
+            n_way += 1
+            bad.append(f"pair {w['group_a']}-{w['group_b']}: the way named has {len(ranks)} waters of the list (ranks adding to {sum(ranks)}); the check's search finds {best[0]} (adding to {best[1]})")
+            continue
+        lab = N.groups(N.links(S["xyz"][np.array(ranks, int) - 1]))
+        if lab[Q["group_of"][int(w["group_a"])]] != lab[Q["group_of"][int(w["group_b"])]]:
+            n_way += 1
+            bad.append(f"pair {w['group_a']}-{w['group_b']}: the waters named, added alone, do not join the two groups")
+    bad += [f"{n_way:,} rows whose way is not a way with the fewest waters of the list"] if n_way else []
+    return bad + differ(ways_of(rows, Q["conf_of"]), O["J"]["ways"], "ways")
+
+
+def c_expect(X_, O):
+    """the expectations as committed: the stored verdicts and the page's rows against the check's own reading of the brief's text"""
+    J, page = O["J"], O["bridges.md"]
+    E = judge(J)
+    bad = differ(E, J["expectations"], "expectations")
+    i = page.find("## Written down before the run")
+    rows = [[c.strip() for c in ln.split("|")[1:-1]] for ln in page[i:page.find("\n\n", page.find("|---", i))].splitlines() if ln.startswith("| E")] if i >= 0 else []
+    want = [(k, about, p["measure"], p["forecast"], p["verdict"]) for k, (about, _) in FORECAST.items() for p in E[k]["parts"]]
+    got = [(r[0], r[1], r[2], r[3], r[7]) for r in rows if len(r) == 8]
+    bad += [f"the page's row of {w[0]} ({w[2]}) does not give the committed text and the verdict it leads to: {g}" for w, g in zip(want, got) if w != g]
+    bad += [f"the page has {len(got)} rows of expectations, the brief {len(want)} forecasts"] if len(got) != len(want) else []
+    size = f"Size forecast (not a verdict on the list): {SIZE_TEXT}. They close {E['size']['value']:,}: {'inside' if E['size']['inside'] else 'outside'} the forecast."
+    return bad + ([f"the page does not say: {size}"] if size not in page else [])
+
+
+def c_words(X_, O):
+    """every line of the page down to the heading of its last section, built again by words_of: each must stand on the page, in its place"""
+    page = O["bridges.md"].split("\n")
+    built = words_of(O["J"], O["pairs"], O["clusters"], X_["Q"]["titles2"])
+    bad = c_last(O["bridges.md"])
+    if len(page) > len(built) and page[len(built) - 1] != LAST:
+        bad.append("the page's last section does not start where the lines built again end")
+    for n, (what, text) in enumerate(built):
+        got = page[n] if n < len(page) else None
+        loose = "without regard to case" in what
+        ok = got is not None and (" ".join(text.split()).upper() == " ".join(got.split()).upper() if loose else text == got)
+        if not ok:
+            k = next((i for i, (x, y) in enumerate(zip(text, got or "")) if x != y), min(len(text), len(got or "")))
+            bad.append(f"line {n + 1} ({what or 'an empty line'}) is not what the stored counts give: the page has ...{(got or '')[max(k - 30, 0):k + 40]!r}, built again ...{text[max(k - 30, 0):k + 40]!r}")
+    return bad
+
+
+def pymol_load(a, folder, J):
+    """the viewer script run line by line in this process, the deposited model read from disk"""
+    from pymol import cmd
+    t = J["target"]
+    text = raw = open(os.path.join(folder, f"bridges_{t}.pml")).read()
+    text = text.replace(f"fetch {t}, deposited, async=0", f"load {os.path.abspath(os.path.join(a.ci_dir, t + '.pdb'))}, deposited").replace(f"load bridges_{t}.pdb", f"load {os.path.abspath(folder)}{os.sep}bridges_{t}.pdb")
+    if text == raw or f"load {os.path.abspath(folder)}{os.sep}bridges_{t}.pdb, {OBJ2}\n" not in text:
+        return None, raw
+    cmd.reinitialize()
+    cmd.feedback("disable", "all", "everything")
+    for ln in text.splitlines():
+        if ln.strip() and not ln.strip().startswith("#"):
+            cmd.do(ln.strip())
+    return cmd, raw
+
+
+def c_viewer(X_, O):
+    """the viewer files: the atoms are the sets the legend names, at the positions counted again; every legend line agrees with its colour command and with what PyMOL shows"""
+    J, Q, S, a = O["J"], X_["Q"], X_["S"], X_["a"]
+    t, bad, v = J["target"], [], O["viewer"]
+    # the list's waters on the ways, from the rows of pairs.csv: the cluster of the first pair (by group numbers) that 9SMI joins too, else 0
+    on = {}
+    for r in sorted(O["pairs"], key=lambda r: (int(r["group_a"]), int(r["group_b"]))):
+        for tk in r["list_waters_on_a_way"].split():
+            k = int(tk.split(":")[0])
+            on[k] = on.get(k) or int(r["cluster"] or 0)
+    w = sorted(Q["view9"] + [("3" if Q["conf_of"].get(k) else "4", k, *(float(x) for x in S["xyz"][k - 1]), float(S["score"][k - 1]), float(c)) for k, c in on.items()])
+    if len(v) != len(w) or [x[:2] for x in v] != [x[:2] for x in w] or np.abs(np.array([x[2:5] for x in v]) - np.array([x[2:5] for x in w])).max() > 6e-4:
+        bad.append(f"the viewer file's waters ({len(v):,}) are not the W9 waters in the groups of the clusters and the list's waters on the ways ({len(w):,}), at their positions")
+    elif [(f"{x[5]:.2f}", f"{x[6]:.2f}") for x in v] != [(f"{x[5]:.2f}", f"{x[6]:.2f}") for x in w]:
+        bad.append("the viewer file's occupancy or B column is not the list's score or the cluster number")
+    if v and X_["trees"]["heavy"].query(np.array([x[2:5] for x in v]))[0].min() < CLASH2 - 0.01:
+        bad.append(f"the viewer file holds waters closer than {CLASH2:g} A to an atom of {t}: not in its frame")
+    want = {c: sum(1 for x in w if x[0] == c) for c in LEGEND2}
+    bad += differ(want, J["viewer"], "viewer")
+    pdb = O[f"bridges_{t}.pdb"]
+    cmd, text = pymol_load(a, X_["folder"], J)
+    if cmd is None:
+        return bad + ["the viewer script does not fetch the model and load the viewer file under the names expected"]
+    if OBJ2 not in cmd.get_object_list() or "deposited" not in cmd.get_object_list():
+        return bad + [f"PyMOL: the script leaves the objects {cmd.get_object_list()}, not deposited and {OBJ2}"]
+    got = {c: cmd.count_atoms(f"{OBJ2} and chain {c}") for c in LEGEND2}
+    bad += [f"PyMOL: atoms by chain {got}, the sets counted again {want}"] if got != want else []
+    shown = {c: cmd.count_atoms(f"{OBJ2} and chain {c} and rep spheres") for c in LEGEND2}
+    bad += [f"PyMOL: atoms shown as spheres by chain {shown}, the legend names {want}"] if shown != want else []
+    col_cmd = {m_.group(2): m_.group(1) for m_ in re.finditer(r"^color (\w+), (?:\w+) and chain (\w+)[ \t]*$", text, re.M)}
+    legend = {m_.group(1): (m_.group(2), m_.group(3)) for m_ in re.finditer(r"^# (\w+) \((\w+)\) = (.*)$", text, re.M)}
+    remark = {m_.group(1): m_.group(2) for m_ in re.finditer(r"^REMARK 999 Chain (\w+): (.*)\.$", pdb, re.M)}
+    for c in LEGEND2:
+        if c not in legend or c not in col_cmd or c not in remark:
+            bad.append(f"the viewer files have no legend line, no colour command or no remark for chain {c}")
+            continue
+        seen = set()
+        cmd.iterate(f"{OBJ2} and chain {c}", "seen.add(color)", space={"seen": seen})
+        if legend[c][0] != col_cmd[c] or seen != {cmd.get_color_index(legend[c][0])}:
+            bad.append(f"PyMOL: the legend calls chain {c} {legend[c][0]}; its colour command says {col_cmd[c]}")
+        if any(x not in legend[c][1] for x in LEGEND2[c]) or legend[c][1] != remark[c]:
+            bad.append(f"the legend of chain {c} does not say {' ... '.join(LEGEND2[c])}, or differs from the remark of the .pdb file: {legend[c][1][:70]}")
+    bad += ["two chains of the viewer have one colour"] if len(set(col_cmd.values())) != len(col_cmd) else []
+    core = cmd.count_atoms("arm_core and name CA")
+    n_ca = int(((X_["R"]["name"] == "CA") & (X_["R"]["el"] == "C") & np.isin(X_["R"]["chain"], list(WH.ND_7R44))).sum())
+    bad += [f"PyMOL: selection arm_core holds {core:,} C-alpha atoms, the seven ND chains {n_ca:,}"] if core != n_ca else []
+    if any(";" in ln for ln in text.splitlines() if ln.lstrip().startswith("#")):
+        bad.append("PyMOL: a comment line of the script holds a semicolon, and PyMOL runs what follows one")
+    k = Q["G"]["example_cluster"]
+    n_ex = sum(1 for x in w if x[6] == k)
+    if f"b > {k - 0.5} and b < {k + 0.5}" not in text or f"number {k}:" not in text or cmd.count_atoms(f"{OBJ2} and b > {k - 0.5} and b < {k + 0.5}") != n_ex:
+        bad.append(f"PyMOL: the example of the script does not select the {n_ex:,} waters of the largest cluster (number {k})")
+    return bad
+
+
+def c_page(X_, O):
+    """every file is what its own numbers and rows give: nothing typed over"""
+    F = files(O["J"], {"pairs": O["pairs"], "clusters": O["clusters"], "viewer": O["viewer"]})
+    return [f"{f} is not what the stored counts and rows give" for f in F if F[f] != O[f]]
+
+
+def c_fresh(X_, O):
+    if X_.get("fresh") is None:
+        return [f"run stops on the inputs and writes nothing: {X_.get('fresh_error')}"]
+    return [f"{f} differs from the file made again from the inputs" for f in X_["fresh"] if X_["fresh"][f] != O.get(f)]
+
+
+def c_others(X_, O):
+    if X_.get("git_status") is not None:
+        return [f"changed since the last commit: {p}" for p in others_changed(X_["git_status"])]
+    r = subprocess.run(["git", "status", "--porcelain", "--", "results_cionly"], capture_output=True, text=True, cwd=os.path.dirname(HERE))
+    return [f"git: {r.stderr.strip()[:100]}"] if r.returncode else [f"changed since the last commit: {p}" for p in others_changed(r.stdout)]
+
+
+def made_up(b1, m1, like1, c3, like3, b5, m5, like5, x4, found):
+    """counts with known answers for the expectations: all new waters (breaks, merges) and their draws; the confirmed waters (breaks, points) and the draws' confirmed points;
+    tiers A and B; the breaks of the found waters against random sets whose 2.5th and 97.5th percentiles are 9 and 20; the found cavity waters by class, of 10, 50 and 50"""
+    s = lambda b, m, n=100: {"points": n, "breaks closed": b, "all merges": m}  # noqa: E731
+    picks = [9] * 50 + [20] * 50
+    return {"ref": "BBBB", "sizes": {"new": 100, "confirmed": c3[1]}, "targets": {"breaks": 68},
+            "sets": {ALL2: {"list": s(b1, m1), "like": [s(b, m) for b, m in like1]}, AB2: {"list": s(b5, m5), "like": [s(b, m) for b, m in like5]}},
+            "confirmed_only": {"list": s(c3[0], 1, c3[1]), "like": [s(b, 1, n_) for b, n_ in like3]},
+            "choice": {"found": 69, "cavity waters": 110, "breaks closed by the found waters": x4, "random sets": {"n": 100, "breaks closed": picks, "low": 9.0, "high": 20.0}},
+            "classes": {"cavity waters": [10, 50, 50], "found": list(found)}}
+
+
+def c_made_up(X_=None, O=None):
+    """cases with a known answer: the words and the expectations, clause by clause; both implementations of the network on a made-up model; the ways and their tie-break;
+    the axis; the formats"""
+    bad = []
+    # the three words, ties included
+    cases = ((6, [1, 5], 0), (5, [1, 5], 2), (3, [1, 5], 2), (1, [1, 5], 2), (0, [1, 5], 1), (0.8, [0.6, 0.8], 2), (0.6, [0.6, 0.8], 2), (2, [2, 2], 2), (0.81, [0.6, 0.8], 0), (0.59, [0.6, 0.8], 1))
+    got = [(side(x, v), w_side(x, v)) for x, v, _ in cases]
+    bad += [f"the words on made-up values: {got}"] if got != [(SIDE_W[k], SIDE_W[k]) for _, _, k in cases] else []
+    bad += [f"verdict: {verdict(True)!r}, {verdict(False)!r}"] if (verdict(True), verdict(False)) != ("holds", "does not hold") else []
+    # the eight forecasts, each holding and not holding, with ties at both ends; the size forecast inside and outside
+    A = made_up(30, 40, [(30, 50), (31, 50)], (12, 600), [(5, 250), (11, 400)], 16, 20, [(16, 32), (11, 22)], 20, (5, 30, 34))
+    B = made_up(40, 50, [(30, 50), (36, 45)], (11, 400), [(5, 250), (11, 500)], 16, 20, [(11, 22), (15, 16)], 21, (5, 30, 35))
+    C_ = made_up(20, 40, [(25, 40), (30, 40)], (3, 600), [(5, 250), (11, 400)], 10, 20, [(11, 22), (15, 16)], 8, (8, 30, 34))
+    want = {"A": (["holds"] * 8, True, [2, 0, 0, 2, 2, 0]), "B": (["does not hold"] * 8, False, [0, 2, 2, 0, 0, 2]),
+            "C": (["holds", "does not hold", "does not hold", "holds", "does not hold", "does not hold", "does not hold", "does not hold"], False, [1, 1, 1, 1, 1, 2])}
+    for name, J_ in (("A", A), ("B", B), ("C", C_)):
+        for who, fn in (("the script", expectations), ("the check", judge)):
+            E = fn(J_)
+            got = ([p["verdict"] for k in FORECAST for p in E[k]["parts"]], E["size"]["inside"], [SIDE_W.index(p["side"]) for k in FORECAST for p in E[k]["parts"] if "side" in p])
+            bad += [f"expectations on made-up counts {name}, by {who}: {got}, expected {want[name]}"] if got != want[name] else []
+            text = [(E[k]["about"].split(",")[0][:20], p["measure"], p["forecast"]) for k in FORECAST for p in E[k]["parts"]]
+            bad += [f"expectations on made-up counts {name}, by {who}: the measures and forecasts are not the committed ones"] if [x[1:] for x in text] != [m for k in FORECAST for m in FORECAST[k][1]] else []
+    sizes = [[fn({**A, "sets": {**A["sets"], ALL2: {**A["sets"][ALL2], "list": {"points": 100, "breaks closed": b, "all merges": 40}}}})["size"]["inside"] for b in (25, 26, 36, 37)] for fn in (expectations, judge)]
+    bad += [f"the size forecast at its ends: {sizes}"] if sizes != [[False, True, True, False]] * 2 else []
+    e4 = [[fn({**A, "choice": {**A["choice"], "breaks closed by the found waters": x}})["E4"]["parts"][0]["verdict"] for x in (8, 9, 20, 21)] for fn in (expectations, judge)]
+    bad += [f"E4 at the ends of its range: {e4}"] if e4 != [["does not hold", "holds", "holds", "does not hold"]] * 2 else []
+    pc = [w_pctl([9] * 50 + [20] * 50, LOW2), w_pctl([9] * 50 + [20] * 50, HIGH2), w_pctl([1, 2, 3, 4, 5], 50), round(w_pctl([0, 10], 2.5), 6), float(np.percentile([3, 1, 2, 10], 97.5)), w_pctl([3, 1, 2, 10], 97.5)]
+    bad += [f"percentiles on made-up values: {pc}"] if pc[:4] != [9.0, 20.0, 3.0, 0.25] or abs(pc[4] - pc[5]) > 1e-12 else []
+    # a made-up model: six core groups in chain A (Asp 1, Glu 5, Lys 9, Tyr 20 with a deposited water, Arg 60, Glu 70) and a histidine of another chain
+    atoms = [WH.atom_line(1, "OD1", "ASP", "A", 1, 0, 0, 0), WH.atom_line(2, "OE1", "GLU", "A", 5, 6, 0, 0), WH.atom_line(3, "NZ", "LYS", "A", 9, 12, 0, 0), WH.atom_line(4, "OH", "TYR", "A", 20, 30, 0, 0),
+             WH.atom_line(5, "NH1", "ARG", "A", 60, 0, 20, 0), WH.atom_line(6, "OE1", "GLU", "A", 70, 6, 20, 0), WH.atom_line(7, "NE2", "HIS", "B", 40, 18, 0, 0),
+             WH.atom_line(8, "O", "HOH", "W", 1, 33, 0, 0, rec="HETATM")]
+    # the made-up W9: a row of waters from Asp 1 to Tyr 20 (the first one doubled), and one far away. Only the first two lie in a cavity
+    x9 = np.array([[3.0, 0, 0], [3.0, 1.0, 0], [9.0, 0, 0], [15.0, 0, 0], [21.0, 0, 0], [24.0, 0, 0], [27.0, 0, 0], [50.0, 0, 0]])
+    cav = np.array([True, True, False, False, False, False, False, False])
+    sets_ = {"one water between Asp 1 and Glu 5": (x9[:1], [1, 1, 0, 1, 1, 1]), "waters from Glu 5 to Lys 9 and on to the histidine": (x9[2:4], [1, 1, 0, 1, 0, 1]),
+             "one water between Arg 60 and Glu 70, which W9 does not join": (np.array([[3.0, 20.0, 0]]), [1, 1, 0, 0, 0, 0]), "all of W9": (x9, [3, 6, 4, 3, 1, 6]), "no point": (np.zeros((0, 3)), [0, 0, 0, 0, 0, 0])}
+    keys = ("all merges", "pairs joined", LARGE2, "breaks closed", "breaks closed in reach", "target pairs closed")
+    with tempfile.TemporaryDirectory() as d:
+        f = os.path.join(d, "made_up.pdb")
+        open(f, "w").write("\n".join(atoms) + "\nEND\n")
+        s, R = WH.C.read_structure(f), WH.raw_atoms(f)
+    P = {"s": s, "xyz": s["xyz"].astype(float), "isatom": np.array([ln.startswith("ATOM") for ln in s["lines"]]), "nd": {"A": "ND1"}}
+    P["wx"] = P["xyz"][s["water_O"]]
+    K = Core(P)
+    E9 = K.edges(x9)
+    K.target, K.reach = K.parts(E9)[K.first], K.parts(E9, cav)[K.first]
+    N = Again(WH.Net2(R, R_LINK2, {"A"}), {"A": "ND1"})
+    F9 = N.links(x9)
+    l9 = N.groups(F9)
+    TP, RP = N.pairs(l9), N.pairs(N.groups(F9, keep=cav.tolist()))
+    size = [K.n, len(N.core), len(TP), len(RP), len(N.core) - N.left(TP), len(N.core) - N.left(RP)]
+    bad += [f"the made-up model: core groups, target pairs, pairs in reach, breaks, breaks in reach {size}, expected [6, 6, 6, 1, 3, 1]"] if size != [6, 6, 6, 1, 3, 1] else []
+    for name, (pts, w) in sets_.items():
+        t1, t2 = K.count(K.labels(pts)), N.tally(N.groups(N.links(pts)), TP, RP)
+        g1, g2 = [int(t1[k]) for k in keys], [int(t2[k]) for k in keys]
+        bad += [f"{name}: the script counts {g1}, expected {w}"] if g1 != w else []
+        bad += [f"{name}: the check counts {g2}, expected {w}"] if g2 != w else []
+    lg = [[bool(v) for v in K.large(K.labels(x9))], N.large(N.groups(N.links(x9)))]
+    bad += [f"residues in large groups on the made-up model: {[sum(v) for v in lg]}, expected 5 residues each"] if [sum(v) for v in lg] != [5, 5] else []
+    nd_ = needed2(N, F9, l9, len(x9))
+    bad += [f"needed waters on the made-up model: {nd_}"] if nd_ != ([False, False, True, True, True, True, True, False], [True] * 7 + [False]) else []
+    # a point that stays out keeps no link (the cavity waters alone): the pairs in reach above; and the ways: two waters between Asp 1 and Glu 5, ranks 7 and 2
+    q, rk = x9[:2], [7, 2]
+    g_of = lambda res: int(K.net.lab[K.T["label"].index(res)])  # noqa: E731
+    w1 = cheapest(ways(K, K.edges(q)), g_of("A:ASP1"), rk)[g_of("A:GLU5")]
+    n_of = lambda res: N.of[N.net.rlabel.index(res)]  # noqa: E731
+    w2 = fewest(graph_of(N.nG, N.links(q)), N.nG, n_of("A:ASP1"), rk)[n_of("A:GLU5")]
+    bad += [f"the way between Asp 1 and Glu 5 with two waters of ranks 7 and 2: the script {w1}, the check {divmod(w2, WAY)}, expected one water, rank 2"] if w1 != (1, 2, (2,)) or w2 != WAY + 2 else []
+    # the tie-break on a made-up graph: groups 0, 1, 2; two ways of two points with the same sum of ranks (1 + 4 and 2 + 3), a way through group 2 that costs more
+    adj, key = [[3, 5, 7], [4, 6, 8], [7, 8], [0, 4], [1, 3], [0, 6], [1, 5], [0, 2], [1, 2]], [1, 4, 2, 3, 9, 1]
+    b1, b2 = cheapest((adj, 3), 0, key), fewest(adj, 3, 0, key)
+    bad += [f"the tie-break on a made-up graph: the script {b1.get(1)}, {b1.get(2)}; the check {b2.get(1)}, {b2.get(2)}"] if (b1.get(1), b1.get(2), b2.get(1), b2.get(2)) != ((2, 5, (1, 4)), (1, 9, (9,)), 2 * WAY + 5, WAY + 9) else []
+    # the axis: two made-up chains of three residues along x, ND1 at the low end
+    res = lambda n, ch, num, x, y: [WH.atom_line(n, "N", "ALA", ch, num, x - 1, y, 1, el="N"), WH.atom_line(n + 1, "CA", "ALA", ch, num, x, y, 0, el="C"), WH.atom_line(n + 2, "C", "ALA", ch, num, x + 1, y, 1, el="C")]  # noqa: E731
+    lines = sum((res(1 + 3 * k, ch, k + 1, x, y) for k, (ch, x, y) in enumerate((("H", 0, 0), ("H", 10, 1), ("H", 20, -1), ("L", 30, 0), ("L", 40, 1), ("L", 50, -1)))), [])
+    lines.append(WH.atom_line(30, "CA", " CA", "H", 99, 500, 0, 0, rec="HETATM", el="CA"))   # a calcium ion is no C-alpha atom
+    with tempfile.TemporaryDirectory() as d:
+        open(os.path.join(d, "AXIS.pdb"), "w").write("\n".join(lines) + "\nEND\n")
+        A_, R_ = X.load_structure("AXIS", d), WH.raw_atoms(os.path.join(d, "AXIS.pdb"))
+    for nd_names, sign in (({"H": "ND1", "L": "ND5"}, 1.0), ({"H": "ND5", "L": "ND1"}, -1.0)):
+        a1, a2 = arm_axis(A_, nd_names), axis2(R_, nd_names)
+        ok = all(abs(v["u"][0] - sign) < 0.01 and abs(v["length"] - 50.0) < 0.05 and abs((np.array([0.0 if sign > 0 else 50.0, 0, 0]) - v["c"]) @ v["u"] - v["zero"]) < 0.05 for v in (a1, a2))
+        bad += [f"the axis on made-up chains: the script {a1['u'].round(3).tolist()}, {a1['length']:.2f}; the check {a2['u'].round(3).tolist()}, {a2['length']:.2f}"] if not ok or abs(a1["zero"] - a2["zero"]) > 1e-6 else []
+    # the formats and the small counts the page words with
+    t_ = {"points": 50, "breaks closed": 3, "all merges": 4, "breaks closed in reach": 1}
+    s_ = {"list": t_, "like": [{"points": 50, "breaks closed": 2, "all merges": 8, "breaks closed in reach": 2}, {"points": 40, "breaks closed": 4, "all merges": 5, "breaks closed in reach": 1}]}
+    fm = [mean_rng([1, 2, 6]), mean_rng([0.25, 0.5], "{:.3f}", "{:.3f}"), mean_rng([1000, 3000]), share(1, 4), share(1234, 2000), value(t_, "precision"), value(t_, "per 100 points"), value(t_, "points"),
+          against(s_, "precision"), cells(s_, "precision"), cells(s_, "breaks closed"), cells(s_, "per 100 points"), held(s_, "all merges"), beyond(s_),
+          share_found({"classes": {"cavity waters": [10, 50, 50], "found": [5, 30, 34]}})]
+    want_f = ["3.0 (1-6)", "0.375 (0.250-0.500)", "2,000.0 (1,000-3,000)", "1 of 4 (25.0%)", "1,234 of 2,000 (61.7%)", 0.75, 6.0, 50, (0.75, [0.25, 0.8]), ("3 of 4 (0.750)", "0.525 (0.250-0.800)", SIDE_W[2]),
+              ("3", "3.0 (2-4)", SIDE_W[2]), ("6.00", "7.00 (4.00-10.00)", SIDE_W[2]), "4 against 6.5 (5-8): below every draw", (2, [0, 3]), ((5, 10), (64, 100))]
+    bad += [f"the script's formats on made-up values: {[x for x, y in zip(fm, want_f) if x != y]}"] if fm != want_f else []
+    fw = [w_mr([1, 2, 6]), w_mr([0.25, 0.5], 3, 3), w_mr([1000, 3000]), w_share(1, 4), w_share(1234, 2000), w_prec(t_), w_rate(t_), w_rng([0, 0]), w_rng([0, 1]), round(w_mean([0.1, 0.2, 0.3]), 12)]
+    bad += [f"the check's formats on made-up values: {fw}"] if fw != ["3.0 (1-6)", "0.375 (0.250-0.500)", "2,000.0 (1,000-3,000)", "1 of 4 (25.0%)", "1,234 of 2,000 (61.7%)", 0.75, 6.0, "0", "0-1", 0.2] else []
+    oc = others_changed(" M water_ab/results_cionly/missed/missed.md\n?? water_ab/results_cionly/bridges/bridges.md\n M water_ab/scripts/bridges.py\nR  a -> water_ab/results_cionly/where/x.csv\n")
+    bad += [f"others_changed: {oc}"] if oc != ["water_ab/results_cionly/missed/missed.md", "water_ab/results_cionly/where/x.csv"] else []
+    wy = way_of("12:A:1 7:D:0"), way_of("12:A"), way_of("")
+    bad += [f"way_of: {wy}"] if wy != ([(12, "A", 1), (7, "D", 0)], None, []) else []
+    return bad
+
+
+LINES = (("inputs and sets: the list is the published list (positions and scores); 2,366 new, 704 confirmed, 1,142 cavity waters, 684 found, as in the map page's files and in the brief; the settings; "
+          "the eligible points counted by the check's own distances; the group counts are the map page's (where.json) and the second implementation's; the titles as gemmi reads them", c_inputs),
+         ("the network and the targets again (second parser, plain distances, explicit links, the check's union-find; W9 by the check's rule from the carried positions, held against the check's "
+          "own carry): 234 / 2,720 / 1,142 / 182 / 96 / 28 / 68 / 33, the three networks of Table 1, the table by subunit", c_target),
+         ("Table 2, the list's three sets: every measure by the second implementation (pairs of core groups as explicit sets)", c_sets),
+         ("the like draws: drawn again from the brief's seeds they are the points compute draws; every point a free new cavity point, 2.4 A apart, region and surroundings matched "
+          "stratum by stratum; every draw's row of Table 2 and the control's level by the second implementation", c_draws),
+         ("Table 3: the confirmed points of each like draw (the state after the carry, held against the check's own carry), their number and their breaks", c_confirmed),
+         ("Table 4: the found flags by plain distances, the 1,000 random sets drawn again and recounted, the needed / joining / other classes by leave-one-out with the second implementation", c_choice),
+         ("Table 5: the residues in large groups of every network, set and draw; the bins along the arm with the axis found again", c_large),
+         ("the rows of clusters.csv: every cell of every row counted again (numbering, residues, extent, W9 waters, breaks closed by each set and by every draw)", c_clusters),
+         ("the rows of pairs.csv: every row counted again; each named way joins its two groups when added alone and no way has fewer list waters or a smaller sum of ranks (the check's own search); "
+          "the fewest 9SMI waters; the counts of the ways from the rows", c_pairs),
+         ("the expectations: the stored verdicts and the page's rows against the check's own reading of the committed text (about, measure, forecast typed from the brief)", c_expect),
+         ("made-up cases with known answers: the three words with ties at both ends, each of the eight forecasts holding and not holding, the size forecast, both implementations of the "
+          "network on a made-up model, the ways and their tie-break, the axis, the formats", c_made_up),
+         ("the page's words: every line of bridges.md down to its last section built again from bridges.json and the two CSV files by a second builder; the last section says what is not reviewed", c_words),
+         ("the viewer files: the atoms are the sets the legend names, at the positions counted again; each legend line against its colour command, the .pdb remark and what PyMOL shows; "
+          "the selection of the core, the example", c_viewer),
+         ("every file is what its own stored counts and rows give (the page is render of the stored JSON and tables: nothing typed over)", c_page),
+         ("the stored files are what run writes now from the inputs (not stale, not edited)", c_fresh),
+         ("no other results folder changed since the last commit", c_others))
+REVIEW2 = "No independent review of this check has been made yet."
+
+
+def c_last(page):
+    """what is wrong with the page's last section: it must give the check's own numbers and say what is not reviewed"""
+    i = page.find(LAST)
+    part = page[i:] if i >= 0 else ""
+    need = [REVIEW2, f"{len(LINES)} numbered lines", f"{len(EDITS) + len(RULES) + len(CODE)} broken copies", f"{len(CODE)} one-line changes", "Not covered"] + [f"{n + 1}. " for n in range(len(LINES))]
+    return [f"the last section of the page does not say: {x}" for x in need if x not in part]
+
+
+def independent(a, D, S):
+    """what the check reads and counts without this script's analysis: where.py's independent part (both files by the second parser, where.Net2, search trees, the check's own
+    fits, the published list) and the page's counts again"""
+    Xw = WH.independent(a, D)
+    Q = recount(a, D, S, Xw)
+    Q["pub_bad"] = [f"the list is not the published list: {x}" for x in MZ.rows_differ(D) + MZ.evidence_differs(D)]
+    Q["titles2"] = [WH.title2(p) for p in Xw["paths"]]
+    Q["draw_bad"] = draw_props(Xw, Q, D)
+    Q["agree"] = WH.agree(Xw, np.concatenate(Q["draws"][ALL2][:5]), np.concatenate(Q["states"][:5]), "the first five like draws of all new waters, together")
+    return {**Xw, "Q": Q}
+
+
+INDEP = ("R", "Rref", "head", "net2", "px", "pc", "pc_ref", "trees", "fits2", "local", "local_back", "pub", "paths", "wch", "internal2", "Q")
+
+
+def inputs(a, D=None, S=None, base=None, gates=True):
+    """everything read and computed again from the inputs, once. base: the independent part of an earlier call. gates: as in compute"""
+    D = WH.load(a) if D is None else D
+    S = WH.sets(a, D) if S is None else S
+    X_ = {"a": a, "D": D, "S": S, "folder": a.out, "kept": {}, "fresh": None}
+    try:
+        J, tables = compute(a, D, S, gates=gates, kept=X_["kept"])
+        X_.update({"fresh": files(J, tables), "JT": (J, tables)})
+    except Exception as e:  # the line that needs the fresh files then cannot run
+        X_["fresh_error"] = f"{type(e).__name__}: {e}"
+    return {**(independent(a, D, S) if base is None else base), **X_}
+
+
+def run_line(fn, X_, O):
+    """(state, detail): ok, FAIL with what is wrong, or NOT RUN with the error"""
+    try:
+        bad = fn(X_, O)
+    except Exception as e:  # a line that cannot run has not passed
+        return "NOT RUN", f"{type(e).__name__}: {e}"
+    return ("ok", "") if not bad else ("FAIL", "; ".join(str(b) for b in bad[:4]) + (f"; and {len(bad) - 4} more" if len(bad) > 4 else ""))
+
+
+def changed_script(old, new):
+    """this script with one piece of its analysis code changed, as a module of its own (where.py's method). The check's code below the analysis is the same text,
+    but every function of the analysis it calls is the changed one: the changed script checks its own output"""
+    import types
+    src = open(os.path.abspath(__file__)).read()
+    k = re.search(r"^# -+ self-check$", src, re.M).start()
+    if src[:k].count(old) != 1:
+        raise ValueError(f"the text to change is found {src[:k].count(old)} times in the analysis code")
+    mod = types.ModuleType("bridges_changed")
+    mod.__file__ = os.path.abspath(__file__)
+    exec(compile(src[:k].replace(old, new) + src[k:], mod.__file__, "exec"), mod.__dict__)
+    return mod.__dict__
+
+
+def kept_results(fn, key):
+    """fn with its results kept by key: for the broken copies, which draw the same sets and carry the same points many times. fn.plain is fn itself"""
+    kept = {}
+
+    def again(*args):
+        k = key(*args)
+        if k not in kept:
+            kept[k] = fn(*args)
+        return kept[k]
+    again.plain = fn
+    return again
+
+
+def digest(*arrays):
+    return hashlib.sha1(b"".join(np.ascontiguousarray(x).tobytes() for x in arrays)).hexdigest()
+
+
+# ---- broken copies. Each names the line that must fail
+# (c) one-line changes of the script's own analysis code: (what is changed, the text, its replacement, the line that must fail, what the changed script makes again:
+# "compute" every count from the inputs, "words" the expectations and the six files from the counts, "" nothing: a function without inputs, the made-up cases judge it)
+CODE = (
+    ("adding points: two points of a set linked only within 2.5 A", "cKDTree(pts).query_pairs(self.net.r)", "cKDTree(pts).query_pairs(self.net.r - 1.0)", "c_fresh", "compute"),
+    ("adding points: each point linked to one node only", "for n, _, _ in L:", "for n, _, _ in L[:1]:", "c_fresh", "compute"),
+    ("adding points: the points left out of a set keep their links", "e = alive[I] & alive[J]", "e = alive[I] | alive[J]", "c_fresh", "compute"),
+    ("adding points: the wrong points left out of a set (the mask reversed)", "alive[n - len(keep):] = keep", "alive[n - len(keep):] = keep[::-1]", "c_target", "compute"),
+    ("pairs: every pair a set joins counted as a target pair closed", '"target pairs closed": pairs(c, self.target)', '"target pairs closed": pairs(c)', "c_sets", "compute"),
+    ("breaks closed: merged along every pair the set joins, target pair or not", '"breaks closed": self.n - left(c, self.target)', '"breaks closed": self.n - left(c)', "c_sets", "compute"),
+    ("breaks in reach: counted against the whole target", '"breaks closed in reach": self.n - left(c, self.reach)', '"breaks closed in reach": self.n - left(c, self.target)', "c_sets", "compute"),
+    ("large groups: more than five titratable residues, in the counts", "(size[lab[:self.nR]] >= BIG)[self.arm].sum()", "(size[lab[:self.nR]] > BIG)[self.arm].sum()", "c_large", "compute"),
+    ("large groups: more than five titratable residues, in the bins", "return np.bincount(lab[:self.nR])[lab[:self.nR]] >= BIG", "return np.bincount(lab[:self.nR])[lab[:self.nR]] > BIG", "c_large", "compute"),
+    ("like draws: every draw from the seed of the first", 'np.random.default_rng([S["seed"], j, tag])', 'np.random.default_rng([S["seed"], 0, tag])', "c_draws", "compute"),
+    ("like draws: the region of one water with the surroundings of another", "W.surroundings(K.P, pts), keys)", "W.surroundings(K.P, pts[::-1]), keys)", "c_draws", "compute"),
+    ("the axis: pointing from ND5 to ND1", 'if (cen["ND5"] - cen["ND1"]) @ u < 0:', 'if (cen["ND5"] - cen["ND1"]) @ u > 0:', "c_clusters", "compute"),
+    ("the axis: zero at the mean of the C-alpha atoms", '"zero": float(pr.min()), "length"', '"zero": 0.0, "length"', "c_large", "compute"),
+    ("ways: two neighbouring points taken as one", "nG + v - K.n0 for v in (x, y))", "nG + (v - K.n0) // 2 for v in (x, y))", "c_pairs", "compute"),
+    ("ways: a water named by the rank before its own", "rank = (k_new + 1).tolist()", "rank = k_new.tolist()", "c_pairs", "compute"),
+    ("ways, the tie-break: among the ways with the fewest waters, the largest sum of ranks", "nd = (d[0] + 1, d[1] + key[u - nG], ", "nd = (d[0] + 1, d[1] - key[u - nG], ", "c_pairs", "compute"),
+    ("ways: a group on the way counted like a water", "if u >= nG else d", "if u >= nG else (d[0] + 1, d[1], d[2])", "c_pairs", "compute"),
+    ("needed classes: joining and other exchanged", "klass = np.where(needed, 0, np.where(in_join, 1, 2))", "klass = np.where(needed, 0, np.where(in_join, 2, 1))", "c_choice", "compute"),
+    ("needed classes: a water left out with only the cavity waters in place", "keep = np.ones(len(w9), bool)\n        keep[k] = False", "keep = cav.copy()\n        keep[k] = False", "c_choice", "compute"),
+    ("random sets: waters drawn with replacement", "keep[rng.choice(idx_cav, n_found, replace=False)] = True", "keep[rng.choice(idx_cav, n_found, replace=True)] = True", "c_choice", "compute"),
+    ("random sets: the lowest set in place of the 2.5th percentile", '"low": float(np.percentile(picks, LOW))', '"low": float(np.min(picks))', "c_choice", "compute"),
+    ("the found waters' breaks: every cavity water added", '"breaks closed by the found waters": K.count(K.parts(E9, found))["breaks closed"]',
+     '"breaks closed by the found waters": K.count(K.parts(E9, cav))["breaks closed"]', "c_choice", "compute"),
+    ("tiers A and B: tier C counted in", 'np.isin(np.asarray(S["tier"]), ["A", "B"])', 'np.isin(np.asarray(S["tier"]), ["A", "B", "C"])', "c_sets", "compute"),
+    ("confirmed new waters: the waters beside a 9SMI water counted in", 'new, conf = S["new"], S["new"] & (S["state"] == 0)', 'new, conf = S["new"], S["new"] & (S["state"] <= 1)', "c_sets", "compute"),
+    ("confirmed points of a like draw: the points beside a 9SMI water counted in", 'q = q[S["carry"](q)[0] == 0]', 'q = q[S["carry"](q)[0] <= 1]', "c_confirmed", "compute"),
+    ("Table 1: the groups left by W9 counted from the pairs", '"core groups": K.n - t9["all merges"]', '"core groups": K.n - t9["pairs joined"]', "c_target", "compute"),
+    ("bins: a residue put in the nearest bin, not the one it lies in", "bin_of = np.floor(pos / BIN).astype(int) - b_lo", "bin_of = np.round(pos / BIN).astype(int) - b_lo", "c_large", "compute"),
+    ("clusters: numbered by their upper end", "cl_lab = sorted(cl_lab, key=lambda c: (span[c][0], ", "cl_lab = sorted(cl_lab, key=lambda c: (span[c][1], ", "c_clusters", "compute"),
+    ("clusters.csv: in reach and closed by the list exchanged", 'closed_in(c_cav, m), closed_in(c_list, m), f"{np.mean(lk):.2f}"', 'closed_in(c_list, m), closed_in(c_cav, m), f"{np.mean(lk):.2f}"', "c_clusters", "compute"),
+    ("by subunit: a group counted as in a cluster only from three groups up", "int(sum(size9[K.target[g]] >= 2 for g in gs))", "int(sum(size9[K.target[g]] >= 3 for g in gs))", "c_target", "compute"),
+    ("pairs.csv: closed by the confirmed waters taken from all new waters", "int(inL), int(cC[g] == cC[h])", "int(inL), int(cL[g] == cL[h])", "c_pairs", "compute"),
+    ("pairs.csv: the like draws that close a pair counted over the first ten", "for c_ in cK))", "for c_ in cK[:10]))", "c_pairs", "compute"),
+    ("the counts of the ways: in 9SMI or closed by the list, in place of and", 'int(sum(r["in_9SMI"] and r["closed_by_list"] for r in pr_rows))', 'int(sum(r["in_9SMI"] or r["closed_by_list"] for r in pr_rows))', "c_pairs", "compute"),
+    ("the control's level from the first five draws of the map page", 'for d_ in S["like"]]', 'for d_ in S["like"][:5]]', "c_draws", "compute"),
+    ("Table 3: the list's side taken from all new waters", '{"list": sets[CONF]["list"], "like": like_conf}', '{"list": sets[ALLNEW]["list"], "like": like_conf}', "c_confirmed", "compute"),
+    ("clusters: the extent taken from the first group only", "float(atoms(m).min()), float(atoms(m).max())", "float(atoms(m[:1]).min()), float(atoms(m).max())", "c_clusters", "compute"),
+    ("clusters of one subunit: two subunits counted in", "one = [c for c in cl_lab if len(subs(members[c])) == 1]", "one = [c for c in cl_lab if len(subs(members[c])) <= 2]", "c_target", "compute"),
+    ("pairs.csv: the groups numbered from the far end of the arm", 'np.argsort(g_pos, kind="stable")', 'np.argsort(-g_pos, kind="stable")', "c_pairs", "compute"),
+    ("pairs.csv: the rows sorted by the group numbers only", 'pr_rows.sort(key=lambda r: (r["cluster"] == "", r["cluster"] or 0, r["group_a"], r["group_b"]))',
+     'pr_rows.sort(key=lambda r: (r["group_a"], r["group_b"]))', "c_pairs", "compute"),
+    ("viewer: a list water loses its cluster number at a pair that 9SMI does not join", "on_way[r] = on_way[r] or (cl if cl else 0)", "on_way[r] = on_way[r] and (cl if cl else 0)", "c_viewer", "compute"),
+    ("viewer: the occupancy of a list water taken from p, not from the score", 'float(S["score"][r - 1]), float(cl))', 'float(S["p"][r - 1]), float(cl))', "c_viewer", "compute"),
+    ("viewer: needed and other W9 waters exchanged", 'view = [("1" if needed[k] else "2", ', 'view = [("2" if needed[k] else "1", ', "c_viewer", "compute"),
+    ("side: a tie with the lowest draw read as below", "SIDE[1] if x < min(v) else SIDE[2]", "SIDE[1] if x <= min(v) else SIDE[2]", "c_made_up", ""),
+    ("verdict: the two words exchanged", 'return "holds" if ok else "does not hold"', 'return "does not hold" if ok else "holds"', "c_expect", "words"),
+    ("precision: breaks closed over the pairs joined", 'return t["breaks closed"] / t["all merges"] if t["all merges"] else float("nan")',
+     'return t["breaks closed"] / t["pairs joined"] if t["all merges"] else float("nan")', "c_expect", "words"),
+    ("a set held against its first ten draws only", '[value(t, row) for t in s["like"]]', '[value(t, row) for t in s["like"][:10]]', "c_expect", "words"),
+    ("expectations, E4: the share among the others taken over the joining waters only", "return (f[0], c[0]), (f[1] + f[2], c[1] + c[2])", "return (f[0], c[0]), (f[1], c[1])", "c_expect", "words"),
+    ("expectations, E1 judged as: holds only inside the draws' range", "*b1, lambda s: s != SIDE[0])", "*b1, lambda s: s == SIDE[2])", "c_made_up", ""),
+    ("expectations, E2 judged as: holds unless below every draw", "*p1, lambda s: s == SIDE[0])", "*p1, lambda s: s != SIDE[1])", "c_made_up", ""),
+    ("expectations, E3 judged as: the count holds unless below every draw", "*b3, lambda s: s == SIDE[0])", "*b3, lambda s: s != SIDE[1])", "c_made_up", ""),
+    ("expectations, E3 judged as: the rate holds only inside the draws' range", "*r3, lambda s: s != SIDE[0])", "*r3, lambda s: s == SIDE[2])", "c_made_up", ""),
+    ("expectations, E4 judged without the ends of the range", 'verdict(rs["low"] <= x4 <= rs["high"])', 'verdict(rs["low"] < x4 < rs["high"])', "c_made_up", ""),
+    ("expectations, E4 judged as: fewer than 14 points apart", "verdict(gap <= E4_POINTS)", "verdict(gap < E4_POINTS)", "c_made_up", ""),
+    ("expectations, E5 judged as: the count holds unless above every draw", "*b5, lambda s: s == SIDE[2])", "*b5, lambda s: s != SIDE[0])", "c_made_up", ""),
+    ("expectations, E5 judged as: the precision holds unless below every draw", "*p5, lambda s: s == SIDE[0])", "*p5, lambda s: s != SIDE[1])", "c_made_up", ""),
+    ("expectations, the size forecast judged without its ends", "bool(SIZE[0] <= b1[0] <= SIZE[1])", "bool(SIZE[0] < b1[0] < SIZE[1])", "c_made_up", ""),
+    ("every table: the mean of the draws replaced by their median", "f.format(float(np.mean(v)))", "f.format(float(np.median(v)))", "c_words", "words"),
+    ("every share: the part and its base exchanged", 'return f"{a:,} of {b:,} ({WH.pct(a, b):.1f}%)"', 'return f"{b:,} of {a:,} ({WH.pct(a, b):.1f}%)"', "c_words", "words"),
+    ("Table 2, the precision cell: the merges replaced by the pairs joined", "{s['list']['breaks closed']:,} of {s['list']['all merges']:,} ({f.format(x)})",
+     "{s['list']['breaks closed']:,} of {s['list']['pairs joined']:,} ({f.format(x)})", "c_words", "words"),
+    ("short answer: the list's value and the like points' exchanged", 'return f"{own} against {like}: {word}"', 'return f"{like} against {own}: {word}"', "c_words", "words"),
+    ("limits, reach: all merges beyond the breaks in reach", 'd = lambda t: t["breaks closed"] - t["breaks closed in reach"]', 'd = lambda t: t["all merges"] - t["breaks closed in reach"]', "c_words", "words"),
+    ("Table 2, the row label of the breaks in reach: the pairs in place of the breaks", "f\"breaks closed among the {T['cavity waters alone']['breaks']:,} in reach\"",
+     "f\"breaks closed among the {T['cavity waters alone']['pairs']:,} in reach\"", "c_words", "words"),
+    ("lead paragraph: the list's merges given as the breaks it closes", "They close {a['list']['breaks closed']:,} of the {T['breaks']:,}; like points close ",
+     "They close {a['list']['all merges']:,} of the {T['breaks']:,}; like points close ", "c_words", "words"),
+    ("short answer: tiers A and B held against the like points of all new waters", "against like points drawn for them: breaks closed {held(ab, 'breaks closed')}",
+     "against like points drawn for them: breaks closed {held(a, 'breaks closed')}", "c_words", "words"),
+    ("short answer: the two shares found exchanged", 'f"The list finds {share(fa, na)} of the needed cavity waters and {share(fb, nb)} of the others."',
+     'f"The list finds {share(fb, nb)} of the needed cavity waters and {share(fa, na)} of the others."', "c_words", "words"),
+    ("the expectations table: the ends of E4's range exchanged", "percentile {p['range'][0]:g}-{p['range'][1]:g}\"", "percentile {p['range'][1]:g}-{p['range'][0]:g}\"", "c_words", "words"),
+    ("Words: the core groups given as the groups that hold a titratable residue", "{G['groups that hold a titratable residue']:,} hold a titratable residue). \"",
+     "{G['core groups']:,} hold a titratable residue). \"", "c_words", "words"),
+    ("Table 1: the cavity waters given as the waters carried", "deposited and {Z['W9']:,} carried from {ref}", "deposited and {Z['in a cavity']:,} carried from {ref}", "c_words", "words"),
+    ("by subunit: in reach and closed by all new waters exchanged", "{v['closed by the cavity waters alone']:,} | {v['closed by all new waters']:,} | \"",
+     "{v['closed by all new waters']:,} | {v['closed by the cavity waters alone']:,} | \"", "c_words", "words"),
+    ("Table 2, the note: the first row counted among the comparisons", "{len(SETS) * (len(ROWS) - 1)} comparisons", "{len(SETS) * len(ROWS)} comparisons", "c_words", "words"),
+    ("Table 3: the confirmed waters held against like points drawn for them, not the draws' confirmed points", '" | ".join(cells(C, row)) + " |")', '" | ".join(cells(S[CONF], row)) + " |")', "c_words", "words"),
+    ("Table 4: the found waters as a share of all W9 waters of the class", "{share(cls['found'][c], cls['cavity waters'][c])}", "{share(cls['found'][c], cls['W9'][c])}", "c_words", "words"),
+    ("Table 5: the share taken of all titratable residues", "| {share(x, nc)} | {mean_rng(v)} of {nc:,} |", "| {share(x, G['titratable residues'])} | {mean_rng(v)} of {nc:,} |", "c_words", "words"),
+    ("bins: the rows of W9 and of all new waters exchanged", '(f"{t} with W9", AL[f"{t} with W9"]), (f"{t} with all new waters", AL[ALLNEW])',
+     '(f"{t} with W9", AL[ALLNEW]), (f"{t} with all new waters", AL[f"{t} with W9"])', "c_words", "words"),
+    ("Table 6: the list's column filled with the confirmed waters' counts", "{int(r['waters_9SMI']):,} | {r['closed_by_list']} | \"", "{int(r['waters_9SMI']):,} | {r['closed_by_confirmed']} | \"", "c_words", "words"),
+    ("the files sentence: the other W9 waters given as the needed ones", "({J['viewer']['1']:,} of them needed)", "({J['viewer']['2']:,} of them needed)", "c_words", "words"),
+    ("the forecasts that hold listed as those that do not", 'for k, p in parts if p["verdict"] != "holds"]', 'for k, p in parts if p["verdict"] == "holds"]', "c_words", "words"),
+    ("the control's precision turned over", 'cp = [b / m for b, m in zip(ctl["breaks closed"], ctl["all merges"])]', 'cp = [m / b for b, m in zip(ctl["breaks closed"], ctl["all merges"])]', "c_words", "words"),
+    ("limits, reach: every break said to need a water outside the cavities", "the other {T['breaks'] - cav['breaks']:,} need a", "the other {T['breaks']:,} need a", "c_words", "words"),
+    ("limits: the two titles exchanged", r'''{t} is \"{J['titles'][t]}\", {ref} is \"{J['titles'][ref]}\"''', r'''{t} is \"{J['titles'][ref]}\", {ref} is \"{J['titles'][t]}\"''', "c_words", "words"),
+    ("Table 4: the highest random set one too low", "lowest-highest {min(rs['breaks closed']):,}-{max(rs['breaks closed']):,} |", "lowest-highest {min(rs['breaks closed']):,}-{max(rs['breaks closed']) - 1:,} |", "c_words", "words"),
+    ("Table 6, the row of all clusters: the confirmed set's like points under all new waters", "| {tot['closed_by_list']:,} | {mean_rng(against(a, 'breaks closed')[1])} | \"",
+     "| {tot['closed_by_list']:,} | {mean_rng(against(C, 'breaks closed')[1])} | \"", "c_words", "words"),
+    ("limits, random points: half of the draws or more read as more than half", "if 2 * int(k) >= n", "if 2 * int(k) > n", "c_words", "words"),
+    ("viewer file: the remarks of the chains in reverse order", 'o += [f"REMARK 999 Chain {c}: {txt}." for c, txt in CHAIN.items()]',
+     'o += [f"REMARK 999 Chain {c}: {txt}." for c, txt in zip(CHAIN, reversed(list(CHAIN.values())))]', "c_viewer", "words"),
+    ("the files: pairs.csv asked for without its last column (the call stops)", '"pairs.csv": WH.csv_text(PAIR_COLS, tables["pairs"])', '"pairs.csv": WH.csv_text(PAIR_COLS[:-1], tables["pairs"])', "c_fresh", "words"),
+    ("the files: pairs.csv written without the column of the ways", '"pairs.csv": WH.csv_text(PAIR_COLS, tables["pairs"])',
+     '"pairs.csv": WH.csv_text(PAIR_COLS[:-1], [{k: r[k] for k in PAIR_COLS[:-1]} for r in tables["pairs"]])', "c_pairs", "words"),
+    ("viewer file: occupancy and B exchanged", "{occ:6.2f}{b:6.2f}", "{b:6.2f}{occ:6.2f}", "c_viewer", "words"),
+    ("viewer script: the legend texts in reverse order", 'o += [f"# {c} ({COLOR[c]}) = {txt}" for c, txt in CHAIN.items()]',
+     'o += [f"# {c} ({COLOR[c]}) = {txt}" for c, txt in zip(CHAIN, reversed(list(CHAIN.values())))]', "c_viewer", "words"),
+    ("viewer script: the core selected without its last chain", '"+".join(J["nd_chains"].values())', '"+".join(list(J["nd_chains"].values())[:-1])', "c_viewer", "words"),
+)
+
+
+def plus(*path, by=1):
+    """a change of one stored count"""
+    def change(J):
+        for k in path[:-1]:
+            J = J[k]
+        J[path[-1]] = J[path[-1]] + by
+    return change
+
+
+def put(*path, value):
+    def change(J):
+        for k in path[:-1]:
+            J = J[k]
+        J[path[-1]] = value(J[path[-1]]) if callable(value) else value
+    return change
+
+
+def remade(F, change, again=True):
+    """a stored count changed and every file made again from it, the verdicts too (again): only a recount can notice"""
+    O = parse_out(F)
+    change(O["J"])
+    if again:
+        O["J"]["expectations"] = expectations(O["J"])
+    return files(O["J"], O)
+
+
+def typed(F, f, old, new):
+    """a text of one file typed over, once"""
+    if old not in F[f]:
+        raise ValueError(f"{old[:50]!r} is not in {f}")
+    return {**F, f: F[f].replace(old, new, 1)}
+
+
+def bump(F, f, pattern, by=1):
+    """the whole number that the pattern's group finds first in one file, typed over"""
+    m = re.search(pattern, F[f], re.M)
+    if not m:
+        raise ValueError(f"nothing in {f} matches {pattern}")
+    v = int(m.group(1).replace(",", "")) + by
+    return {**F, f: F[f][:m.start(1)] + (f"{v:,}" if "," in m.group(1) else str(v)) + F[f][m.end(1):]}
+
+
+def reword(F, f, pattern, words):
+    """the word that the pattern's group finds first replaced by the next of `words`"""
+    m = re.search(pattern, F[f], re.M)
+    if not m:
+        raise ValueError(f"nothing in {f} matches {pattern}")
+    return {**F, f: F[f][:m.start(1)] + words[(words.index(m.group(1)) + 1) % len(words)] + F[f][m.end(1):]}
+
+
+def cell(F, f, row, col, value, page=True):
+    """one cell of a table changed; page: the page made again from the rows"""
+    G = {**F, f: WH.edit_csv(F[f], row, col, value)}
+    return {**G, "bridges.md": render(json.loads(G["bridges.json"]), parse_out(G))} if page else G
+
+
+def rows_of(F, f, change):
+    """the lines of one file put in another order, or some of them changed or dropped"""
+    return {**F, f: "\n".join(change(F[f].split("\n")))}
+
+
+def atom(F, pick, change, t="7R44"):
+    """the first atom of the viewer file that `pick` takes, changed (or dropped: change gives nothing)"""
+    f = f"bridges_{t}.pdb"
+    L = F[f].split("\n")
+    i = next(k for k, ln in enumerate(L) if ln.startswith("HETATM") and pick(ln))
+    return {**F, f: "\n".join(L[:i] + [x for x in [change(L[i])] if x] + L[i + 1:])}
+
+
+def other_water(X_, row):
+    """rank:tier:confirmed of the first new water of the list that is not on the way of this row"""
+    on = {int(tk.split(":")[0]) for tk in row["list_waters_on_a_way"].split()}
+    k = next(k for k in sorted(X_["Q"]["tier_of"]) if k not in on)
+    return f"{k}:{X_['Q']['tier_of'][k]}:{X_['Q']['conf_of'][k]}"
+
+
+def longer_way(X_, row):
+    """the way of a row with one more water of the list on it, in the order of the ranks"""
+    tk = row["list_waters_on_a_way"].split() + [other_water(X_, row)]
+    return " ".join(sorted(tk, key=lambda x: int(x.split(":")[0])))
+
+
+WITH_WAY = lambda rows: next(i for i, r in enumerate(rows) if r["list_waters_on_a_way"])  # noqa: E731  the first pair with a way of list waters
+FLIP = lambda v: HOLDS[v != HOLDS[True]]  # noqa: E731
+PML, PDB, MD = "bridges_7R44.pml", "bridges_7R44.pdb", "bridges.md"
+# (a) edits of the stored files: (what is broken, the line that must fail, the copy from the files as run writes them and the check's inputs)
+EDITS = (
+    ("a group count changed in bridges.json, every file made again", "c_inputs", lambda F, X_: remade(F, plus("groups", "groups"))),
+    ("the seed changed in bridges.json, every file made again", "c_inputs", lambda F, X_: remade(F, plus("seed"))),
+    ("the stream of a set's like draws changed in the settings, every file made again", "c_inputs", lambda F, X_: remade(F, plus("settings", "tags", ALL2))),
+    ("the number of confirmed new waters changed in bridges.json, every file made again", "c_inputs", lambda F, X_: remade(F, plus("sizes", "confirmed"))),
+    ("the title of 7R44 replaced by 9SMI's, every file made again", "c_inputs", lambda F, X_: remade(F, lambda J: J["titles"].update({J["target"]: J["titles"][J["ref"]]}))),
+    ("the link distance changed in the settings, every file made again", "c_inputs", lambda F, X_: remade(F, put("settings", "link", value=3.4))),
+    ("the target pairs changed in bridges.json, every file made again", "c_target", lambda F, X_: remade(F, plus("targets", "pairs"))),
+    ("the number of W9 waters changed in bridges.json, every file made again", "c_target", lambda F, X_: remade(F, plus("sizes", "W9"))),
+    ("a draw's count of one subunit changed in bridges.json, every file made again", "c_target", lambda F, X_: remade(F, lambda J: J["targets"]["by_subunit"]["ND4"]["like"].__setitem__(0, J["targets"]["by_subunit"]["ND4"]["like"][0] + 1))),
+    ("the core groups of 9SMI's own model changed in bridges.json, every file made again", "c_target", lambda F, X_: remade(F, plus("networks", "9SMI, its own model", "core groups"))),
+    ("the breaks closed by all new waters changed in bridges.json, every file and verdict made again", "c_sets", lambda F, X_: remade(F, plus("sets", ALL2, "list", "breaks closed"))),
+    ("the merges of tiers A and B changed in bridges.json, every file and verdict made again", "c_sets", lambda F, X_: remade(F, plus("sets", AB2, "list", "all merges"))),
+    ("the breaks closed by one like draw changed in bridges.json, every file and verdict made again", "c_draws", lambda F, X_: remade(F, lambda J: plus("breaks closed")(J["sets"][ALL2]["like"][7]))),
+    ("the places one draw left empty changed in bridges.json, every file made again", "c_draws", lambda F, X_: remade(F, lambda J: plus(3)(J["sets"][CONF2]["places_left_empty"]))),
+    ("the control's level changed in bridges.json, every file made again", "c_draws", lambda F, X_: remade(F, lambda J: plus(0)(J["control"]["breaks closed"]))),
+    ("the confirmed points of one like draw changed in bridges.json, every file and verdict made again", "c_confirmed", lambda F, X_: remade(F, lambda J: plus("points")(J["confirmed_only"]["like"][4]))),
+    ("the breaks closed by one draw's confirmed points changed in bridges.json, every file and verdict made again", "c_confirmed", lambda F, X_: remade(F, lambda J: plus("breaks closed")(J["confirmed_only"]["like"][2]))),
+    ("the breaks closed by one random set changed in bridges.json, every file made again", "c_choice", lambda F, X_: remade(F, lambda J: plus(10)(J["choice"]["random sets"]["breaks closed"]))),
+    ("one found water moved from joining to needed in bridges.json, every file and verdict made again", "c_choice", lambda F, X_: remade(F, lambda J: (plus(0)(J["classes"]["found"]), plus(1, by=-1)(J["classes"]["found"])))),
+    ("the breaks closed by the found waters changed in bridges.json, every file and verdict made again", "c_choice", lambda F, X_: remade(F, plus("choice", "breaks closed by the found waters"))),
+    ("the mean of the random sets changed in bridges.json, every file made again", "c_choice", lambda F, X_: remade(F, plus("choice", "random sets", "mean", by=0.5))),
+    ("the residues in large groups with all new waters changed in bridges.json, every file made again", "c_large", lambda F, X_: remade(F, plus("sets", ALL2, "list", LARGE2))),
+    ("one bin of one like draw changed in bridges.json, every file made again", "c_large", lambda F, X_: remade(F, lambda J: plus(2)(J["along"]["like"][5]))),
+    ("the bins shifted by 20 A in bridges.json, every file made again", "c_large", lambda F, X_: remade(F, put("along", "from", value=lambda v: [x + 20.0 for x in v]))),
+    ("the verdict of E2 turned over in bridges.json, every file made again", "c_expect", lambda F, X_: remade(F, lambda J: put("verdict", value=FLIP)(J["expectations"]["E2"]["parts"][0]), again=False)),
+    ("the forecast of E1 written stricter in bridges.json, every file made again", "c_expect", lambda F, X_: remade(F, lambda J: put("forecast", value="inside the draws' range")(J["expectations"]["E1"]["parts"][0]), again=False)),
+    ("the size forecast widened in bridges.json, every file made again", "c_expect", lambda F, X_: remade(F, put("expectations", "size", "about", value="all new waters close 20-40 of the 68 breaks"), again=False)),
+    ("the points between the two shares of E4 changed in bridges.json, every file made again", "c_expect", lambda F, X_: remade(F, lambda J: plus("points", by=1.0)(J["expectations"]["E4"]["parts"][1]), again=False)),
+    ("the verdict word of E2 typed over on the page", "c_expect", lambda F, X_: reword(F, MD, r"^\| E2 \|.*\| (holds|does not hold) \|$", [HOLDS[True], HOLDS[False]])),
+    ("the forecast of E3's rate typed over on the page", "c_expect", lambda F, X_: typed(F, MD, "| breaks closed per 100 confirmed points | not above every draw |", "| breaks closed per 100 confirmed points | above every draw |")),
+    ("the number of list waters on the ways changed in bridges.json, every file made again", "c_pairs", lambda F, X_: remade(F, plus("ways", "list waters on the ways"))),
+    ("pairs.csv: the like draws that close a pair, one more (the page made again)", "c_pairs", lambda F, X_: cell(F, "pairs.csv", 0, "like_draws_that_close_it", lambda v: str(int(v) + 1))),
+    ("pairs.csv: the fewest 9SMI waters of a pair, one more (the page made again)", "c_pairs", lambda F, X_: cell(F, "pairs.csv", 0, "fewest_9SMI_waters", lambda v: str(int(v) + 1))),
+    ("pairs.csv: a pair's residues changed (the page made again)", "c_pairs", lambda F, X_: cell(F, "pairs.csv", 3, "residues_a", lambda v: v.replace("GLU", "ASP", 1) if "GLU" in v else v + " ND1:GLU1")),
+    ("pairs.csv: the way of a pair named with another water of the list", "c_pairs", lambda F, X_: cell(F, "pairs.csv", WITH_WAY, "list_waters_on_a_way", lambda v: other_water(X_, {"list_waters_on_a_way": v}))),
+    ("pairs.csv: a way with one more water of the list than needed", "c_pairs", lambda F, X_: cell(F, "pairs.csv", WITH_WAY, "list_waters_on_a_way", lambda v: longer_way(X_, {"list_waters_on_a_way": v}))),
+    ("pairs.csv: the confirmed flag of a water on a way turned over", "c_pairs", lambda F, X_: cell(F, "pairs.csv", WITH_WAY, "list_waters_on_a_way", lambda v: v[:-1] + str(1 - int(v[-1])))),
+    ("pairs.csv: closed by the confirmed waters turned over in one row (the page made again)", "c_pairs", lambda F, X_: cell(F, "pairs.csv", 5, "closed_by_confirmed", lambda v: str(1 - int(v)))),
+    ("pairs.csv: two rows exchanged", "c_pairs", lambda F, X_: rows_of(F, "pairs.csv", lambda L: [L[0], L[2], L[1]] + L[3:])),
+    ("pairs.csv: a row dropped", "c_pairs", lambda F, X_: rows_of(F, "pairs.csv", lambda L: L[:10] + L[11:])),
+    ("clusters.csv: the upper end of a cluster changed (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", 3, "axis_max", lambda v: f"{float(v) + 3.0:.1f}")),
+    ("clusters.csv: a subunit added to a cluster (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", 0, "subunits", lambda v: "ND4L" if v == "ND6" else "ND6" if v == "ND4L" else v + " ND4L")),
+    ("clusters.csv: the breaks all new waters close in one cluster, one more (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", 2, "closed_by_list", lambda v: str(int(v) + 1))),
+    ("clusters.csv: a residue of a cluster renamed (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", 5, "core_residues", lambda v: v.replace(":", ":X", 1))),
+    ("clusters.csv: the like points' mean of one cluster changed (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", 7, "like_mean", lambda v: f"{float(v) + 0.5:.2f}")),
+    ("clusters.csv: the W9 waters of a cluster, one more (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", 1, "waters_9SMI", lambda v: str(int(v) + 1))),
+    ("the largest cluster's number changed in bridges.json, every file made again", "c_clusters", lambda F, X_: remade(F, plus("example_cluster"))),
+    ("a number typed over in the lead paragraph", "c_words", lambda F, X_: bump(F, MD, r"clusters: (\d+) breaks closed")),
+    ("a word of the three typed over in the short answer", "c_words", lambda F, X_: reword(F, MD, r"^- \*\*All .*?(above every draw|below every draw|inside the draws' range)", list(SIDE_W))),
+    ("a number typed over in the definitions", "c_words", lambda F, X_: bump(F, MD, r"\(([\d,]+) groups; ")),
+    ("a cell of Table 1 typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| 7R44 \| ([\d,]+) deposited")),
+    ("a cell of the table by subunit typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| ND4 \| (\d+) \|")),
+    ("a cell of Table 2 typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| pairs of core groups joined \| ([\d,]+) \|")),
+    ("a cell of Table 3 typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| confirmed points \| ([\d,]+) \|")),
+    ("a cell of Table 4 typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| needed \| ([\d,]+) \|")),
+    ("a cell of Table 5 typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| 7R44 with W9 \| ([\d,]+) of")),
+    ("a cell of the bins typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| 7R44 with all new waters \| (\d+) of")),
+    ("a column label typed over", "c_words", lambda F, X_: typed(F, MD, "| subunit | core groups |", "| subunit | groups |")),
+    ("a number typed over in the limits", "c_words", lambda F, X_: bump(F, MD, r"the list closes (\d+) breaks, like points")),
+    ("a sentence of the limits deleted", "c_words", lambda F, X_: typed(F, MD, " The models have no hydrogens, so a link is not a proven hydrogen bond.", "")),
+    ("a sentence added to the limits", "c_words", lambda F, X_: typed(F, MD, "So a closed break is weak evidence that the water is there.", "So a closed break is weak evidence that the water is there. The breaks the list closes are real.")),
+    ("two rows of Table 6 exchanged on the page", "c_words", lambda F, X_: {**F, MD: re.sub(r"^(\| 1 \|.*)\n(\| 2 \|.*)$", r"\2\n\1", F[MD], count=1, flags=re.M)}),
+    ("the sentence on the review deleted from the last section", "c_words", lambda F, X_: typed(F, MD, REVIEW2, "")),
+    ("the number of broken copies typed over in the last section", "c_words", lambda F, X_: bump(F, MD, r"makes (\d+) broken copies")),
+    ("a cell of Table 6 typed over on the page", "c_page", lambda F, X_: bump(F, MD, r"^\| all \| \| \| (\d+) \|")),
+    ("a cell of clusters.csv changed, the page left as it was", "c_page", lambda F, X_: cell(F, "clusters.csv", 4, "closed_by_confirmed", lambda v: str(int(v) + 1), page=False)),
+    ("a line of what is not covered deleted from the last section", "c_page", lambda F, X_: typed(F, MD, "- " + NOT_COVERED[0] + "\n", "")),
+    ("a sentence added to the last section: the check called reviewed", "c_page", lambda F, X_: typed(F, MD, REVIEW2, REVIEW2 + " A reviewer found no error.")),
+    ("a remark of the viewer file typed over", "c_page", lambda F, X_: typed(F, PDB, "B = cluster number of clusters.csv", "B = number of the pair in pairs.csv")),
+    ("the number of needed W9 waters of the viewer changed in bridges.json, every file made again", "c_viewer", lambda F, X_: remade(F, plus("viewer", "1"))),
+    ("a water of the viewer file moved 1 A", "c_viewer", lambda F, X_: atom(F, lambda ln: True, lambda ln: ln[:30] + f"{float(ln[30:38]) + 1.0:8.3f}" + ln[38:])),
+    ("a water of the list moved from the confirmed chain to the other", "c_viewer", lambda F, X_: atom(F, lambda ln: ln[21] == "3", lambda ln: ln[:21] + "4" + ln[22:])),
+    ("a water dropped from the viewer file", "c_viewer", lambda F, X_: atom(F, lambda ln: ln[21] == "2", lambda ln: "")),
+    ("the cluster number of a water changed in the viewer file", "c_viewer", lambda F, X_: atom(F, lambda ln: ln[21] == "1", lambda ln: ln[:60] + f"{float(ln[60:66]) + 1.0:6.2f}" + ln[66:])),
+    ("the score of a list water changed in the viewer file", "c_viewer", lambda F, X_: atom(F, lambda ln: ln[21] == "4", lambda ln: ln[:54] + f"{(float(ln[54:60]) + 0.5) % 1.0:6.2f}" + ln[60:])),
+    ("two waters of the viewer file exchange their positions", "c_viewer", lambda F, X_: rows_of(F, PDB, lambda L: (lambda i: L[:i] + [L[i][:30] + L[i + 1][30:54] + L[i][54:], L[i + 1][:30] + L[i][30:54] + L[i + 1][54:]] + L[i + 2:])(
+        next(k for k, ln in enumerate(L) if ln.startswith("HETATM"))))),
+    ("a water of the viewer file renumbered", "c_viewer", lambda F, X_: atom(F, lambda ln: ln[21] == "2", lambda ln: ln[:22] + f"{int(ln[22:26]) + 1:4d}" + ln[26:])),
+    ("a line added to the viewer script that hides chain 4", "c_viewer", lambda F, X_: typed(F, PML, "\nzoom bridges\n", "\nhide spheres, bridges and chain 4\nzoom bridges\n")),
+    ("the legend of chain 3 given the colour of chain 4 in the viewer script", "c_viewer", lambda F, X_: typed(F, PML, "# 3 (orange) =", "# 3 (yellow) =")),
+    ("the legend texts of chains 1 and 2 exchanged in the viewer script", "c_viewer",
+     lambda F, X_: {**F, PML: re.sub(r"^# 1 \((\w+)\) = (.*)\n# 2 \((\w+)\) = (.*)$", r"# 1 (\1) = \4\n# 2 (\3) = \2", F[PML], count=1, flags=re.M)}),
+    ("the colour command of chain 1 changed in the viewer script", "c_viewer", lambda F, X_: typed(F, PML, "color magenta, bridges and chain 1", "color cyan, bridges and chain 1")),
+    ("the remark of chain 4 changed in the viewer file", "c_viewer", lambda F, X_: typed(F, PDB, "between two core groups, not confirmed.", "between two core groups, confirmed in 9SMI.")),
+    ("the core selected without one of its chains in the viewer script", "c_viewer", lambda F, X_: {**F, PML: re.sub(r"^(select arm_core, deposited and chain .*)\+\w+$", r"\1", F[PML], count=1, flags=re.M)}),
+    ("the example of the viewer script pointed at another cluster", "c_viewer", lambda F, X_: {**F, PML: re.sub(r"number (\d+):", lambda m: f"number {int(m.group(1)) + 1}:", F[PML], count=1)}),
+    ("the viewer script loads the file under another name", "c_viewer", lambda F, X_: typed(F, PML, "load bridges_7R44.pdb, bridges", "load bridges_7R44.pdb, waters")),
+    ("a count changed and every file made again from it: the folder is not what the inputs give", "c_fresh", lambda F, X_: remade(F, plus("axis", "length", by=0.1))),
+    ("another results folder changed since the last commit", "c_others", lambda F, X_: (F, {"git_status": " M water_ab/results_cionly/where/where.md\n"})),
+)
+
+
+def w9_apart(a, D, S, sep):
+    """the sets as where.sets gives them, with the 9SMI-only waters of a W9 kept from `sep` A on (the rule broken in where's terms too, so that compute runs)"""
+    A, B = D["A"], D["B"]
+    ok, d_own, _, out, fitted = X.carry(B, A, X.match_chains(B, A)[0], B["water"])
+    w9 = np.flatnonzero(ok & (d_own > sep))
+    internal = np.zeros(len(out), bool)
+    internal[fitted] = cKDTree(D["L"]["xyz"]).query(out[fitted])[0] <= X.G_INT
+    only = w9[internal[w9]]
+    d, k = cKDTree(S["xyz"]).query(out[only])
+    return {**S, "only": only, "only_xyz": out[only], "only_found": d <= MATCH_R, "only_k": k}
+
+
+def other_list(S):
+    """the list with every new water replaced by a point of the map page's first like draw: another set of the same size"""
+    xyz = np.array(S["xyz"], float)
+    xyz[np.flatnonzero(S["new"])[:len(S["like"][0]["xyz"])]] = S["like"][0]["xyz"][:int(S["new"].sum())]
+    return xyz
+
+
+# (b) rules broken through the switches of compute: (what is broken, the line that must fail, the switches, the sets if they change with the rule)
+RULES = (
+    ("rule: links within 3.2 A in the analysis", "c_target", lambda a, D, S: ({"r_link": 3.2}, None)),
+    ("rule: links within 3.8 A in the analysis", "c_target", lambda a, D, S: ({"r_link": 3.8}, None)),
+    ("rule: W9 kept from 1.0 A of a deposited water on", "c_target", lambda a, D, S: ({"w9_sep": 1.0}, w9_apart(a, D, S, 1.0))),
+    ("rule: fifty waters of the list counted among W9", "c_target", lambda a, D, S: ({"w9_extra": S["xyz"][S["new"]][:50]}, None)),
+    ("rule: every chain taken as membrane-arm core", "c_target", lambda a, D, S: ({"arm_all": True}, None)),
+    ("rule: links within 3.45 A in the analysis", "c_target", lambda a, D, S: ({"r_link": 3.45}, None)),
+    ("rule: W9 kept from 2.3 A of a deposited water on", "c_target", lambda a, D, S: ({"w9_sep": 2.3}, w9_apart(a, D, S, 2.3))),
+    ("rule: one water of the list counted among W9", "c_target", lambda a, D, S: ({"w9_extra": S["xyz"][S["new"]][:1]}, None)),
+    ("rule: the like points matched without the number of deposited waters", "c_draws", lambda a, D, S: ({"like_keys": tuple(k for k in W.FEAT if k != "nwat")}, None)),
+    ("rule: the streams of all new waters and of tiers A and B exchanged", "c_draws", lambda a, D, S: ({"tags": {ALL2: TAG2[AB2], AB2: TAG2[ALL2], CONF2: TAG2[CONF2]}}, None)),
+    ("rule: ten draws of like points for each set", "c_draws", lambda a, D, S: ({"n_draws": 10}, None)),
+    ("rule: 500 random sets of cavity waters", "c_choice", lambda a, D, S: ({"n_pick": 500}, None)),
+    ("rule: the like draws from other streams of random numbers", "c_draws", lambda a, D, S: ({"tags": {k: v + 100 for k, v in TAG2.items()}}, None)),
+    ("rule: the like points matched on the region only", "c_draws", lambda a, D, S: ({"like_keys": ()}, None)),
+    ("rule: the random sets from another seed", "c_choice", lambda a, D, S: ({"pick_seed": 1}, None)),
+    ("rule: the list's new waters replaced by another set of the same size", "c_sets", lambda a, D, S: ({"list_xyz": other_list(S)}, None)),
+    ("rule: the found flags shuffled among the cavity waters", "c_choice", lambda a, D, S: ({"found_seed": 5}, None)),
+    ("rule: a tie with the highest draw read as above", "c_words", lambda a, D, S: ({"ties_above": True}, None)),
+)
+
+
+def broken_copies():
+    return [(w, ln, ("edit", fn)) for w, ln, fn in EDITS] + [(w, ln, ("rule", fn)) for w, ln, fn in RULES] + [("code: " + w, ln, ("code", (old, new, level))) for w, old, new, ln, level in CODE]
+
+
+def run_copy(a, X_, line, c):
+    """one broken copy through the line that must fail: (state, detail)"""
+    kind, spec = c
+    if kind == "code":
+        old, new, level = spec
+        G = changed_script(old, new)
+        if not level:
+            return G["run_line"](G[line], None, None)
+        if level == "compute":
+            Xm = G["inputs"](a, X_["D"], X_["S"], {k: X_[k] for k in INDEP}, gates=False)
+        else:   # the counts as they are; the changed script's own verdicts, page, tables and viewer files
+            J, tables = copy.deepcopy(X_["JT"])
+            try:
+                J["expectations"] = G["expectations"](J)
+                Xm = {**X_, "fresh": G["files"](J, tables)}
+            except Exception as e:  # the changed script stops before it writes a file
+                Xm = {**X_, "fresh": None, "fresh_error": f"{type(e).__name__}: {e}"}
+        F = Xm["fresh"] if Xm["fresh"] is not None else X_["fresh"]   # a changed script that stops writes nothing: the folder stays as it was
+    elif kind == "rule":
+        kw, S2 = spec(a, X_["D"], X_["S"])
+        kept = {}
+        try:
+            J, tables = compute(a, X_["D"], X_["S"] if S2 is None else S2, gates=False, kept=kept, **kw)
+            F = files(J, tables)
+        finally:
+            TIES["above"] = False
+        G, Xm = globals(), {**X_, "fresh": F, "kept": kept}
+    else:
+        out = spec(X_["fresh"], X_)
+        F, more = out if isinstance(out, tuple) else (out, {})
+        if F == X_["fresh"] and not more:
+            raise ValueError("the copy is not broken: the edit changes nothing")
+        G, Xm = globals(), {**X_, **more}
+    with tempfile.TemporaryDirectory() as d:
+        for k, text in F.items():
+            open(os.path.join(d, k), "w").write(text)
+        return G["run_line"](G[line], {**Xm, "folder": d}, G["read_out"](d))
+
+
+# the criteria of the brief, each with broken copies that fail it
+CRITERIA = {"(1) the network of 7R44 has the group counts of the map page": ("a group count changed in bridges.json, every file made again", "rule: links within 3.2 A in the analysis", "rule: links within 3.8 A in the analysis"),
+            "(2) the targets are defined from the two deposited models alone": ("rule: fifty waters of the list counted among W9", "rule: W9 kept from 1.0 A of a deposited water on",
+                                                                               "rule: every chain taken as membrane-arm core", "code: adding points: the points left out of a set keep their links"),
+            "(3) the expectations are judged as written": ("the verdict of E2 turned over in bridges.json, every file made again", "the forecast of E1 written stricter in bridges.json, every file made again",
+                                                           "rule: a tie with the highest draw read as above", "code: expectations, E1 judged as: holds only inside the draws' range",
+                                                           "code: expectations, E5 judged as: the count holds unless above every draw", "code: side: a tie with the lowest draw read as below"),
+            "(4) every rate beside the same rate of like random points, a share beside its base": (
+                "rule: the like draws from other streams of random numbers", "rule: the like points matched on the region only", "rule: the list's new waters replaced by another set of the same size",
+                "code: Table 3: the confirmed waters held against like points drawn for them, not the draws' confirmed points", "code: Table 4: the found waters as a share of all W9 waters of the class",
+                "code: Table 5: the share taken of all titratable residues", "code: precision: breaks closed over the pairs joined"),
+            "(5) the files recount to the page": ("pairs.csv: the like draws that close a pair, one more (the page made again)", "clusters.csv: the breaks all new waters close in one cluster, one more (the page made again)",
+                                                  "a cell of Table 6 typed over on the page", "a water of the viewer file moved 1 A", "a cell of clusters.csv changed, the page left as it was"),
+            "(6) the check rebuilds from the inputs; every sentence, column and label has a line": (
+                "a count changed and every file made again from it: the folder is not what the inputs give", "a column label typed over", "a sentence of the limits deleted", "a number typed over in the lead paragraph",
+                "the legend of chain 3 given the colour of chain 4 in the viewer script"),
+            "(7) what is not reviewed is said on the page": ("the sentence on the review deleted from the last section", "a line of what is not covered deleted from the last section")}
+NO_COPY = {}
+# what no line of the check covers, in the page's words
+NOT_COVERED = (
+    "The carry of 9SMI's waters into 7R44 is the map page's (`xstruct.py`). The check takes the carried positions from it, applies its own rule for W9 to them and holds them against its own rigid fit: "
+    f"at least {100 * BACK_SHARE:g}% of the W9 waters must lie within {BACK_R} A of it. An error of the carry below that is not noticed.",
+    "The cavity grid, the list's scores and tiers, the confirmed state of each new water and the 9SMI-only waters are the map page's: they are read, not built again "
+    "(the list's positions are held against the published list, the found flags against plain distances).",
+    "The like points are drawn with `wires.quotas` and `wires.draw`. The check draws them again with the same two functions and tests the points with its own counts "
+    "(free new cavity points, 2.4 A apart, region and surroundings matched); an error inside the draw that keeps these properties is not noticed.",
+    "The confirmed state of a like point is the map page's carry; it is held against the check's own carry for the first five draws together, by the map page's limits.",
+    "Among ways with the same number of list waters and the same sum of ranks, which one is named is tested on a made-up graph only.",
+    "The two resolutions in the lead paragraph (2.40 A, 2.01 A) are typed text. The titles are compared without regard to case and spacing.",
+    "Sentences without a number (the definitions, the limits) are held to the committed wording; whether they are true is not something the check can tell.",
+    "The viewer is run in PyMOL without a display: atoms, selections and colours are read from the loaded objects, the picture is not looked at.",
+    "This section is written from the check's own lists. No line builds its sentences a second time: line 12 looks for the numbers of lines and of broken copies, the list of the lines and the sentence on the review; "
+    "line 14 holds it to what the script writes.")
+
+
+def cmd_check(a):
+    D = WH.load(a)
+    S = WH.sets(a, D)
+    if a.tamper:   # the broken copies draw the same sets and carry the same points many times: results kept by what goes in. The check's own redraw uses the plain functions
+        W.draw = kept_results(W.draw, lambda E, quota, rng: (id(E), digest(*[x for m, c in quota for x in (m, c)]), str(rng.bit_generator.state)))
+        S = {**S, "carry": kept_results(S["carry"], lambda q: digest(np.asarray(q, float)))}
+    X_ = inputs(a, D, S)
+    O = read_out(a.out)
+    fails = 0
+    print(f"self-check of {a.out}")
+    for n, (label, fn) in enumerate(LINES):
+        state, detail = run_line(fn, X_, O)
+        fails += state != "ok"
+        print(f"  {n + 1:2d} {state:8s}{label}" + (f"\n       {detail}" if detail else ""), flush=True)
+    if a.tamper:
+        print("broken copies: each must fail the line named")
+        label = {fn.__name__: n + 1 for n, (_, fn) in enumerate(LINES)}
+        copies = broken_copies()
+        caught = 0
+        if X_["fresh"] is None:
+            copies, fails = [], fails + 1
+            print(f"  no copy made: compute does not run on the inputs ({X_.get('fresh_error')})")
+        for what, line, c in copies:
+            try:
+                state, detail = run_copy(a, X_, line, c)
+            except Exception as e:  # a copy that cannot be made has not been caught
+                state, detail = "NOT RUN", f"{type(e).__name__}: {e}"
+            ok = state == "FAIL"
+            caught += ok
+            print(f"  {'caught' if ok else 'NOT CAUGHT' if state == 'ok' else 'NOT RUN':10s} {what}  ->  line {label[line]}\n       {detail[:230]}", flush=True)
+        n_code = sum(c[0] == "code" for _, _, c in copies)
+        print(f"{caught} of {len(copies)} broken copies caught ({sum(c[0] == 'edit' for _, _, c in copies)} edits of the stored files, {sum(c[0] == 'rule' for _, _, c in copies)} broken rules, "
+              f"{n_code} changes of the script's own code)")
+        fails += caught != len(copies)
+        have = {w for w, _, _ in copies}
+        miss = [k for k, v in CRITERIA.items() if not set(v) <= have]
+        print("criteria of the brief with a broken copy each: " + ("all" if not miss else "MISSING for " + "; ".join(miss)))
+        named = {ln for _, ln, _ in copies}
+        bare = [str(label[fn.__name__]) for _, fn in LINES if fn.__name__ not in named and fn.__name__ not in NO_COPY]
+        print("lines of the check with a broken copy each: " + ("MISSING for line " + ", ".join(bare) if bare else "all" + ("" if not NO_COPY else " but " + "; ".join(f"{label[k]} ({v})" for k, v in NO_COPY.items()))))
+        fails += bool(miss) + bool(bare)
+    print("PASS" if not fails else f"FAIL ({fails})")
+    sys.exit(1 if fails else 0)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["run"])
+    ap.add_argument("cmd", choices=["run", "check"])
     ap.add_argument("--target", default="7R44")
     ap.add_argument("--ref-name", default="9SMI")
     ap.add_argument("--ref-dir", default="data/outside", help="folder that holds <ref-name>.pdb")
@@ -756,9 +2567,14 @@ def main():
     ap.add_argument("--published", default=MZ.PUBLISHED)
     ap.add_argument("--model", default="model")
     ap.add_argument("--missed", default="results_cionly/missed", help="the 9SMI test's results folder")
+    ap.add_argument("--where", default="results_cionly/where", help="the map page's results folder")
     ap.add_argument("--out", default="results_cionly/bridges")
+    ap.add_argument("--tamper", action="store_true")
     a = ap.parse_args()
-    cmd_run(a)
+    if a.cmd == "run":
+        cmd_run(a)
+    else:
+        cmd_check(a)
 
 
 if __name__ == "__main__":

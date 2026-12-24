@@ -170,4 +170,37 @@ These lines were written after a pilot on the two deposited models and after the
 
 ## What the check covers
 
-The self-check is added in the next step.
+`python scripts/bridges.py check` reads the inputs again and prints 16 numbered lines, each `ok` or `FAIL` with what is wrong. The counts are made a second time with other code: both structure files are read by the map page's second parser, links are plain distances, every pair of core groups is held as an explicit pair and the groups come from a union-find of the check's own. The expectations are read again from the text committed before the run, and every line of this page down to this section is built again from `bridges.json` and the two CSV files. `check --tamper` then makes 194 broken copies, each of which must fail the line named for it: 87 edits of the stored files, 18 rules broken through switches of the analysis and 89 one-line changes of the script's own analysis code (the changed script writes its own files and its own check judges them).
+
+What each line rebuilds:
+
+1. Inputs and sets: the list is the published list (positions and scores); 2,366 new, 704 confirmed, 1,142 cavity waters, 684 found, as in the map page's files and in the brief; the settings; the eligible points counted by the check's own distances; the group counts are the map page's (where.json) and the second implementation's; the titles as gemmi reads them.
+2. The network and the targets again (second parser, plain distances, explicit links, the check's union-find; W9 by the check's rule from the carried positions, held against the check's own carry): 234 / 2,720 / 1,142 / 182 / 96 / 28 / 68 / 33, the three networks of Table 1, the table by subunit.
+3. Table 2, the list's three sets: every measure by the second implementation (pairs of core groups as explicit sets).
+4. The like draws: drawn again from the brief's seeds they are the points compute draws; every point a free new cavity point, 2.4 A apart, region and surroundings matched stratum by stratum; every draw's row of Table 2 and the control's level by the second implementation.
+5. Table 3: the confirmed points of each like draw (the state after the carry, held against the check's own carry), their number and their breaks.
+6. Table 4: the found flags by plain distances, the 1,000 random sets drawn again and recounted, the needed / joining / other classes by leave-one-out with the second implementation.
+7. Table 5: the residues in large groups of every network, set and draw; the bins along the arm with the axis found again.
+8. The rows of clusters.csv: every cell of every row counted again (numbering, residues, extent, W9 waters, breaks closed by each set and by every draw).
+9. The rows of pairs.csv: every row counted again; each named way joins its two groups when added alone and no way has fewer list waters or a smaller sum of ranks (the check's own search); the fewest 9SMI waters; the counts of the ways from the rows.
+10. The expectations: the stored verdicts and the page's rows against the check's own reading of the committed text (about, measure, forecast typed from the brief).
+11. Made-up cases with known answers: the three words with ties at both ends, each of the eight forecasts holding and not holding, the size forecast, both implementations of the network on a made-up model, the ways and their tie-break, the axis, the formats.
+12. The page's words: every line of bridges.md down to its last section built again from bridges.json and the two CSV files by a second builder; the last section says what is not reviewed.
+13. The viewer files: the atoms are the sets the legend names, at the positions counted again; each legend line against its colour command, the .pdb remark and what PyMOL shows; the selection of the core, the example.
+14. Every file is what its own stored counts and rows give (the page is render of the stored JSON and tables: nothing typed over).
+15. The stored files are what run writes now from the inputs (not stale, not edited).
+16. No other results folder changed since the last commit.
+
+Not covered by any line:
+
+- The carry of 9SMI's waters into 7R44 is the map page's (`xstruct.py`). The check takes the carried positions from it, applies its own rule for W9 to them and holds them against its own rigid fit: at least 97% of the W9 waters must lie within 0.25 A of it. An error of the carry below that is not noticed.
+- The cavity grid, the list's scores and tiers, the confirmed state of each new water and the 9SMI-only waters are the map page's: they are read, not built again (the list's positions are held against the published list, the found flags against plain distances).
+- The like points are drawn with `wires.quotas` and `wires.draw`. The check draws them again with the same two functions and tests the points with its own counts (free new cavity points, 2.4 A apart, region and surroundings matched); an error inside the draw that keeps these properties is not noticed.
+- The confirmed state of a like point is the map page's carry; it is held against the check's own carry for the first five draws together, by the map page's limits.
+- Among ways with the same number of list waters and the same sum of ranks, which one is named is tested on a made-up graph only.
+- The two resolutions in the lead paragraph (2.40 A, 2.01 A) are typed text. The titles are compared without regard to case and spacing.
+- Sentences without a number (the definitions, the limits) are held to the committed wording; whether they are true is not something the check can tell.
+- The viewer is run in PyMOL without a display: atoms, selections and colours are read from the loaded objects, the picture is not looked at.
+- This section is written from the check's own lists. No line builds its sentences a second time: line 12 looks for the numbers of lines and of broken copies, the list of the lines and the sentence on the review; line 14 holds it to what the script writes.
+
+No independent review of this check has been made yet.
