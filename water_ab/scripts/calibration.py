@@ -17,7 +17,11 @@ What this script does
               times 0.65 for run 1, an unchanged copy), scored with the yardstick of energy_soft.py and the 9SMI test of
               missed.py beside four reference lists; paired differences, the rule and the expectations F1-F8 that were
               fixed before these lists existed; how many waters the lists share.
-          (3) a note for the group: the lines of the installed Keras and of their scripts, and where the size of p matters.
+          (3) a note for the group: the lines of the installed Keras and of their scripts, where the size of p matters,
+              and (with --dowserpy) the last layer of the model stored with the pipeline, read with h5py as data.
+          Added after an independent review of the first version, none of it part of the rule: what a training set
+          holds; how much of the possible gain in cross-entropy halving reaches; the 9SMI result counted in other
+          ways; the final second stage with only the halved p in the order q x p.
           -> <out>/calibration.json, calibration.md
   check   the numbers again from the inputs with other code, every number of the page traced to one of them;
           with --tamper the same on broken copies, each of which has to fail.
@@ -89,15 +93,13 @@ T_BOUNDS = (0.01, 5.0)
 MEASURES = (("found", "deposited internal waters found", "waters"), ("map_found", "map waters found", "waters"),
             ("new_density", "new waters on a density peak", "waters"), ("deposited_poor_found", "blind spot: deposited waters found", "waters"),
             ("map_poor_found", "blind spot: map waters found", "waters"), ("near_energy", "placed waters beside an energy-alone water", "points"))
-M9 = ("share_9smi", "9SMI share of 7R44's new waters", "points")
+M9 = ("share_9smi", "9SMI: confirmed share of 7R44's comparable new waters", "points")
 ALL_MEASURES = MEASURES + (M9,)
 VERDICT = ("moved up", "moved down", "not moved")
 HELD = ("held", "did not hold")
-# what the block "Expectations" of current.md fixed before any changed list existed (2026-12-24, D-59); copied, not computed
-FIXED = {"reference": {"found": [2883, 2877, 2903, 2885], "map_found": [1605, 1634, 1629, 1623], "new_density": [1970, 1982, 1991, 1986],
-                       "deposited_poor_found": [31, 30, 33, 32], "map_poor_found": [56, 58, 59, 55], "near_energy": [63.11, 63.47, 62.98, 63.15]},
-         "G": {"found": 26, "map_found": 29, "new_density": 21, "deposited_poor_found": 3, "map_poor_found": 4, "near_energy": 0.49},
-         "forecast_found": 15, "F7_same": (60, 90), "F7_within": 90, "F7_guess": (75, 94), "F8_measures": 4,
+# what the block "Expectations" of current.md fixed before any changed list existed (2026-12-24, D-59); copied, not computed.
+# The four reference values and the gap G of each yardstick measure are not typed here: they are read from the committed text (block_reference)
+FIXED = {"forecast_found": 15, "F7_same": (60, 90), "F7_within": 90, "F7_guess": (75, 94), "F8_measures": 4,
          "scale": {"two final runs, identical": (53, 58), "two final runs, within": (88.6, 90.1), "refit, identical": 73.2, "refit, within": 93.8, "copy": 100}}
 # what the pilot found and this script has to give again
 PILOT = {"pooled best factor": {"1": 0.6493, "2": 0.6519, "3": 0.6653}, "lowest best factor of the 75": 0.5506, "highest best factor of the 75": 0.8243,
@@ -106,6 +108,10 @@ PILOT = {"pooled best factor": {"1": 0.6493, "2": 0.6519, "3": 0.6653}, "lowest 
 UNCHANGED = "unchanged for one network (a 0.5 cut-off: the sign of the log-odds does not change)"
 CUTOFF = "changes (a cut-off other than 0.5: 0.9 as output is 0.75 halved, 0.8 is 0.667)"
 SUMMED = "changes (a sum or a mean of p)"
+PICKED = "changes, and the waters kept can change with it (the set with the highest sum of p is kept; halving can change which set that is)"
+OTHER = "changes (another function of the size of p: exp(−(0.5 − p)²))"
+ALWAYS = "unchanged, and no test of p: exp(−(0.5 − p)²) is above 0.77 for every p between 0 and 1, so P > 0.5 counts every water"
+CALLS = "the call of the function that holds the rows of lines 234 to 264"
 # the places the pilot found (file, first line, last line, the code there, what halving does); verified against the files at run time
 GROUP_HEAD = [("train_model.py", 221, 221, 'model.add(Dense(2, activation="softmax"))', "the output layer"),
               ("train_model.py", 224, 225, "model.compile(optimizer=Adam(learning_rate=learning_rate), ⏎ loss=\"binary_crossentropy\", metrics=['accuracy'])", "the loss"),
@@ -118,20 +124,45 @@ GROUP_ROWS = [("train_model.py", 73, 74, "accuracy_threshold = 0.5 ⏎ num_above
               ("dock_water.py", 30, 30, "hits = np.sum(docking_result[:, 0] > 0.5)", UNCHANGED),
               ("rotation_test.py", 18, 18, "accuracy_threshold = 0.9", CUTOFF),
               ("rotation_test.py", 47, 47, "accuracy_threshold = 0.8", CUTOFF)]
-PIPE_ROWS = [("python_scripts/nn_evaluate.py", 234, 234, "accuracy_threshold = 0.5", UNCHANGED),
+# the rows of lines 229-230, 236, 240, 250, 264, 320 and 175-176 were added after the review, and line 95 was marked apart from the printouts
+PIPE_ROWS = [("python_scripts/nn_evaluate.py", 229, 230, "def gaussian(energies, cutoff=-4): ⏎ return np.exp(-(cutoff - energies) ** 2)", OTHER),
+             ("python_scripts/nn_evaluate.py", 234, 234, "accuracy_threshold = 0.5", UNCHANGED),
+             ("python_scripts/nn_evaluate.py", 236, 236, "P_threshold = 0.5", ALWAYS),
+             ("python_scripts/nn_evaluate.py", 240, 240, "P = gaussian(acc_and_bfactors[:, 0], cutoff=accuracy_threshold)", OTHER),
              ("python_scripts/nn_evaluate.py", 248, 248, "percent_above_threshold_acc = np.sum(accuracy_values > accuracy_threshold) / num_of_water", UNCHANGED),
+             ("python_scripts/nn_evaluate.py", 250, 250, "percent_above_threshold_P = np.sum(P > P_threshold) / num_of_water", ALWAYS),
+             ("python_scripts/nn_evaluate.py", 264, 264, "ax[2].bar(np.arange(num_of_water), P)", OTHER),
              ("python_scripts/nn_evaluate.py", 310, 310, "print(f'mean accuracy: {accuracy_values.mean():.2%}, ' +", SUMMED),
              ("python_scripts/nn_evaluate.py", 311, 311, "f'waters above 0.5: {np.sum(accuracy_values > 0.5)}/{len(accuracy_values)}')", UNCHANGED),
+             ("python_scripts/nn_evaluate.py", 320, 320, "plot_water_data(acc_and_bfactors, figname, sort_key)", CALLS),
              ("python_scripts/nn_prune_clashes.py", 30, 30, "MIN_SCORE = 0.5         # retained waters scoring below this are removed too", UNCHANGED),
-             ("python_scripts/nn_prune_clashes.py", 95, 95, "key = (round(float(np.sum(score(keep, removed))), 6),", SUMMED),
+             ("python_scripts/nn_prune_clashes.py", 95, 95, "key = (round(float(np.sum(score(keep, removed))), 6),", PICKED),
              ("python_scripts/nn_prune_clashes.py", 119, 121, "if not kept or scores.min() >= threshold: ⏎ return kept, scores ⏎ removed.add(kept[int(np.argmin(scores))])", UNCHANGED),
-             ("python_scripts/nn_prune_clashes.py", 173, 174, "total = float(np.sum(score(kept, removed))) ⏎ print(f'pass {n_pass}: removed {len(removed)} waters, total score {total:.2f}')", SUMMED)]
-# found while the pilot's places were verified; none of the three kinds: p is stored or drawn as it is
+             ("python_scripts/nn_prune_clashes.py", 173, 174, "total = float(np.sum(score(kept, removed))) ⏎ print(f'pass {n_pass}: removed {len(removed)} waters, total score {total:.2f}')", SUMMED),
+             ("python_scripts/nn_prune_clashes.py", 175, 176, "if best[0] is None or total > best[0] + 1e-9: ⏎ best = (total, set(removed))", PICKED)]
+# none of the kinds above: p is stored or drawn as it is (found while the pilot's places were verified, and more of them after the review)
 SHOWN_ROWS = [("dowsernn", "dock_water.py", 19, 20, "d.write(format_water_oxygen_xyz(i, cavities_xyz[i], ⏎ docking_result[i][0]))"),
+              ("dowsernn", "dock_water.py", 28, 28, "plt.plot(docking_result[:, 0])"),
               ("dowsernn", "train_model.py", 78, 78, "ax.bar(np.arange(num_of_water), accuracy_values)"),
               ("dowsernn", "train_model.py", 137, 137, 'entry.append(f"{water_index[i]} {accuracy_values[water_index[i]]}")'),
+              ("dowsernn", "train_model.py", 139, 139, "np.savetxt('low_accuracy_water.txt', np.array(entry), fmt='%s')"),
+              ("dowsernn", "test_model.py", 22, 22, "ax.bar(np.arange(num_of_water), accuracy_values)"),
+              ("dowsernn", "test_model.py", 52, 52, 'entry.append(f"{water_index[i]} {accuracy_values[water_index[i]]}")'),
+              ("dowsernn", "test_model.py", 54, 54, "np.savetxt('low_accuracy_water.txt', np.array(entry), fmt='%s')"),
+              ("dowsernn", "rotation_test.py", 23, 23, "ax.bar(np.arange(num_of_water), accuracy_values)"),
+              ("dowsernn", "find_low_accuracy_waters.py", 10, 10, "water_accuracy = water_data[:, 1].astype(float)"),
+              ("dowsernn", "find_low_accuracy_waters.py", 15, 16, 'one_water = water_info[i][0:61] + f"{water_accuracy[i]:1.2f} " +\\ ⏎ water_info[i][66:]'),
+              ("dowserpy", "python_scripts/nn_evaluate.py", 252, 252, "ax[0].bar(np.arange(num_of_water), accuracy_values)"),
               ("dowserpy", "python_scripts/nn_evaluate.py", 313, 313, "write_occupancies(water_file_records, accuracy_values, output_pdb)"),
               ("dowserpy", "python_scripts/nn_prune_clashes.py", 185, 185, "write_occupancies([water_records[i] for i in kept], scores, output_pdb)")]
+# which versions are which: the line of the group's repository that names the TensorFlow it asks for, and the model stored with the pipeline
+VERSION_ROWS = [("pixi.toml", 11, 11, 'tensorflow = ">=2.6.2,<3"', "the TensorFlow version the repository asks for")]
+MODEL_FILE = "python_scripts/train_data_CAVs-beyond3.5L/Training_CAVs-beyond3.5L_b0.7_Adam_32_1000_adapt_restart_acc94.h5"
+MIRROR_SUM, MIRROR_WEIGHT = 1e-5, 1.0   # "mirror images" for a stored last layer: every sum of a pair of weights below the first, beside a weight above the second
+TRAIN_SET = "v2"                         # <work>/v2/<held-out>/: the training sets of the stored networks (ci_only.py build)
+CUTS = (2000, 2300, 2800, 3100)          # other numbers of waters to cut 7R44's lists to (the yardstick cuts to CO.N_REF)
+ONE_WATER = (("halved, run 2", -1), ("run 1, refit seeds 5-9", +1))   # the two one-water changes shown as rows; all fourteen are counted
+ONLY = ("not_identical", "none_within")  # two definitions of a water that only one of two lists has
 SEP = " ⏎ "  # between the lines of a place that spans several lines
 TOY = {"n": 20000, "sd_x": 2.0, "hidden": 8, "epochs": 40, "lr": 1e-3, "batch": 32, "seeds": [1029, 1030]}
 HEADS = {"1": "softmax of two outputs, binary cross-entropy (the project's train.build; the group's train_model.py)",
@@ -371,9 +402,18 @@ def summary(rows):
     return out
 
 
+def gain(c, c_half, c_best):
+    """the share of the possible gain in cross-entropy that halving reaches: (as output - halved) / (as output - at the best factor).
+    One means halving is as good as the best factor; below zero means halved is worse than the output as it is"""
+    return float((c - c_half) / (c - c_best))
+
+
 def pooled(ys, ms):
     y, m = np.concatenate(ys), np.concatenate(ms)
-    return {"n": int(len(y)), "share": float(y.mean()), "ce": ce(y, m), "ce_half": ce(y, m / 2), "t": best_factor(y, m), "ece": ece(y, sg(m)), "ece_half": ece(y, sg(m / 2))}
+    r = {"n": int(len(y)), "share": float(y.mean()), "ce": ce(y, m), "ce_half": ce(y, m / 2), "t": best_factor(y, m), "ece": ece(y, sg(m)), "ece_half": ece(y, sg(m / 2))}
+    r["ce_best"] = ce(y, r["t"] * m)
+    r["gain_share"] = gain(r["ce"], r["ce_half"], r["ce_best"])
+    return r
 
 
 def calib(P, M, MM):
@@ -387,8 +427,17 @@ def calib(P, M, MM):
             mm = np.stack([M[(pid, s)] for s in seeds])
             for v, lo in (("mean of the five p", logit(sg(mm).mean(0))), ("mean of the five halved p", logit(sg(mm / 2).mean(0))), ("sigmoid of half the mean log-odds", mm.mean(0) / 2)):
                 ens.append({"run": run, "pid": pid, "version": v, "n": int(len(Y[pid])), "ce": ce(Y[pid], lo), "brier": brier(Y[pid], lo), "ece": ece(Y[pid], sg(lo)), "t": best_factor(Y[pid], lo)})
-    ens_run = {str(run): {v: {k: spread([r[k] for r in ens if r["run"] == run and r["version"] == v]) for k in ("ce", "brier", "ece", "t")} for v in ENS} for run in RUN_SEEDS}
+                ens[-1]["ce_best"] = ce(Y[pid], ens[-1]["t"] * lo)
+    ens_run = {str(run): {v: {k: spread([r[k] for r in ens if r["run"] == run and r["version"] == v]) for k in ("ce", "brier", "ece", "t", "ce_best")} for v in ENS} for run in RUN_SEEDS}
     pool = {str(run): pooled([Y[pid] for pid in CI_IDS for s in seeds], [M[(pid, s)] for pid in CI_IDS for s in seeds]) for run, seeds in RUN_SEEDS.items()}
+    # how much of the possible gain halving reaches: the networks of a run taken together, and the five-network average the pipeline uses
+    # (the mean over the five held-out structures, as in the table of the averages; halved = the mean of the five halved p, what the halved score files give)
+    em = lambda run, v, k: float(np.mean([r[k] for r in ens if r["run"] == run and r["version"] == v]))  # noqa: E731
+    reach = {}
+    for run in RUN_SEEDS:
+        c, h, b = em(run, ENS[0], "ce"), em(run, ENS[1], "ce"), em(run, ENS[0], "ce_best")
+        reach[str(run)] = {"single": {"ce": pool[str(run)]["ce"], "ce_half": pool[str(run)]["ce_half"], "ce_best": pool[str(run)]["ce_best"], "share": pool[str(run)]["gain_share"]},
+                           "average": {"ce": c, "ce_half": h, "ce_best": b, "share": gain(c, h, b)}, "average_ece": [em(run, ENS[0], "ece"), em(run, ENS[1], "ece")]}
     y1 = np.concatenate([Y[pid] for pid in CI_IDS for s in RUN_SEEDS[1]])
     m1 = np.concatenate([M[(pid, s)] for pid in CI_IDS for s in RUN_SEEDS[1]])
     mix, mix_points = {}, {}
@@ -408,15 +457,37 @@ def calib(P, M, MM):
         mix[name] = {"networks": len(rows), **{k: spread([r[k] for r in rows]) for k in ("ce", "ce_half", "t")}, "t_near_half": int(((t >= T_LO) & (t <= T_HI)).sum()), "pooled": pooled(ys, ms)}
     t = np.array([r["t"] for r in nets])
     return {"networks": nets, "per_run": per_run, "all": {"n": len(nets), "t": spread(t), "t_near_half": int(((t >= T_LO) & (t <= T_HI)).sum()),
-                                                           "t_below_one": int((t < 1).sum()), "ce_better_halved": int(sum(r["ce_half"] < r["ce"] for r in nets))},
+                                                           "t_below_one": int((t < 1).sum()), "ce_better_halved": int(sum(r["ce_half"] < r["ce"] for r in nets)),
+                                                           "ce_worse_halved": int(sum(r["ce_half"] > r["ce"] for r in nets))},
             "ensembles": ens, "ensembles_per_run": ens_run, "pooled": pool, "reliability": {"as output": reliability(y1, sg(m1)), "halved": reliability(y1, sg(m1 / 2))},
-            "mix": mix, "mix_points": mix_points}
+            "mix": mix, "mix_points": mix_points, "gain": reach}
 
 
 ENS = ("mean of the five p", "mean of the five halved p", "sigmoid of half the mean log-odds")
-MIXES = {"waters and all empty points (the mix the networks were trained on)": lambda y, hard: np.ones(len(y), bool),
+MIXES = {"waters and all empty points, near-misses included (the shares of a training set, without its carried waters)": lambda y, hard: np.ones(len(y), bool),
          "waters and random empty points only": lambda y, hard: (y == 1) | (hard != 2),
          "waters and near-miss empty points only": lambda y, hard: (y == 1) | (hard == 2)}
+
+
+def training_sets(a, mix_points):
+    """what a training set holds, for each held-out structure: the points of <work>/v2/<held-out>/ (written by ci_only.py build; kind as ci_only.py names
+    it), the n_train + n_val of the fifteen networks trained on it, and beside them the points of the mix files (<mix>) of the same four structures"""
+    out = {}
+    for held in CI_IDS:
+        four = [p for p in CI_IDS if p != held]
+        t = dict.fromkeys(("points", "waters", "deposited", "carried", "other_waters", "empty", "near_miss"), 0)
+        for pid in four:
+            z = np.load(os.path.join(a.work, TRAIN_SET, held, f"{pid}_points.npz"))
+            y, kind = z["y"], z["kind"]
+            for key, n in (("points", len(y)), ("waters", (y == 1).sum()), ("deposited", (kind == CO.K_WATER).sum()), ("carried", (kind == CO.K_CARRIED).sum()),
+                           ("other_waters", ((y == 1) & (kind != CO.K_WATER) & (kind != CO.K_CARRIED)).sum()), ("empty", (y == 0).sum()), ("near_miss", (kind == CO.K_NEAR).sum())):
+                t[key] += int(n)
+        sizes = sorted({int(d["n_train"]) + int(d["n_val"]) for seeds in RUN_SEEDS.values() for s in seeds for d in [np.load(os.path.join(a.runs, held, f"B_h4_s{s}.npz"))]})
+        t.update({"networks": sum(len(v) for v in RUN_SEEDS.values()), "networks_n_train_plus_n_val": sizes, "mix_points": sum(mix_points[p]["points"] for p in four),
+                  "mix_waters": sum(mix_points[p]["waters"] for p in four), "mix_near_miss": sum(mix_points[p]["near_miss"] for p in four),
+                  "mix_empty": sum(mix_points[p]["near_miss"] + mix_points[p]["random"] for p in four)})
+        out[held] = t
+    return out
 
 
 def grid_tables(a, P):
@@ -509,6 +580,63 @@ def smi_count(S, idx):
     return {"placed": int(len(idx)), "new": t["n"], "comparable": t["comparable"], "on": t["on"], "share": MZ.share(t)}
 
 
+def smi_more(S, Z, smi):
+    """the 9SMI result of 7R44's lists counted in other ways. All of it was counted after the lists had been seen: none of it is part of the rule.
+    smi: the counts of the lists cut to the yardstick's number (smi_count). Each row is what rule() gives for that way of counting"""
+    labs = list(REF_LABELS) + list(HALF_LABELS)
+    files = {**dict(zip(REF_LABELS, REF_FILES)), **{HALF_LABELS[k - 1]: HALVED[k] for k in (1, 2, 3)}}
+    idx = {lab: Z[files[lab]][f"{TARGET}|i"] for lab in labs}
+    by = lambda v: rule([v[lab] for lab in REF_LABELS], [v[lab] for lab in HALF_LABELS])  # noqa: E731
+    share = {lab: smi[lab]["share"] for lab in labs}
+    rows = {"committed": by(share)}
+    one = []   # one confirmed water fewer or more in one of the seven lists, everything else as it is
+    for lab in labs:
+        for step in (-1, +1):
+            one.append({"list": lab, "confirmed": smi[lab]["on"], "with": smi[lab]["on"] + step, **by({**share, lab: 100.0 * (smi[lab]["on"] + step) / smi[lab]["comparable"]})})
+    rows["of_new"] = by({lab: 100.0 * smi[lab]["on"] / smi[lab]["new"] for lab in labs})   # confirmed as a share of all new waters
+    rows["confirmed"] = by({lab: smi[lab]["on"] for lab in labs})                         # the number of confirmed waters
+    three = [share[lab] for lab in REF_LABELS[:3]]                                        # the gap from the three final runs alone, the refit list left out
+    G3, c = max(three) - min(three), rows["committed"]
+    rows["gap_of_three_runs"] = {**c, "G": G3, "verdict": VERDICT[2] if not (c["one_sign"] and abs(c["mean"]) > G3) else VERDICT[0] if c["mean"] > 0 else VERDICT[1]}
+    cuts = {}
+    for n in CUTS:
+        if min(len(idx[lab]) for lab in labs) < n:
+            raise SystemExit(f"STOP: a list of {TARGET} holds fewer than {n} waters")
+        cc = {lab: smi_count(S, idx[lab][:n]) for lab in labs}
+        cuts[str(n)] = {"counts": cc, **by({lab: cc[lab]["share"] for lab in labs})}
+    n0, xyz, only = CO.N_REF[TARGET], S["xyz"], {}
+    for k in (1, 2, 3):
+        ih, fi = idx[HALF_LABELS[k - 1]][:n0], idx[REF_LABELS[k - 1]][:n0]
+        dh, df = cKDTree(xyz[fi]).query(xyz[ih])[0], cKDTree(xyz[ih]).query(xyz[fi])[0]
+        only[str(k)] = {ONLY[0]: {"halved": smi_count(S, ih[~np.isin(ih, fi)]), "final": smi_count(S, fi[~np.isin(fi, ih)])},
+                        ONLY[1]: {"halved": smi_count(S, ih[dh > MATCH_R]), "final": smi_count(S, fi[df > MATCH_R])}}
+    comp = [smi[lab]["comparable"] for lab in labs]
+    return {"lists": labs, "waters_per_point": [min(comp) / 100.0, max(comp) / 100.0], "margin": c["G"] - abs(c["mean"]), "one_water": one,
+            "one_water_turn": int(sum(r["verdict"] != c["verdict"] for r in one)), "rows": rows, "cuts": cuts, "only": only,
+            "cut_off": smi_count(S, idx[REF_LABELS[0]][n0:])}   # the waters of the published list of 7R44 that the cut leaves out
+
+
+def order_names():
+    return {k: pair_name(f"final second stage, halved p in the order only, run {k}", f"final list, run {k}") for k in (1, 2, 3)}
+
+
+def order_only(a, P, E, Z):
+    """the final second stage with only the order changed: the final list's own pool and q, placed in the order q x halved p (2.4 A apart), cut, and held
+    against the final list of the same run. With the unhalved p the same code has to give the final list back (the second value returned)"""
+    out, back = {}, {}
+    for k in (1, 2, 3):
+        S_, H, z = np.load(os.path.join(a.work, "scores", f"v2_B_{RUN_TAG[k]}.npz")), np.load(os.path.join(a.work, "scores", f"v2_B_{HALF_TAG[k]}.npz")), Z[FINAL[k]]
+        by, same = {}, True
+        for p in CI_IDS:
+            pool, q, final = z[f"{p}|pool"], z[f"{p}|q"].astype(np.float64), z[f"{p}|i"]
+            place = lambda pp: greedy(P[p]["grid"], pool[np.argsort(-(q * pp[pool].astype(np.float64)), kind="stable")], MIN_SEP)  # noqa: E731
+            same &= bool(np.array_equal(place(ens_p(S_[p])), final))
+            by[p] = overlap(E.cand[p]["xyz"], place(ens_p(H[p]))[:CO.N_REF[p]], final[:CO.N_REF[p]])
+        by["all"] = {key: int(sum(by[p][key] for p in CI_IDS)) for key in ("placed", "identical", "within")}
+        out[order_names()[k]], back[str(k)] = by, same
+    return out, back
+
+
 def cut_lists(Z):
     return {name: {p: z[f"{p}|i"][:CO.N_REF[p]] for p in CI_IDS} for name, z in Z.items()}
 
@@ -568,7 +696,14 @@ def expectations(vals, R, OV):
         t = OV[pair_name(HALF_LABELS[k - 1], f"final list, run {k}")]["all"]
         rows.append({"list": HALF_LABELS[k - 1], "placed": t["placed"], "identical": t["identical"], "within": t["within"],
                      "identical_ok": bool(lo * t["placed"] <= 100 * t["identical"] <= hi * t["placed"]), "within_ok": bool(100 * t["within"] >= FIXED["F7_within"] * t["placed"])})
-    out["F7"] = {"lists": rows, "held": all(r["identical_ok"] and r["within_ok"] for r in rows)}
+    cells = []   # the sentence is judged on the totals; these are the structure-by-run cells that lie outside its bounds taken alone
+    for k in (1, 2, 3):
+        for p in CI_IDS:
+            t = OV[pair_name(HALF_LABELS[k - 1], f"final list, run {k}")][p]
+            a_ok, b_ok = bool(lo * t["placed"] <= 100 * t["identical"] <= hi * t["placed"]), bool(100 * t["within"] >= FIXED["F7_within"] * t["placed"])
+            if not (a_ok and b_ok):
+                cells.append({"list": HALF_LABELS[k - 1], "pid": p, "placed": t["placed"], "identical": t["identical"], "within": t["within"], "identical_ok": a_ok, "within_ok": b_ok})
+    out["F7"] = {"lists": rows, "held": all(r["identical_ok"] and r["within_ok"] for r in rows), "cells": 3 * len(CI_IDS), "cells_outside": cells}
     s65, s50 = OV[pair_name(L65, REF_LABELS[0])]["all"]["identical"], OV[pair_name(HALF_LABELS[0], REF_LABELS[0])]["all"]["identical"]
     d65 = {m: vals[m][L65] - vals[m][REF_LABELS[0]] for m, _, _ in MEASURES}
     smaller = [key[m] for m, _, _ in MEASURES if abs(d65[m]) <= abs(R[m]["d"][0])]
@@ -578,7 +713,7 @@ def expectations(vals, R, OV):
 
 
 COMMIT, BRIEF = "57351e2", ".claude/goatedbackendloop/current.md"   # the commit that fixed the expectations, and the file that holds them
-QUOTES = ("Rule:", "F1-F6:", "F7:", "F8:", "What the page may claim:")
+QUOTES = ("Lists:", "Reference lists, four:", "Rule:", "F1-F6:", "F7:", "F8:", "Known from the pilot", "What the page may claim:")   # all eight items of the block
 
 
 def committed_block():
@@ -591,8 +726,27 @@ def committed_block():
     return m.group(0) if m else None
 
 
+def block_items(block):
+    """the items of the committed block: its lines that start with '- ', below its heading line"""
+    return [x.strip()[2:] for x in block.split("\n")[1:] if x.strip().startswith("- ")]
+
+
+def block_reference(block):
+    """the four reference values and the gap G of the six yardstick measures as the committed text has them (its item 'Reference lists, four:'):
+    six groups 'a / b / c / d' and the six gaps after 'highest minus lowest of the four:', both in the order of MEASURES. None if it does not read so"""
+    item = next((x for x in block_items(block) if x.startswith("Reference lists, four:")), "")
+    num = lambda x: float(x.replace(",", "")) if "." in x else int(x.replace(",", ""))  # noqa: E731
+    groups = re.findall(r"((?:\d[\d,.]* / ){3}\d[\d,]*(?:\.\d+)?)", item)
+    gaps = re.search(r"highest minus lowest of the four: ([\d., ]+?) points", item)
+    if len(groups) != len(MEASURES) or not gaps or len(gaps.group(1).split(", ")) != len(MEASURES):
+        return None
+    return {"reference": {m: [num(x) for x in g.split(" / ")] for (m, _, _), g in zip(MEASURES, groups)}, "G": {m: num(x) for (m, _, _), x in zip(MEASURES, gaps.group(1).split(", "))}}
+
+
 def quotes(block):
-    """the sentences of the block that the page quotes word for word, by the words they start with"""
+    """the items of the block, which the page quotes word for word, by the words they start with; the block has to hold these items and no other"""
+    if len(block_items(block)) != len(QUOTES):
+        raise SystemExit(f"the committed block has {len(block_items(block))} items where {len(QUOTES)} are quoted")
     out = {}
     for q in QUOTES:
         ln = next((x.strip()[2:] for x in block.split("\n") if x.strip().startswith("- " + q)), None)
@@ -617,10 +771,28 @@ def read_places(folder, rows):
     return out
 
 
+def stored_model(folder):
+    """the model stored with the pipeline, read with h5py as data (Keras is not asked to load it and nothing of it is run): the Keras version that saved
+    it, its layers, the loss of its training configuration, and its last layer (float32 as stored; the sums in float64). None without the folder"""
+    path = os.path.join(folder, MODEL_FILE) if folder else ""
+    if not path or not os.path.isfile(path):
+        return None
+    import h5py
+    txt = lambda v: v.decode() if isinstance(v, bytes) else str(v)  # noqa: E731
+    with h5py.File(path, "r") as h:
+        cfg, tr = json.loads(txt(h.attrs["model_config"])), json.loads(txt(h.attrs["training_config"]))
+        layers = [{"class": l["class_name"], "units": l["config"].get("units"), "activation": l["config"].get("activation")} for l in cfg["config"]["layers"] if l["class_name"] != "InputLayer"]
+        last = txt(h["model_weights"].attrs["layer_names"][-1])
+        W, b = h["model_weights"][last][last]["kernel:0"][()].astype(np.float64), h["model_weights"][last][last]["bias:0"][()].astype(np.float64)
+        return {"file": MODEL_FILE, "sha256": sha(path), "keras_version": txt(h.attrs["keras_version"]), "backend": txt(h.attrs["backend"]), "layers": layers, "loss": tr["loss"],
+                "kernel": W.tolist(), "bias": b.tolist(), "sum_max_abs": float(np.abs(W.sum(1)).max()), "bias_sum": float(b.sum()), "weight_max_abs": float(np.abs(W).max())}
+
+
 def group_note(a, T):
     g = {"head": read_places(a.dowsernn, GROUP_HEAD), "dowsernn": read_places(a.dowsernn, GROUP_ROWS), "dowserpy": read_places(a.dowserpy, PIPE_ROWS),
          "shown": [dict(r, repo=row[0]) for row in SHOWN_ROWS for r in read_places(a.dowsernn if row[0] == "dowsernn" else a.dowserpy, [row[1:]])],
-         "dowsernn_read": bool(os.path.isdir(a.dowsernn)), "dowserpy_read": bool(a.dowserpy and os.path.isdir(a.dowserpy))}
+         "dowsernn_read": bool(os.path.isdir(a.dowsernn)), "dowserpy_read": bool(a.dowserpy and os.path.isdir(a.dowserpy)),
+         "versions": read_places(a.dowsernn, VERSION_ROWS), "stored_model": stored_model(a.dowserpy)}
     g["own"] = own_build()
     return g
 
@@ -659,7 +831,8 @@ def compute(a):
                       "run_seeds": {str(k): v for k, v in RUN_SEEDS.items()}, "neg_excl": CO.NEG_EXCL, "factor_0.65": T65,
                       "lists": {**dict(zip(REF_LABELS, REF_FILES)), **{HALF_LABELS[k - 1]: HALVED[k] for k in (1, 2, 3)}, L65: LIST65, "unchanged copy, run 1": SAME}},
          "toy": T, "points": points_table(P), "forward_pass_largest_difference": worst, **calib(P, M, MM)}
-    say("calibration of the networks and of the five-network averages")
+    J["training_sets"] = training_sets(a, J["mix_points"])
+    say("calibration of the networks and of the five-network averages; the training sets")
     J.update(grid_tables(a, P))
     say("candidate grid and pools")
     Y = yard_setup(a)
@@ -685,12 +858,22 @@ def compute(a):
     for m in R:
         R[m]["d_0.65"] = vals[m][L65] - vals[m][REF_LABELS[0]]
     OV = overlaps(E, C)
+    more = smi_more(S, Z, smi)
+    say("9SMI counted in other ways (after the lists were seen; not part of the rule)")
+    order, back = order_only(a, P, E, Z)
+    if not all(back.values()):
+        raise SystemExit(f"STOP: the final list's pool and q placed in the order q x unhalved p do not give the final list back: {back}")
+    say("the final second stage with only the halved p in the order; with the unhalved p the same code gives the final list back")
     block = committed_block()
     if block is None:
         raise SystemExit(f"STOP: git show {COMMIT}:{BRIEF} gives no block of expectations to quote")
+    ref = block_reference(block)
+    if ref is None:
+        raise SystemExit("STOP: the committed block's item 'Reference lists, four:' does not read as six groups of four values and six gaps")
     J.update({"score_files": files, "identity": ident, "yardstick": yard, "ninesmi": {"published list": pub, **smi}, "values": vals, "rule": R, "overlap": OV,
+              "ninesmi_more": more, "order_only": order, "order_only_control": back, "committed_reference": ref,
               "expectations": expectations(vals, R, OV), "quotes": quotes(block), "commit": COMMIT,
-              "fixed_reference_met": {m: bool([round(vals[m][lab], 2) for lab in REF_LABELS] == FIXED["reference"][m] and round(R[m]["G"], 2) == FIXED["G"][m]) for m, _, _ in MEASURES},
+              "fixed_reference_met": {m: bool([round(vals[m][lab], 2) for lab in REF_LABELS] == ref["reference"][m] and round(R[m]["G"], 2) == ref["G"][m]) for m, _, _ in MEASURES},
               "group": group_note(a, T),
               "sha256": {n: sha(os.path.join(a.work, n + ".npz")) for n in names}})
     J["pilot"] = pilot(J)
@@ -734,6 +917,28 @@ def brief(J):
     out += [f"overlap of the {J['settings']['placed']:,} waters, first list against second list: identical grid points | with a water of the second list within {J['settings']['MATCH_R']} A"]
     out += [f"  {k}: {v['all']['identical']:,} ({100 * v['all']['identical'] / v['all']['placed']:.1f} %) | {v['all']['within']:,} ({100 * v['all']['within'] / v['all']['placed']:.1f} %)" for k, v in OV.items()]
     out += ["expectations: " + ", ".join(f"{k} {HELD[0] if EX[k]['held'] else HELD[1]}" for k in ("F1", "F2", "F3", "F4", "F5", "F6", "forecast", "F7", "F8"))]
+    NM, GN, TS = J["ninesmi_more"], J["gain"], J["training_sets"][TARGET]
+    line = lambda r, whole=False: (", ".join(f"{x:+,d}" if whole else f"{x:+.2f}" for x in r["d"]) + f" | {r['mean']:+.2f} | " + (f"{r['G']:,d}" if whole else f"{r['G']:.4f}") + f" | {r['verdict']}")  # noqa: E731
+    out += ["9SMI in other ways of counting (after the lists were seen; not part of the rule): d of runs 1, 2, 3 | mean | gap G | what the same rule would say",
+            "  as committed: " + line(NM["rows"]["committed"]) + f"  (G minus the size of the mean: {NM['margin']:.4f})", "  % of all new waters: " + line(NM["rows"]["of_new"]),
+            "  number of confirmed waters: " + line(NM["rows"]["confirmed"], True), "  gap from the three final runs alone: " + line(NM["rows"]["gap_of_three_runs"])]
+    out += [f"  lists cut to {int(n):,}: " + line(r) for n, r in NM["cuts"].items()]
+    out += [f"  one confirmed water fewer or more in one list turns the verdict in {NM['one_water_turn']} of {len(NM['one_water'])} cases: "
+            + "; ".join(f"{r['list']} {r['with']} for {r['confirmed']}" for r in NM["one_water"] if r["verdict"] != NM["rows"]["committed"]["verdict"])]
+    out += ["  waters only one list has (new / comparable / confirmed / %), halved | final: " + "; ".join(
+        f"run {k} {key}: " + " | ".join(f"{c['new']}/{c['comparable']}/{c['on']}/{c['share']:.1f}" for c in (v[key]["halved"], v[key]["final"])) for k, v in NM["only"].items() for key in ONLY)]
+    out += [f"  the waters the cut leaves out of the published list of {TARGET}: {NM['cut_off']['placed']} placed, {NM['cut_off']['new']} new, {NM['cut_off']['comparable']} comparable, {NM['cut_off']['on']} confirmed"]
+    out += ["share of the gain reached by halving (as output, halved, at the best factor, %): " + "; ".join(
+        f"run {k}: single {g['single']['ce']:.4f} {g['single']['ce_half']:.4f} {g['single']['ce_best']:.4f} {100 * g['single']['share']:.1f}, "
+        f"average {g['average']['ce']:.4f} {g['average']['ce_half']:.4f} {g['average']['ce_best']:.4f} {100 * g['average']['share']:.1f}" for k, g in GN.items())
+        + f"; networks worse halved: {J['all']['ce_worse_halved']} of {J['all']['n']}"]
+    out += ["final second stage with only the halved p in the order (identical | within): " + "; ".join(
+        f"run {k + 1}: {v['all']['identical']:,} ({100 * v['all']['identical'] / v['all']['placed']:.1f} %) | {v['all']['within']:,} ({100 * v['all']['within'] / v['all']['placed']:.1f} %)" for k, v in enumerate(J["order_only"].values()))
+        + f"; with the unhalved p the final list comes back: {all(J['order_only_control'].values())}"]
+    out += [f"training set with {TARGET} held out: {TS['points']:,} points, {TS['waters']:,} waters = {TS['deposited']:,} deposited + {TS['carried']:,} carried; mix files of the same four structures: {TS['mix_points']:,} points"]
+    sm = J["group"]["stored_model"]
+    out += [f"stored model: Keras {sm['keras_version']}, largest sum of a pair of weights {sm['sum_max_abs']:.2e}, largest weight {sm['weight_max_abs']:.4f}, biases {sm['bias'][0]:+.6f} {sm['bias'][1]:+.6f}" if sm else
+            "stored model: not read (no --dowserpy)"]
     return out
 
 
@@ -801,8 +1006,9 @@ def f_items(Q):
 
 def page(D):
     """the page as lines; each line is (kind, parts), a part is a word string or a Num. render() prints them; the check holds its own numbers against them"""
-    L, n_tab = [], [0]
+    L, n_tab, tn = [], [0], {}
     S, T, V, R, OV = D["settings"], D["toy"], D["values"], D["rule"], D["overlap"]
+    GN, NM, TS, OO = D["gain"], D["ninesmi_more"], D["training_sets"], D["order_only"]
     r1, half = N(S["MATCH_R"], ".1f"), N(0.5, ".1f")
 
     def add(kind, parts):
@@ -816,8 +1022,10 @@ def page(D):
         add("h", ["## " + text])
         add("blank", [""])
 
-    def table(above, head, rows, below):
+    def table(above, head, rows, below, key):
+        """key: the name by which other lines of the page refer to this table (written §key§, replaced by 'Table N' at the end)"""
         n_tab[0] += 1
+        tn[key] = n_tab[0]
         add("above", [f"**Table {n_tab[0]}.** "] + above)
         add("blank", [""])
         add("head", ["| " + " | ".join(head) + " |"])
@@ -842,22 +1050,43 @@ def page(D):
     # ------------------------------------------------------------------ lead
     add("h", ["# The networks' p is over-confident: by how much, and would a halved p change the water list?"])
     add("blank", [""])
-    lead = P("Each first-stage network gives a point a number p: its estimate of the probability that a point of its training mix (deposited waters mixed with sampled empty points) is labelled a water, "
-             "not the chance that a cavity grid point, or a water of the list, is a real water. "
-             "This p is too sure of itself: because of how the output layer and the loss are paired in Keras, its log-odds (the logarithm of p divided by one minus p) are about twice what the training fitted. "
-             "On made-up data with a known answer, the log-odds of p are twice the true ones, and halving them gives the true probability back. "
-             "On the {} real networks, each tested on the structure it never saw, the factor that fits the log-odds best is not one half but {} to {} (one would mean p is right as it is): "
-             "halving removes most of the over-confidence and goes a little too far. ", N(A["n"]), NT(A["t"][1], ".2f"), NT(A["t"][2], ".2f"))
+    r9, measures_ = R[M9[0]], [m for m, _, _ in ALL_MEASURES]
+    big = [(m, x) for m in measures_ for x in R[m]["d"] if abs(x) > R[m]["G"]]          # single differences larger than their gap
+    big_m = [m for m in measures_ if any(b == m for b, _ in big)]
+    mixed = [m for m in big_m if not R[m]["one_sign"]]
+    ece_worse = sum(GN[k]["average_ece"][1] > GN[k]["average_ece"][0] for k in GN)    # runs in which the five-network average has a higher calibration error halved
+    pct = lambda x: N(100.0 * x, ".0f")  # noqa: E731
     scale = lambda nm: 100.0 * OV[nm]["all"]["identical"] / OV[nm]["all"]["placed"]  # noqa: E731
     runs = [scale(pair_name(REF_LABELS[i], REF_LABELS[j])) for i, j in ((0, 1), (0, 2), (1, 2))]
-    tail = P("{} to {} % of its waters are the identical grid points of the final list ({} to {} % have a water of the final list within {} Å); "
-             "for scale, a second stage fitted again with other seeds keeps {} % of the grid points, and a full new run {} to {} %. ",
-             N(min(same_pct), ".1f"), N(max(same_pct), ".1f"), N(min(near_pct), ".1f"), N(max(near_pct), ".1f"), r1, N(scale(pair_name(REF_LABELS[0], REF_LABELS[3])), ".1f"), N(min(runs), ".1f"), N(max(runs), ".1f"))
+    lead = P("Each first-stage network gives a point a number p: its estimate of the probability that a point of its training set (deposited waters, waters carried over from the other training structures, "
+             "and sampled empty points) is labelled a water, not the chance that a cavity grid point, or a water of the list, is a real water. "
+             "This p is too sure of itself: because of how the output layer and the loss are paired in Keras, its log-odds (the logarithm of p divided by one minus p) are about twice what the training fitted; "
+             "on made-up data with a known answer they are twice the true ones, and halving them gives the true probability back. "
+             "On the {} real networks, each tested on the structure it never saw, the factor that fits the log-odds best is not one half but {} to {} (one would mean p is right as it is): "
+             "for the networks of a run taken together, halving reaches {} to {} % of the gain in cross-entropy that the best factor would give, and {} of the {} networks are worse halved; "
+             "for the average of five networks, which the pipeline uses, it reaches {}, {} and {} % in runs 1, 2 and 3 (below zero: worse than the output as it is), "
+             "and the calibration error of that average is worse halved in {} of the {} runs. ",
+             N(A["n"]), NT(A["t"][1], ".2f"), NT(A["t"][2], ".2f"), pct(min(GN[k]["single"]["share"] for k in GN)), pct(max(GN[k]["single"]["share"] for k in GN)), N(A["ce_worse_halved"]), N(A["n"]),
+             pct(GN["1"]["average"]["share"]), pct(GN["2"]["average"]["share"]), pct(GN["3"]["average"]["share"]), N(ece_worse), N(len(GN)))
+    tail = P("{} of the {} single differences are larger than the gap between the reference lists, in {} of those {} measures with signs that disagree between the runs, "
+             "and a halved list shares {} to {} % of its grid points with the final list of its run ({} to {} % of its waters have one of the final list within {} Å), "
+             "fewer than a second stage fitted again with other seeds leaves ({} %) and more than a full new run ({} to {} %). ",
+             N(len(big)), N(3 * len(ALL_MEASURES)), N(len(mixed)), N(len(big_m)), N(min(same_pct), ".1f"), N(max(same_pct), ".1f"), N(min(near_pct), ".1f"), N(max(near_pct), ".1f"), r1,
+             N(scale(pair_name(REF_LABELS[0], REF_LABELS[3])), ".1f"), N(min(runs), ".1f"), N(max(runs), ".1f"))
     if not moved:
-        lead += ["A water list made with the halved p is the same as the final list within the noise: none of the seven measures moved by the rule fixed beforehand, and "] + tail
+        lead += P("A water list made with the halved p did not shift consistently in any of the {} measures by the rule fixed beforehand: ", N(len(ALL_MEASURES))) + tail
     else:
-        lead += ["A water list made with the halved p differs from the final list by the rule fixed beforehand ("] + said + ["); the other measures are the same within the noise, and "] + tail
-    lead += ["Nothing of the final pipeline changes: this is a side comparison."]
+        lead += ["A water list made with the halved p differs from the final list by the rule fixed beforehand ("] + said + ["); "] + tail
+    way = "fell in all three runs" if all(x < 0 for x in r9["d"]) else "rose in all three runs" if all(x > 0 for x in r9["d"]) else "went both ways in the three runs"
+    on_new = NM["rows"]["of_new"]
+    lead += P("The 9SMI test, the share of 7R44's comparable new waters that the better-resolved structure 9SMI confirms, {} ({}, {} and {} points); ", way, *[N(x, "+.2f") for x in r9["d"]])
+    lead += (P("by the rule it did not move, by {} points (mean {} against a gap of {})", N(NM["margin"], ".2f"), N(r9["mean"], "+.2f"), N(r9["G"], ".2f")) if r9["verdict"] == VERDICT[2] else
+             P("by the rule it {} (mean {} against a gap of {})", r9["verdict"], N(r9["mean"], "+.2f"), N(r9["G"], ".2f")))
+    lead += P(", and counted as a share of all new waters it {} (mean {} against a gap of {}). ", "did not either" if on_new["verdict"] == VERDICT[2] else "did" if r9["verdict"] == VERDICT[2] else "did as well",
+              N(on_new["mean"], "+.2f"), N(on_new["G"], ".2f"))
+    up = [name for m, name, v in moved if v == VERDICT[0] and m in BETTER_UP]
+    lead += (["By the rule, nothing on this page favours the halved p for the list, and nothing of the final pipeline changes: this is a side comparison."] if not up else
+             ["By the rule the halved p gives a better list for " + ", ".join(up) + " and for nothing else, and nothing of the final pipeline changes: this is a side comparison."])
     add("p", lead)
     add("blank", [""])
 
@@ -878,15 +1107,17 @@ def page(D):
                 "three output layers, two seeds each, judged on the fresh points.", N(T["settings"]["n"]), N(T["settings"]["n"]), N(T["settings"]["sd_x"], ".1f")),
               ["output layer and loss", "seed", "slope of the output's log-odds on the true log-odds", "cross-entropy of the output", "cross-entropy, log-odds halved", "cross-entropy of the true probability", "best factor"],
               rows, ["only the first pairing, the project's and the group's, doubles the log-odds (slope about two, best factor about one half): halved, its cross-entropy is that of the true probability, "
-                     "and the two other pairings are right as they are."])
+                     "and the two other pairings are right as they are."], "toy")
 
     toy_table()
-    table(["What Keras itself reports as the loss of the first pairing on the fresh points, beside two losses computed by hand from the same network, and how closely its two raw outputs mirror each other."],
-          ["seed", "Keras's own loss", "by hand: mean of the two raw outputs' own sigmoid cross-entropies", "by hand: cross-entropy of the output p", "correlation of the two raw outputs",
-           "largest size of their sum", "spread of their difference"],
-          [[N(s, "d"), N(toy[(s, "1")]["keras_loss"], ".4f", 5e-6), N(toy[(s, "1")]["two_sigmoid_ce"], ".4f"), N(toy[(s, "1")]["ce_output"], ".4f"), N(toy[(s, "1")]["mirror"]["corr"], "+.4f"),
-            N(toy[(s, "1")]["mirror"]["sum_max_abs"], ".4f"), N(toy[(s, "1")]["mirror"]["diff_sd"], ".4f")] for s in seeds],
-          ["Keras's loss is the mean of the two per-output sigmoid losses, not the cross-entropy of the output p, and the two raw outputs are mirror images: their sum stays near zero while their difference is wide."])
+    table(["What Keras itself reports as the loss on the fresh points, beside two losses computed by hand from the same network, and how closely the two raw outputs mirror each other: "
+           "the first pairing, and the same layer with the loss that matches it."],
+          ["output layer and loss", "seed", "Keras's own loss", "by hand: mean of the two raw outputs' own sigmoid cross-entropies", "by hand: cross-entropy of the output p", "correlation of the two raw outputs",
+           "largest size of their sum", "spread of their sum", "spread of their difference"],
+          [[T["heads"][h], N(s, "d"), N(toy[(s, h)]["keras_loss"], ".4f", 5e-6), N(toy[(s, h)]["two_sigmoid_ce"], ".4f"), N(toy[(s, h)]["ce_output"], ".4f"), N(toy[(s, h)]["mirror"]["corr"], "+.4f"),
+            N(toy[(s, h)]["mirror"]["sum_max_abs"], ".4f"), N(toy[(s, h)]["mirror"]["sum_sd"], ".4f"), N(toy[(s, h)]["mirror"]["diff_sd"], ".4f")] for h in ("1", "2") for s in seeds],
+          ["for the first pairing Keras's loss is the mean of the two per-output sigmoid losses, not the cross-entropy of the output p, and the two raw outputs are mirror images "
+           "(their sum stays near zero while their difference is wide); with the matching loss Keras's loss is the cross-entropy of p, and the two raw outputs do not mirror each other."], "mirror")
 
     # ------------------------------------------------------------------ 2 the real networks
     h2("2. How far off the real networks are")
@@ -897,7 +1128,7 @@ def page(D):
           ["held-out structure", "test points", "deposited internal waters", "random empty points", "share of waters", "nearest deposited water to an empty point (Å)"],
           [[p, N(pts[p]["points"]), N(pts[p]["waters"]), N(pts[p]["empty"]), N(pts[p]["share"], ".4f"), N(pts[p]["empty_to_water_min"], ".2f")] for p in CI_IDS] +
           [["all five", N(pts["all"]["points"]), N(pts["all"]["waters"]), N(pts["all"]["empty"]), N(pts["all"]["share"], ".4f"), "–"]],
-          P("about four test points in ten are waters (share {}) and every empty point is far from every water: this mix is much richer in waters, and easier, than the cavity grid.", N(pts["all"]["share"], ".2f")))
+          P("about four test points in ten are waters (share {}) and every empty point is far from every water: this mix is much richer in waters, and easier, than the cavity grid.", N(pts["all"]["share"], ".2f")), "points")
     para("Two more measures are used beside the cross-entropy. The Brier score is the mean squared distance between p and the label (one for water, zero for empty); lower is better. "
          "The calibration error sorts the points into ten equal bins of p, compares in each bin the mean p with the share of waters found there, and averages the gaps, weighted by the size of the bin; zero is perfect.")
     table(P("The {} networks of each run on their held-out test points: mean (lowest to highest) of each measure, with p as output and with its log-odds halved.", N(PR["1"]["n"])),
@@ -907,18 +1138,20 @@ def page(D):
             mlh(PR[k]["ece"]), mlh(PR[k]["ece_half"]), P("{} of {}", N(PR[k]["ce_better_halved"]), N(PR[k]["n"])), P("{} of {}", N(PR[k]["brier_better_halved"]), N(PR[k]["n"])),
             P("{} of {}", N(PR[k]["ece_better_halved"]), N(PR[k]["n"]))] for k in ("1", "2", "3")],
           P("{} of the {} networks have a best factor below one ({} to {}), so p is over-confident in all of them; halving lowers the cross-entropy of {} networks, "
-            "but only {} have a best factor of {} to {}, near the theory's one half.", N(A["t_below_one"]), N(A["n"]), NT(A["t"][1]), NT(A["t"][2]), N(A["ce_better_halved"]), N(A["t_near_half"]), N(T_LO, ".1f"), N(T_HI, ".1f")))
+            "but only {} have a best factor of {} to {}, near the theory's one half.", N(A["t_below_one"]), N(A["n"]), NT(A["t"][1]), NT(A["t"][2]), N(A["ce_better_halved"]), N(A["t_near_half"]), N(T_LO, ".1f"), N(T_HI, ".1f")),
+          "per_run")
     table(P("The {} networks of a run taken together ({} predictions per run): one cross-entropy, one best factor and one calibration error for all of them.", N(PR["1"]["n"]), N(PO["1"]["n"])),
           ["run", "predictions", "share of waters", "cross-entropy, as output", "cross-entropy, halved", "best factor", "calibration error, as output", "calibration error, halved"],
           [[f"run {k}", N(PO[k]["n"]), N(PO[k]["share"], ".4f"), N(PO[k]["ce"], ".4f"), N(PO[k]["ce_half"], ".4f"), NT(PO[k]["t"]), N(PO[k]["ece"], ".4f"), N(PO[k]["ece_half"], ".4f")] for k in ("1", "2", "3")],
-          P("one factor for all networks would be {} to {}: between one half (the theory) and one (the output as it is), and nearer one half.", NT(min(PO[k]["t"] for k in PO), ".2f"), NT(max(PO[k]["t"] for k in PO), ".2f")))
+          P("one factor for all networks would be {} to {}: between one half (the theory) and one (the output as it is), and nearer one half.", NT(min(PO[k]["t"] for k in PO), ".2f"), NT(max(PO[k]["t"] for k in PO), ".2f")),
+          "pooled")
     ro, rh = D["reliability"]["as output"], D["reliability"]["halved"]
     table(P("Run 1, its {} networks taken together: the predictions sorted into ten bins of p, with the mean p and the share of waters in each bin, as output and halved.", N(PR["1"]["n"])),
           ["bin of p", "as output: predictions", "mean p", "share of waters", "halved: predictions", "mean p", "share of waters"],
           [[f"{k / BINS:.1f} to {(k + 1) / BINS:.1f}", N(ro[k]["n"]), N(ro[k]["mean_p"], ".4f"), N(ro[k]["share"], ".4f"), N(rh[k]["n"]), N(rh[k]["mean_p"], ".4f"), N(rh[k]["share"], ".4f")] for k in range(BINS)],
           P("as output, the top bin says {} and {} of its points are waters; halved, the top bin says {} and {} are waters, but the lowest bin says {} where {} are waters: "
             "halving mends the confident end and goes too far at the other.", N(ro[-1]["mean_p"], ".3f"), N(ro[-1]["share"], ".3f"), N(rh[-1]["mean_p"], ".3f"), N(rh[-1]["share"], ".3f"),
-            N(rh[0]["mean_p"], ".3f"), N(rh[0]["share"], ".3f")))
+            N(rh[0]["mean_p"], ".3f"), N(rh[0]["share"], ".3f")), "reliability")
     ER = D["ensembles_per_run"]
     table(["The pipeline does not use one network but the average of five; here that average is judged on the same test points, per held-out structure, in three versions: mean (lowest to highest) over the five structures."],
           ["run", "version of the five-network average", "cross-entropy", "Brier score", "calibration error", "best factor"],
@@ -926,23 +1159,43 @@ def page(D):
           P("averaging five networks already removes part of the over-confidence (mean best factor {} to {} over the three runs, against {} to {} for single networks), "
             "and the two halved versions have a mean best factor of {} to {}: halving the average goes too far.",
             NT(min(ER[k][ENS[0]]["t"][0] for k in ER), ".2f"), NT(max(ER[k][ENS[0]]["t"][0] for k in ER), ".2f"), NT(min(PR[k]["t"][0] for k in PR), ".2f"), NT(max(PR[k]["t"][0] for k in PR), ".2f"),
-            NT(min(ER[k][v]["t"][0] for k in ER for v in ENS[1:]), ".2f"), NT(max(ER[k][v]["t"][0] for k in ER for v in ENS[1:]), ".2f")))
+            NT(min(ER[k][v]["t"][0] for k in ER for v in ENS[1:]), ".2f"), NT(max(ER[k][v]["t"][0] for k in ER for v in ENS[1:]), ".2f")), "ens")
+    four = lambda g: [N(g["ce"], ".4f"), N(g["ce_half"], ".4f"), N(g["ce_best"], ".4f"), N(100.0 * g["share"], ".1f")]  # noqa: E731
+    table(["How much of the possible gain halving reaches: the cross-entropy as output, halved and at the best factor, and the share of the gain reached by halving, "
+           "(as output − halved) divided by (as output − at the best factor), for the networks of a run taken together (§pooled§) and for the five-network average the pipeline uses "
+           "(§ens§: the means over the five structures, each with its own best factor; halved is the mean of the five halved p)."],
+          ["run", "single networks together: as output", "halved", "at the best factor", "share of the gain reached by halving (%)", "five-network average: as output", "halved", "at its best factor",
+           "share of the gain reached by halving (%)"],
+          [[f"run {k}"] + four(GN[k]["single"]) + four(GN[k]["average"]) for k in ("1", "2", "3")],
+          P("halving reaches {} to {} % of the possible gain for single networks and {} to {} % for the five-network average, where a share below zero means worse than the output as it is; "
+            "{} of the {} networks have a higher cross-entropy halved (§per_run§), and the calibration error of the five-network average is higher halved in {} of the {} runs (§ens§).",
+            pct(min(GN[k]["single"]["share"] for k in GN)), pct(max(GN[k]["single"]["share"] for k in GN)), pct(min(GN[k]["average"]["share"] for k in GN)), pct(max(GN[k]["average"]["share"] for k in GN)),
+            N(A["ce_worse_halved"]), N(A["n"]), N(ece_worse), N(len(GN))), "gain")
     MX, MP = D["mix"], D["mix_points"]
     sh = CO.SHELL
-    table(P("The {} networks of run 1 on other mixes of points of the same held-out structures: the mix the networks were trained on, in which {} of the {} empty points are near-misses ({} to {} Å from a water), and its two halves; "
-            "the first row is the test points of Table 3 again.", N(PR["1"]["n"]), N(sum(MP[p]["near_miss"] for p in CI_IDS)), N(sum(MP[p]["near_miss"] + MP[p]["random"] for p in CI_IDS)), N(sh[0], ".1f"), N(sh[1], ".1f")),
+    table(P("The {} networks of run 1 on other mixes of points of the same held-out structures: each structure's deposited waters with all its sampled empty points, of which {} of the {} are near-misses "
+            "({} to {} Å from a water), and that mix's two halves; the first row is the test points of §points§ again.",
+            N(PR["1"]["n"]), N(sum(MP[p]["near_miss"] for p in CI_IDS)), N(sum(MP[p]["near_miss"] + MP[p]["random"] for p in CI_IDS)), N(sh[0], ".1f"), N(sh[1], ".1f")),
           ["points judged", "predictions, all networks", "share of waters", "cross-entropy, as output", "cross-entropy, halved", "best factor", f"networks with a best factor of {T_LO} to {T_HI}", "best factor, all networks together"],
           [["test points: waters and random empty points", N(PO["1"]["n"]), N(PO["1"]["share"], ".4f"), mlh(PR["1"]["ce"]), mlh(PR["1"]["ce_half"]), mlh(PR["1"]["t"], ".4f", NT),
             P("{} of {}", N(PR["1"]["t_near_half"]), N(PR["1"]["n"])), NT(PO["1"]["t"])]] +
           [[name, N(MX[name]["pooled"]["n"]), N(MX[name]["pooled"]["share"], ".4f"), mlh(MX[name]["ce"]), mlh(MX[name]["ce_half"]), mlh(MX[name]["t"], ".4f", NT),
             P("{} of {}", N(MX[name]["t_near_half"]), N(MX[name]["networks"])), NT(MX[name]["pooled"]["t"])] for name in MIXES],
-          P("the best factor depends on the mix of points: taken together it is {} where the mix holds near-misses as in training, and {} to {} where every empty point is random.",
-            NT(MX[list(MIXES)[0]]["pooled"]["t"], ".2f"), NT(min(PO["1"]["t"], MX[list(MIXES)[1]]["pooled"]["t"]), ".2f"), NT(max(PO["1"]["t"], MX[list(MIXES)[1]]["pooled"]["t"]), ".2f")))
+          P("the best factor depends on the mix of points: taken together it is {} where the mix holds near-misses, as a training set does, and {} to {} where every empty point is random.",
+            NT(MX[list(MIXES)[0]]["pooled"]["t"], ".2f"), NT(min(PO["1"]["t"], MX[list(MIXES)[1]]["pooled"]["t"]), ".2f"), NT(max(PO["1"]["t"], MX[list(MIXES)[1]]["pooled"]["t"]), ".2f")), "mix")
+    ts, car = TS[TARGET], [100.0 * TS[p]["carried"] / TS[p]["waters"] for p in CI_IDS]
+    para("A training set holds more than the first of these mixes: beside the deposited waters and the sampled empty points of its four structures it holds waters carried over from the other training structures, "
+         "labelled water; with {} held out it has {} points (the number that each of the {} networks trained on it reports), of which {} are labelled water, {} deposited and {} carried, "
+         "where the mix files of the same four structures have {} points; over the five training sets {} to {} % of the waters are carried, and the share of waters ({} against {} in the mix files) "
+         "and the near-miss share of the empty points ({} against {}) are the same.",
+         TARGET, N(ts["points"]), N(ts["networks"]), N(ts["waters"]), N(ts["deposited"]), N(ts["carried"]), N(ts["mix_points"]), N(min(car), ".1f"), N(max(car), ".1f"),
+         N(ts["waters"] / ts["points"], ".4f"), N(ts["mix_waters"] / ts["mix_points"], ".4f"), N(ts["near_miss"] / ts["empty"], ".3f"), N(ts["mix_near_miss"] / ts["mix_empty"], ".3f"))
 
     # ------------------------------------------------------------------ 3 what p is not
     h2("3. What p is not")
     G, B, PL = D["grid"], D["bins"], D["pool"]
-    para("A p of these networks, as output or halved, is about the mix of points a network was trained on, where about four points in ten are waters. The cavity grid is another mix: "
+    para("A p of these networks, as output or halved, is about the points of a training set (deposited waters, carried waters and sampled empty points), of which about four in ten are labelled water. "
+         "The cavity grid is another mix: "
          "of its {} points, {} % lie within {} Å of a deposited water. So no version of p is the chance that a grid point is a water, and none is the chance that a water of the list is real.",
          N(G["all"]["points"]), pc(G["all"]["on_a_water"], G["all"]["points"]), r1)
     bo, bh = B["as output"], B["halved"]
@@ -954,7 +1207,7 @@ def page(D):
            for k in range(BINS)] + [["all", N(G["all"]["points"]), pc(G["all"]["on_a_water"], G["all"]["points"], ".2f"), pc(G["all"]["on_an_internal_water"], G["all"]["points"], ".2f"),
                                      N(G["all"]["points"]), pc(G["all"]["on_a_water"], G["all"]["points"], ".2f"), pc(G["all"]["on_an_internal_water"], G["all"]["points"], ".2f")]],
           P("in the top bin, where p is {} or more, {} % of the grid points lie within {} Å of a deposited water as output and {} % halved: "
-            "both versions order the grid points, and neither is the share of grid points that are waters.", N((BINS - 1) / BINS, ".1f"), cell(bo[-1], "on_a_water"), r1, cell(bh[-1], "on_a_water")))
+            "both versions order the grid points, and neither is the share of grid points that are waters.", N((BINS - 1) / BINS, ".1f"), cell(bo[-1], "on_a_water"), r1, cell(bh[-1], "on_a_water")), "grid")
     p1 = PL["1"]
     table(P("The grid points with a five-network p of {} or more, the only points the second stage sees: how many there are with p as output, halved and with the factor {}, "
             "and how many leave and enter against the output.", half, N(S["factor_0.65"], ".2f")),
@@ -962,7 +1215,8 @@ def page(D):
           [[f"{p}, run 1", N(p1[p]["as_output"]), N(p1[p]["halved"]), N(p1[p]["leave"]), N(p1[p]["enter"]), N(p1[p]["at_0.65"]), N(p1[p]["leave_0.65"]), N(p1[p]["enter_0.65"])] for p in CI_IDS + ["all"]] +
           [[f"all, run {k}", N(PL[k]["all"]["as_output"]), N(PL[k]["all"]["halved"]), N(PL[k]["all"]["leave"]), N(PL[k]["all"]["enter"]), "–", "–", "–"] for k in ("2", "3")],
           P("halving cannot move one network's p across {}, and the average of five moves little: of {} points in run 1, {} leave and {} enter, "
-            "so the second stage sees nearly the same points and a change of the list would have to come from the order.", half, N(p1["all"]["as_output"]), N(p1["all"]["leave"]), N(p1["all"]["enter"])))
+            "so the second stage sees nearly the same points; the list changes all the same, partly through the order q × p and partly because the second stage, fitted again on the changed p, "
+            "gives another q (§same§ and §near§).", half, N(p1["all"]["as_output"]), N(p1["all"]["leave"]), N(p1["all"]["enter"])), "pool")
 
     # ------------------------------------------------------------------ 4 would the list change
     h2("4. Would the list change")
@@ -974,7 +1228,7 @@ def page(D):
     table(["The changed score files against the stored ones: every array (five networks × grid points, for each structure and each nested fold) made again from the stored array and compared value for value."],
           ["changed score files", "made from", "factor on the log-odds", "arrays", "arrays equal to the stored array times the factor", "largest difference"],
           [[code(k), code(SF[k]["from"]), N(SF[k]["factor"], ".2f"), N(SF[k]["arrays"]), N(SF[k]["equal"]), N(SF[k]["largest_difference"], ".1f")] for k in SF],
-          ["the lists below differ from the final pipeline's by the factor on the log-odds and by nothing else."])
+          ["the lists below differ from the final pipeline's by the factor on the log-odds and by nothing else."], "files")
     ok_id = all(v for T_ in ID.values() for k, v in T_.items() if k != "placed")
     para("The unchanged copy gives the final list back: its four stored arrays (the placed points in order, their scores, the points with p of {} or more, q) are {} in all five structures ({} placed waters before the cut).",
          half, "equal to the final list's" if ok_id else "NOT equal to the final list's", N(sum(ID[p]["placed"] for p in CI_IDS)))
@@ -985,53 +1239,109 @@ def page(D):
     def yard_row(lab):
         return [lab] + [mfmt(m, V[m][lab]) for m, _, _ in ALL_MEASURES]
 
+    sep = N(S["MIN_SEP"], ".1f")
+    para("The measures, each in one line. Deposited internal waters found: waters of the structure's own deposited model that lie inside the protein and have a placed water within {} Å. "
+         "Map waters: peaks of the structure's own cryo-EM map with no deposited water within {} Å, that is, waters the map shows and the deposited model lacks. "
+         "New waters on a density peak: placed waters more than {} Å from every deposited water (new waters) that sit on a peak of that map which no deposited water explains. "
+         "Blind spot: the sites that Dowser's energy dislikes (lowest Dowser energy within {} Å above {} kcal/mol), where a list that uses the energy finds fewer waters. "
+         "Energy-alone water: a water of the list that Dowser's energy gives without any network; the share of placed waters within {} Å of one says how closely a list follows the energy. "
+         "Comparable in 9SMI: a new water of 7R44 whose surroundings can be fitted onto 9SMI, a better-resolved structure of the same enzyme that no training step has read, and that has room for a water there; "
+         "it is confirmed if 9SMI has a water within {} Å.", r1, sep, sep, r1, N(ES.POOR, ".0f"), r1, r1)
     mhead = [name + (" (%)" if unit == "points" else "") for _, name, unit in ALL_MEASURES]
     table(P("The four reference lists on the yardstick of the softened-energy page, and the 9SMI test: the final list's three runs, and run 1 with the second stage fitted with other seeds; "
             "the gap G of a measure is its highest minus its lowest value among the four, and every list holds {} waters.", N(S["placed"])),
           ["list"] + mhead, [yard_row(lab) for lab in REF_LABELS] + [["gap G"] + [mfmt(m, R[m]["G"]) for m, _, _ in ALL_MEASURES]],
-          ["G is how much a measure changes when the same pipeline is fitted again; a difference that is not above G says nothing."])
+          ["G is how much a measure changes when the same pipeline is fitted again; a difference that is not above G says nothing."], "refs")
     side = list(HALF_LABELS) + [L65]
     out_of = sum(not (min(V[m][lab] for lab in REF_LABELS) <= V[m][s] <= max(V[m][lab] for lab in REF_LABELS)) for m, _, _ in ALL_MEASURES for s in side)
     table(P("The lists made with a changed p on the same yardstick: log-odds halved (three runs), and multiplied by {} (run 1).", N(S["factor_0.65"], ".2f")),
           ["list"] + mhead, [yard_row(lab) for lab in side],
           P("{} of these {} values lie outside the range of the four reference lists of the table above; whether a measure moved is read from the paired differences below, not from this table.",
-            N(out_of), N(len(side) * len(ALL_MEASURES))))
+            N(out_of), N(len(side) * len(ALL_MEASURES))), "side")
     table(P("Paired differences d: the halved list of a run minus the final list of the same run (same networks, same refit seeds), their mean, the gap G, and the verdict by the rule fixed beforehand: "
             "a measure has moved only if the three d have one sign and the size of their mean is above G; the last column is the same difference for the list with the factor {}.", N(S["factor_0.65"], ".2f")),
           ["measure", "d, run 1", "d, run 2", "d, run 3", "mean d", "gap G", "one sign", "verdict", "factor 0.65 minus final list, run 1"],
           [[name + (" (% points)" if unit == "points" else "")] + [mfmt(m, x, True) for x in R[m]["d"]] + [N(R[m]["mean"], "+.2f"), mfmt(m, R[m]["G"]), "yes" if R[m]["one_sign"] else "no", R[m]["verdict"], mfmt(m, R[m]["d_0.65"], True)]
            for m, name, unit in ALL_MEASURES],
-          ["no measure moved: with the halved p the list is the same as the final list within the noise"] +
+          P("no measure moved by the rule; {} of the {} single differences are larger than their gap", N(len(big)), N(3 * len(ALL_MEASURES))) +
           ((["; the three differences share a sign for "] + glue([P("{} (mean {}, G {})", name, N(R[m]["mean"], "+.2f"), mfmt(m, R[m]["G"])) for m, name in signed], " and for ") +
             [", and there the size of the mean is not above G."]) if signed else ["."]) if not moved else
-          ["by the rule, "] + said + ["; every other measure is the same within the noise"] +
-          (["; for " + ", ".join(name for m, name, v in moved if v == VERDICT[0] and m in BETTER_UP) + ", and for nothing else, the halved p gives a better list."] if any(v == VERDICT[0] and m in BETTER_UP for m, _, v in moved) else ["."]))
+          ["by the rule, "] + said + P("; no other measure moved, and {} of the {} single differences are larger than their gap", N(len(big)), N(3 * len(ALL_MEASURES))) +
+          (["; for " + ", ".join(up) + ", and for nothing else, the halved p gives a better list."] if up else ["."]), "paired")
     NS = D["ninesmi"]
     table(P("The 9SMI test of 7R44's new waters, list by list: the new waters (more than {} Å from every deposited water of 7R44), how many of them can be compared in 9SMI, and how many have a water of 9SMI within {} Å; "
             "the first row is the published list of 7R44, as a tie to the 9SMI page, and the other lists are cut to {} waters.", N(S["MIN_SEP"], ".1f"), r1, N(S["N_REF"][TARGET])),
           ["list", "placed in 7R44", "new waters", "comparable in 9SMI", "confirmed", "confirmed, % of comparable"],
           [[lab, N(NS[lab]["placed"]), N(NS[lab]["new"]), N(NS[lab]["comparable"]), N(NS[lab]["on"]), N(NS[lab]["share"], ".2f")] for lab in ["published list"] + list(REF_LABELS) + side],
-          P("the first row is the stored result of the 9SMI page ({} of {}), so the rows below are counted the same way.", N(NS["published list"]["on"]), N(NS["published list"]["comparable"])))
+          P("the first row is the stored result of the 9SMI page ({} of {}), so the rows below are counted the same way.", N(NS["published list"]["on"]), N(NS["published list"]["comparable"])), "smi")
+    cut0, pub0, off = NS[REF_LABELS[0]], NS["published list"], NM["cut_off"]
+    para("On this page a list is always the list cut to the yardstick's number of waters ({} in all, {} in {}), and that holds for the final list too; the published list of {} is not cut and holds {} waters. "
+         "That is why 9SMI confirms {} % of the comparable new waters of the cut final list and {} % of the published one: the {} waters that the cut leaves out, the last placed, "
+         "hold {} confirmed among {} comparable new waters.",
+         N(S["placed"]), N(S["N_REF"][TARGET]), TARGET, TARGET, N(pub0["placed"]), N(cut0["share"], ".2f"), N(pub0["share"], ".2f"), N(off["placed"]), N(off["on"]), N(off["comparable"]))
+    para("The 9SMI measure differs from the six yardstick measures in one respect: its four reference values and its gap G were not numbers fixed beforehand. "
+         "The committed block says they come from the script, counted the same way (section 5). The next two tables were counted after the lists had been seen; they show how narrowly its verdict holds.")
+
+    def nrow(label, r, whole=False):
+        f = ",d" if whole else ".2f"
+        return [label] + [N(x, "+" + f) for x in r["d"]] + [N(r["mean"], "+.2f"), N(r["G"], f), r["verdict"]]
+
+    ow = {(r["list"], r["with"] - r["confirmed"]): r for r in NM["one_water"]}
+    rows9 = [nrow(P("as committed: confirmed, % of the comparable new waters; lists cut to {} waters", N(S["N_REF"][TARGET])), NM["rows"]["committed"])]
+    rows9 += [nrow(P("as committed, with one confirmed water {} in the list '{}' ({} for {})", "fewer" if step < 0 else "more", lab, N(ow[(lab, step)]["with"]), N(ow[(lab, step)]["confirmed"])), ow[(lab, step)])
+              for lab, step in ONE_WATER]
+    rows9 += [nrow("confirmed, % of all new waters", NM["rows"]["of_new"]), nrow("number of confirmed waters", NM["rows"]["confirmed"], True),
+              nrow("as committed, with the gap taken from the three final runs alone", NM["rows"]["gap_of_three_runs"])]
+    rows9 += [nrow(P("as committed, the lists cut to {} waters", N(int(n))), NM["cuts"][n]) for n in NM["cuts"]]
+    others = [ow[x] for x in ONE_WATER] + [NM["rows"][k] for k in ("of_new", "confirmed", "gap_of_three_runs")] + [NM["cuts"][n] for n in NM["cuts"]]
+    says = [sum(r["verdict"] == v for r in others) for v in VERDICT]
+    table(["Counted after the lists were seen; not part of the rule: the 9SMI result of §paired§ in other ways of counting, each row with its three differences d (halved list minus final list of the same run), "
+           "their mean, the gap G among the reference lists and what the same rule would say; the first row is the committed one."],
+          ["way of counting", "d, run 1", "d, run 2", "d, run 3", "mean d", "gap G", "what the same rule would say"], rows9,
+          (P("by the committed rule the share did not move, by {} of a point (mean {} against a gap of {})", N(NM["margin"], ".2f"), N(r9["mean"], "+.2f"), N(r9["G"], ".2f")) if r9["verdict"] == VERDICT[2] else
+           P("by the committed rule the share {} (mean {} against a gap of {})", r9["verdict"], N(r9["mean"], "+.2f"), N(r9["G"], ".2f"))) +
+          P("; of the {} other rows, {} say {}, {} say {} and {} say {}; one percentage point is {} to {} confirmed waters, and one confirmed water fewer or more in one of the {} lists turns the verdict "
+            "in {} of the {} possible cases.", N(len(others)), N(says[1]), VERDICT[1], N(says[2]), VERDICT[2], N(says[0]), VERDICT[0], N(NM["waters_per_point"][0], ".1f"), N(NM["waters_per_point"][1], ".1f"),
+            N(len(NM["lists"])), N(NM["one_water_turn"]), N(len(NM["one_water"]))), "smi_more")
+    ON = NM["only"]
+    four9 = lambda c: [N(c["new"]), N(c["comparable"]), N(c["on"]), N(c["share"], ".1f")]  # noqa: E731
+    lower = lambda key: N(sum(ON[k][key]["halved"]["share"] < ON[k][key]["final"]["share"] for k in ON))  # noqa: E731
+    comp = [ON[k][key][w]["comparable"] for k in ON for key in ONLY for w in ("halved", "final")]
+    table(P("Also counted after the lists were seen; not part of the rule: per run, the new waters of 7R44 that only the halved list has and those that only the final list has, by two definitions of 'only' "
+            "(A: not the identical grid point of any water of the other list; B: no water of the other list within {} Å), with how many of them are comparable in 9SMI and confirmed there, both lists cut to {} waters.",
+            r1, N(S["N_REF"][TARGET])),
+          ["run", "definition", "only in the halved list: new waters", "comparable in 9SMI", "confirmed", "confirmed, % of comparable", "only in the final list: new waters", "comparable in 9SMI", "confirmed",
+           "confirmed, % of comparable", "halved minus final (% points)"],
+          [[f"run {k}", name] + four9(ON[k][key]["halved"]) + four9(ON[k][key]["final"]) + [N(ON[k][key]["halved"]["share"] - ON[k][key]["final"]["share"], "+.1f")] for k in ON for key, name in zip(ONLY, ("A", "B"))],
+          P("9SMI confirms a smaller share of the waters that only the halved list has than of those that only the final list has in {} of the {} runs by definition A and in {} of the {} by definition B; "
+            "these are {} to {} comparable waters a side, and no gap exists for this count, so the rule cannot be applied to it.", lower(ONLY[0]), N(len(ON)), lower(ONLY[1]), N(len(ON)), N(min(comp)), N(max(comp))),
+          "smi_only")
     names = [pair_name(la, lb) for la, _, lb, _ in PAIRS]
     refs = names[5:]
-    ident = lambda nm, p: P("{} ({} %)", N(OV[nm][p]["identical"]), pc(OV[nm][p]["identical"], OV[nm][p]["placed"]))  # noqa: E731
-    near = lambda nm, p: P("{} ({} %)", N(OV[nm][p]["within"]), pc(OV[nm][p]["within"], OV[nm][p]["placed"]))  # noqa: E731
-    rng = lambda key, nms: (N(min(100.0 * OV[x]["all"][key] / OV[x]["all"]["placed"] for x in nms), ".1f"), N(max(100.0 * OV[x]["all"][key] / OV[x]["all"]["placed"] for x in nms), ".1f"))  # noqa: E731
+    OA, shown = {**OV, **OO}, names[:3] + list(OO) + names[3:]   # the three rows of the final second stage with only the order changed stand below the halved lists
+    ident = lambda nm, p: P("{} ({} %)", N(OA[nm][p]["identical"]), pc(OA[nm][p]["identical"], OA[nm][p]["placed"]))  # noqa: E731
+    near = lambda nm, p: P("{} ({} %)", N(OA[nm][p]["within"]), pc(OA[nm][p]["within"], OA[nm][p]["placed"]))  # noqa: E731
+    rng = lambda key, nms: (N(min(100.0 * OA[x]["all"][key] / OA[x]["all"]["placed"] for x in nms), ".1f"), N(max(100.0 * OA[x]["all"][key] / OA[x]["all"]["placed"] for x in nms), ".1f"))  # noqa: E731
     table(["How much of a list is the same waters, counted as identical grid points: the waters of the first list that are the identical grid point of the second list, per structure and in all; "
-           "the upper rows hold the lists made with a changed p against the final list of their run, the lower rows pairs of reference lists."],
-          ["first list against second list"] + CI_IDS + ["all"], [[nm] + [ident(nm, p) for p in CI_IDS + ["all"]] for nm in names],
-          P("a halved list shares {} to {} % of its grid points with the final list of its run; fitting the second stage again with other seeds leaves {} %, and training everything again leaves {} to {} %.",
-            *rng("identical", names[:3]), pc(OV[refs[0]]["all"]["identical"], OV[refs[0]]["all"]["placed"]), *rng("identical", refs[1:])))
+           "the first three rows hold the halved lists against the final list of their run, the next three the final second stage (the final list's own pool and q) with only the halved p in the order q × p, "
+           "then the two other lists made with a changed p, and the last four rows pairs of reference lists."],
+          ["first list against second list"] + CI_IDS + ["all"], [[nm] + [ident(nm, p) for p in CI_IDS + ["all"]] for nm in shown],
+          P("a halved list shares {} to {} % of its grid points with the final list of its run, and the final second stage with only the halved p in the order {} to {} %, "
+            "so part of the change comes from the order and part from the second stage fitted again on the changed p; fitting the second stage again with other seeds leaves {} %, "
+            "and training everything again leaves {} to {} %.",
+            *rng("identical", names[:3]), *rng("identical", list(OO)), pc(OV[refs[0]]["all"]["identical"], OV[refs[0]]["all"]["placed"]), *rng("identical", refs[1:])), "same")
     table(P("How much of a list is the same waters, counted as waters close by: the waters of the first list that have a water of the second list within {} Å (that distance included), for the same pairs.", r1),
-          ["first list against second list"] + CI_IDS + ["all"], [[nm] + [near(nm, p) for p in CI_IDS + ["all"]] for nm in names],
-          P("{} to {} % of a halved list's waters have a water of the final list of its run within {} Å; with other refit seeds it is {} %, and between two full runs {} to {} %.",
-            *rng("within", names[:3]), r1, pc(OV[refs[0]]["all"]["within"], OV[refs[0]]["all"]["placed"]), *rng("within", refs[1:])))
+          ["first list against second list"] + CI_IDS + ["all"], [[nm] + [near(nm, p) for p in CI_IDS + ["all"]] for nm in shown],
+          P("{} to {} % of a halved list's waters have a water of the final list of its run within {} Å, and {} to {} % with only the order changed; with other refit seeds it is {} %, "
+            "and between two full runs {} to {} %.",
+            *rng("within", names[:3]), r1, *rng("within", list(OO)), pc(OV[refs[0]]["all"]["within"], OV[refs[0]]["all"]["placed"]), *rng("within", refs[1:])), "near")
 
     # ------------------------------------------------------------------ 5 expectations
     h2("5. The expectations, and how they came out")
     Q, EX = D["quotes"], D["expectations"]
     F = f_items(Q)
-    para("The rule and the expectations were written down and committed (commit {}) before any second stage had been fitted on changed scores. They are quoted here word for word.", code(D["commit"]))
+    para("The rule and the expectations were written down and committed (commit {}) before any second stage had been fitted on changed scores. "
+         "The eight items of the committed block are quoted here in full, word for word.", code(D["commit"]))
     for q in QUOTES:
         add("q", ["> " + Q[q]])
         add("blank", [">"] if q != QUOTES[-1] else [""])
@@ -1041,6 +1351,9 @@ def page(D):
 
     word = lambda ok: HELD[0] if ok else HELD[1]  # noqa: E731
     f7 = glue([P("{}: {} % identical, {} % within {} Å", r["list"], pc(r["identical"], r["placed"]), pc(r["within"], r["placed"]), r1) for r in EX["F7"]["lists"]], "; ")
+    out7 = EX["F7"]["cells_outside"]
+    f7 += P("; the sentence is judged on the totals of the five structures; taken one structure and one run at a time, {} of the {} cells " + ("lies" if len(out7) == 1 else "lie") + " outside its bounds", N(len(out7)), N(EX["F7"]["cells"]))
+    f7 += ([" ("] + glue([P("{}, {}: {} % identical, {} % within {} Å", c["pid"], c["list"], pc(c["identical"], c["placed"]), pc(c["within"], c["placed"]), r1) for c in out7], "; ") + [")"]) if out7 else []
     f8 = EX["F8"]
     rows = [["F1", F["items"][0] + ": does not move", came("found"), word(EX["F1"]["held"])],
             ["F2", F["items"][1] + ": does not move", came("map_found"), word(EX["F2"]["held"])],
@@ -1053,20 +1366,21 @@ def page(D):
             ["F8", F["F8"], P("identical grid points: {} for the factor 0.65, {} halved; size of d smaller or equal in {} of {} measures", N(f8["identical_0.65"]), N(f8["identical_halved"]),
                               N(len(f8["smaller_or_equal"])), N(len(MEASURES))), word(f8["held"])]]
     n_held = sum(r[3] == HELD[0] for r in rows)
-    table(["Each expectation beside what came out; the quoted sentence names F1 to F6 together for seven measures, so they are read here in the order of its list, the two blind-spot counts together as F4, "
-           "and the forecast of a size as a row of its own."],
-          ["expectation", "what was expected (quoted)", "what came out", "held or did not hold"], rows,
-          P("{} of the {} rows held", N(n_held), N(len(rows))) + (["; did not hold: " + ", ".join(r[0] for r in rows if r[3] == HELD[1]) + "."] if n_held < len(rows) else ["."]))
+    table(["Each expectation beside what came out; the quoted item names F1 to F6 together for seven measures, so they are read here in the order of its list, the two blind-spot counts together as F4, "
+           "and the forecast of a size as a row of its own; the second column holds short forms cut from the quoted items, not the items themselves."],
+          ["expectation", "what was expected (short form of the quoted item)", "what came out", "held or did not hold"], rows,
+          P("{} of the {} rows held", N(n_held), N(len(rows))) + (["; did not hold: " + ", ".join(r[0] for r in rows if r[3] == HELD[1]) + "."] if n_held < len(rows) else ["."]), "expect")
     PI = D["pilot"]
     known = [[k if not isinstance(v, dict) else f"{k}, run {kk}", (NT(vv) if isinstance(vv, float) else N(vv)), (NT(hh) if isinstance(hh, float) else N(hh)), "yes" if vv == hh else "NO"]
              for k, v in PI["pilot"].items() for kk, vv, hh in ([(kk, v[kk], PI["here"][k][kk]) for kk in v] if isinstance(v, dict) else [("", v, PI["here"][k])])]
     fm = D["fixed_reference_met"]
     four = lambda m, v, g: P("{} / {} / {} / {}; G {}", *[mfmt(m, x) for x in v], mfmt(m, g))  # noqa: E731
-    table(["Values that were known before the lists existed, counted again by this script: the pilot's values, and the four reference values and the gap G of each yardstick measure as the quoted block has them "
-           "(runs 1, 2 and 3, then run 1 with other refit seeds)."],
+    CR = D["committed_reference"]
+    table(["Values that were known before the lists existed, counted again by this script: the pilot's values, and the four reference values and the gap G of each yardstick measure, read from the committed text "
+           "of the quoted item on the reference lists (runs 1, 2 and 3, then run 1 with other refit seeds)."],
           ["value", "known before", "this script", "the same"],
-          known + [[name + (" (%)" if unit == "points" else ""), four(m, FIXED["reference"][m], FIXED["G"][m]), four(m, [V[m][lab] for lab in REF_LABELS], R[m]["G"]), "yes" if fm[m] else "NO"] for m, name, unit in MEASURES],
-          ["every value known beforehand comes out again."] if PI["reproduced"] and all(fm.values()) else ["NOT every value known beforehand comes out again: see the rows marked NO."])
+          known + [[name + (" (%)" if unit == "points" else ""), four(m, CR["reference"][m], CR["G"][m]), four(m, [V[m][lab] for lab in REF_LABELS], R[m]["G"]), "yes" if fm[m] else "NO"] for m, name, unit in MEASURES],
+          ["every value known beforehand comes out again."] if PI["reproduced"] and all(fm.values()) else ["NOT every value known beforehand comes out again: see the rows marked NO."], "known")
 
     # ------------------------------------------------------------------ 6 note for the group
     h2("6. A note for the group")
@@ -1077,11 +1391,17 @@ def page(D):
          "The reported p is the softmax of the two, and its log-odds are their difference: twice what was fitted. "
          "The network's ranking of points is not affected, and neither is a cut-off of {}; what is affected is the size of p: {} as output is {} after halving the log-odds, {} is {}.",
          half, N(0.9, ".1f"), N(sg(logit(0.9) / 2), ".2f"), N(0.8, ".1f"), N(sg(logit(0.8) / 2), ".3f"))
-    toy_table()
+    para("The made-up data of §toy§ show it: of the three pairings only this one doubles the log-odds, and §mirror§ shows its two raw outputs as mirror images.")
+    vr, sm = GR["versions"][0], GR["stored_model"]
+    para("Which versions are which. This page tested Keras {}, the version installed here: the lines below are its lines, and the made-up data were trained with it. "
+         "Your repository asks for {} ({}, line {}{}), {} The source of Keras 2 was not read here" + ("; that the stored model was trained under the same pairing is shown below by its last layer, not by code." if sm else "."),
+         code(T["keras"]), code(vr["text"]), code(vr["file"]), N(vr["first"], "d"), "" if not GR["dowsernn_read"] or (vr["found_at"] and vr["first"] in vr["found_at"]) else ", NOT at this line in this run",
+         P("and the model stored with the pipeline was saved by Keras {} (read from the file's attributes).", code(sm["keras_version"])) if sm else
+         ["and the model stored with the pipeline was not read in this run, because the pipeline's folder was not given."])
     kl = T["keras_lines"]
     table(P("The lines of the installed Keras (version {}, backend {}) that do this, found by searching the installed package.", code(T["keras"]), code(T["backend"])),
           ["file", "line", "function", "code", "what it does"], [[code(r["file"]), N(r["line"], "d"), code(r["function"]), code(r["text"]), r["what"]] for r in kl],
-          ["the softmax keeps its raw input, and binary cross-entropy uses that raw input, one sigmoid per output, in place of p."])
+          ["the softmax keeps its raw input, and binary cross-entropy uses that raw input, one sigmoid per output, in place of p."], "keras")
     lines_of = lambda r: [N(r["first"], "d")] + (["-", N(r["last"], "d")] if r["last"] != r["first"] else [])  # noqa: E731
     seen = lambda r, was_read: ("not read again in this run" if not was_read else "yes" if r["found_at"] and r["first"] in r["found_at"] else "NOT at this line")  # noqa: E731
     own = GR["own"]
@@ -1091,27 +1411,47 @@ def page(D):
           [[code("scripts/train.py") + " (this project)", N(own["softmax"]["line"], "d"), code(own["softmax"]["text"]), "the output layer", "yes"],
            [code("scripts/train.py") + " (this project)", N(own["loss"]["line"], "d"), code(own["loss"]["text"]), "the loss", "yes"]],
           ["the pairing is the same in both scripts, so the doubled log-odds shown on made-up data are to be expected of networks trained by either; "
-           "the factors measured on this page are those of this project's networks."])
+           "the factors measured on this page are those of this project's networks."], "pairing")
+    if sm:
+        rows_m = [[P("hidden unit {}", N(k + 1, "d")), N(w[0], "+.4f"), N(w[1], "+.4f"), N(w[0] + w[1], "+.8f")] for k, w in enumerate(sm["kernel"])]
+        rows_m += [["bias", N(sm["bias"][0], "+.4f"), N(sm["bias"][1], "+.4f"), N(sm["bias_sum"], "+.8f")]]
+        table(P("The last layer of the model stored with the pipeline ({}, saved by Keras {}; layers {}; loss {} in its training configuration), read with h5py as data and not run: "
+                "the weights from each hidden unit to the two raw outputs, the two biases, and the sum of each pair.",
+                code(sm["file"]), code(sm["keras_version"]), ", ".join(f"{x['class']} {x['units']} {x['activation']}" for x in sm["layers"]), code(str(sm["loss"]))),
+              ["into the last layer from", "to the first raw output (water)", "to the second raw output", "sum of the two"], rows_m,
+              P("the two columns are mirror images: no pair of weights sums to more than {} beside weights of up to {}, and the biases are {} and {}; a loss with one sigmoid per raw output drives "
+                "a last layer to this and the matching loss does not (§mirror§), so this is evidence that the stored model was trained under the same pairing, not a measurement of its p.",
+                N(sm["sum_max_abs"], ".8f"), N(sm["weight_max_abs"], ".2f"), N(sm["bias"][0], "+.4f"), N(sm["bias"][1], "+.4f")), "model")
+    else:
+        para("The last layer of the model stored with the pipeline was not read in this run, because the pipeline's folder was not given; with it, the page shows that layer here.")
     place = lambda repo, r, was_read: [repo, code(r["file"]), lines_of(r), code(r["text"]), r["effect"], seen(r, was_read)]  # noqa: E731
+    picked = [r for r in GR["dowserpy"] if r["effect"] == PICKED]
     table(["Every place found in your training repository (dowsernn) and in the pipeline's scripts (DowserPy) where the size of p matters, and what halving the log-odds does there."],
           ["repository", "file", "line", "code", "effect of halving the log-odds", "found at this line in this run"],
           [place("dowsernn", r, GR["dowsernn_read"]) for r in GR["dowsernn"]] + [place("DowserPy", r, GR["dowserpy_read"]) for r in GR["dowserpy"]],
-          P("counts made with a cut-off of {} on one network stay as they are; the cut-offs of {} and {}, and every sum or mean of p, depend on the doubled log-odds", half, N(0.9, ".1f"), N(0.8, ".1f")) +
-          (["."] if GR["dowserpy_read"] else ["; the pipeline's rows are printed as stored, because its folder was not given to this run."]))
-    table(["Places where p is stored or drawn as it is, with no cut-off and no sum; they were found while the table above was verified and are none of its three kinds."],
+          P("counts made with a cut-off of {} on one network stay as they are; the cut-offs of {} and {}, and every sum, mean or other function of p, depend on the doubled log-odds; "
+            "and where the pruning keeps the set of waters with the highest sum of p ({}, lines ", half, N(0.9, ".1f"), N(0.8, ".1f"), code(picked[0]["file"].split("/")[-1])) +
+          glue([lines_of(r) for r in picked], " and ") + ["), the waters that are kept can change"] +
+          (["."] if GR["dowserpy_read"] else ["; the pipeline's rows are printed as stored, because its folder was not given to this run."]), "places")
+    table(["Places where p is stored or drawn as it is, with no cut-off, no sum and no other function of it."],
           ["repository", "file", "line", "code", "found at this line in this run"],
           [["dowsernn" if r["repo"] == "dowsernn" else "DowserPy", code(r["file"]), lines_of(r), code(r["text"]), seen(r, GR["dowsernn_read"] if r["repo"] == "dowsernn" else GR["dowserpy_read"])] for r in GR["shown"]],
-          ["a reader of these files and plots sees a p whose log-odds are doubled."])
+          ["a reader of these files and plots sees a p whose log-odds are doubled."], "shown")
     para("Two one-line ways to get an output that is not doubled in new training: keep the softmax layer of two outputs and use {}; or use one output, {}, with {}. "
-         "On the made-up data above both give a slope of one and a best factor of one.", code('loss="categorical_crossentropy"'), code('Dense(1, activation="sigmoid")'), code('loss="binary_crossentropy"'))
+         "On the made-up data of §toy§ both give a slope of one and a best factor of one.", code('loss="categorical_crossentropy"'), code('Dense(1, activation="sigmoid")'), code('loss="binary_crossentropy"'))
+    h2s = lambda *ps: sum(sg(logit(x) / 2) for x in ps)  # noqa: E731  the sum of p of a set of waters after halving the log-odds
+    assert 0.99 + 0.6 < 0.9 + 0.8 and h2s(0.99, 0.6) > h2s(0.9, 0.8)   # the example below: the pair with the lower sum of p has the higher sum after halving
     para("For networks that are already trained, halving the log-odds is the theory's answer. It is the answer on made-up data. It is not exactly the answer on the real networks: "
          "on the held-out test points their best factor is {} to {}, and it depends on the mix of points. "
-         "This page does not say that the group's results are wrong: a cut-off of {} on one network gives the same waters before and after, because halving the log-odds does not change their sign.",
-         NT(A["t"][1], ".2f"), NT(A["t"][2], ".2f"), half)
+         "This page does not say that the group's results are wrong. A count made with a cut-off of {} on one network's p is the same before and after, because halving the log-odds does not change their sign. "
+         "The waters that the pipeline's pruning keeps can differ, though: among clashing waters it keeps the set with the highest sum of p, and halving can change which set that is. "
+         "Two waters of p {} and {} sum to {}, less than two of {} and {} ({}); after halving they sum to {}, more than the other two ({}). "
+         "This page did not run the pipeline and does not know how often that happens.",
+         NT(A["t"][1], ".2f"), NT(A["t"][2], ".2f"), half, N(0.99, ".2f"), N(0.6, ".1f"), N(0.99 + 0.6, ".2f"), N(0.9, ".1f"), N(0.8, ".1f"), N(0.9 + 0.8, ".2f"), N(h2s(0.99, 0.6), ".2f"), N(h2s(0.9, 0.8), ".2f"))
 
     # ------------------------------------------------------------------ 7 limits, 8 the check
     h2("7. Limits")
-    for s in LIMITS:
+    for s in LIMITS[:-1] + ((LIMITS[-1],) if sm else (NO_MODEL,)):
         add("static", ["- " + s])
     add("blank", [""])
     h2("8. What the check covers")
@@ -1120,27 +1460,33 @@ def page(D):
     for k, s in enumerate(COVERS):
         add("static", [f"{k + 1}. {s}"])
     add("blank", [""])
-    add("static", ["Broken copies. With `--tamper` the check makes each of these and has to fail on each:"])
+    add("static", [f"Broken copies. With `--tamper` the check makes each of these {len(BROKEN)} and has to fail on each; they are listed by what they break, with the number in each group:"])
     add("blank", [""])
-    for s in BROKEN:
-        add("static", ["- " + s])
+    for group, names_ in BROKEN_GROUPS:
+        add("static", [f"- {group} ({len(names_)}): " + "; ".join(names_) + "."])
     add("blank", [""])
     add("static", ["Not covered:"])
     add("blank", [""])
     for s in NOT_COVERED:
         add("static", ["- " + s])
-    return L
+    add("blank", [""])
+    add("static", [REVIEW])
+    ref = lambda m: f"Table {tn[m.group(1)]}" if m.group(1) in tn else "a table that this run could not make"  # noqa: E731  the references to tables, written §key§ above, become 'Table N'
+    return [(kind, [re.sub(r"§(\w+)§", ref, x) if isinstance(x, str) else x for x in parts]) for kind, parts in L]
 
 
 COUNTS = ("found", "map_found", "new_density", "deposited_poor_found", "map_poor_found")   # measures that are numbers of waters; the two others are per cent
-LIMITS = ("One factor for a whole network is a simple correction: it cannot mend a p that is wrong in one way where p is small and in another where p is large (Table 6 shows such a case).",
-          "The best factor depends on the mix of points (Table 8). No mix of labelled points stands for the cavity grid, so no factor found here is the right one for the grid.",
+LIMITS = ("One factor for a whole network is a simple correction: it cannot mend a p that is wrong in one way where p is small and in another where p is large (§reliability§ shows such a case).",
+          "The best factor depends on the mix of points (§mix§). No mix of labelled points stands for the cavity grid, so no factor found here is the right one for the grid.",
           "The factor 0.65 was fitted on the held-out test points' own labels. Its list is a sensitivity row, not a forecast: it shows whether the result depends on the factor.",
-          "Deposited models are incomplete, so points labelled empty can be real waters. Every cross-entropy here is against the deposited labels, and the shares of Table 9 count deposited waters only.",
+          "Deposited models are incomplete, so points labelled empty can be real waters. Every cross-entropy here is against the deposited labels, and the shares of §grid§ count deposited waters only.",
           "The second stage was fitted again on the changed scores with the same refit seeds. Nothing was trained again: no network was trained with a loss that matches its output layer, "
           "so this page does not say what such networks would give.",
           "Three runs. Three differences of pure noise share a sign one time in four, which is why the rule also asks for a mean above the gap G; G itself comes from four lists only.",
-          "The 9SMI test covers one structure, 7R44, and its share is counted on lists cut to the yardstick's number of waters, not on the published list.")
+          "The 9SMI test covers one structure, 7R44, and its share is counted on lists cut to the yardstick's number of waters, not on the published list. Its verdict holds by a hundredth of a point: "
+          "it turns with one confirmed water in one list and with other ways of counting (§smi_more§). Those other ways were chosen after the lists had been seen, so they are a description, not a test.",
+          "The stored model's last layer (§model§) shows the pairing under which that model was trained. Its p was not measured here: no factor of this page is a factor of the group's model.")
+NO_MODEL = "The model stored with the pipeline was not read in this run (its folder was not given), so this page shows nothing about it; no factor of this page is a factor of the group's model."
 CHECK_INTRO = ("`python scripts/calibration.py check` counts the page again from the inputs with code of its own and compares three things: its own numbers with `calibration.json`; "
                "every line of this page with the same line laid out from its own numbers (each number has to be the check's number at the printed rounding; words, labels and quoted code have to be the same text); "
                "and the page with the page that `calibration.json` gives, character for character. Its numbered lines:")
@@ -1150,38 +1496,83 @@ def render(J):
     return "\n".join("".join(show(x) for x in parts) for _, parts in page(J)) + "\n"
 
 
+def toy_mirror(T):
+    """made-up data, the two raw outputs of the last layer: what does not fit 'mirror images under the first pairing, not under the matching loss' ([] = all fits)"""
+    by, bad = {(r["seed"], r["head"]): r for r in T["rows"]}, []
+    for seed in T["settings"]["seeds"]:
+        one, two = by[(seed, "1")], by[(seed, "2")]
+        bad += [] if one["mirror"]["corr"] < -0.999 and one["mirror"]["sum_max_abs"] < one["mirror"]["diff_sd"] / 50 else [f"seed {seed}: the raw outputs of head 1 are not mirror images"]
+        bad += [] if two["mirror"]["corr"] > -0.9 and two["mirror"]["sum_sd"] >= two["mirror"]["diff_sd"] / 2 else [f"seed {seed}: the raw outputs of head 2 mirror each other"]
+        bad += [] if abs(two["keras_loss"] - two["ce_output"]) <= 1e-4 else [f"seed {seed}: Keras's loss of head 2 is not the cross-entropy of p"]
+    return bad
+
+
+def c_model(sm):
+    """a stored model against 'trained under the same pairing': a last layer Dense(2, softmax), binary cross-entropy as the loss of its training configuration, and
+    two columns that are mirror images (no sum of a pair of weights, nor of the two biases, above MIRROR_SUM, beside a largest weight above MIRROR_WEIGHT). [] = all fits"""
+    last, bad = sm["layers"][-1], []
+    bad += [] if (last["class"], last["units"], last["activation"]) == ("Dense", 2, "softmax") else [f"the last layer is {last}"]
+    bad += [] if sm["loss"] == "binary_crossentropy" else [f"the loss is {sm['loss']}"]
+    sums, big = [abs(w[0] + w[1]) for w in sm["kernel"]] + [abs(sm["bias"][0] + sm["bias"][1])], max(abs(v) for w in sm["kernel"] for v in w)
+    bad += [] if max(sums) <= MIRROR_SUM and big >= MIRROR_WEIGHT else [f"the largest sum of a pair is {max(sums):.1e} beside a largest weight of {big:.2f}"]
+    return bad
+
+
 def word_claims(D):
-    """the sentences of the page that say something in words about the numbers, each with whether it holds for the numbers D.
-    run stops if one does not hold; the check tests them on its own numbers"""
+    """the sentences of the page that say something in words about the numbers, each with the bound it is tested with and whether it holds for the numbers D.
+    run stops if one does not hold; the check tests them on its own numbers. Where the page gives the numbers themselves, those are compared as numbers, not here"""
     T, A, PR, PO, ER, MX = D["toy"], D["all"], D["per_run"], D["pooled"], D["ensembles_per_run"], D["mix"]
+    TS, OV, OO, placed, sm = D["training_sets"], D["overlap"], D["order_only"], D["settings"]["placed"], D["group"]["stored_model"]
     toy = {(r["seed"], r["head"]): r for r in T["rows"]}
     ro, rh, B, p1, pts = D["reliability"]["as output"], D["reliability"]["halved"], D["bins"], D["pool"]["1"]["all"], D["points"]
     rising = lambda rows: all(a["on_a_water"] * b["points"] < b["on_a_water"] * a["points"] for a, b in zip(rows, rows[1:]))  # noqa: E731
     mixes = list(MIXES)
-    return [("made-up data: only the first pairing doubles the log-odds, and halved it has the cross-entropy of the true probability (within 0.001)",
-             not toy_bands(T) and all(abs(toy[(s, "1")]["ce_halved"] - toy[(s, "1")]["ce_true"]) < 1e-3 for s in T["settings"]["seeds"])),
-            ("made-up data: the two raw outputs are mirror images (correlation below -0.999; their sum at most a fiftieth of the spread of their difference)",
-             all(toy[(s, "1")]["mirror"]["corr"] < -0.999 and toy[(s, "1")]["mirror"]["sum_max_abs"] < toy[(s, "1")]["mirror"]["diff_sd"] / 50 for s in T["settings"]["seeds"])),
-            ("made-up data: Keras's loss is the two-sigmoid loss and not the cross-entropy of p (which is more than 0.05 higher)",
-             all(toy[(s, "1")]["ce_output"] - toy[(s, "1")]["keras_loss"] > 0.05 for s in T["settings"]["seeds"])),
-            ("about four test points in ten are waters, and every empty test point is at least 3.0 A from every deposited water",
-             all(0.35 <= pts[p]["share"] <= 0.45 and pts[p]["empty_to_water_min"] >= CO.NEG_EXCL for p in CI_IDS)),
-            ("every network's best factor is below one and above one half (over-confident; halving goes too far), and halving lowers the cross-entropy of more than half of the networks",
-             A["t_below_one"] == A["n"] and A["t"][1] > 0.5 and 2 * A["ce_better_halved"] > A["n"]),
-            ("the best factor of a run's networks taken together is nearer one half than one", all(PO[k]["t"] < 0.75 for k in PO)),
-            ("run 1 taken together: halving brings the top bin's mean p nearer its share of waters and takes the lowest bin's further away",
-             abs(rh[-1]["mean_p"] - rh[-1]["share"]) < abs(ro[-1]["mean_p"] - ro[-1]["share"]) and abs(rh[0]["mean_p"] - rh[0]["share"]) > abs(ro[0]["mean_p"] - ro[0]["share"])),
-            ("the mean best factor of the five-network average is above that of single networks in every run, and above one for both halved versions",
-             all(ER[k][ENS[0]]["t"][0] > PR[k]["t"][0] and ER[k][ENS[1]]["t"][0] > 1 and ER[k][ENS[2]]["t"][0] > 1 for k in PR)),
-            ("the best factor, all networks together, is lower on the two mixes with near-misses than on the two with random empty points only",
-             max(MX[mixes[0]]["pooled"]["t"], MX[mixes[2]]["pooled"]["t"]) < min(MX[mixes[1]]["pooled"]["t"], PO["1"]["t"])),
-            ("candidate grid: the share of points on a deposited water rises from every bin of p to the next, as output and halved, and stays below one half",
-             all(rising(B[v]) and 2 * B[v][-1]["on_a_water"] < B[v][-1]["points"] for v in B)),
-            ("the points that leave or enter the pool when p is halved are under one per cent of the pool, in every run",
-             all(100 * (D["pool"][k]["all"]["leave"] + D["pool"][k]["all"]["enter"]) < D["pool"][k]["all"]["as_output"] for k in D["pool"])),
-            ("0.9 as output is 0.75 after halving the log-odds, and 0.8 is 0.667", round(sg(logit(0.9) / 2), 2) == 0.75 and round(sg(logit(0.8) / 2), 3) == 0.667),
-            ("every changed score array equals the stored array times its factor", all(v["equal"] == v["arrays"] for v in D["score_files"].values())),
-            ("the first pool row is the pilot's", p1["as_output"] == PILOT["pool of run 1, as output"])]
+    same = lambda la, lb: OV[pair_name(la, lb)]["all"]["identical"]  # noqa: E731
+    hv, oo = [same(HALF_LABELS[k - 1], f"final list, run {k}") for k in (1, 2, 3)], [v["all"]["identical"] for v in OO.values()]
+    refit, full = same(REF_LABELS[0], REF_LABELS[3]), [same(REF_LABELS[i], REF_LABELS[j]) for i, j in ((0, 1), (0, 2), (1, 2))]
+    near = lambda x, y: abs(x - y) <= 0.005  # noqa: E731
+    out = [("made-up data: only the first pairing doubles the log-odds (slope of head 1 over head 3 in 1.9 to 2.1; best factor of head 1 in 0.45 to 0.55, of heads 2 and 3 in 0.9 to 1.1), "
+            "and halved it has the cross-entropy of the true probability (within 0.001)",
+            not toy_bands(T) and all(abs(toy[(s, "1")]["ce_halved"] - toy[(s, "1")]["ce_true"]) < 1e-3 for s in T["settings"]["seeds"])),
+           ("made-up data: the two raw outputs are mirror images under the first pairing (correlation below -0.999; largest size of their sum under a fiftieth of the spread of their difference) "
+            "and not under the matching loss (correlation above -0.9; spread of their sum at least half the spread of their difference), where Keras's own loss is the cross-entropy of p (within 0.0001)",
+            not toy_mirror(T)),
+           ("made-up data: under the first pairing Keras's loss is not the cross-entropy of p (which is more than 0.05 higher)",
+            all(toy[(s, "1")]["ce_output"] - toy[(s, "1")]["keras_loss"] > 0.05 for s in T["settings"]["seeds"])),
+           ("about four test points in ten are waters (share 0.35 to 0.45 in every structure), and every empty test point is at least 3.0 A from every deposited water",
+            all(0.35 <= pts[p]["share"] <= 0.45 and pts[p]["empty_to_water_min"] >= CO.NEG_EXCL for p in CI_IDS)),
+           ("every one of the 75 best factors is below one and above one half, and halving lowers the cross-entropy of more than half of the networks",
+            A["t_below_one"] == A["n"] and A["t"][1] > 0.5 and 2 * A["ce_better_halved"] > A["n"]),
+           ("the best factor of a run's networks taken together is nearer one half than one (below 0.75 in every run)", all(PO[k]["t"] < 0.75 for k in PO)),
+           ("run 1 taken together: halving brings the top bin's mean p nearer its share of waters and takes the lowest bin's further away (the two distances of each bin compared)",
+            abs(rh[-1]["mean_p"] - rh[-1]["share"]) < abs(ro[-1]["mean_p"] - ro[-1]["share"]) and abs(rh[0]["mean_p"] - rh[0]["share"]) > abs(ro[0]["mean_p"] - ro[0]["share"])),
+           ("the mean best factor of the five-network average is above that of single networks in every run, and above one for both halved versions",
+            all(ER[k][ENS[0]]["t"][0] > PR[k]["t"][0] and ER[k][ENS[1]]["t"][0] > 1 and ER[k][ENS[2]]["t"][0] > 1 for k in PR)),
+           ("the best factor, all networks together, is lower on the two mixes with near-misses than on the two with random empty points only (by more than 0.05)",
+            max(MX[mixes[0]]["pooled"]["t"], MX[mixes[2]]["pooled"]["t"]) + 0.05 < min(MX[mixes[1]]["pooled"]["t"], PO["1"]["t"])),
+           ("candidate grid: the share of points on a deposited water rises from every bin of p to the next, as output and halved, and stays below one half",
+            all(rising(B[v]) and 2 * B[v][-1]["on_a_water"] < B[v][-1]["points"] for v in B)),
+           ("the points that leave or enter the pool when p is halved are under one per cent of the pool, in every run",
+            all(100 * (D["pool"][k]["all"]["leave"] + D["pool"][k]["all"]["enter"]) < D["pool"][k]["all"]["as_output"] for k in D["pool"])),
+           ("every changed score array equals the stored array times its factor", all(v["equal"] == v["arrays"] for v in D["score_files"].values())),
+           ("the first pool row is the pilot's", p1["as_output"] == PILOT["pool of run 1, as output"]),
+           ("a training set (all five): its waters are deposited and carried waters and nothing else; each of the 15 networks trained on it reports its number of points; its share of waters and "
+            "the near-miss share of its empty points are those of the mix files of the same four structures (within 0.005)",
+            all(t["waters"] == t["deposited"] + t["carried"] and t["other_waters"] == 0 and t["networks_n_train_plus_n_val"] == [t["points"]] and t["carried"] > 0 and
+                near(t["waters"] / t["points"], t["mix_waters"] / t["mix_points"]) and near(t["near_miss"] / t["empty"], t["mix_near_miss"] / t["mix_empty"]) for t in TS.values())),
+           ("a halved list shares fewer grid points with the final list of its run than run 1 shares with its refit (by at least 5 % of the list, every run), and more than any two full runs share",
+            all(refit - x >= 0.05 * placed for x in hv) and min(hv) > max(full)),
+           ("the final second stage with only the halved p in the order lies between the stored halved list and the final list: at least 10 % of the list nearer the final list than the halved list "
+            "of the same run, and at least 10 % short of it, in every run (so the order and the second stage fitted again each account for part of the change)",
+            all(o - h >= 0.10 * placed and placed - o >= 0.10 * placed for o, h in zip(oo, hv))),
+           ("with the unhalved p the order-only code gives the final list back in every run", all(D["order_only_control"].values()))]
+    if sm:
+        out.append(("the stored model's last layer: a softmax layer of two outputs, binary cross-entropy in the training configuration, and two columns that are mirror images "
+                    f"(no sum of a pair of weights, nor of the two biases, above {MIRROR_SUM:.5f}, beside a largest weight above {MIRROR_WEIGHT:.0f})", not c_model(sm)))
+    return out
+
+
+assert math.exp(-0.25) > 0.77   # the lowest value of exp(-(0.5 - p)^2) for p from 0 to 1, as the effect ALWAYS says
 
 
 # ----------------------------------------------------------------------------- check: every number once more, with code of its own
@@ -1211,6 +1602,12 @@ def k_rel(y, p):
     b = k_bins(p)
     return [{"n": int((b == k).sum()), "mean_p": float(p[b == k].sum() / (b == k).sum()) if (b == k).any() else None,
              "share": float(y[b == k].sum() / (b == k).sum()) if (b == k).any() else None} for k in range(BINS)]
+
+
+def k_gain(y, m, t):
+    """the cross-entropy at the best factor t, and the share of the possible gain that halving reaches"""
+    c, h, b = k_ce(y, m), k_ce(y, m / 2), k_ce(y, t * m)
+    return {"ce_best": b, "gain_share": (c - h) / (c - b)}
 
 
 def k_row(y, m):
@@ -1284,6 +1681,7 @@ def k_calib(P, M, MM):
     near = lambda ts: sum(1 for x in ts if T_LO <= x <= T_HI)  # noqa: E731
     cat = lambda rows: (np.concatenate([r[0] for r in rows]), np.concatenate([r[1] for r in rows]))  # noqa: E731
     slim = lambda r: {k: v for k, v in r.items() if k not in ("brier", "brier_half")}  # noqa: E731
+    both = lambda y, m: (lambda r: {**slim(r), **k_gain(y, m, r["t"])})(k_row(y, m))  # noqa: E731  a row of predictions taken together, with the share of the gain
     nets = [dict(pid=pid, run=run, seed=seed, **k_row(Y[pid], M[(pid, seed)])) for pid in CI_IDS for run, seeds in RUN_SEEDS.items() for seed in seeds]
     per_run = {}
     for run in RUN_SEEDS:
@@ -1296,9 +1694,16 @@ def k_calib(P, M, MM):
             mm, y = np.array([M[(pid, s)] for s in seeds]), Y[pid]
             lo = lambda p: (lambda c: np.log(c / (1 - c)))(np.minimum(np.maximum(p, 1e-15), 1 - 1e-15))  # noqa: E731
             for v, x in zip(ENS, (lo(expit(mm).sum(0) / len(seeds)), lo(expit(mm / 2).sum(0) / len(seeds)), mm.sum(0) / len(seeds) / 2)):
-                ens.append({"run": run, "pid": pid, "version": v, "n": int(y.size), "ce": k_ce(y, x), "brier": float(np.square(expit(x) - y).sum() / y.size), "ece": k_ece(y, expit(x)), "t": k_t(y, x)})
-    ens_run = {str(run): {v: {k: k_mlh([r[k] for r in ens if r["run"] == run and r["version"] == v]) for k in ("ce", "brier", "ece", "t")} for v in ENS} for run in RUN_SEEDS}
-    pool = {str(run): slim(k_row(*cat([(Y[pid], M[(pid, s)]) for pid in CI_IDS for s in seeds]))) for run, seeds in RUN_SEEDS.items()}
+                t = k_t(y, x)
+                ens.append({"run": run, "pid": pid, "version": v, "n": int(y.size), "ce": k_ce(y, x), "brier": float(np.square(expit(x) - y).sum() / y.size), "ece": k_ece(y, expit(x)), "t": t, "ce_best": k_ce(y, t * x)})
+    ens_run = {str(run): {v: {k: k_mlh([r[k] for r in ens if r["run"] == run and r["version"] == v]) for k in ("ce", "brier", "ece", "t", "ce_best")} for v in ENS} for run in RUN_SEEDS}
+    pool = {str(run): both(*cat([(Y[pid], M[(pid, s)]) for pid in CI_IDS for s in seeds])) for run, seeds in RUN_SEEDS.items()}
+    over5 = lambda run, v, k: math.fsum(r[k] for r in ens if r["run"] == run and r["version"] == v) / len(CI_IDS)  # noqa: E731  the mean over the five held-out structures
+    reach = {}
+    for run in RUN_SEEDS:
+        c, h, b, one = over5(run, ENS[0], "ce"), over5(run, ENS[1], "ce"), over5(run, ENS[0], "ce_best"), pool[str(run)]
+        reach[str(run)] = {"single": {"ce": one["ce"], "ce_half": one["ce_half"], "ce_best": one["ce_best"], "share": (one["ce"] - one["ce_half"]) / (one["ce"] - one["ce_best"])},
+                           "average": {"ce": c, "ce_half": h, "ce_best": b, "share": (c - h) / (c - b)}, "average_ece": [over5(run, ENS[0], "ece"), over5(run, ENS[1], "ece")]}
     y1, m1 = cat([(Y[pid], M[(pid, s)]) for pid in CI_IDS for s in RUN_SEEDS[1]])
     mix, mix_points = {}, {}
     for pid in CI_IDS:
@@ -1311,10 +1716,39 @@ def k_calib(P, M, MM):
             s = np.ones(y.size, bool) if which == "all" else (y == 1) | ((hard != 2) if which == "random" else (hard == 2))
             rows += [(y[s], MM[(pid, seed)][s]) for seed in RUN_SEEDS[1]]
         one = [{"ce": k_ce(y, m), "ce_half": k_ce(y, m / 2), "t": k_t(y, m)} for y, m in rows]
-        mix[name] = {"networks": len(one), **{k: k_mlh([r[k] for r in one]) for k in ("ce", "ce_half", "t")}, "t_near_half": near(r["t"] for r in one), "pooled": slim(k_row(*cat(rows)))}
+        mix[name] = {"networks": len(one), **{k: k_mlh([r[k] for r in one]) for k in ("ce", "ce_half", "t")}, "t_near_half": near(r["t"] for r in one), "pooled": both(*cat(rows))}
     ts = [r["t"] for r in nets]
-    return {"networks": nets, "per_run": per_run, "all": {"n": len(nets), "t": k_mlh(ts), "t_near_half": near(ts), "t_below_one": sum(1 for x in ts if x < 1), "ce_better_halved": sum(1 for r in nets if r["ce_half"] < r["ce"])},
-            "ensembles": ens, "ensembles_per_run": ens_run, "pooled": pool, "reliability": {"as output": k_rel(y1, expit(m1)), "halved": k_rel(y1, expit(m1 / 2))}, "mix": mix, "mix_points": mix_points}
+    return {"networks": nets, "per_run": per_run, "all": {"n": len(nets), "t": k_mlh(ts), "t_near_half": near(ts), "t_below_one": sum(1 for x in ts if x < 1), "ce_better_halved": sum(1 for r in nets if r["ce_half"] < r["ce"]),
+                                                           "ce_worse_halved": sum(1 for r in nets if r["ce_half"] > r["ce"])},
+            "ensembles": ens, "ensembles_per_run": ens_run, "pooled": pool, "reliability": {"as output": k_rel(y1, expit(m1)), "halved": k_rel(y1, expit(m1 / 2))}, "mix": mix, "mix_points": mix_points,
+            "gain": reach}
+
+
+def k_training_sets(a, P):
+    """a training set counted another way: deposited and carried waters from the notes each file carries (meta), the near-misses from the array hard,
+    the mix files' counts from the arrays the check has read"""
+    out = {}
+    for held in CI_IDS:
+        four = [p for p in CI_IDS if p != held]
+        t = {"points": 0, "waters": 0, "deposited": 0, "carried": 0, "other_waters": 0, "empty": 0, "near_miss": 0}
+        for pid in four:
+            z = np.load(os.path.join(a.work, "v2", held, pid + "_points.npz"))
+            note, y = json.loads(str(z["meta"])), z["y"]
+            w = int(np.count_nonzero(y == 1))
+            t["points"], t["waters"], t["empty"] = t["points"] + int(y.size), t["waters"] + w, t["empty"] + int(y.size) - w
+            t["deposited"], t["carried"] = t["deposited"] + int(note["waters"]), t["carried"] + int(note["waters_added_carried"])
+            t["other_waters"] += w - int(note["waters"]) - int(note["waters_added_carried"])
+            t["near_miss"] += int(np.count_nonzero(z["hard"] == 2))
+        sizes = set()
+        for seeds in RUN_SEEDS.values():
+            for seed in seeds:
+                d = np.load(os.path.join(a.runs, held, f"B_h4_s{seed}.npz"))
+                sizes.add(int(d["n_train"]) + int(d["n_val"]))
+        my = [(P[p]["mixy"], P[p]["hard"]) for p in four]
+        t.update({"networks": 15, "networks_n_train_plus_n_val": sorted(sizes), "mix_points": sum(int(y.size) for y, _ in my), "mix_waters": sum(int(np.count_nonzero(y == 1)) for y, _ in my),
+                  "mix_near_miss": sum(int(np.count_nonzero((y == 0) & (h == 2))) for y, h in my), "mix_empty": sum(int(np.count_nonzero(y == 0)) for y, _ in my)})
+        out[held] = t
+    return out
 
 
 def k_p5(m):
@@ -1443,7 +1877,13 @@ def k_expect(vals, R, OV):
         t = OV[f"halved, run {k} against final list, run {k}"]["all"]
         same, close = Fraction(t["identical"], t["placed"]), Fraction(t["within"], t["placed"])
         rows.append({"list": f"halved, run {k}", "placed": t["placed"], "identical": t["identical"], "within": t["within"], "identical_ok": Fraction(60, 100) <= same <= Fraction(90, 100), "within_ok": close >= Fraction(90, 100)})
-    out["F7"] = {"lists": rows, "held": all(r["identical_ok"] and r["within_ok"] for r in rows)}
+    cells = []
+    for k in (1, 2, 3):
+        for pid in CI_IDS:
+            t = OV[f"halved, run {k} against final list, run {k}"][pid]
+            a_ok, b_ok = Fraction(60, 100) <= Fraction(t["identical"], t["placed"]) <= Fraction(90, 100), Fraction(t["within"], t["placed"]) >= Fraction(90, 100)
+            cells += [] if a_ok and b_ok else [{"list": f"halved, run {k}", "pid": pid, "placed": t["placed"], "identical": t["identical"], "within": t["within"], "identical_ok": a_ok, "within_ok": b_ok}]
+    out["F7"] = {"lists": rows, "held": all(r["identical_ok"] and r["within_ok"] for r in rows), "cells": 15, "cells_outside": cells}
     a65, a50 = OV["factor 0.65, run 1 against final list, run 1"]["all"]["identical"], OV["halved, run 1 against final list, run 1"]["all"]["identical"]
     six = [m for m, _, _ in MEASURES]
     d65 = {m: vals[m]["factor 0.65, run 1"] - vals[m]["final list, run 1"] for m in six}
@@ -1452,19 +1892,57 @@ def k_expect(vals, R, OV):
     return out
 
 
-def k_quotes():
-    """the quoted sentences straight from the commit: the lines of the block Expectations that start with the quoted words"""
+def k_committed():
+    """the items of the block Expectations straight from the commit (git show, run from the repository root): its lines that start with '- ' below the heading. [] if it cannot be read"""
     top = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
-    txt = subprocess.run(["git", "-C", top or HERE, "show", f"{COMMIT}:{BRIEF}"], capture_output=True, text=True).stdout.split("\n")
+    txt = subprocess.run(["git", "show", f"{COMMIT}:{BRIEF}"], capture_output=True, text=True, cwd=top or HERE).stdout.split("\n")
     start = next((k for k, ln in enumerate(txt) if ln.startswith("- Expectations")), None)
     if start is None:
-        return {q: None for q in QUOTES}
+        return []
     end = next((k for k in range(start + 1, len(txt)) if txt[k].startswith("## ")), len(txt))
-    out = {}
-    for q in QUOTES:
-        hits = [ln.strip()[2:] for ln in txt[start:end] if ln.strip().startswith("- " + q)]
-        out[q] = hits[0] if hits else None
-    return out
+    return [ln.strip()[2:] for ln in txt[start + 1:end] if ln.strip().startswith("- ")]
+
+
+def k_quotes(items):
+    """the quoted items: for each opening of QUOTES the item of the commit that starts with it"""
+    return {q: next((x for x in items if x.startswith(q)), None) for q in QUOTES}
+
+
+REF_NAMES = (("found", "deposited internal waters found"), ("map_found", "map waters found"), ("new_density", "new waters on a density peak"), ("deposited_poor_found", "blind spot, deposited"),
+             ("map_poor_found", "blind spot, map"), ("near_energy", "placed waters beside an energy-alone water"))   # the measures as the committed sentence names them
+
+
+def k_reference(items):
+    """the four reference values of each yardstick measure and the six gaps as the committed text has them, found by the names the sentence gives the measures. None if it does not read so"""
+    item = next((x for x in items if x.startswith("Reference lists, four:")), None)
+    val = lambda t: float(t.replace(",", "")) if "." in t else int(t.replace(",", ""))  # noqa: E731
+    one = r"(\d[\d,]*(?:\.\d+)?)"
+    hits = {m: re.search(re.escape(name) + " " + " / ".join([one] * 4), item or "") for m, name in REF_NAMES}
+    gaps = re.search(r"Gap G of a measure = highest minus lowest of the four: (.*?) points\.", item or "")
+    if not all(hits.values()) or not gaps or len(gaps.group(1).split(", ")) != len(REF_NAMES):
+        return None
+    return {"reference": {m: [val(x) for x in h.groups()] for m, h in hits.items()}, "G": {m: val(x) for (m, _), x in zip(REF_NAMES, gaps.group(1).split(", "))}}
+
+
+def k_stored_model(folder):
+    """the model stored with the pipeline once more, by walking the file with h5py (data only): the one kernel with two columns and the one bias of two values"""
+    path = os.path.join(folder, MODEL_FILE) if folder else ""
+    if not path or not os.path.isfile(path):
+        return None
+    import h5py
+    found = {}
+    with h5py.File(path, "r") as h:
+        h["model_weights"].visititems(lambda name, obj: found.__setitem__(name, obj[()]) if isinstance(obj, h5py.Dataset) else None)
+        at = {k: (v.decode() if isinstance(v, bytes) else str(v)) for k, v in h.attrs.items()}
+    W = [v for k, v in found.items() if k.endswith("kernel:0") and v.ndim == 2 and v.shape[1] == 2]
+    b = [v for k, v in found.items() if k.endswith("bias:0") and v.shape == (2,)]
+    if len(W) != 1 or len(b) != 1:
+        return {"file": MODEL_FILE, "kernel": None}
+    pairs = [[float(x), float(y)] for x, y in W[0]]
+    layers = [{"class": c["class_name"], "units": c["config"]["units"], "activation": c["config"]["activation"]} for c in json.loads(at["model_config"])["config"]["layers"] if "units" in c["config"]]
+    return {"file": MODEL_FILE, "sha256": hashlib.sha256(open(path, "rb").read()).hexdigest(), "keras_version": at["keras_version"], "backend": at["backend"], "layers": layers,
+            "loss": json.loads(at["training_config"])["loss"], "kernel": pairs, "bias": [float(b[0][0]), float(b[0][1])], "sum_max_abs": max(abs(x + y) for x, y in pairs),
+            "bias_sum": float(b[0][0]) + float(b[0][1]), "weight_max_abs": max(abs(v) for pr in pairs for v in pr)}
 
 
 def k_places(folder, rows):
@@ -1488,7 +1966,58 @@ def k_group(a):
     return {"head": k_places(a.dowsernn, GROUP_HEAD), "dowsernn": k_places(a.dowsernn, GROUP_ROWS), "dowserpy": k_places(a.dowserpy, PIPE_ROWS),
             "shown": [dict(r, repo=row[0]) for row in SHOWN_ROWS for r in k_places(a.dowsernn if row[0] == "dowsernn" else a.dowserpy, [row[1:]])],
             "dowsernn_read": os.path.isdir(a.dowsernn), "dowserpy_read": bool(a.dowserpy) and os.path.isdir(a.dowserpy),
+            "versions": k_places(a.dowsernn, VERSION_ROWS), "stored_model": k_stored_model(a.dowserpy),
             "own": {"def": d, "softmax": pick('Dense(2, activation="softmax")'), "loss": pick('loss="binary_crossentropy"')}}
+
+
+def k_smi_more(S, Z, smi):
+    """the 9SMI result in the other ways of counting, with the check's own count (k_smi), rule (k_rule) and distances (all pairs)"""
+    labs = list(REF_LABELS) + list(HALF_LABELS)
+    idx = {lab: Z[f][TARGET + "|i"] for lab, f in zip(labs, list(REF_FILES) + [HALVED[1], HALVED[2], HALVED[3]])}
+    by = lambda v: k_rule([v[lab] for lab in REF_LABELS], [v[lab] for lab in HALF_LABELS])  # noqa: E731
+    share = {lab: smi[lab]["share"] for lab in labs}
+    rows, one = {"committed": by(share)}, []
+    for lab in labs:
+        for step in (-1, 1):
+            v = dict(share)
+            v[lab] = 100.0 * (smi[lab]["on"] + step) / smi[lab]["comparable"]
+            one.append({"list": lab, "confirmed": smi[lab]["on"], "with": smi[lab]["on"] + step, **by(v)})
+    rows["of_new"] = by({lab: 100.0 * smi[lab]["on"] / smi[lab]["new"] for lab in labs})
+    rows["confirmed"] = by({lab: smi[lab]["on"] for lab in labs})
+    c, three = rows["committed"], sorted(share[lab] for lab in REF_LABELS[:3])
+    G3 = three[-1] - three[0]
+    rows["gap_of_three_runs"] = {**c, "G": G3, "verdict": "not moved" if not (c["one_sign"] and abs(c["mean"]) > G3) else "moved up" if c["mean"] > 0 else "moved down"}
+    cuts = {}
+    for n in (2000, 2300, 2800, 3100):
+        cc = {lab: k_smi(S, idx[lab][:n]) for lab in labs}
+        cuts[str(n)] = {"counts": cc, **by({lab: cc[lab]["share"] for lab in labs})}
+    n0, xyz, only = CO.N_REF[TARGET], S["xyz"], {}
+    for k in (1, 2, 3):
+        ih, fi = idx[f"halved, run {k}"][:n0], idx[f"final list, run {k}"][:n0]
+        in_f, in_h = set(fi.tolist()), set(ih.tolist())
+        dh, df = k_dmin(xyz[ih], xyz[fi]), k_dmin(xyz[fi], xyz[ih])
+        only[str(k)] = {"not_identical": {"halved": k_smi(S, ih[[i not in in_f for i in ih.tolist()]]), "final": k_smi(S, fi[[i not in in_h for i in fi.tolist()]])},
+                        "none_within": {"halved": k_smi(S, ih[dh > MATCH_R]), "final": k_smi(S, fi[df > MATCH_R])}}
+    comp = sorted(smi[lab]["comparable"] for lab in labs)
+    return {"lists": labs, "waters_per_point": [comp[0] / 100.0, comp[-1] / 100.0], "margin": c["G"] - abs(c["mean"]), "one_water": one,
+            "one_water_turn": sum(1 for r in one if r["verdict"] != c["verdict"]), "rows": rows, "cuts": cuts, "only": only, "cut_off": k_smi(S, idx[REF_LABELS[0]][n0:])}
+
+
+def k_order_only(a, P, E, Z):
+    """the final list's own pool and q placed in the order q x halved five-network p, cut, against the final list of the run; and the same with the unhalved p,
+    which has to give the final list back, water for water"""
+    out, back = {}, {}
+    for k in (1, 2, 3):
+        un, hv, z = k_scores(a, RUN_TAG[k]), k_scores(a, HALF_TAG[k]), Z[FINAL[k]]
+        by, same = {}, True
+        for pid in CI_IDS:
+            pool, q, final, n = z[pid + "|pool"], z[pid + "|q"].astype(np.float64), z[pid + "|i"], CO.N_REF[pid]
+            placed = {v: greedy(P[pid]["grid"], pool[np.argsort(-(q * k_p5(src[pid])[pool].astype(np.float64)), kind="stable")], MIN_SEP) for v, src in (("un", un), ("half", hv))}
+            same = same and k_same(placed["un"], final)
+            by[pid] = k_overlap(E.cand[pid]["xyz"], placed["half"][:n], final[:n])
+        by["all"] = {key: sum(by[pid][key] for pid in CI_IDS) for key in ("placed", "identical", "within")}
+        out[f"final second stage, halved p in the order only, run {k} against final list, run {k}"], back[str(k)] = by, same
+    return out, back
 
 
 def k_lists():
@@ -1513,8 +2042,11 @@ def k_part2(a, X_):
         by["all"] = {k: sum(by[p][k] for p in CI_IDS) for k in ("placed", "identical", "within")}
         OV[f"{la} against {lb}"] = by
     X_["cut"] = cut
+    order, back = k_order_only(a, X_["P"], E, Z)
+    ref = k_reference(X_["committed"])
     return {"yardstick": yard, "ninesmi": smi, "values": vals, "rule": R, "overlap": OV, "expectations": k_expect(vals, R, OV),
-            "fixed_reference_met": {m: [round(vals[m][lab], 2) for lab in REF_LABELS] == FIXED["reference"][m] and round(R[m]["G"], 2) == FIXED["G"][m] for m, _, _ in MEASURES}}
+            "ninesmi_more": k_smi_more(S9, Z, smi), "order_only": order, "order_only_control": back, "committed_reference": ref,
+            "fixed_reference_met": {m: m not in c_reference(ref, vals, R) for m, _, _ in MEASURES}}
 
 
 def k_pilot(K):
@@ -1616,7 +2148,8 @@ def read_tables(text):
 
 def key_cells(text, K):
     """the main result tables read from the page by the labels of their rows and columns, with a mapping written a second time, apart from the layout
-    of the page: best factors of the runs, pools, the two yardstick tables, paired differences, the two overlap tables, expectations.
+    of the page: best factors of the runs, pools, the two yardstick tables, paired differences, the 9SMI result in other ways of counting (its committed row,
+    the share of all new waters, the number of confirmed waters, the four other cuts), the two overlap tables, expectations.
     Returns (what does not fit, cells compared)"""
     tabs, bad, n = read_tables(text), [], [0]
     nums = lambda c: [float(x.replace(",", "").replace("\u2212", "-")) for x in NUMBER.findall(c)]  # noqa: E731
@@ -1653,14 +2186,25 @@ def key_cells(text, K):
             R = K["rule"][m]
             for cell, want, d in zip(r[1:], R["d"] + [R["mean"], R["G"], "yes" if R["one_sign"] else "no", R["verdict"], R["d_0.65"]], [dec(m)] * 3 + [2, dec(m), 0, 0, dec(m)]):
                 same(f"paired differences, {r[0]}", cell, want, d)
+    more = K["ninesmi_more"]
+    for head, rows in pick("the 9SMI result in other ways of counting", "way of counting", "d, run 1", 1):
+        for r in rows:
+            cut = re.match(r"as committed, the lists cut to ([\d,]+) waters$", r[0])
+            want, d = ((K["rule"][M9[0]], 2) if r[0].startswith("as committed: ") else (more["rows"]["of_new"], 2) if r[0] == "confirmed, % of all new waters" else
+                       (more["rows"]["confirmed"], 0) if r[0] == "number of confirmed waters" else (more["cuts"][cut.group(1).replace(",", "")], 2) if cut else (None, 0))
+            if want:
+                for cell, x, dd in zip(r[1:], want["d"] + [want["mean"], want["G"], want["verdict"]], [d] * 3 + [2, d, 0]):
+                    same(f"9SMI in other ways, {r[0]}", cell, x, dd)
+    both = {**K["overlap"], **K["order_only"]}
     for (head, rows), key in zip(pick("overlap", "first list against second list", CI_IDS[0], 2), ("identical", "within")):
+        bad.extend([] if len(rows) == len(both) else [f"overlap, {key}: {len(rows)} rows where {len(both)} are expected"])
         for r in rows:
             for cell, col in zip(r[1:], head[1:]):
-                o = K["overlap"][r[0]][col]
+                o = both[r[0]][col]
                 same(f"overlap, {key}, {r[0]}, {col}", cell, o[key])
                 same(f"overlap, {key} in per cent, {r[0]}, {col}", cell, 100.0 * o[key] / o["placed"], 1, 1)
     tags = {"F1-F6, forecast": "forecast"}
-    for head, rows in pick("expectations", "expectation", "what was expected (quoted)", 1):
+    for head, rows in pick("expectations", "expectation", "what was expected (short form of the quoted item)", 1):
         for r in rows:
             same(f"expectation {r[0]}", r[-1], "held" if K["expectations"][tags.get(r[0], r[0])]["held"] else "did not hold")
         bad.extend([] if len(rows) == 9 else [f"{len(rows)} expectations where 9 are expected"])
@@ -1674,6 +2218,16 @@ def git_outside(status):
         path = ln[3:].strip().strip('"').split(" -> ")[-1]
         if ln.strip() and not (path == "water_ab/scripts/calibration.py" or path.startswith("water_ab/results_cionly/calibration/")):
             out.append(ln)
+    return out
+
+
+def git_since(names):
+    """of the files changed between the commit that fixed the expectations and HEAD (git diff --name-only): those this work must not have touched, that is
+    a file of an earlier results folder (any results folder of water_ab but this page's own; the published lists are among them) or a file of the stored model"""
+    out = []
+    for path in (x.strip().strip('"') for x in names.split("\n")):
+        if (path.startswith("water_ab/results") and not path.startswith("water_ab/results_cionly/calibration/")) or path.startswith("water_ab/model/"):
+            out.append(path)
     return out
 
 
@@ -1708,19 +2262,30 @@ def c_keras(T):
     return bad
 
 
-def c_places(G, pipeline):
-    """the rows of the group's lines that do not stand at their line number in the file as it is now"""
-    rows = G["head"] + G["dowsernn"] + [r for r in G["shown"] if r["repo"] == "dowsernn"] + ((G["dowserpy"] + [r for r in G["shown"] if r["repo"] != "dowsernn"]) if pipeline else [])
+def c_places(rows):
+    """the quoted places that do not stand at their line number in the file"""
     return [f"{r['file']}:{r['first']}" for r in rows if not r["found_at"] or r["first"] not in r["found_at"]]
+
+
+def c_reference(ref, vals, R):
+    """the yardstick measures whose four reference values or gap G, as counted, are not those of the committed text (ref = k_reference of its items)"""
+    return [m for m, _, _ in MEASURES if not ref or [round(vals[m][lab], 2) for lab in REF_LABELS] != ref["reference"][m] or round(R[m]["G"], 2) != ref["G"][m]]
 
 
 SECTIONS = (("the test points", ("points",)), ("the 75 networks, one by one: cross-entropy, Brier score, calibration error, best factor", ("networks",)),
             ("the networks per run, all together, and the reliability table", ("per_run", "all", "pooled", "reliability")), ("the five-network averages, 45 rows and their summary", ("ensembles", "ensembles_per_run")),
-            ("the other mixes of points", ("mix", "mix_points")), ("the candidate grid by bins of p, and the pools", ("grid", "bins", "pool")),
-            ("the changed score files and the unchanged copy's list", ("score_files", "identity")), ("the yardstick's rows and the 9SMI counts of every list", ("yardstick", "ninesmi", "values")),
-            ("the gap G, the paired differences and the verdicts", ("rule",)), ("the overlaps of the lists", ("overlap",)), ("the expectations F1 to F8 and the block's reference values", ("expectations", "fixed_reference_met")),
-            ("the quoted sentences are those of the commit, word for word", ("quotes", "commit")), ("the pilot's values beside this run's", ("pilot",)),
-            ("the group's lines, the pipeline's lines and the project's own", ("group",)), ("the settings and the made-up-data numbers (toy.json as it is on disk)", ("settings", "toy")),
+            ("the share of the gain reached by halving, single networks and five-network average", ("gain",)),
+            ("the other mixes of points", ("mix", "mix_points")), ("what a training set holds, for each held-out structure", ("training_sets",)),
+            ("the candidate grid by bins of p, and the pools", ("grid", "bins", "pool")),
+            ("the changed score files and the unchanged copy's list", ("score_files", "identity")),
+            ("the yardstick's rows and the 9SMI counts of every list, as run and the check get them from the same building blocks (energy_soft.measure, xstruct.carry): a tie of the two uses, not a second count",
+             ("yardstick", "ninesmi", "values")),
+            ("the gap G, the paired differences and the verdicts, worked out separately from those rows", ("rule",)), ("the overlaps of the lists, counted separately", ("overlap",)),
+            ("the final second stage with only the halved p in the order, and its control with the unhalved p", ("order_only", "order_only_control")),
+            ("the 9SMI result in other ways of counting, the waters only one list has, the waters the cut leaves out", ("ninesmi_more",)),
+            ("the expectations F1 to F8, and the reference values read from the committed text", ("expectations", "fixed_reference_met", "committed_reference")),
+            ("the quoted items are those of the commit, word for word", ("quotes", "commit")), ("the pilot's values beside this run's", ("pilot",)),
+            ("the group's lines, the pipeline's lines, the stored model's last layer and the project's own lines", ("group",)), ("the settings and the made-up-data numbers (toy.json as it is on disk)", ("settings", "toy")),
             ("the sha256 of the nine list files", ("sha256",)))
 
 
@@ -1792,24 +2357,28 @@ def lines_inputs(a, X_, K):
     pub = K["ninesmi"]["published list"]
     bad = c_smi(pub, json.load(open(a.missed))["rows"]["model|new"])
     out.append((not bad, f"the 9SMI count gives {pub['on']} of {pub['comparable']:,} for the published list of {TARGET} ({pub['new']:,} new waters), as results_cionly/missed has it", "; ".join(bad)))
-    bad = [m for m, ok in K["fixed_reference_met"].items() if not ok]
-    out.append((not bad, "the four reference values and the gap G of the six yardstick measures are those written in the committed block", ", ".join(bad)))
+    ref, bad = K["committed_reference"], [m for m, ok in K["fixed_reference_met"].items() if not ok]
+    out.append((bool(ref) and not bad, f"the four reference values and the gap G of the six yardstick measures are those of the committed text (git show {COMMIT}:{BRIEF}, run from the repository root: "
+                                       f"{leaves(ref) if ref else 0} numbers found there by the names the sentence gives the measures)", ", ".join(bad) if ref else "the committed item does not read as six groups of four values and six gaps"))
     out.append((K["pilot"]["reproduced"], "the pilot's values come out again (pooled best factors, range of the 75, 19 of 75, the pool of run 1)", str(K["pilot"]["here"])))
     out.append((X_["unseen"] == 75 and X_["worst"] <= 1e-5, f"{X_['unseen']} of 75 networks were trained without the structure they are judged on and carry its labels; the check's own forward pass is within "
                                                            f"{X_['worst']:.1e} of the stored predictions (limit 1e-5)", ""))
     bad = [q for q, v in K["quotes"].items() if not v]
-    out.append((not bad, f"commit {COMMIT} holds the block of expectations with a line for each of the {len(QUOTES)} quoted sentences", ", ".join(bad)))
+    out.append((not bad and len(X_["committed"]) == len(QUOTES), f"commit {COMMIT} holds the block of expectations with {len(X_['committed'])} items, and the {len(QUOTES)} quoted items are these, each found by its opening words",
+                ", ".join(bad)))
     bad = toy_bands(X_["T"])
     out.append((not bad, "made-up data: slope of head 1 over head 3 in 1.9 to 2.1, best factor of head 1 in 0.45 to 0.55, of heads 2 and 3 in 0.9 to 1.1, Keras's loss within 1e-4 of the two-sigmoid loss (both seeds)", "; ".join(bad)))
     bad = c_keras(X_["T"])
     out.append((not bad, f"the Keras lines of toy.json: the installed Keras is {X_['T']['keras']}, a new search finds the same {len(X_['T']['keras_lines'])} lines, and each stands in the installed file at its number", "; ".join(bad)))
-    G, pipe = K["group"], K["group"]["dowserpy_read"] and not X_.get("pipeline_taken")
-    bad = c_places(G, pipe) if G["dowsernn_read"] else ["the group's repository is not at " + a.dowsernn]
-    n = len(G["head"] + G["dowsernn"]) + sum(r["repo"] == "dowsernn" for r in G["shown"])
-    out.append((not bad, f"all {n} quoted places of the group's repository stand in its files at their line numbers", ", ".join(bad)))
-    n = len(G["dowserpy"]) + sum(r["repo"] != "dowsernn" for r in G["shown"])
-    out.append((True, f"all {n} quoted places of the pipeline stand in its files at their line numbers" if pipe else f"the pipeline's folder was not given (--dowserpy): its {n} places are NOT read again"
-                      + ("; they are taken as calibration.json has them, so the comparison of the group's lines further down does not test them" if X_.get("pipeline_taken") else ""), ""))
+    G = K["group"]
+    grp, pip = G["head"] + G["dowsernn"] + [r for r in G["shown"] if r["repo"] == "dowsernn"] + G["versions"], G["dowserpy"] + [r for r in G["shown"] if r["repo"] != "dowsernn"]
+    bad = c_places(grp) if G["dowsernn_read"] else ["the group's repository is not at " + a.dowsernn]
+    out.append((not bad, f"all {len(grp)} quoted places of the group's repository stand in its files at their line numbers"
+                         + ("" if G["dowserpy_read"] else f"; the pipeline's folder was given neither to run nor to this check, so its {len(pip)} places and the stored model are NOT tested"), ", ".join(bad)))
+    if G["dowserpy_read"]:   # a line that can fail: the pipeline's places as this check reads them, or (without --dowserpy) as run recorded them
+        bad = c_places(pip)
+        out.append((not bad, f"all {len(pip)} quoted places of the pipeline stand at their line numbers, " + ("in its files as this check reads them" if not X_.get("pipeline_taken") else
+                                                                                                          "as run recorded them in calibration.json (--dowserpy was not given to this check: its files and the stored model are NOT read again)"), ", ".join(bad)))
     own = G["own"]
     out.append((bool(own["softmax"] and own["loss"] and own["softmax"]["line"] < own["loss"]["line"]), "the project's own train.py pairs a softmax layer of two outputs with binary cross-entropy in build()", ""))
     for what, ok in word_claims(K):
@@ -1817,8 +2386,12 @@ def lines_inputs(a, X_, K):
     top = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
     st = subprocess.run(["git", "-C", top, "status", "--porcelain"], capture_output=True, text=True)
     bad = git_outside(st.stdout) if top and st.returncode == 0 else ["git status did not run"]
-    out.append((not bad, "git status shows no change outside scripts/calibration.py and results_cionly/calibration/", "; ".join(bad[:4])))
-    return out, st.stdout
+    out.append((not bad, "git status shows no uncommitted change outside scripts/calibration.py and results_cionly/calibration/ (it says nothing about what is committed: see the next line)", "; ".join(bad[:4])))
+    df = subprocess.run(["git", "-C", top, "diff", "--name-only", COMMIT, "HEAD"], capture_output=True, text=True)
+    bad = git_since(df.stdout) if top and df.returncode == 0 else ["git diff did not run"]
+    out.append((not bad, f"git diff --name-only {COMMIT} HEAD: of the {len([x for x in df.stdout.split(chr(10)) if x.strip()])} files changed since the expectations were committed, none is in an earlier results folder "
+                         "(any water_ab/results* path outside results_cionly/calibration/; the published lists are under results_cionly/waters/) and none under water_ab/model/", "; ".join(bad[:4])))
+    return out, st.stdout, df.stdout
 
 
 def own_numbers(a, X_):
@@ -1828,34 +2401,55 @@ def own_numbers(a, X_):
     K = {"settings": {"MATCH_R": MATCH_R, "MIN_SEP": MIN_SEP, "N_REF": CO.N_REF, "placed": sum(CO.N_REF.values()), "bins": BINS, "t_near_half": [T_LO, T_HI], "t_bounds": list(T_BOUNDS),
                       "run_seeds": {str(k): v for k, v in RUN_SEEDS.items()}, "neg_excl": CO.NEG_EXCL, "factor_0.65": T65, "lists": {**k_lists(), "unchanged copy, run 1": SAME}},
          "toy": X_["T"], "points": k_points_table(P), **k_calib(P, M, MM)}
+    K["training_sets"] = k_training_sets(a, P)
     K.update(k_grid(a, P))
     names = list(REF_FILES) + list(HALVED.values()) + [LIST65, SAME]
     Z = {n: np.load(os.path.join(a.work, n + ".npz")) for n in names}
     Yd = yard_setup(a)   # sets the yardstick up; counts nothing
-    X_.update(P=P, M=M, MM=MM, worst=worst, unseen=unseen, Z=Z, E=Yd["E"], Yd=Yd, S9=smi_setup(a, Yd["E"]))
-    K.update({"score_files": k_score_files(a), "identity": k_identity(Z), **k_part2(a, X_), "quotes": k_quotes(), "commit": COMMIT, "group": k_group(a),
+    X_.update(P=P, M=M, MM=MM, worst=worst, unseen=unseen, Z=Z, E=Yd["E"], Yd=Yd, S9=smi_setup(a, Yd["E"]), committed=k_committed())
+    K.update({"score_files": k_score_files(a), "identity": k_identity(Z), **k_part2(a, X_), "quotes": k_quotes(X_["committed"]), "commit": COMMIT, "group": k_group(a),
               "sha256": {n: hashlib.sha256(open(os.path.join(a.work, n + ".npz"), "rb").read()).hexdigest() for n in names}})
     K["pilot"] = k_pilot(K)
     return json.loads(json.dumps(K, default=lambda o: o.item()))
 
 
-BROKEN = ("factor 0.6 in one halved score array", "one value of a halved score array moved by one float32 step", "the 0.65 array made in float32 arithmetic", "the unchanged copy holding an array of run 2",
-          "an array of the halved pair file left unhalved", "two neighbouring waters of the unchanged copy's list exchanged", "one q of the unchanged copy's list moved by one float32 step",
-          "a halved list whose pool comes from the unhalved scores", "a halved list ordered with the unhalved p", "a halved list ordered by q alone", "the halved list of run 2 held against the halved scores of run 3",
-          "the row of run 2 scored from the list of run 3", "one value of energy_soft.json's row of run 1 changed by one", "the 9SMI count made on the list of another structure",
-          "the 9SMI count with new waters taken as more than 1.0 A from a deposited water", "one recorded sha256 changed in one digit", "a network's y inverted", "the Brier scores of one network exchanged (as output, halved)",
-          "the calibration error of run 1 counted in five bins", "the pooled best factor of run 1 fitted on the halved log-odds", "the reliability table made from run 2", "the second version of the five-network average computed as the third",
-          "the mix table's rows of random and near-miss empty points exchanged", "the grid table's two columns of waters exchanged", "the halved pool of one structure counted from the mean log-odds",
-          "the pool at 0.65 given as the halved pool", "one paired difference with its sign flipped", "the rule's gap taken from three reference lists", "the paired difference of run 1 taken against the refit list",
-          "'<' for '<=' at 1.0 A in the overlap", "the halved list of run 1 held against the final list of run 2 in the overlap", "the overlap counted on lists that were not cut", "one verdict changed in calibration.json and the page made again from it",
-          "F7 marked the other way round", "the forecast tested on the map waters' mean difference", "F8's identical points counted against the final list of run 2", "an expectation reworded in calibration.json and on the page",
-          "a line number of the group's script shifted by one", "the effect of a 0.9 cut-off given as unchanged", "one table cell edited on the page", "one number in a sentence edited on the page",
-          "one verdict word changed on the page", "a sentence below a table removed", "the halved list renamed on the page with the word it must not carry", "a quoted expectation reworded on the page",
-          "the paired differences of runs 1 and 2 exchanged on the page (read by row and column labels alone)", "an overlap count edited on the page (read by row and column labels alone)",
-          "made-up data: best factor of head 1 set to 0.60", "made-up data: Keras's loss moved by 0.001", "a stored Keras line number shifted by one", "a changed file outside the two paths in git status")
+# the broken copies that --tamper makes, by what they break; broken_copies() holds the same order
+BROKEN_GROUPS = (
+    ("the changed score files", ("factor 0.6 in one halved score array", "one value of a halved score array moved by one float32 step", "the 0.65 array made in float32 arithmetic",
+                                 "the unchanged copy holding an array of run 2", "an array of the halved pair file left unhalved")),
+    ("the unchanged copy's list and the lists made from changed scores", (
+        "two neighbouring waters of the unchanged copy's list exchanged", "one q of the unchanged copy's list moved by one float32 step", "a halved list whose pool comes from the unhalved scores",
+        "a halved list ordered with the unhalved p", "a halved list ordered by q alone", "the halved list of run 2 held against the halved scores of run 3")),
+    ("ties to stored results", ("the row of run 2 scored from the list of run 3", "one value of energy_soft.json's row of run 1 changed by one", "the 9SMI count made on the list of another structure",
+                                "the 9SMI count with new waters taken as more than 1.0 A from a deposited water", "one recorded sha256 changed in one digit")),
+    ("the networks' numbers", ("a network's y inverted", "the Brier scores of one network exchanged (as output, halved)", "the calibration error of run 1 counted in five bins",
+                               "the pooled best factor of run 1 fitted on the halved log-odds", "the reliability table made from run 2", "the second version of the five-network average computed as the third",
+                               "the mix table's rows of random and near-miss empty points exchanged", "the grid table's two columns of waters exchanged",
+                               "the halved pool of one structure counted from the mean log-odds", "the pool at 0.65 given as the halved pool")),
+    ("the rule, the overlaps and the expectations", (
+        "one paired difference with its sign flipped", "the rule's gap taken from three reference lists", "the paired difference of run 1 taken against the refit list", "'<' for '<=' at 1.0 A in the overlap",
+        "the halved list of run 1 held against the final list of run 2 in the overlap", "the overlap counted on lists that were not cut", "one verdict changed in calibration.json and the page made again from it",
+        "F7 marked the other way round", "the forecast tested on the map waters' mean difference", "F8's identical points counted against the final list of run 2",
+        "an expectation reworded in calibration.json and on the page")),
+    ("the group's lines", ("a line number of the group's script shifted by one", "the effect of a 0.9 cut-off given as unchanged")),
+    ("edits of the page", ("one table cell edited on the page", "one number in a sentence edited on the page", "one verdict word changed on the page", "a sentence below a table removed",
+                           "the halved list renamed on the page with the word it must not carry", "a quoted expectation reworded on the page",
+                           "the paired differences of runs 1 and 2 exchanged on the page (read by row and column labels alone)", "an overlap count edited on the page (read by row and column labels alone)")),
+    ("made-up data and Keras lines", ("made-up data: best factor of head 1 set to 0.60", "made-up data: Keras's loss moved by 0.001", "a stored Keras line number shifted by one")),
+    ("git", ("a changed file outside the two paths in git status",)),
+    ("the numbers and lines added after the review", (
+        "a training set's carried waters given as its deposited waters", "the 9SMI share of all new waters given as the share of the comparable ones", "the lists cut to 2,000 waters counted at 2,300",
+        "the waters that only the halved list has taken at 2.4 A for 1.0 A", "a one-water row given the committed verdict", "one confirmed water more among the waters the cut leaves out",
+        "the share of the gain with the halved and the best-factor cross-entropies exchanged", "the five-network average's halved cross-entropy taken from its third version",
+        "the order-only list of run 1 given as the final list itself", "the cells outside F7's bounds left out", "one of the eight quoted items left out",
+        "one weight of the stored model's last layer with its sign changed", "a line number of the pipeline's script shifted by one", "a published list among the files changed since the commit",
+        "a file of the stored model among the files changed since the commit", "one reference value of the committed text changed by one",
+        "made-up data: the raw outputs under the matching loss made mirror images",
+        "the verdict for the share of all new waters changed on the page (read by row and column labels alone)")))
+BROKEN = tuple(name for _, names in BROKEN_GROUPS for name in names)
 
 
-def broken_copies(a, X_, K, J, text, status):
+def broken_copies(a, X_, K, J, text, status, since):
     """each broken copy as (name, function that returns what the check finds wrong with it; nothing found = not caught)"""
     P, Z, M, MM, cut, E = X_["P"], X_["Z"], X_["M"], X_["MM"], X_["cut"], X_["E"]
     pid0, half1 = CI_IDS[0], Z[HALVED[1]]
@@ -1905,7 +2499,7 @@ def broken_copies(a, X_, K, J, text, status):
             try:
                 t = render(B) if again else text
             except (Exception, SystemExit) as e:
-                return [f"no page can be made from it: {e}"]
+                return [f"no page can be made from it: {e}"] + fails(verify(K, B, text))
             return fails(verify(K, B, t))
         return f
 
@@ -2045,6 +2639,10 @@ def broken_copies(a, X_, K, J, text, status):
     def count_edited(t):
         return re.sub(r"^(\| " + re.escape(pair_name(HALF_LABELS[1], REF_LABELS[1])) + r" \| \d)", lambda m: m.group(1) + "9", t, count=1, flags=re.M)
 
+    def verdict_edited(t):
+        w = J["ninesmi_more"]["rows"]["of_new"]["verdict"]
+        return re.sub(r"^(\| confirmed, % of all new waters \|.*\| )" + w + r"( \|)$", lambda m: m.group(1) + (VERDICT[0] if w != VERDICT[0] else VERDICT[2]) + m.group(2), t, count=1, flags=re.M)
+
     def labels_alone(change):
         def f():
             t = change(text)
@@ -2058,8 +2656,12 @@ def broken_copies(a, X_, K, J, text, status):
         def f():
             T = copy.deepcopy(X_["T"])
             change(T)
-            return toy_bands(T) + c_keras(T)
+            return toy_bands(T) + toy_mirror(T) + c_keras(T)
         return f
+
+    def toy_head2(T):
+        r = next(r for r in T["rows"] if r["head"] == "2")
+        r["mirror"]["corr"], r["mirror"]["sum_sd"] = -1.0, 0.01
 
     def toy_t(T):
         next(r for r in T["rows"] if r["head"] == "1")["t"] = 0.60
@@ -2086,6 +2688,67 @@ def broken_copies(a, X_, K, J, text, status):
         ok, d = X.carry(S9["A"], S9["B"], S9["m"], S9["xyz"][new], S9["tree"])[:2]
         return c_smi({"new": int(new.size), "comparable": int(ok.sum()), "on": int((ok & (d <= MATCH_R)).sum())}, missed_row)
 
+    # ---- the numbers and lines added after the review
+    def ts_swapped(B):
+        t = B["training_sets"][TARGET]
+        t["deposited"], t["carried"] = t["carried"], t["deposited"]
+
+    def smi_of_new(B):
+        B["ninesmi_more"]["rows"]["of_new"] = copy.deepcopy(B["ninesmi_more"]["rows"]["committed"])
+
+    def smi_cut(B):
+        B["ninesmi_more"]["cuts"][str(CUTS[0])] = copy.deepcopy(B["ninesmi_more"]["cuts"][str(CUTS[1])])
+
+    def smi_only_far(B):
+        n0 = CO.N_REF[TARGET]
+        ih, fi = Z[HALVED[1]][f"{TARGET}|i"][:n0], Z[FINAL[1]][f"{TARGET}|i"][:n0]
+        far = cKDTree(S9["xyz"][fi]).query(S9["xyz"][ih])[0] > MIN_SEP
+        B["ninesmi_more"]["only"]["1"][ONLY[1]]["halved"] = json.loads(json.dumps(smi_count(S9, ih[far])))
+
+    def smi_one_water(B):
+        r = next(r for r in B["ninesmi_more"]["one_water"] if (r["list"], r["with"] - r["confirmed"]) == ONE_WATER[0])
+        r["verdict"] = B["ninesmi_more"]["rows"]["committed"]["verdict"]
+
+    def cut_off_changed(B):
+        B["ninesmi_more"]["cut_off"]["on"] += 1
+
+    def gain_exchanged(B):
+        g = B["gain"]["1"]["single"]
+        g["share"] = (g["ce"] - g["ce_best"]) / (g["ce"] - g["ce_half"])
+
+    def gain_third(B):
+        for k in B["gain"]:
+            g, h = B["gain"][k]["average"], B["ensembles_per_run"][k][ENS[2]]["ce"][0]
+            g["ce_half"], g["share"] = h, (g["ce"] - h) / (g["ce"] - g["ce_best"])
+
+    def order_unhalved(B):
+        for t in B["order_only"][order_names()[1]].values():
+            t["identical"] = t["within"] = t["placed"]
+
+    def f7_cells(B):
+        B["expectations"]["F7"]["cells_outside"] = [] if B["expectations"]["F7"]["cells_outside"] else [{"list": HALF_LABELS[0], "pid": pid0, "placed": 1, "identical": 0, "within": 0, "identical_ok": False, "within_ok": False}]
+
+    def item_left_out(B):
+        del B["quotes"][QUOTES[0]]
+
+    def model_sign():
+        sm = copy.deepcopy(K["group"]["stored_model"]) or {"layers": [{"class": "Dense", "units": 2, "activation": "softmax"}], "loss": "binary_crossentropy",
+                                                           "kernel": [[-1.5, 1.5], [2.0, -2.0]], "bias": [-10.0, 10.0]}   # without the pipeline's folder: a made-up mirror layer
+        assert not c_model(sm), "the layer has to pass before it is broken"
+        sm["kernel"][0][1] = -sm["kernel"][0][1]
+        return c_model(sm)
+
+    def pipe_line():
+        r = dict(K["group"]["dowserpy"][0])
+        r["found_at"] = r["found_at"] or [r["first"]]   # the pipeline read by neither run nor this check: a stand-in, as if the row had been found at its line
+        assert not c_places([r]), "the row has to pass before it is broken"
+        r["first"] += 1
+        return c_places([r])
+
+    def ref_changed():
+        up = lambda m: m.group(1) + f"{int(m.group(2).replace(',', '')) + 1:,}"  # noqa: E731
+        return c_reference(k_reference([re.sub(r"(deposited internal waters found )(\d[\d,]*)", up, x, count=1) for x in X_["committed"]]), K["values"], K["rule"])
+
     cases = [arr(HALF_TAG[1], "v2_B_", lambda src, got: src * np.float32(0.6)), arr(HALF_TAG[1], "v2_B_", bump), arr(T65_TAG, "v2_B_", lambda src, got: src * np.float32(T65)),
              arr(SAME_TAG, "v2_B_", lambda src, got: k_scores(a, RUN_TAG[2])[k_scores(a, SAME_TAG).files[0]]), arr(HALF_TAG[1], "v2pair_B_", lambda src, got: src),
              ident("i", swap2), ident("q", bumpq), remade("pool"), remade("p"), remade("q"), lambda: k_made(a, P, Z[HALVED[2]], HALF_TAG[3], pid0),
@@ -2096,7 +2759,10 @@ def broken_copies(a, X_, K, J, text, status):
              results(f7_turned), results(forecast_map), results(f8_run2), results(reworded), results(line_shifted), results(effect_changed),
              on_page(cell), on_page(sentence), on_page(word), on_page(no_takeaway), on_page(lambda t: t.replace("| halved, run 1 |", "| calibrated, run 1 |", 1)),
              on_page(lambda t: t.replace("> F7: of a halved list's waters, 60 to 90 %", "> F7: of a halved list's waters, 50 to 90 %", 1)), labels_alone(columns), labels_alone(count_edited),
-             toy_with(toy_t), toy_with(toy_loss), toy_with(toy_line), lambda: git_outside(status + " M water_ab/README.md\n")]
+             toy_with(toy_t), toy_with(toy_loss), toy_with(toy_line), lambda: git_outside(status + " M water_ab/README.md\n"),
+             results(ts_swapped), results(smi_of_new), results(smi_cut), results(smi_only_far), results(smi_one_water), results(cut_off_changed), results(gain_exchanged), results(gain_third),
+             results(order_unhalved), results(f7_cells), results(item_left_out), model_sign, pipe_line, lambda: git_since(since + "\nwater_ab/results_cionly/waters/7R44_waters.pdb\n"),
+             lambda: git_since(since + "\nwater_ab/model/model.json\n"), ref_changed, toy_with(toy_head2), labels_alone(verdict_edited)]
     assert len(cases) == len(BROKEN), (len(cases), len(BROKEN))
     return list(zip(BROKEN, cases))
 
@@ -2108,11 +2774,12 @@ def cmd_check(a):
     K = own_numbers(a, X_)
     if not K["group"]["dowserpy_read"] and J["group"]["dowserpy_read"]:
         # run was given the pipeline's folder and the check is not: the pipeline's rows are taken as calibration.json has them, and the check says so
-        K["group"].update(dowserpy=J["group"]["dowserpy"], dowserpy_read=True, shown=[j if j["repo"] != "dowsernn" else k for k, j in zip(K["group"]["shown"], J["group"]["shown"])])
+        K["group"].update(dowserpy=J["group"]["dowserpy"], dowserpy_read=True, shown=[j if j["repo"] != "dowsernn" else k for k, j in zip(K["group"]["shown"], J["group"]["shown"])],
+                          stored_model=J["group"]["stored_model"])
         X_["pipeline_taken"] = True
-    rows, status = lines_inputs(a, X_, K)
+    rows, status, since = lines_inputs(a, X_, K)
     rows += verify(K, J, text)
-    rows.append((all(("- " + b) in text for b in BROKEN), f"the page lists the {len(BROKEN)} broken copies that --tamper makes", ""))
+    rows.append((all(b in text for b in BROKEN) and len(set(BROKEN)) == len(BROKEN), f"the page names the {len(BROKEN)} broken copies that --tamper makes, in {len(BROKEN_GROUPS)} groups", ""))
     bad = 0
     for k, (ok, what, detail) in enumerate(rows, 1):
         bad += not ok
@@ -2123,7 +2790,7 @@ def cmd_check(a):
         if bad:
             print("tamper: not run, because the check itself fails", flush=True)
         else:
-            for k, (name, f) in enumerate(broken_copies(a, X_, K, J, text, status), 1):
+            for k, (name, f) in enumerate(broken_copies(a, X_, K, J, text, status, since), 1):
                 found = f()
                 missed += not found
                 print(f"  broken copy {k:2d} {'caught    ' if found else 'NOT CAUGHT'} {name}" + (f"  [{len(found)} found: {found[0][:120]}]" if found else ""), flush=True)
@@ -2139,33 +2806,44 @@ COVERS = ("Every array of the changed score files is the stored array times its 
           "gives the stored waters in their order and their scores.",
           "The list files have the sha256 written in `calibration.json`; the rows of the three final lists equal the stored rows of `energy_soft.json`; the 9SMI count gives the stored result of the 9SMI page for the published list.",
           "The 75 networks are read again with other code (their weights without Keras), each was trained without the structure it is judged on, and the forward pass gives the stored predictions. "
-          "Cross-entropy, Brier score, calibration error and best factor are computed by other formulas (the best factor as the root of a derivative, not by a search for the lowest cross-entropy) "
-          "and compared with `calibration.json`: counts have to be equal, other numbers within 0.000001, a best factor within 0.00002.",
+          "Cross-entropy, Brier score, calibration error, best factor and the share of the gain reached by halving are computed by other formulas (the best factor as the root of a derivative, "
+          "not by a search for the lowest cross-entropy) and compared with `calibration.json`: counts have to be equal, other numbers within 0.000001, a best factor within 0.00002.",
+          "What a training set holds is counted a second way: deposited and carried waters from the notes each training file carries, where `run` counts them from the array of kinds.",
           "The candidate grid, its bins and the pools are counted again with other code.",
-          "The overlaps of the lists are counted again from all pairwise distances (1.0 Å included).",
-          "The gap G, the paired differences, the verdicts and the expectations F1 to F8 are worked out again, with the numbers of the committed block typed in a second time.",
-          "The quoted sentences are those of the commit, word for word; the block's reference values and the pilot's values come out again.",
+          "The overlaps of the lists are counted again from all pairwise distances (1.0 Å included). The rows with only the order changed are made again, and with the unhalved p the same code has to give the final list back.",
+          "The gap G, the paired differences, the verdicts and the expectations F1 to F8 are worked out again, with the numbers of the expectations typed in a second time. "
+          "The 9SMI result in other ways of counting is worked out again with the check's own count and rule.",
+          "The eight quoted items are those of the commit, word for word, and the block holds no ninth; the reference values are read from the committed text itself (`git show`), by the names of the measures, "
+          "and compared with what is counted; the pilot's values come out again.",
           "The made-up-data numbers lie in their bands; the Keras lines are searched again in the installed package.",
-          "The quoted lines of the group's repository, of the pipeline (if its folder is given) and of the project's own training script stand in the files at their line numbers.",
+          "The quoted lines of the group's repository, of the pipeline (if its folder is given) and of the project's own training script stand in the files at their line numbers. "
+          "With the pipeline's folder, the stored model's last layer is read a second time by walking the file, and tested for the pairing (a softmax layer of two outputs, binary cross-entropy, mirror-image columns).",
           "The page: it is the page that `calibration.json` gives; every number in a table cell or a sentence is the check's own number at the printed rounding; the main result tables are also read by their row and column labels with a second mapping; every table has one sentence above and one below; "
           "the lead has at most six sentences; the word that the halved p must not be called is nowhere on it; a better list is claimed only for a measure that moved up; "
-          "and the sentences that say something in words about the numbers (a fixed list of them in the script, `word_claims`) hold for the check's numbers.",
-          "`git status` shows no change outside the script and this folder.")
-NOT_COVERED = ("The made-up-data numbers (Tables 1, 2 and 20) are read from `toy.json`. Only `toy` can make them again (two minutes of training); the check holds them against bands and does not train. "
+          "and the sentences that say something in words about the numbers (a fixed list of them in the script, `word_claims`) hold for the check's numbers, each within the bound that its line of the check prints.",
+          "`git status` shows no uncommitted change outside the script and this folder, and `git diff --name-only` from the commit of the expectations to the present one names no file of an earlier results folder, "
+          "of the published lists or of the stored model.")
+NOT_COVERED = ("The made-up-data numbers (§toy§ and §mirror§) are read from `toy.json`. Only `toy` can make them again (two minutes of training); the check holds them against bands and does not train. "
                "Training again on another machine can change their last digits.",
-               "The yardstick's own counting (`energy_soft.measure`) and the building blocks of the 9SMI test (`xstruct.py`) are used by `run` and by the check alike. "
-               "They are tied to stored results (the rows of `energy_soft.json`; 704 of 2,204), not written a second time.",
+               "The yardstick's own counting (`energy_soft.measure`), the building blocks of the 9SMI test (`xstruct.py`) and the greedy placing (`followup.greedy`) are used by `run` and by the check alike. "
+               "They are tied to stored results (the rows of `energy_soft.json`; 704 of 2,204; the stored lists), not written a second time; the check's line on the yardstick's rows and the 9SMI counts is such a tie.",
                "The second-stage fits are not repeated (about 13 minutes each). What is covered is their input (the changed scores), the unchanged copy, and that each stored list follows from its stored q; the q themselves are not made again.",
                "Which number stands at which place of the page is laid out by one function, used for the page and for the check's own copy of it, so a wrong choice of number for a place would be the same in both. "
-               "Only the main result tables (best factors of the runs, pools, the two yardstick tables, paired differences, the two overlap tables, expectations) are read a second time by their row and column labels, "
-               "with a mapping written apart; the other tables and the sentences are not.",
+               "Only the main result tables (best factors of the runs, pools, the two yardstick tables, paired differences, seven rows of the 9SMI result in other ways of counting, the two overlap tables, expectations) "
+               "are read a second time by their row and column labels, with a mapping written apart; the other tables and the sentences are not.",
                "Numbers in fixed text are compared as text, not counted again: names such as 8OM1, 9SMI and 7R44, run numbers and seeds, table and section numbers, the numbers in column heads "
-               "(0.4 to 0.6, 1.0 Å, 0.65), numbers inside quoted code, and the numbers of the quoted block (these are compared with the commit).",
+               "(0.4 to 0.6, 1.0 Å, 0.65), numbers inside quoted code and in the descriptions of effects, and the numbers of the quoted block (these are compared with the commit).",
                "Numbers written as words (one half, twice, about four in ten) and the explanations of terms are not counted; only the sentences in the script's list `word_claims` are tested.",
                "The pilot's values are typed into the script from the pilot's logs; the logs are not read.",
-               "Without `--dowserpy` the pipeline's rows are printed as stored and not read again, by `run` and by the check alike.",
-               "Whether the group's repository or the pipeline holds further places where the size of p matters: the tables list the places that were found by reading the scripts.",
+               "Without `--dowserpy` the pipeline's rows are printed as stored and not read again, and the stored model's last layer is not read, by `run` and by the check alike.",
+               "Whether the group's repository or the pipeline holds further places where the size of p matters: the tables list the places that were found by reading the scripts and by searching them for the names "
+               "of the output. What each place does with p (the column of effects) is this page's reading of the code; the pipeline was not run.",
+               "The stored model was not run and its p was not measured: its last layer, where it was read, shows under which pairing it was trained, nothing more. The source of Keras 2 was not read.",
+               "The other ways of counting the 9SMI result were chosen after the lists had been seen. The check counts them again; it cannot make them a test.",
                "The limits of section 7 are statements, not tests.")
+REVIEW = ("Review. One independent review was made of the first version of this page and its script; its findings were confirmed and fixed in one round. "
+          "The additions of that round (what a training set holds, the share of the gain reached by halving, the two tables of the 9SMI result counted in other ways, the rows with only the order changed, "
+          "the versions and the stored model's last layer, the further places in the scripts, the rewritten lines of the check and the broken copies for them) and the self-check itself were not reviewed again.")
 
 
 def main():

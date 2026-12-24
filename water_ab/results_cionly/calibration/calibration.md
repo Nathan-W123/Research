@@ -1,6 +1,6 @@
 # The networks' p is over-confident: by how much, and would a halved p change the water list?
 
-Each first-stage network gives a point a number p: its estimate of the probability that a point of its training mix (deposited waters mixed with sampled empty points) is labelled a water, not the chance that a cavity grid point, or a water of the list, is a real water. This p is too sure of itself: because of how the output layer and the loss are paired in Keras, its log-odds (the logarithm of p divided by one minus p) are about twice what the training fitted. On made-up data with a known answer, the log-odds of p are twice the true ones, and halving them gives the true probability back. On the 75 real networks, each tested on the structure it never saw, the factor that fits the log-odds best is not one half but 0.55 to 0.82 (one would mean p is right as it is): halving removes most of the over-confidence and goes a little too far. A water list made with the halved p is the same as the final list within the noise: none of the seven measures moved by the rule fixed beforehand, and 61.1 to 64.4 % of its waters are the identical grid points of the final list (91.2 to 92.3 % have a water of the final list within 1.0 Å); for scale, a second stage fitted again with other seeds keeps 73.2 % of the grid points, and a full new run 53.3 to 58.0 %. Nothing of the final pipeline changes: this is a side comparison.
+Each first-stage network gives a point a number p: its estimate of the probability that a point of its training set (deposited waters, waters carried over from the other training structures, and sampled empty points) is labelled a water, not the chance that a cavity grid point, or a water of the list, is a real water. This p is too sure of itself: because of how the output layer and the loss are paired in Keras, its log-odds (the logarithm of p divided by one minus p) are about twice what the training fitted; on made-up data with a known answer they are twice the true ones, and halving them gives the true probability back. On the 75 real networks, each tested on the structure it never saw, the factor that fits the log-odds best is not one half but 0.55 to 0.82 (one would mean p is right as it is): for the networks of a run taken together, halving reaches 56 to 67 % of the gain in cross-entropy that the best factor would give, and 16 of the 75 networks are worse halved; for the average of five networks, which the pipeline uses, it reaches 47, 40 and −23 % in runs 1, 2 and 3 (below zero: worse than the output as it is), and the calibration error of that average is worse halved in 3 of the 3 runs. A water list made with the halved p did not shift consistently in any of the 7 measures by the rule fixed beforehand: 6 of the 21 single differences are larger than the gap between the reference lists, in 4 of those 5 measures with signs that disagree between the runs, and a halved list shares 61.1 to 64.4 % of its grid points with the final list of its run (91.2 to 92.3 % of its waters have one of the final list within 1.0 Å), fewer than a second stage fitted again with other seeds leaves (73.2 %) and more than a full new run (53.3 to 58.0 %). The 9SMI test, the share of 7R44's comparable new waters that the better-resolved structure 9SMI confirms, fell in all three runs (−1.53, −0.34 and −0.90 points); by the rule it did not move, by 0.01 points (mean −0.92 against a gap of 0.93), and counted as a share of all new waters it did (mean −0.82 against a gap of 0.76). By the rule, nothing on this page favours the halved p for the list, and nothing of the final pipeline changes: this is a side comparison.
 
 ## 1. What goes wrong: the output layer and the loss do not match
 
@@ -21,14 +21,16 @@ Three terms. Log-odds are another way to write a probability: the logarithm of p
 
 What to take from it: only the first pairing, the project's and the group's, doubles the log-odds (slope about two, best factor about one half): halved, its cross-entropy is that of the true probability, and the two other pairings are right as they are.
 
-**Table 2.** What Keras itself reports as the loss of the first pairing on the fresh points, beside two losses computed by hand from the same network, and how closely its two raw outputs mirror each other.
+**Table 2.** What Keras itself reports as the loss on the fresh points, beside two losses computed by hand from the same network, and how closely the two raw outputs mirror each other: the first pairing, and the same layer with the loss that matches it.
 
-| seed | Keras's own loss | by hand: mean of the two raw outputs' own sigmoid cross-entropies | by hand: cross-entropy of the output p | correlation of the two raw outputs | largest size of their sum | spread of their difference |
-|---|---|---|---|---|---|---|
-| 1029 | 0.4617 | 0.4617 | 0.5398 | −1.0000 | 0.0396 | 3.9646 |
-| 1030 | 0.4646 | 0.4646 | 0.5321 | −1.0000 | 0.0354 | 3.7505 |
+| output layer and loss | seed | Keras's own loss | by hand: mean of the two raw outputs' own sigmoid cross-entropies | by hand: cross-entropy of the output p | correlation of the two raw outputs | largest size of their sum | spread of their sum | spread of their difference |
+|---|---|---|---|---|---|---|---|---|
+| softmax of two outputs, binary cross-entropy (the project's train.build; the group's train_model.py) | 1029 | 0.4617 | 0.4617 | 0.5398 | −1.0000 | 0.0396 | 0.0101 | 3.9646 |
+| softmax of two outputs, binary cross-entropy (the project's train.build; the group's train_model.py) | 1030 | 0.4646 | 0.4646 | 0.5321 | −1.0000 | 0.0354 | 0.0071 | 3.7505 |
+| softmax of two outputs, categorical cross-entropy | 1029 | 0.4618 | 0.6578 | 0.4618 | +0.3025 | 14.6576 | 2.3544 | 1.9921 |
+| softmax of two outputs, categorical cross-entropy | 1030 | 0.4646 | 0.7603 | 0.4646 | +0.8184 | 22.4016 | 3.3496 | 1.8818 |
 
-What to take from it: Keras's loss is the mean of the two per-output sigmoid losses, not the cross-entropy of the output p, and the two raw outputs are mirror images: their sum stays near zero while their difference is wide.
+What to take from it: for the first pairing Keras's loss is the mean of the two per-output sigmoid losses, not the cross-entropy of the output p, and the two raw outputs are mirror images (their sum stays near zero while their difference is wide); with the matching loss Keras's loss is the cross-entropy of p, and the two raw outputs do not mirror each other.
 
 ## 2. How far off the real networks are
 
@@ -102,22 +104,34 @@ What to take from it: as output, the top bin says 0.979 and 0.912 of its points 
 
 What to take from it: averaging five networks already removes part of the over-confidence (mean best factor 0.70 to 0.76 over the three runs, against 0.64 to 0.66 for single networks), and the two halved versions have a mean best factor of 1.33 to 1.44: halving the average goes too far.
 
-**Table 8.** The 25 networks of run 1 on other mixes of points of the same held-out structures: the mix the networks were trained on, in which 1,909 of the 5,786 empty points are near-misses (1.2 to 2.4 Å from a water), and its two halves; the first row is the test points of Table 3 again.
+**Table 8.** How much of the possible gain halving reaches: the cross-entropy as output, halved and at the best factor, and the share of the gain reached by halving, (as output − halved) divided by (as output − at the best factor), for the networks of a run taken together (Table 5) and for the five-network average the pipeline uses (Table 7: the means over the five structures, each with its own best factor; halved is the mean of the five halved p).
+
+| run | single networks together: as output | halved | at the best factor | share of the gain reached by halving (%) | five-network average: as output | halved | at its best factor | share of the gain reached by halving (%) |
+|---|---|---|---|---|---|---|---|---|
+| run 1 | 0.3017 | 0.2842 | 0.2755 | 66.8 | 0.3017 | 0.2918 | 0.2807 | 47.3 |
+| run 2 | 0.3021 | 0.2855 | 0.2766 | 65.2 | 0.3002 | 0.2923 | 0.2802 | 39.7 |
+| run 3 | 0.3035 | 0.2909 | 0.2810 | 56.2 | 0.2926 | 0.2954 | 0.2800 | −22.9 |
+
+What to take from it: halving reaches 56 to 67 % of the possible gain for single networks and −23 to 47 % for the five-network average, where a share below zero means worse than the output as it is; 16 of the 75 networks have a higher cross-entropy halved (Table 4), and the calibration error of the five-network average is higher halved in 3 of the 3 runs (Table 7).
+
+**Table 9.** The 25 networks of run 1 on other mixes of points of the same held-out structures: each structure's deposited waters with all its sampled empty points, of which 1,909 of the 5,786 are near-misses (1.2 to 2.4 Å from a water), and that mix's two halves; the first row is the test points of Table 3 again.
 
 | points judged | predictions, all networks | share of waters | cross-entropy, as output | cross-entropy, halved | best factor | networks with a best factor of 0.4 to 0.6 | best factor, all networks together |
 |---|---|---|---|---|---|---|---|
 | test points: waters and random empty points | 49,180 | 0.4118 | 0.3182 (0.2433 to 0.3896) | 0.2962 (0.2559 to 0.3459) | 0.6443 (0.5512 to 0.7753) | 7 of 25 | 0.6493 |
-| waters and all empty points (the mix the networks were trained on) | 49,180 | 0.4118 | 0.4109 (0.3145 to 0.6070) | 0.3544 (0.3064 to 0.4624) | 0.5619 (0.4060 to 0.6841) | 16 of 25 | 0.5839 |
+| waters and all empty points, near-misses included (the shares of a training set, without its carried waters) | 49,180 | 0.4118 | 0.4109 (0.3145 to 0.6070) | 0.3544 (0.3064 to 0.4624) | 0.5619 (0.4060 to 0.6841) | 16 of 25 | 0.5839 |
 | waters and random empty points only | 39,635 | 0.5109 | 0.3064 (0.2414 to 0.4176) | 0.2923 (0.2566 to 0.3590) | 0.6698 (0.5447 to 0.7963) | 2 of 25 | 0.6804 |
 | waters and near-miss empty points only | 29,795 | 0.6796 | 0.4352 (0.3008 to 0.6842) | 0.3816 (0.2896 to 0.5120) | 0.5751 (0.3762 to 0.6762) | 13 of 25 | 0.5923 |
 
-What to take from it: the best factor depends on the mix of points: taken together it is 0.58 where the mix holds near-misses as in training, and 0.65 to 0.68 where every empty point is random.
+What to take from it: the best factor depends on the mix of points: taken together it is 0.58 where the mix holds near-misses, as a training set does, and 0.65 to 0.68 where every empty point is random.
+
+A training set holds more than the first of these mixes: beside the deposited waters and the sampled empty points of its four structures it holds waters carried over from the other training structures, labelled water; with 7R44 held out it has 13,440 points (the number that each of the 15 networks trained on it reports), of which 5,533 are labelled water, 3,515 deposited and 2,018 carried, where the mix files of the same four structures have 8,537 points; over the five training sets 30.9 to 43.8 % of the waters are carried, and the share of waters (0.4117 against 0.4117 in the mix files) and the near-miss share of the empty points (0.330 against 0.330) are the same.
 
 ## 3. What p is not
 
-A p of these networks, as output or halved, is about the mix of points a network was trained on, where about four points in ten are waters. The cavity grid is another mix: of its 2,256,808 points, 4.8 % lie within 1.0 Å of a deposited water. So no version of p is the chance that a grid point is a water, and none is the chance that a water of the list is real.
+A p of these networks, as output or halved, is about the points of a training set (deposited waters, carried waters and sampled empty points), of which about four in ten are labelled water. The cavity grid is another mix: of its 2,256,808 points, 4.8 % lie within 1.0 Å of a deposited water. So no version of p is the chance that a grid point is a water, and none is the chance that a water of the list is real.
 
-**Table 9.** All 2,256,808 candidate grid points of the five structures, each scored by five networks of run 1 that never saw it, sorted into ten bins of the five-network p as output and halved: the number of grid points, and the share that lies within 1.0 Å of a deposited water (any deposited water; internal waters only).
+**Table 10.** All 2,256,808 candidate grid points of the five structures, each scored by five networks of run 1 that never saw it, sorted into ten bins of the five-network p as output and halved: the number of grid points, and the share that lies within 1.0 Å of a deposited water (any deposited water; internal waters only).
 
 | bin of the five-network p | as output: grid points | % within 1.0 Å of a deposited water | % within 1.0 Å of an internal one | halved: grid points | % within 1.0 Å of a deposited water | % within 1.0 Å of an internal one |
 |---|---|---|---|---|---|---|
@@ -135,7 +149,7 @@ A p of these networks, as output or halved, is about the mix of points a network
 
 What to take from it: in the top bin, where p is 0.9 or more, 21.42 % of the grid points lie within 1.0 Å of a deposited water as output and 28.74 % halved: both versions order the grid points, and neither is the share of grid points that are waters.
 
-**Table 10.** The grid points with a five-network p of 0.5 or more, the only points the second stage sees: how many there are with p as output, halved and with the factor 0.65, and how many leave and enter against the output.
+**Table 11.** The grid points with a five-network p of 0.5 or more, the only points the second stage sees: how many there are with p as output, halved and with the factor 0.65, and how many leave and enter against the output.
 
 | structure, run | as output | halved | leave | enter | factor 0.65 | leave | enter |
 |---|---|---|---|---|---|---|---|
@@ -148,13 +162,13 @@ What to take from it: in the top bin, where p is 0.9 or more, 21.42 % of the gri
 | all, run 2 | 459,541 | 459,448 | 602 | 509 | – | – | – |
 | all, run 3 | 471,109 | 471,527 | 1,052 | 1,470 | – | – | – |
 
-What to take from it: halving cannot move one network's p across 0.5, and the average of five moves little: of 460,391 points in run 1, 493 leave and 939 enter, so the second stage sees nearly the same points and a change of the list would have to come from the order.
+What to take from it: halving cannot move one network's p across 0.5, and the average of five moves little: of 460,391 points in run 1, 493 leave and 939 enter, so the second stage sees nearly the same points; the list changes all the same, partly through the order q × p and partly because the second stage, fitted again on the changed p, gives another q (Table 19 and Table 20).
 
 ## 4. Would the list change
 
 How the lists were made. The stored log-odds of every network were multiplied by one half and written as new score files, for all three runs; by 0.65 for run 1; and once copied unchanged. The second stage was fitted again on each of them, with the refit seeds of the run it stands beside. No network was trained again. As in the final pipeline, waters are placed in the order q × p, 2.4 Å apart (q is the second stage's score), and every list is cut to the same 13,323 waters.
 
-**Table 11.** The changed score files against the stored ones: every array (five networks × grid points, for each structure and each nested fold) made again from the stored array and compared value for value.
+**Table 12.** The changed score files against the stored ones: every array (five networks × grid points, for each structure and each nested fold) made again from the stored array and compared value for value.
 
 | changed score files | made from | factor on the log-odds | arrays | arrays equal to the stored array times the factor | largest difference |
 |---|---|---|---|---|---|
@@ -168,9 +182,11 @@ What to take from it: the lists below differ from the final pipeline's by the fa
 
 The unchanged copy gives the final list back: its four stored arrays (the placed points in order, their scores, the points with p of 0.5 or more, q) are equal to the final list's in all five structures (17,387 placed waters before the cut).
 
-**Table 12.** The four reference lists on the yardstick of the softened-energy page, and the 9SMI test: the final list's three runs, and run 1 with the second stage fitted with other seeds; the gap G of a measure is its highest minus its lowest value among the four, and every list holds 13,323 waters.
+The measures, each in one line. Deposited internal waters found: waters of the structure's own deposited model that lie inside the protein and have a placed water within 1.0 Å. Map waters: peaks of the structure's own cryo-EM map with no deposited water within 2.4 Å, that is, waters the map shows and the deposited model lacks. New waters on a density peak: placed waters more than 2.4 Å from every deposited water (new waters) that sit on a peak of that map which no deposited water explains. Blind spot: the sites that Dowser's energy dislikes (lowest Dowser energy within 1.0 Å above −6 kcal/mol), where a list that uses the energy finds fewer waters. Energy-alone water: a water of the list that Dowser's energy gives without any network; the share of placed waters within 1.0 Å of one says how closely a list follows the energy. Comparable in 9SMI: a new water of 7R44 whose surroundings can be fitted onto 9SMI, a better-resolved structure of the same enzyme that no training step has read, and that has room for a water there; it is confirmed if 9SMI has a water within 1.0 Å.
 
-| list | deposited internal waters found | map waters found | new waters on a density peak | blind spot: deposited waters found | blind spot: map waters found | placed waters beside an energy-alone water (%) | 9SMI share of 7R44's new waters (%) |
+**Table 13.** The four reference lists on the yardstick of the softened-energy page, and the 9SMI test: the final list's three runs, and run 1 with the second stage fitted with other seeds; the gap G of a measure is its highest minus its lowest value among the four, and every list holds 13,323 waters.
+
+| list | deposited internal waters found | map waters found | new waters on a density peak | blind spot: deposited waters found | blind spot: map waters found | placed waters beside an energy-alone water (%) | 9SMI: confirmed share of 7R44's comparable new waters (%) |
 |---|---|---|---|---|---|---|---|
 | final list, run 1 | 2,883 | 1,605 | 1,970 | 31 | 56 | 63.11 | 42.00 |
 | final list, run 2 | 2,877 | 1,634 | 1,982 | 30 | 58 | 63.47 | 41.65 |
@@ -180,9 +196,9 @@ The unchanged copy gives the final list back: its four stored arrays (the placed
 
 What to take from it: G is how much a measure changes when the same pipeline is fitted again; a difference that is not above G says nothing.
 
-**Table 13.** The lists made with a changed p on the same yardstick: log-odds halved (three runs), and multiplied by 0.65 (run 1).
+**Table 14.** The lists made with a changed p on the same yardstick: log-odds halved (three runs), and multiplied by 0.65 (run 1).
 
-| list | deposited internal waters found | map waters found | new waters on a density peak | blind spot: deposited waters found | blind spot: map waters found | placed waters beside an energy-alone water (%) | 9SMI share of 7R44's new waters (%) |
+| list | deposited internal waters found | map waters found | new waters on a density peak | blind spot: deposited waters found | blind spot: map waters found | placed waters beside an energy-alone water (%) | 9SMI: confirmed share of 7R44's comparable new waters (%) |
 |---|---|---|---|---|---|---|---|
 | halved, run 1 | 2,872 | 1,641 | 1,995 | 34 | 60 | 63.20 | 40.48 |
 | halved, run 2 | 2,862 | 1,645 | 1,998 | 31 | 54 | 63.68 | 41.30 |
@@ -191,7 +207,7 @@ What to take from it: G is how much a measure changes when the same pipeline is 
 
 What to take from it: 20 of these 28 values lie outside the range of the four reference lists of the table above; whether a measure moved is read from the paired differences below, not from this table.
 
-**Table 14.** Paired differences d: the halved list of a run minus the final list of the same run (same networks, same refit seeds), their mean, the gap G, and the verdict by the rule fixed beforehand: a measure has moved only if the three d have one sign and the size of their mean is above G; the last column is the same difference for the list with the factor 0.65.
+**Table 15.** Paired differences d: the halved list of a run minus the final list of the same run (same networks, same refit seeds), their mean, the gap G, and the verdict by the rule fixed beforehand: a measure has moved only if the three d have one sign and the size of their mean is above G; the last column is the same difference for the list with the factor 0.65.
 
 | measure | d, run 1 | d, run 2 | d, run 3 | mean d | gap G | one sign | verdict | factor 0.65 minus final list, run 1 |
 |---|---|---|---|---|---|---|---|---|
@@ -201,11 +217,11 @@ What to take from it: 20 of these 28 values lie outside the range of the four re
 | blind spot: deposited waters found | +3 | +1 | +2 | +2.00 | 3 | yes | not moved | +0 |
 | blind spot: map waters found | +4 | −4 | +6 | +2.00 | 4 | no | not moved | +10 |
 | placed waters beside an energy-alone water (% points) | +0.09 | +0.21 | +0.45 | +0.25 | 0.49 | yes | not moved | +0.38 |
-| 9SMI share of 7R44's new waters (% points) | −1.53 | −0.34 | −0.90 | −0.92 | 0.93 | yes | not moved | −0.91 |
+| 9SMI: confirmed share of 7R44's comparable new waters (% points) | −1.53 | −0.34 | −0.90 | −0.92 | 0.93 | yes | not moved | −0.91 |
 
-What to take from it: no measure moved: with the halved p the list is the same as the final list within the noise; the three differences share a sign for blind spot: deposited waters found (mean +2.00, G 3) and for placed waters beside an energy-alone water (mean +0.25, G 0.49) and for 9SMI share of 7R44's new waters (mean −0.92, G 0.93), and there the size of the mean is not above G.
+What to take from it: no measure moved by the rule; 6 of the 21 single differences are larger than their gap; the three differences share a sign for blind spot: deposited waters found (mean +2.00, G 3) and for placed waters beside an energy-alone water (mean +0.25, G 0.49) and for 9SMI: confirmed share of 7R44's comparable new waters (mean −0.92, G 0.93), and there the size of the mean is not above G.
 
-**Table 15.** The 9SMI test of 7R44's new waters, list by list: the new waters (more than 2.4 Å from every deposited water of 7R44), how many of them can be compared in 9SMI, and how many have a water of 9SMI within 1.0 Å; the first row is the published list of 7R44, as a tie to the 9SMI page, and the other lists are cut to 2,516 waters.
+**Table 16.** The 9SMI test of 7R44's new waters, list by list: the new waters (more than 2.4 Å from every deposited water of 7R44), how many of them can be compared in 9SMI, and how many have a water of 9SMI within 1.0 Å; the first row is the published list of 7R44, as a tie to the 9SMI page, and the other lists are cut to 2,516 waters.
 
 | list | placed in 7R44 | new waters | comparable in 9SMI | confirmed | confirmed, % of comparable |
 |---|---|---|---|---|---|
@@ -221,13 +237,50 @@ What to take from it: no measure moved: with the halved p the list is the same a
 
 What to take from it: the first row is the stored result of the 9SMI page (704 of 2,204), so the rows below are counted the same way.
 
-**Table 16.** How much of a list is the same waters, counted as identical grid points: the waters of the first list that are the identical grid point of the second list, per structure and in all; the upper rows hold the lists made with a changed p against the final list of their run, the lower rows pairs of reference lists.
+On this page a list is always the list cut to the yardstick's number of waters (13,323 in all, 2,516 in 7R44), and that holds for the final list too; the published list of 7R44 is not cut and holds 3,178 waters. That is why 9SMI confirms 42.00 % of the comparable new waters of the cut final list and 31.94 % of the published one: the 662 waters that the cut leaves out, the last placed, hold 21 confirmed among 578 comparable new waters.
+
+The 9SMI measure differs from the six yardstick measures in one respect: its four reference values and its gap G were not numbers fixed beforehand. The committed block says they come from the script, counted the same way (section 5). The next two tables were counted after the lists had been seen; they show how narrowly its verdict holds.
+
+**Table 17.** Counted after the lists were seen; not part of the rule: the 9SMI result of Table 15 in other ways of counting, each row with its three differences d (halved list minus final list of the same run), their mean, the gap G among the reference lists and what the same rule would say; the first row is the committed one.
+
+| way of counting | d, run 1 | d, run 2 | d, run 3 | mean d | gap G | what the same rule would say |
+|---|---|---|---|---|---|---|
+| as committed: confirmed, % of the comparable new waters; lists cut to 2,516 waters | −1.53 | −0.34 | −0.90 | −0.92 | 0.93 | not moved |
+| as committed, with one confirmed water fewer in the list 'halved, run 2' (671 for 672) | −1.53 | −0.40 | −0.90 | −0.94 | 0.93 | moved down |
+| as committed, with one confirmed water more in the list 'run 1, refit seeds 5-9' (668 for 667) | −1.53 | −0.34 | −0.90 | −0.92 | 0.87 | moved down |
+| confirmed, % of all new waters | −1.30 | −0.54 | −0.63 | −0.82 | 0.76 | moved down |
+| number of confirmed waters | −20 | −6 | −11 | −12.33 | 16 | not moved |
+| as committed, with the gap taken from the three final runs alone | −1.53 | −0.34 | −0.90 | −0.92 | 0.68 | moved down |
+| as committed, the lists cut to 2,000 waters | −2.28 | −0.12 | −1.01 | −1.14 | 1.34 | not moved |
+| as committed, the lists cut to 2,300 waters | −1.33 | −0.01 | −0.74 | −0.69 | 0.96 | not moved |
+| as committed, the lists cut to 2,800 waters | −0.94 | −0.60 | −0.89 | −0.81 | 0.76 | moved down |
+| as committed, the lists cut to 3,100 waters | −0.95 | −0.46 | −0.79 | −0.74 | 0.61 | moved down |
+
+What to take from it: by the committed rule the share did not move, by 0.01 of a point (mean −0.92 against a gap of 0.93); of the 9 other rows, 6 say moved down, 3 say not moved and 0 say moved up; one percentage point is 16.2 to 16.4 confirmed waters, and one confirmed water fewer or more in one of the 7 lists turns the verdict in 7 of the 14 possible cases.
+
+**Table 18.** Also counted after the lists were seen; not part of the rule: per run, the new waters of 7R44 that only the halved list has and those that only the final list has, by two definitions of 'only' (A: not the identical grid point of any water of the other list; B: no water of the other list within 1.0 Å), with how many of them are comparable in 9SMI and confirmed there, both lists cut to 2,516 waters.
+
+| run | definition | only in the halved list: new waters | comparable in 9SMI | confirmed | confirmed, % of comparable | only in the final list: new waters | comparable in 9SMI | confirmed | confirmed, % of comparable | halved minus final (% points) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| run 1 | A | 655 | 623 | 237 | 38.0 | 648 | 611 | 257 | 42.1 | −4.0 |
+| run 1 | B | 144 | 135 | 35 | 25.9 | 135 | 125 | 37 | 29.6 | −3.7 |
+| run 2 | A | 651 | 600 | 206 | 34.3 | 642 | 601 | 212 | 35.3 | −0.9 |
+| run 2 | B | 147 | 128 | 25 | 19.5 | 137 | 128 | 33 | 25.8 | −6.2 |
+| run 3 | A | 655 | 621 | 235 | 37.8 | 655 | 612 | 246 | 40.2 | −2.4 |
+| run 3 | B | 163 | 154 | 37 | 24.0 | 155 | 141 | 27 | 19.1 | +4.9 |
+
+What to take from it: 9SMI confirms a smaller share of the waters that only the halved list has than of those that only the final list has in 3 of the 3 runs by definition A and in 2 of the 3 by definition B; these are 125 to 623 comparable waters a side, and no gap exists for this count, so the rule cannot be applied to it.
+
+**Table 19.** How much of a list is the same waters, counted as identical grid points: the waters of the first list that are the identical grid point of the second list, per structure and in all; the first three rows hold the halved lists against the final list of their run, the next three the final second stage (the final list's own pool and q) with only the halved p in the order q × p, then the two other lists made with a changed p, and the last four rows pairs of reference lists.
 
 | first list against second list | 8OM1 | 7O71 | 7R44 | 7ZMB | 6YJ4 | all |
 |---|---|---|---|---|---|---|
 | halved, run 1 against final list, run 1 | 1,664 (61.5 %) | 1,728 (63.3 %) | 1,594 (63.4 %) | 1,718 (65.1 %) | 1,824 (66.7 %) | 8,528 (64.0 %) |
 | halved, run 2 against final list, run 2 | 1,681 (62.1 %) | 1,754 (64.2 %) | 1,591 (63.2 %) | 1,704 (64.6 %) | 1,856 (67.9 %) | 8,586 (64.4 %) |
 | halved, run 3 against final list, run 3 | 1,648 (60.9 %) | 1,547 (56.7 %) | 1,574 (62.6 %) | 1,627 (61.7 %) | 1,748 (64.0 %) | 8,144 (61.1 %) |
+| final second stage, halved p in the order only, run 1 against final list, run 1 | 2,244 (82.9 %) | 2,243 (82.2 %) | 2,060 (81.9 %) | 2,184 (82.8 %) | 2,238 (81.9 %) | 10,969 (82.3 %) |
+| final second stage, halved p in the order only, run 2 against final list, run 2 | 2,258 (83.4 %) | 2,298 (84.2 %) | 2,094 (83.2 %) | 2,200 (83.4 %) | 2,258 (82.6 %) | 11,108 (83.4 %) |
+| final second stage, halved p in the order only, run 3 against final list, run 3 | 2,343 (86.6 %) | 2,332 (85.4 %) | 2,132 (84.7 %) | 2,208 (83.7 %) | 2,318 (84.8 %) | 11,333 (85.1 %) |
 | factor 0.65, run 1 against final list, run 1 | 1,824 (67.4 %) | 1,872 (68.6 %) | 1,714 (68.1 %) | 1,819 (69.0 %) | 1,930 (70.6 %) | 9,159 (68.7 %) |
 | unchanged copy, run 1 against final list, run 1 | 2,706 (100.0 %) | 2,730 (100.0 %) | 2,516 (100.0 %) | 2,638 (100.0 %) | 2,733 (100.0 %) | 13,323 (100.0 %) |
 | final list, run 1 against run 1, refit seeds 5-9 | 1,935 (71.5 %) | 1,992 (73.0 %) | 1,843 (73.3 %) | 1,971 (74.7 %) | 2,013 (73.7 %) | 9,754 (73.2 %) |
@@ -235,15 +288,18 @@ What to take from it: the first row is the stored result of the 9SMI page (704 o
 | final list, run 1 against final list, run 3 | 1,396 (51.6 %) | 1,374 (50.3 %) | 1,379 (54.8 %) | 1,473 (55.8 %) | 1,578 (57.7 %) | 7,200 (54.0 %) |
 | final list, run 2 against final list, run 3 | 1,413 (52.2 %) | 1,375 (50.4 %) | 1,360 (54.1 %) | 1,392 (52.8 %) | 1,559 (57.0 %) | 7,099 (53.3 %) |
 
-What to take from it: a halved list shares 61.1 to 64.4 % of its grid points with the final list of its run; fitting the second stage again with other seeds leaves 73.2 %, and training everything again leaves 53.3 to 58.0 %.
+What to take from it: a halved list shares 61.1 to 64.4 % of its grid points with the final list of its run, and the final second stage with only the halved p in the order 82.3 to 85.1 %, so part of the change comes from the order and part from the second stage fitted again on the changed p; fitting the second stage again with other seeds leaves 73.2 %, and training everything again leaves 53.3 to 58.0 %.
 
-**Table 17.** How much of a list is the same waters, counted as waters close by: the waters of the first list that have a water of the second list within 1.0 Å (that distance included), for the same pairs.
+**Table 20.** How much of a list is the same waters, counted as waters close by: the waters of the first list that have a water of the second list within 1.0 Å (that distance included), for the same pairs.
 
 | first list against second list | 8OM1 | 7O71 | 7R44 | 7ZMB | 6YJ4 | all |
 |---|---|---|---|---|---|---|
 | halved, run 1 against final list, run 1 | 2,466 (91.1 %) | 2,510 (91.9 %) | 2,325 (92.4 %) | 2,430 (92.1 %) | 2,545 (93.1 %) | 12,276 (92.1 %) |
 | halved, run 2 against final list, run 2 | 2,482 (91.7 %) | 2,506 (91.8 %) | 2,319 (92.2 %) | 2,443 (92.6 %) | 2,541 (93.0 %) | 12,291 (92.3 %) |
 | halved, run 3 against final list, run 3 | 2,449 (90.5 %) | 2,469 (90.4 %) | 2,300 (91.4 %) | 2,419 (91.7 %) | 2,509 (91.8 %) | 12,146 (91.2 %) |
+| final second stage, halved p in the order only, run 1 against final list, run 1 | 2,612 (96.5 %) | 2,641 (96.7 %) | 2,420 (96.2 %) | 2,551 (96.7 %) | 2,647 (96.9 %) | 12,871 (96.6 %) |
+| final second stage, halved p in the order only, run 2 against final list, run 2 | 2,614 (96.6 %) | 2,636 (96.6 %) | 2,417 (96.1 %) | 2,565 (97.2 %) | 2,639 (96.6 %) | 12,871 (96.6 %) |
+| final second stage, halved p in the order only, run 3 against final list, run 3 | 2,625 (97.0 %) | 2,652 (97.1 %) | 2,446 (97.2 %) | 2,541 (96.3 %) | 2,645 (96.8 %) | 12,909 (96.9 %) |
 | factor 0.65, run 1 against final list, run 1 | 2,509 (92.7 %) | 2,549 (93.4 %) | 2,339 (93.0 %) | 2,475 (93.8 %) | 2,569 (94.0 %) | 12,441 (93.4 %) |
 | unchanged copy, run 1 against final list, run 1 | 2,706 (100.0 %) | 2,730 (100.0 %) | 2,516 (100.0 %) | 2,638 (100.0 %) | 2,733 (100.0 %) | 13,323 (100.0 %) |
 | final list, run 1 against run 1, refit seeds 5-9 | 2,529 (93.5 %) | 2,559 (93.7 %) | 2,356 (93.6 %) | 2,486 (94.2 %) | 2,571 (94.1 %) | 12,501 (93.8 %) |
@@ -251,12 +307,16 @@ What to take from it: a halved list shares 61.1 to 64.4 % of its grid points wit
 | final list, run 1 against final list, run 3 | 2,399 (88.7 %) | 2,413 (88.4 %) | 2,233 (88.8 %) | 2,351 (89.1 %) | 2,458 (89.9 %) | 11,854 (89.0 %) |
 | final list, run 2 against final list, run 3 | 2,412 (89.1 %) | 2,403 (88.0 %) | 2,216 (88.1 %) | 2,342 (88.8 %) | 2,430 (88.9 %) | 11,803 (88.6 %) |
 
-What to take from it: 91.2 to 92.3 % of a halved list's waters have a water of the final list of its run within 1.0 Å; with other refit seeds it is 93.8 %, and between two full runs 88.6 to 90.1 %.
+What to take from it: 91.2 to 92.3 % of a halved list's waters have a water of the final list of its run within 1.0 Å, and 96.6 to 96.9 % with only the order changed; with other refit seeds it is 93.8 %, and between two full runs 88.6 to 90.1 %.
 
 ## 5. The expectations, and how they came out
 
-The rule and the expectations were written down and committed (commit `57351e2`) before any second stage had been fitted on changed scores. They are quoted here word for word.
+The rule and the expectations were written down and committed (commit `57351e2`) before any second stage had been fitted on changed scores. The eight items of the committed block are quoted here in full, word for word.
 
+> Lists: halved (factor 0.5) for runs 1, 2, 3; factor 0.65 for run 1; an unchanged copy for run 1 (must give the final list back). All cut to the yardstick's number of waters per structure (13,323 in all).
+>
+> Reference lists, four: the final list's runs 1, 2, 3, and run 1 with the second stage's other refit seeds (5-9; file stage2_v2_rest_s5.npz, on disk since T-15). Measured before the side lists exist: deposited internal waters found 2,883 / 2,877 / 2,903 / 2,885; map waters found 1,605 / 1,634 / 1,629 / 1,623; new waters on a density peak 1,970 / 1,982 / 1,991 / 1,986; blind spot, deposited 31 / 30 / 33 / 32; blind spot, map 56 / 58 / 59 / 55; placed waters beside an energy-alone water 63.11 / 63.47 / 62.98 / 63.15 %. Gap G of a measure = highest minus lowest of the four: 26, 29, 21, 3, 4, 0.49 points. The 9SMI share of 7R44's new waters gets its four reference values and its G from the script, counted the same way.
+>
 > Rule: d_k = halved list of run k minus final list of run k (same networks, same refit seeds), k = 1, 2, 3. A measure has moved if the three d_k have one sign and the size of their mean is above G. Three differences of pure noise share a sign 1 time in 4, so the sign alone settles nothing. Smallest result that turns 'not moved' into 'moved': one sign and a mean of 27 waters (deposited), 30 (map), 22 (density peak), 4 and 5 (blind spot), 0.5 points (energy-alone).
 >
 > F1-F6: none of the seven measures moves (deposited found, map found, density peak, the two blind-spot counts, beside an energy-alone water, 9SMI share). Forecast size of the mean d for deposited waters found: within 15 either way.
@@ -265,11 +325,13 @@ The rule and the expectations were written down and committed (commit `57351e2`)
 >
 > F8: the 0.65 list is nearer the final list of run 1 than the halved list of run 1 is: more identical grid points (chance 1 in 2 if unrelated), and a smaller or equal size of d in at least 4 of the 6 yardstick measures (chance 34 % if unrelated).
 >
+> Known from the pilot, to be recounted by the script, not forecasts: the pool (five-network p of 0.5 or more) of run 1 holds 460,391 points as output and 460,837 halved, 493 leave and 939 enter; best factor per network 0.55 to 0.82 on the held-out test points; on made-up data the output's log-odds are twice the true ones.
+>
 > What the page may claim: 'the halved p gives a better list' only for a measure that moved upward by the rule; otherwise that the list is the same within the noise and how much of it is the same waters.
 
-**Table 18.** Each expectation beside what came out; the quoted sentence names F1 to F6 together for seven measures, so they are read here in the order of its list, the two blind-spot counts together as F4, and the forecast of a size as a row of its own.
+**Table 21.** Each expectation beside what came out; the quoted item names F1 to F6 together for seven measures, so they are read here in the order of its list, the two blind-spot counts together as F4, and the forecast of a size as a row of its own; the second column holds short forms cut from the quoted items, not the items themselves.
 
-| expectation | what was expected (quoted) | what came out | held or did not hold |
+| expectation | what was expected (short form of the quoted item) | what came out | held or did not hold |
 |---|---|---|---|
 | F1 | deposited found: does not move | d −11, −15, +52; mean +8.67; G 26: not moved | held |
 | F2 | map found: does not move | d +36, +11, −7; mean +13.33; G 29: not moved | held |
@@ -278,12 +340,12 @@ The rule and the expectations were written down and committed (commit `57351e2`)
 | F5 | beside an energy-alone water: does not move | d +0.09, +0.21, +0.45; mean +0.25; G 0.49: not moved | held |
 | F6 | 9SMI share: does not move | d −1.53, −0.34, −0.90; mean −0.92; G 0.93: not moved | held |
 | F1-F6, forecast | Forecast size of the mean d for deposited waters found: within 15 either way | mean d +8.67 | held |
-| F7 | of a halved list's waters, 60 to 90 % are the identical grid point of the final list of its run and at least 90 % have one within 1.0 A (guess 75 % and 94 %) | halved, run 1: 64.0 % identical, 92.1 % within 1.0 Å; halved, run 2: 64.4 % identical, 92.3 % within 1.0 Å; halved, run 3: 61.1 % identical, 91.2 % within 1.0 Å | held |
+| F7 | of a halved list's waters, 60 to 90 % are the identical grid point of the final list of its run and at least 90 % have one within 1.0 A (guess 75 % and 94 %) | halved, run 1: 64.0 % identical, 92.1 % within 1.0 Å; halved, run 2: 64.4 % identical, 92.3 % within 1.0 Å; halved, run 3: 61.1 % identical, 91.2 % within 1.0 Å; the sentence is judged on the totals of the five structures; taken one structure and one run at a time, 1 of the 15 cells lies outside its bounds (7O71, halved, run 3: 56.7 % identical, 90.4 % within 1.0 Å) | held |
 | F8 | the 0.65 list is nearer the final list of run 1 than the halved list of run 1 is: more identical grid points (chance 1 in 2 if unrelated), and a smaller or equal size of d in at least 4 of the 6 yardstick measures (chance 34 % if unrelated) | identical grid points: 9,159 for the factor 0.65, 8,528 halved; size of d smaller or equal in 2 of 6 measures | did not hold |
 
 What to take from it: 8 of the 9 rows held; did not hold: F8.
 
-**Table 19.** Values that were known before the lists existed, counted again by this script: the pilot's values, and the four reference values and the gap G of each yardstick measure as the quoted block has them (runs 1, 2 and 3, then run 1 with other refit seeds).
+**Table 22.** Values that were known before the lists existed, counted again by this script: the pilot's values, and the four reference values and the gap G of each yardstick measure, read from the committed text of the quoted item on the reference lists (runs 1, 2 and 3, then run 1 with other refit seeds).
 
 | value | known before | this script | the same |
 |---|---|---|---|
@@ -310,20 +372,11 @@ What to take from it: every value known beforehand comes out again.
 
 What happens, in plain words. Your networks end in a softmax layer with two outputs and are trained with the loss named binary cross-entropy. Keras then does not give the loss the softmax output p: it gives it the two raw numbers behind p, each through a sigmoid of its own. So training fits each raw number as the log-odds of its own label, and the two end up as mirror images. The reported p is the softmax of the two, and its log-odds are their difference: twice what was fitted. The network's ranking of points is not affected, and neither is a cut-off of 0.5; what is affected is the size of p: 0.9 as output is 0.75 after halving the log-odds, 0.8 is 0.667.
 
-**Table 20.** Made-up data with a known answer (20,000 training points and 20,000 fresh points; x drawn from a normal distribution of spread 2.0; the true probability of the label is sigmoid(x), so x is the true log-odds): three output layers, two seeds each, judged on the fresh points.
+The made-up data of Table 1 show it: of the three pairings only this one doubles the log-odds, and Table 2 shows its two raw outputs as mirror images.
 
-| output layer and loss | seed | slope of the output's log-odds on the true log-odds | cross-entropy of the output | cross-entropy, log-odds halved | cross-entropy of the true probability | best factor |
-|---|---|---|---|---|---|---|
-| softmax of two outputs, binary cross-entropy (the project's train.build; the group's train_model.py) | 1029 | 2.0065 | 0.5398 | 0.4617 | 0.4616 | 0.4993 |
-| softmax of two outputs, binary cross-entropy (the project's train.build; the group's train_model.py) | 1030 | 1.8779 | 0.5321 | 0.4646 | 0.4644 | 0.5220 |
-| softmax of two outputs, categorical cross-entropy | 1029 | 1.0082 | 0.4618 | 0.5028 | 0.4616 | 0.9947 |
-| softmax of two outputs, categorical cross-entropy | 1030 | 0.9420 | 0.4646 | 0.5098 | 0.4644 | 1.0430 |
-| one sigmoid output, binary cross-entropy | 1029 | 1.0032 | 0.4617 | 0.5029 | 0.4616 | 0.9948 |
-| one sigmoid output, binary cross-entropy | 1030 | 0.9387 | 0.4646 | 0.5100 | 0.4644 | 1.0449 |
+Which versions are which. This page tested Keras `3.16.0`, the version installed here: the lines below are its lines, and the made-up data were trained with it. Your repository asks for `tensorflow = ">=2.6.2,<3"` (`pixi.toml`, line 11), and the model stored with the pipeline was saved by Keras `2.10.0` (read from the file's attributes). The source of Keras 2 was not read here; that the stored model was trained under the same pairing is shown below by its last layer, not by code.
 
-What to take from it: only the first pairing, the project's and the group's, doubles the log-odds (slope about two, best factor about one half): halved, its cross-entropy is that of the true probability, and the two other pairings are right as they are.
-
-**Table 21.** The lines of the installed Keras (version `3.16.0`, backend `tensorflow`) that do this, found by searching the installed package.
+**Table 23.** The lines of the installed Keras (version `3.16.0`, backend `tensorflow`) that do this, found by searching the installed package.
 
 | file | line | function | code | what it does |
 |---|---|---|---|---|
@@ -335,7 +388,7 @@ What to take from it: only the first pairing, the project's and the group's, dou
 
 What to take from it: the softmax keeps its raw input, and binary cross-entropy uses that raw input, one sigmoid per output, in place of p.
 
-**Table 22.** The output layer and the loss in your scripts, and the same pair in this project's own training script.
+**Table 24.** The output layer and the loss in your scripts, and the same pair in this project's own training script.
 
 | script | line | code | what it is | found at this line in this run |
 |---|---|---|---|---|
@@ -348,7 +401,19 @@ What to take from it: the softmax keeps its raw input, and binary cross-entropy 
 
 What to take from it: the pairing is the same in both scripts, so the doubled log-odds shown on made-up data are to be expected of networks trained by either; the factors measured on this page are those of this project's networks.
 
-**Table 23.** Every place found in your training repository (dowsernn) and in the pipeline's scripts (DowserPy) where the size of p matters, and what halving the log-odds does there.
+**Table 25.** The last layer of the model stored with the pipeline (`python_scripts/train_data_CAVs-beyond3.5L/Training_CAVs-beyond3.5L_b0.7_Adam_32_1000_adapt_restart_acc94.h5`, saved by Keras `2.10.0`; layers Dense 4 relu, Dense 2 softmax; loss `binary_crossentropy` in its training configuration), read with h5py as data and not run: the weights from each hidden unit to the two raw outputs, the two biases, and the sum of each pair.
+
+| into the last layer from | to the first raw output (water) | to the second raw output | sum of the two |
+|---|---|---|---|
+| hidden unit 1 | −1.4680 | +1.4680 | −0.00000048 |
+| hidden unit 2 | +1.3194 | −1.3194 | +0.00000036 |
+| hidden unit 3 | −2.3088 | +2.3088 | −0.00000072 |
+| hidden unit 4 | +0.4536 | −0.4536 | +0.00000012 |
+| bias | −10.2179 | +10.2179 | −0.00000286 |
+
+What to take from it: the two columns are mirror images: no pair of weights sums to more than 0.00000072 beside weights of up to 2.31, and the biases are −10.2179 and +10.2179; a loss with one sigmoid per raw output drives a last layer to this and the matching loss does not (Table 2), so this is evidence that the stored model was trained under the same pairing, not a measurement of its p.
+
+**Table 26.** Every place found in your training repository (dowsernn) and in the pipeline's scripts (DowserPy) where the size of p matters, and what halving the log-odds does there.
 
 | repository | file | line | code | effect of halving the log-odds | found at this line in this run |
 |---|---|---|---|---|---|
@@ -359,42 +424,59 @@ What to take from it: the pairing is the same in both scripts, so the doubled lo
 | dowsernn | `dock_water.py` | 30 | `hits = np.sum(docking_result[:, 0] > 0.5)` | unchanged for one network (a 0.5 cut-off: the sign of the log-odds does not change) | yes |
 | dowsernn | `rotation_test.py` | 18 | `accuracy_threshold = 0.9` | changes (a cut-off other than 0.5: 0.9 as output is 0.75 halved, 0.8 is 0.667) | yes |
 | dowsernn | `rotation_test.py` | 47 | `accuracy_threshold = 0.8` | changes (a cut-off other than 0.5: 0.9 as output is 0.75 halved, 0.8 is 0.667) | yes |
+| DowserPy | `python_scripts/nn_evaluate.py` | 229-230 | `def gaussian(energies, cutoff=-4): ⏎ return np.exp(-(cutoff - energies) ** 2)` | changes (another function of the size of p: exp(−(0.5 − p)²)) | yes |
 | DowserPy | `python_scripts/nn_evaluate.py` | 234 | `accuracy_threshold = 0.5` | unchanged for one network (a 0.5 cut-off: the sign of the log-odds does not change) | yes |
+| DowserPy | `python_scripts/nn_evaluate.py` | 236 | `P_threshold = 0.5` | unchanged, and no test of p: exp(−(0.5 − p)²) is above 0.77 for every p between 0 and 1, so P > 0.5 counts every water | yes |
+| DowserPy | `python_scripts/nn_evaluate.py` | 240 | `P = gaussian(acc_and_bfactors[:, 0], cutoff=accuracy_threshold)` | changes (another function of the size of p: exp(−(0.5 − p)²)) | yes |
 | DowserPy | `python_scripts/nn_evaluate.py` | 248 | `percent_above_threshold_acc = np.sum(accuracy_values > accuracy_threshold) / num_of_water` | unchanged for one network (a 0.5 cut-off: the sign of the log-odds does not change) | yes |
+| DowserPy | `python_scripts/nn_evaluate.py` | 250 | `percent_above_threshold_P = np.sum(P > P_threshold) / num_of_water` | unchanged, and no test of p: exp(−(0.5 − p)²) is above 0.77 for every p between 0 and 1, so P > 0.5 counts every water | yes |
+| DowserPy | `python_scripts/nn_evaluate.py` | 264 | `ax[2].bar(np.arange(num_of_water), P)` | changes (another function of the size of p: exp(−(0.5 − p)²)) | yes |
 | DowserPy | `python_scripts/nn_evaluate.py` | 310 | `print(f'mean accuracy: {accuracy_values.mean():.2%}, ' +` | changes (a sum or a mean of p) | yes |
 | DowserPy | `python_scripts/nn_evaluate.py` | 311 | `f'waters above 0.5: {np.sum(accuracy_values > 0.5)}/{len(accuracy_values)}')` | unchanged for one network (a 0.5 cut-off: the sign of the log-odds does not change) | yes |
+| DowserPy | `python_scripts/nn_evaluate.py` | 320 | `plot_water_data(acc_and_bfactors, figname, sort_key)` | the call of the function that holds the rows of lines 234 to 264 | yes |
 | DowserPy | `python_scripts/nn_prune_clashes.py` | 30 | `MIN_SCORE = 0.5         # retained waters scoring below this are removed too` | unchanged for one network (a 0.5 cut-off: the sign of the log-odds does not change) | yes |
-| DowserPy | `python_scripts/nn_prune_clashes.py` | 95 | `key = (round(float(np.sum(score(keep, removed))), 6),` | changes (a sum or a mean of p) | yes |
+| DowserPy | `python_scripts/nn_prune_clashes.py` | 95 | `key = (round(float(np.sum(score(keep, removed))), 6),` | changes, and the waters kept can change with it (the set with the highest sum of p is kept; halving can change which set that is) | yes |
 | DowserPy | `python_scripts/nn_prune_clashes.py` | 119-121 | `if not kept or scores.min() >= threshold: ⏎ return kept, scores ⏎ removed.add(kept[int(np.argmin(scores))])` | unchanged for one network (a 0.5 cut-off: the sign of the log-odds does not change) | yes |
 | DowserPy | `python_scripts/nn_prune_clashes.py` | 173-174 | `total = float(np.sum(score(kept, removed))) ⏎ print(f'pass {n_pass}: removed {len(removed)} waters, total score {total:.2f}')` | changes (a sum or a mean of p) | yes |
+| DowserPy | `python_scripts/nn_prune_clashes.py` | 175-176 | `if best[0] is None or total > best[0] + 1e-9: ⏎ best = (total, set(removed))` | changes, and the waters kept can change with it (the set with the highest sum of p is kept; halving can change which set that is) | yes |
 
-What to take from it: counts made with a cut-off of 0.5 on one network stay as they are; the cut-offs of 0.9 and 0.8, and every sum or mean of p, depend on the doubled log-odds.
+What to take from it: counts made with a cut-off of 0.5 on one network stay as they are; the cut-offs of 0.9 and 0.8, and every sum, mean or other function of p, depend on the doubled log-odds; and where the pruning keeps the set of waters with the highest sum of p (`nn_prune_clashes.py`, lines 95 and 175-176), the waters that are kept can change.
 
-**Table 24.** Places where p is stored or drawn as it is, with no cut-off and no sum; they were found while the table above was verified and are none of its three kinds.
+**Table 27.** Places where p is stored or drawn as it is, with no cut-off, no sum and no other function of it.
 
 | repository | file | line | code | found at this line in this run |
 |---|---|---|---|---|
 | dowsernn | `dock_water.py` | 19-20 | `d.write(format_water_oxygen_xyz(i, cavities_xyz[i], ⏎ docking_result[i][0]))` | yes |
+| dowsernn | `dock_water.py` | 28 | `plt.plot(docking_result[:, 0])` | yes |
 | dowsernn | `train_model.py` | 78 | `ax.bar(np.arange(num_of_water), accuracy_values)` | yes |
 | dowsernn | `train_model.py` | 137 | `entry.append(f"{water_index[i]} {accuracy_values[water_index[i]]}")` | yes |
+| dowsernn | `train_model.py` | 139 | `np.savetxt('low_accuracy_water.txt', np.array(entry), fmt='%s')` | yes |
+| dowsernn | `test_model.py` | 22 | `ax.bar(np.arange(num_of_water), accuracy_values)` | yes |
+| dowsernn | `test_model.py` | 52 | `entry.append(f"{water_index[i]} {accuracy_values[water_index[i]]}")` | yes |
+| dowsernn | `test_model.py` | 54 | `np.savetxt('low_accuracy_water.txt', np.array(entry), fmt='%s')` | yes |
+| dowsernn | `rotation_test.py` | 23 | `ax.bar(np.arange(num_of_water), accuracy_values)` | yes |
+| dowsernn | `find_low_accuracy_waters.py` | 10 | `water_accuracy = water_data[:, 1].astype(float)` | yes |
+| dowsernn | `find_low_accuracy_waters.py` | 15-16 | `one_water = water_info[i][0:61] + f"{water_accuracy[i]:1.2f} " +\ ⏎ water_info[i][66:]` | yes |
+| DowserPy | `python_scripts/nn_evaluate.py` | 252 | `ax[0].bar(np.arange(num_of_water), accuracy_values)` | yes |
 | DowserPy | `python_scripts/nn_evaluate.py` | 313 | `write_occupancies(water_file_records, accuracy_values, output_pdb)` | yes |
 | DowserPy | `python_scripts/nn_prune_clashes.py` | 185 | `write_occupancies([water_records[i] for i in kept], scores, output_pdb)` | yes |
 
 What to take from it: a reader of these files and plots sees a p whose log-odds are doubled.
 
-Two one-line ways to get an output that is not doubled in new training: keep the softmax layer of two outputs and use `loss="categorical_crossentropy"`; or use one output, `Dense(1, activation="sigmoid")`, with `loss="binary_crossentropy"`. On the made-up data above both give a slope of one and a best factor of one.
+Two one-line ways to get an output that is not doubled in new training: keep the softmax layer of two outputs and use `loss="categorical_crossentropy"`; or use one output, `Dense(1, activation="sigmoid")`, with `loss="binary_crossentropy"`. On the made-up data of Table 1 both give a slope of one and a best factor of one.
 
-For networks that are already trained, halving the log-odds is the theory's answer. It is the answer on made-up data. It is not exactly the answer on the real networks: on the held-out test points their best factor is 0.55 to 0.82, and it depends on the mix of points. This page does not say that the group's results are wrong: a cut-off of 0.5 on one network gives the same waters before and after, because halving the log-odds does not change their sign.
+For networks that are already trained, halving the log-odds is the theory's answer. It is the answer on made-up data. It is not exactly the answer on the real networks: on the held-out test points their best factor is 0.55 to 0.82, and it depends on the mix of points. This page does not say that the group's results are wrong. A count made with a cut-off of 0.5 on one network's p is the same before and after, because halving the log-odds does not change their sign. The waters that the pipeline's pruning keeps can differ, though: among clashing waters it keeps the set with the highest sum of p, and halving can change which set that is. Two waters of p 0.99 and 0.6 sum to 1.59, less than two of 0.9 and 0.8 (1.70); after halving they sum to 1.46, more than the other two (1.42). This page did not run the pipeline and does not know how often that happens.
 
 ## 7. Limits
 
 - One factor for a whole network is a simple correction: it cannot mend a p that is wrong in one way where p is small and in another where p is large (Table 6 shows such a case).
-- The best factor depends on the mix of points (Table 8). No mix of labelled points stands for the cavity grid, so no factor found here is the right one for the grid.
+- The best factor depends on the mix of points (Table 9). No mix of labelled points stands for the cavity grid, so no factor found here is the right one for the grid.
 - The factor 0.65 was fitted on the held-out test points' own labels. Its list is a sensitivity row, not a forecast: it shows whether the result depends on the factor.
-- Deposited models are incomplete, so points labelled empty can be real waters. Every cross-entropy here is against the deposited labels, and the shares of Table 9 count deposited waters only.
+- Deposited models are incomplete, so points labelled empty can be real waters. Every cross-entropy here is against the deposited labels, and the shares of Table 10 count deposited waters only.
 - The second stage was fitted again on the changed scores with the same refit seeds. Nothing was trained again: no network was trained with a loss that matches its output layer, so this page does not say what such networks would give.
 - Three runs. Three differences of pure noise share a sign one time in four, which is why the rule also asks for a mean above the gap G; G itself comes from four lists only.
-- The 9SMI test covers one structure, 7R44, and its share is counted on lists cut to the yardstick's number of waters, not on the published list.
+- The 9SMI test covers one structure, 7R44, and its share is counted on lists cut to the yardstick's number of waters, not on the published list. Its verdict holds by a hundredth of a point: it turns with one confirmed water in one list and with other ways of counting (Table 17). Those other ways were chosen after the lists had been seen, so they are a description, not a test.
+- The stored model's last layer (Table 25) shows the pairing under which that model was trained. Its p was not measured here: no factor of this page is a factor of the group's model.
 
 ## 8. What the check covers
 
@@ -404,79 +486,43 @@ For networks that are already trained, halving the log-odds is the theory's answ
 2. The list fitted on the unchanged copy of the scores equals the final list in every array of every structure.
 3. Each list made with a changed p follows from its changed scores: its pool is the points with a five-network p of 0.5 or more, and placing the stored q × that p greedily, 2.4 Å apart, gives the stored waters in their order and their scores.
 4. The list files have the sha256 written in `calibration.json`; the rows of the three final lists equal the stored rows of `energy_soft.json`; the 9SMI count gives the stored result of the 9SMI page for the published list.
-5. The 75 networks are read again with other code (their weights without Keras), each was trained without the structure it is judged on, and the forward pass gives the stored predictions. Cross-entropy, Brier score, calibration error and best factor are computed by other formulas (the best factor as the root of a derivative, not by a search for the lowest cross-entropy) and compared with `calibration.json`: counts have to be equal, other numbers within 0.000001, a best factor within 0.00002.
-6. The candidate grid, its bins and the pools are counted again with other code.
-7. The overlaps of the lists are counted again from all pairwise distances (1.0 Å included).
-8. The gap G, the paired differences, the verdicts and the expectations F1 to F8 are worked out again, with the numbers of the committed block typed in a second time.
-9. The quoted sentences are those of the commit, word for word; the block's reference values and the pilot's values come out again.
-10. The made-up-data numbers lie in their bands; the Keras lines are searched again in the installed package.
-11. The quoted lines of the group's repository, of the pipeline (if its folder is given) and of the project's own training script stand in the files at their line numbers.
-12. The page: it is the page that `calibration.json` gives; every number in a table cell or a sentence is the check's own number at the printed rounding; the main result tables are also read by their row and column labels with a second mapping; every table has one sentence above and one below; the lead has at most six sentences; the word that the halved p must not be called is nowhere on it; a better list is claimed only for a measure that moved up; and the sentences that say something in words about the numbers (a fixed list of them in the script, `word_claims`) hold for the check's numbers.
-13. `git status` shows no change outside the script and this folder.
+5. The 75 networks are read again with other code (their weights without Keras), each was trained without the structure it is judged on, and the forward pass gives the stored predictions. Cross-entropy, Brier score, calibration error, best factor and the share of the gain reached by halving are computed by other formulas (the best factor as the root of a derivative, not by a search for the lowest cross-entropy) and compared with `calibration.json`: counts have to be equal, other numbers within 0.000001, a best factor within 0.00002.
+6. What a training set holds is counted a second way: deposited and carried waters from the notes each training file carries, where `run` counts them from the array of kinds.
+7. The candidate grid, its bins and the pools are counted again with other code.
+8. The overlaps of the lists are counted again from all pairwise distances (1.0 Å included). The rows with only the order changed are made again, and with the unhalved p the same code has to give the final list back.
+9. The gap G, the paired differences, the verdicts and the expectations F1 to F8 are worked out again, with the numbers of the expectations typed in a second time. The 9SMI result in other ways of counting is worked out again with the check's own count and rule.
+10. The eight quoted items are those of the commit, word for word, and the block holds no ninth; the reference values are read from the committed text itself (`git show`), by the names of the measures, and compared with what is counted; the pilot's values come out again.
+11. The made-up-data numbers lie in their bands; the Keras lines are searched again in the installed package.
+12. The quoted lines of the group's repository, of the pipeline (if its folder is given) and of the project's own training script stand in the files at their line numbers. With the pipeline's folder, the stored model's last layer is read a second time by walking the file, and tested for the pairing (a softmax layer of two outputs, binary cross-entropy, mirror-image columns).
+13. The page: it is the page that `calibration.json` gives; every number in a table cell or a sentence is the check's own number at the printed rounding; the main result tables are also read by their row and column labels with a second mapping; every table has one sentence above and one below; the lead has at most six sentences; the word that the halved p must not be called is nowhere on it; a better list is claimed only for a measure that moved up; and the sentences that say something in words about the numbers (a fixed list of them in the script, `word_claims`) hold for the check's numbers, each within the bound that its line of the check prints.
+14. `git status` shows no uncommitted change outside the script and this folder, and `git diff --name-only` from the commit of the expectations to the present one names no file of an earlier results folder, of the published lists or of the stored model.
 
-Broken copies. With `--tamper` the check makes each of these and has to fail on each:
+Broken copies. With `--tamper` the check makes each of these 69 and has to fail on each; they are listed by what they break, with the number in each group:
 
-- factor 0.6 in one halved score array
-- one value of a halved score array moved by one float32 step
-- the 0.65 array made in float32 arithmetic
-- the unchanged copy holding an array of run 2
-- an array of the halved pair file left unhalved
-- two neighbouring waters of the unchanged copy's list exchanged
-- one q of the unchanged copy's list moved by one float32 step
-- a halved list whose pool comes from the unhalved scores
-- a halved list ordered with the unhalved p
-- a halved list ordered by q alone
-- the halved list of run 2 held against the halved scores of run 3
-- the row of run 2 scored from the list of run 3
-- one value of energy_soft.json's row of run 1 changed by one
-- the 9SMI count made on the list of another structure
-- the 9SMI count with new waters taken as more than 1.0 A from a deposited water
-- one recorded sha256 changed in one digit
-- a network's y inverted
-- the Brier scores of one network exchanged (as output, halved)
-- the calibration error of run 1 counted in five bins
-- the pooled best factor of run 1 fitted on the halved log-odds
-- the reliability table made from run 2
-- the second version of the five-network average computed as the third
-- the mix table's rows of random and near-miss empty points exchanged
-- the grid table's two columns of waters exchanged
-- the halved pool of one structure counted from the mean log-odds
-- the pool at 0.65 given as the halved pool
-- one paired difference with its sign flipped
-- the rule's gap taken from three reference lists
-- the paired difference of run 1 taken against the refit list
-- '<' for '<=' at 1.0 A in the overlap
-- the halved list of run 1 held against the final list of run 2 in the overlap
-- the overlap counted on lists that were not cut
-- one verdict changed in calibration.json and the page made again from it
-- F7 marked the other way round
-- the forecast tested on the map waters' mean difference
-- F8's identical points counted against the final list of run 2
-- an expectation reworded in calibration.json and on the page
-- a line number of the group's script shifted by one
-- the effect of a 0.9 cut-off given as unchanged
-- one table cell edited on the page
-- one number in a sentence edited on the page
-- one verdict word changed on the page
-- a sentence below a table removed
-- the halved list renamed on the page with the word it must not carry
-- a quoted expectation reworded on the page
-- the paired differences of runs 1 and 2 exchanged on the page (read by row and column labels alone)
-- an overlap count edited on the page (read by row and column labels alone)
-- made-up data: best factor of head 1 set to 0.60
-- made-up data: Keras's loss moved by 0.001
-- a stored Keras line number shifted by one
-- a changed file outside the two paths in git status
+- the changed score files (5): factor 0.6 in one halved score array; one value of a halved score array moved by one float32 step; the 0.65 array made in float32 arithmetic; the unchanged copy holding an array of run 2; an array of the halved pair file left unhalved.
+- the unchanged copy's list and the lists made from changed scores (6): two neighbouring waters of the unchanged copy's list exchanged; one q of the unchanged copy's list moved by one float32 step; a halved list whose pool comes from the unhalved scores; a halved list ordered with the unhalved p; a halved list ordered by q alone; the halved list of run 2 held against the halved scores of run 3.
+- ties to stored results (5): the row of run 2 scored from the list of run 3; one value of energy_soft.json's row of run 1 changed by one; the 9SMI count made on the list of another structure; the 9SMI count with new waters taken as more than 1.0 A from a deposited water; one recorded sha256 changed in one digit.
+- the networks' numbers (10): a network's y inverted; the Brier scores of one network exchanged (as output, halved); the calibration error of run 1 counted in five bins; the pooled best factor of run 1 fitted on the halved log-odds; the reliability table made from run 2; the second version of the five-network average computed as the third; the mix table's rows of random and near-miss empty points exchanged; the grid table's two columns of waters exchanged; the halved pool of one structure counted from the mean log-odds; the pool at 0.65 given as the halved pool.
+- the rule, the overlaps and the expectations (11): one paired difference with its sign flipped; the rule's gap taken from three reference lists; the paired difference of run 1 taken against the refit list; '<' for '<=' at 1.0 A in the overlap; the halved list of run 1 held against the final list of run 2 in the overlap; the overlap counted on lists that were not cut; one verdict changed in calibration.json and the page made again from it; F7 marked the other way round; the forecast tested on the map waters' mean difference; F8's identical points counted against the final list of run 2; an expectation reworded in calibration.json and on the page.
+- the group's lines (2): a line number of the group's script shifted by one; the effect of a 0.9 cut-off given as unchanged.
+- edits of the page (8): one table cell edited on the page; one number in a sentence edited on the page; one verdict word changed on the page; a sentence below a table removed; the halved list renamed on the page with the word it must not carry; a quoted expectation reworded on the page; the paired differences of runs 1 and 2 exchanged on the page (read by row and column labels alone); an overlap count edited on the page (read by row and column labels alone).
+- made-up data and Keras lines (3): made-up data: best factor of head 1 set to 0.60; made-up data: Keras's loss moved by 0.001; a stored Keras line number shifted by one.
+- git (1): a changed file outside the two paths in git status.
+- the numbers and lines added after the review (18): a training set's carried waters given as its deposited waters; the 9SMI share of all new waters given as the share of the comparable ones; the lists cut to 2,000 waters counted at 2,300; the waters that only the halved list has taken at 2.4 A for 1.0 A; a one-water row given the committed verdict; one confirmed water more among the waters the cut leaves out; the share of the gain with the halved and the best-factor cross-entropies exchanged; the five-network average's halved cross-entropy taken from its third version; the order-only list of run 1 given as the final list itself; the cells outside F7's bounds left out; one of the eight quoted items left out; one weight of the stored model's last layer with its sign changed; a line number of the pipeline's script shifted by one; a published list among the files changed since the commit; a file of the stored model among the files changed since the commit; one reference value of the committed text changed by one; made-up data: the raw outputs under the matching loss made mirror images; the verdict for the share of all new waters changed on the page (read by row and column labels alone).
 
 Not covered:
 
-- The made-up-data numbers (Tables 1, 2 and 20) are read from `toy.json`. Only `toy` can make them again (two minutes of training); the check holds them against bands and does not train. Training again on another machine can change their last digits.
-- The yardstick's own counting (`energy_soft.measure`) and the building blocks of the 9SMI test (`xstruct.py`) are used by `run` and by the check alike. They are tied to stored results (the rows of `energy_soft.json`; 704 of 2,204), not written a second time.
+- The made-up-data numbers (Table 1 and Table 2) are read from `toy.json`. Only `toy` can make them again (two minutes of training); the check holds them against bands and does not train. Training again on another machine can change their last digits.
+- The yardstick's own counting (`energy_soft.measure`), the building blocks of the 9SMI test (`xstruct.py`) and the greedy placing (`followup.greedy`) are used by `run` and by the check alike. They are tied to stored results (the rows of `energy_soft.json`; 704 of 2,204; the stored lists), not written a second time; the check's line on the yardstick's rows and the 9SMI counts is such a tie.
 - The second-stage fits are not repeated (about 13 minutes each). What is covered is their input (the changed scores), the unchanged copy, and that each stored list follows from its stored q; the q themselves are not made again.
-- Which number stands at which place of the page is laid out by one function, used for the page and for the check's own copy of it, so a wrong choice of number for a place would be the same in both. Only the main result tables (best factors of the runs, pools, the two yardstick tables, paired differences, the two overlap tables, expectations) are read a second time by their row and column labels, with a mapping written apart; the other tables and the sentences are not.
-- Numbers in fixed text are compared as text, not counted again: names such as 8OM1, 9SMI and 7R44, run numbers and seeds, table and section numbers, the numbers in column heads (0.4 to 0.6, 1.0 Å, 0.65), numbers inside quoted code, and the numbers of the quoted block (these are compared with the commit).
+- Which number stands at which place of the page is laid out by one function, used for the page and for the check's own copy of it, so a wrong choice of number for a place would be the same in both. Only the main result tables (best factors of the runs, pools, the two yardstick tables, paired differences, seven rows of the 9SMI result in other ways of counting, the two overlap tables, expectations) are read a second time by their row and column labels, with a mapping written apart; the other tables and the sentences are not.
+- Numbers in fixed text are compared as text, not counted again: names such as 8OM1, 9SMI and 7R44, run numbers and seeds, table and section numbers, the numbers in column heads (0.4 to 0.6, 1.0 Å, 0.65), numbers inside quoted code and in the descriptions of effects, and the numbers of the quoted block (these are compared with the commit).
 - Numbers written as words (one half, twice, about four in ten) and the explanations of terms are not counted; only the sentences in the script's list `word_claims` are tested.
 - The pilot's values are typed into the script from the pilot's logs; the logs are not read.
-- Without `--dowserpy` the pipeline's rows are printed as stored and not read again, by `run` and by the check alike.
-- Whether the group's repository or the pipeline holds further places where the size of p matters: the tables list the places that were found by reading the scripts.
+- Without `--dowserpy` the pipeline's rows are printed as stored and not read again, and the stored model's last layer is not read, by `run` and by the check alike.
+- Whether the group's repository or the pipeline holds further places where the size of p matters: the tables list the places that were found by reading the scripts and by searching them for the names of the output. What each place does with p (the column of effects) is this page's reading of the code; the pipeline was not run.
+- The stored model was not run and its p was not measured: its last layer, where it was read, shows under which pairing it was trained, nothing more. The source of Keras 2 was not read.
+- The other ways of counting the 9SMI result were chosen after the lists had been seen. The check counts them again; it cannot make them a test.
 - The limits of section 7 are statements, not tests.
+
+Review. One independent review was made of the first version of this page and its script; its findings were confirmed and fixed in one round. The additions of that round (what a training set holds, the share of the gain reached by halving, the two tables of the 9SMI result counted in other ways, the rows with only the order changed, the versions and the stored model's last layer, the further places in the scripts, the rewritten lines of the check and the broken copies for them) and the self-check itself were not reviewed again.

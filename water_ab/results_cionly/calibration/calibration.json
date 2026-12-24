@@ -1507,7 +1507,8 @@
   ],
   "t_near_half": 19,
   "t_below_one": 75,
-  "ce_better_halved": 59
+  "ce_better_halved": 59,
+  "ce_worse_halved": 16
  },
  "ensembles": [
   {
@@ -1518,7 +1519,8 @@
    "ce": 0.267109733559383,
    "brier": 0.07962638423382556,
    "ece": 0.0360888959024073,
-   "t": 0.7227777601563101
+   "t": 0.7227777601563101,
+   "ce_best": 0.25353690062927037
   },
   {
    "run": 1,
@@ -1528,7 +1530,8 @@
    "ce": 0.2680601723388783,
    "brier": 0.07985861145157881,
    "ece": 0.04703892525526898,
-   "t": 1.3983333951702461
+   "t": 1.3983333951702461,
+   "ce_best": 0.2543569943597876
   },
   {
    "run": 1,
@@ -1538,7 +1541,8 @@
    "ce": 0.26715938432685465,
    "brier": 0.07970919490643674,
    "ece": 0.044180326472245325,
-   "t": 1.370290248675793
+   "t": 1.370290248675793,
+   "ce_best": 0.25494767793924944
   },
   {
    "run": 1,
@@ -1548,7 +1552,8 @@
    "ce": 0.23812300898792074,
    "brier": 0.07214899266282648,
    "ece": 0.024639913162319286,
-   "t": 0.8404950712377932
+   "t": 0.8404950712377932,
+   "ce_best": 0.23451254047252085
   },
   {
    "run": 1,
@@ -1558,7 +1563,8 @@
    "ce": 0.25943018597648904,
    "brier": 0.07544114503524876,
    "ece": 0.05774761430182237,
-   "t": 1.6125749288691738
+   "t": 1.6125749288691738,
+   "ce_best": 0.23327808376172987
   },
   {
    "run": 1,
@@ -1568,7 +1574,8 @@
    "ce": 0.2561729925875579,
    "brier": 0.07474342314460385,
    "ece": 0.0535633118957442,
-   "t": 1.5712151223454371
+   "t": 1.5712151223454371,
+   "ce_best": 0.23257981736568742
   },
   {
    "run": 1,
@@ -1578,7 +1585,8 @@
    "ce": 0.3119775384885587,
    "brier": 0.09028277592487605,
    "ece": 0.08743891841698598,
-   "t": 0.6637588084021885
+   "t": 0.6637588084021885,
+   "ce_best": 0.28689156997855925
   },
   {
    "run": 1,
@@ -1588,7 +1596,8 @@
    "ce": 0.294726723119484,
    "brier": 0.08824888269428809,
    "ece": 0.09086308406704252,
-   "t": 1.2941491918397183
+   "t": 1.2941491918397183,
+   "ce_best": 0.2856569039610591
   },
   {
    "run": 1,
@@ -1598,7 +1607,8 @@
    "ce": 0.29307084835272285,
    "brier": 0.08793170714115413,
    "ece": 0.08871695080401065,
-   "t": 1.2734177162052003
+   "t": 1.2734177162052003,
+   "ce_best": 0.28505241127214825
   },
   {
    "run": 1,
@@ -1608,7 +1618,8 @@
    "ce": 0.33888948750775816,
    "brier": 0.09533082209614413,
    "ece": 0.054511978743038175,
-   "t": 0.598318586877098
+   "t": 0.598318586877098,
+   "ce_best": 0.3000550222930894
   },
   {
    "run": 1,
@@ -1618,7 +1629,8 @@
    "ce": 0.30259043444239575,
    "brier": 0.09213280190547957,
    "ece": 0.034948025332493735,
-   "t": 1.169887231850398
+   "t": 1.169887231850398,
+   "ce_best": 0.29932541245755695
   },
   {
    "run": 1,
@@ -1628,7 +1640,8 @@
    "ce": 0.3015859989630253,
    "brier": 0.09191088411766274,
    "ece": 0.03349785617852498,
-   "t": 1.1516008922382577
+   "t": 1.1516008922382577,
+   "ce_best": 0.2989287220671772
   },
   {
    "run": 1,
@@ -1638,7 +1651,8 @@
    "ce": 0.35241717995513244,
    "brier": 0.10383185540665513,
    "ece": 0.06305381862472285,
-   "t": 0.6652691001404726
+   "t": 0.6652691001404726,
+   "ce_best": 0.32851377397205855
   },
   {
    "run": 1,
@@ -1648,7 +1662,8 @@
    "ce": 0.3339935563330184,
    "brier": 0.102931559268579,
    "ece": 0.06148656072363777,
-   "t": 1.2893749037085533
+   "t": 1.2893749037085533,
+   "ce_best": 0.32579003797673123
   },
   {
    "run": 1,
@@ -1658,7 +1673,8 @@
    "ce": 0.3312503526120193,
    "brier": 0.1022989182808411,
    "ece": 0.071158562843362,
-   "t": 1.261683576692407
+   "t": 1.261683576692407,
+   "ce_best": 0.3243299277208438
   },
   {
    "run": 2,
@@ -1668,7 +1684,8 @@
    "ce": 0.2690859203802896,
    "brier": 0.08088617212869299,
    "ece": 0.03872465047875303,
-   "t": 0.73007419180002
+   "t": 0.73007419180002,
+   "ce_best": 0.25645965530283277
   },
   {
    "run": 2,
@@ -1678,7 +1695,8 @@
    "ce": 0.27088032920531774,
    "brier": 0.08108983001536073,
    "ece": 0.046895455846289076,
-   "t": 1.4058258439590932
+   "t": 1.4058258439590932,
+   "ce_best": 0.25687709718079915
   },
   {
    "run": 2,
@@ -1688,7 +1706,8 @@
    "ce": 0.26949427311701396,
    "brier": 0.08086011537178099,
    "ece": 0.04589095777245101,
-   "t": 1.3710517400124578
+   "t": 1.3710517400124578,
+   "ce_best": 0.2573363730302077
   },
   {
    "run": 2,
@@ -1698,7 +1717,8 @@
    "ce": 0.23419685353269046,
    "brier": 0.07095745465836749,
    "ece": 0.02491407789105251,
-   "t": 0.8615975805435191
+   "t": 0.8615975805435191,
+   "ce_best": 0.23160482475429503
   },
   {
    "run": 2,
@@ -1708,7 +1728,8 @@
    "ce": 0.25911028134219743,
    "brier": 0.07513026770731271,
    "ece": 0.06335508602097367,
-   "t": 1.6638522751735194
+   "t": 1.6638522751735194,
+   "ce_best": 0.23024480640431122
   },
   {
    "run": 2,
@@ -1718,7 +1739,8 @@
    "ce": 0.2560995094983059,
    "brier": 0.07437808030268883,
    "ece": 0.06128261611769513,
-   "t": 1.6273661573828984
+   "t": 1.6273661573828984,
+   "ce_best": 0.22936622658827557
   },
   {
    "run": 2,
@@ -1728,7 +1750,8 @@
    "ce": 0.30813647641612746,
    "brier": 0.0883898666350511,
    "ece": 0.0859319135176001,
-   "t": 0.6710937898513774
+   "t": 0.6710937898513774,
+   "ce_best": 0.28469474634346537
   },
   {
    "run": 2,
@@ -1738,7 +1761,8 @@
    "ce": 0.2928858860340154,
    "brier": 0.08728180249975524,
    "ece": 0.08727464589046743,
-   "t": 1.3046370532792995
+   "t": 1.3046370532792995,
+   "ce_best": 0.28332015878536165
   },
   {
    "run": 2,
@@ -1748,7 +1772,8 @@
    "ce": 0.29074824258540205,
    "brier": 0.08682458348686627,
    "ece": 0.08707707188969493,
-   "t": 1.280068939178564
+   "t": 1.280068939178564,
+   "ce_best": 0.28243954418536543
   },
   {
    "run": 2,
@@ -1758,7 +1783,8 @@
    "ce": 0.3380450717047771,
    "brier": 0.0953287197432756,
    "ece": 0.054674230945261415,
-   "t": 0.601184254068027
+   "t": 0.601184254068027,
+   "ce_best": 0.29966004876358115
   },
   {
    "run": 2,
@@ -1768,7 +1794,8 @@
    "ce": 0.3028293910456322,
    "brier": 0.09220905386171195,
    "ece": 0.03765238778316103,
-   "t": 1.1698216938897332
+   "t": 1.1698216938897332,
+   "ce_best": 0.2995342748015872
   },
   {
    "run": 2,
@@ -1778,7 +1805,8 @@
    "ce": 0.3021548119976245,
    "brier": 0.09205679607171358,
    "ece": 0.03673295333816398,
-   "t": 1.1480538782180312
+   "t": 1.1480538782180312,
+   "ce_best": 0.29958004608747085
   },
   {
    "run": 2,
@@ -1788,7 +1816,8 @@
    "ce": 0.35155092014380823,
    "brier": 0.10444865594564828,
    "ece": 0.06048985104436958,
-   "t": 0.6698152180962755
+   "t": 0.6698152180962755,
+   "ce_best": 0.3286186227300078
   },
   {
    "run": 2,
@@ -1798,7 +1827,8 @@
    "ce": 0.3356566993042871,
    "brier": 0.10357751583602079,
    "ece": 0.07280815750827803,
-   "t": 1.291590597885336
+   "t": 1.291590597885336,
+   "ce_best": 0.32738029787239314
   },
   {
    "run": 2,
@@ -1808,7 +1838,8 @@
    "ce": 0.3335497601871942,
    "brier": 0.10316816639746125,
    "ece": 0.06510461908590028,
-   "t": 1.261139653360311
+   "t": 1.261139653360311,
+   "ce_best": 0.32668065614931246
   },
   {
    "run": 3,
@@ -1818,7 +1849,8 @@
    "ce": 0.2609707695236274,
    "brier": 0.08100558287146116,
    "ece": 0.030140337167612496,
-   "t": 0.799160756639847
+   "t": 0.799160756639847,
+   "ce_best": 0.25486896306752693
   },
   {
    "run": 3,
@@ -1828,7 +1860,8 @@
    "ce": 0.27447699585644836,
    "brier": 0.08240308142819919,
    "ece": 0.055287148844650705,
-   "t": 1.5077211837859597
+   "t": 1.5077211837859597,
+   "ce_best": 0.25530098221971553
   },
   {
    "run": 3,
@@ -1838,7 +1871,8 @@
    "ce": 0.271674248604643,
    "brier": 0.08189926770167001,
    "ece": 0.05064367754677955,
-   "t": 1.4477482697580208
+   "t": 1.4477482697580208,
+   "ce_best": 0.2559768302021411
   },
   {
    "run": 3,
@@ -1848,7 +1882,8 @@
    "ce": 0.23406519116796454,
    "brier": 0.07190186602108334,
    "ece": 0.02820382080266779,
-   "t": 0.9035619487575912
+   "t": 0.9035619487575912,
+   "ce_best": 0.23289956082829405
   },
   {
    "run": 3,
@@ -1858,7 +1893,8 @@
    "ce": 0.2628223544498205,
    "brier": 0.07656187357167873,
    "ece": 0.06317477972276703,
-   "t": 1.702779758197261
+   "t": 1.702779758197261,
+   "ce_best": 0.23197659657375633
   },
   {
    "run": 3,
@@ -1868,7 +1904,8 @@
    "ce": 0.2573285073988095,
    "brier": 0.07533892193565386,
    "ece": 0.05726215272400549,
-   "t": 1.6314528980015943
+   "t": 1.6314528980015943,
+   "ce_best": 0.23094790358096615
   },
   {
    "run": 3,
@@ -1878,7 +1915,8 @@
    "ce": 0.30664489985538634,
    "brier": 0.0905999816700456,
    "ece": 0.09208474727776744,
-   "t": 0.7115003657784653
+   "t": 0.7115003657784653,
+   "ce_best": 0.2898143930658108
   },
   {
    "run": 3,
@@ -1888,7 +1926,8 @@
    "ce": 0.3000387377881096,
    "brier": 0.08998015283109198,
    "ece": 0.0934992933721651,
-   "t": 1.3514386804676306
+   "t": 1.3514386804676306,
+   "ce_best": 0.2880424216078067
   },
   {
    "run": 3,
@@ -1898,7 +1937,8 @@
    "ce": 0.2963372323492594,
    "brier": 0.08927640078483286,
    "ece": 0.08970284806633598,
-   "t": 1.3033946885734298
+   "t": 1.3033946885734298,
+   "ce_best": 0.28699503432136064
   },
   {
    "run": 3,
@@ -1908,7 +1948,8 @@
    "ce": 0.31875436819411546,
    "brier": 0.09392219870320512,
    "ece": 0.04810562247168933,
-   "t": 0.6527869085072817
+   "t": 0.6527869085072817,
+   "ce_best": 0.293199287915799
   },
   {
    "run": 3,
@@ -1918,7 +1959,8 @@
    "ce": 0.2999389520298133,
    "brier": 0.09188575372959894,
    "ece": 0.030149485864390244,
-   "t": 1.2370190177420304
+   "t": 1.2370190177420304,
+   "ce_best": 0.2941903848301496
   },
   {
    "run": 3,
@@ -1928,7 +1970,8 @@
    "ce": 0.29903847671015577,
    "brier": 0.09168405464425855,
    "ece": 0.03263183225337245,
-   "t": 1.1880728580689035
+   "t": 1.1880728580689035,
+   "ce_best": 0.29524019341035124
   },
   {
    "run": 3,
@@ -1938,7 +1981,8 @@
    "ce": 0.3423503306210525,
    "brier": 0.10285206275519082,
    "ece": 0.0458112282650696,
-   "t": 0.7313356168694524
+   "t": 0.7313356168694524,
+   "ce_best": 0.32935298092477866
   },
   {
    "run": 3,
@@ -1948,7 +1992,8 @@
    "ce": 0.33985289003520885,
    "brier": 0.10474305467833553,
    "ece": 0.06392391190803745,
-   "t": 1.391157827938156
+   "t": 1.391157827938156,
+   "ce_best": 0.32701058350929063
   },
   {
    "run": 3,
@@ -1958,7 +2003,8 @@
    "ce": 0.33545304238237433,
    "brier": 0.10368213443061199,
    "ece": 0.05817513874561007,
-   "t": 1.3403050650410555
+   "t": 1.3403050650410555,
+   "ce_best": 0.3251782914351396
   }
  ],
  "ensembles_per_run": {
@@ -1983,6 +2029,11 @@
      0.6981238653627725,
      0.598318586877098,
      0.8404950712377932
+    ],
+    "ce_best": [
+     0.28070196146909965,
+     0.23451254047252085,
+     0.32851377397205855
     ]
    },
    "mean of the five halved p": {
@@ -2005,6 +2056,11 @@
      1.352863930287618,
      1.169887231850398,
      1.6125749288691738
+    ],
+    "ce_best": [
+     0.27968148650337293,
+     0.23327808376172987,
+     0.32579003797673123
     ]
    },
    "sigmoid of half the mean log-odds": {
@@ -2027,6 +2083,11 @@
      1.325641511231419,
      1.1516008922382577,
      1.5712151223454371
+    ],
+    "ce_best": [
+     0.2791677112730212,
+     0.23257981736568742,
+     0.3243299277208438
     ]
    }
   },
@@ -2051,6 +2112,11 @@
      0.7067530068718437,
      0.601184254068027,
      0.8615975805435191
+    ],
+    "ce_best": [
+     0.28020757957883646,
+     0.23160482475429503,
+     0.3286186227300078
     ]
    },
    "mean of the five halved p": {
@@ -2073,6 +2139,11 @@
      1.3671454928373963,
      1.1698216938897332,
      1.6638522751735194
+    ],
+    "ce_best": [
+     0.2794713270088905,
+     0.23024480640431122,
+     0.32738029787239314
     ]
    },
    "sigmoid of half the mean log-odds": {
@@ -2095,6 +2166,11 @@
      1.3375360736304525,
      1.1480538782180312,
      1.6273661573828984
+    ],
+    "ce_best": [
+     0.2790805692081264,
+     0.22936622658827557,
+     0.32668065614931246
     ]
    }
   },
@@ -2119,6 +2195,11 @@
      0.7596691193105276,
      0.6527869085072817,
      0.9035619487575912
+    ],
+    "ce_best": [
+     0.28002703716044186,
+     0.23289956082829405,
+     0.32935298092477866
     ]
    },
    "mean of the five halved p": {
@@ -2141,6 +2222,11 @@
      1.4380232936262076,
      1.2370190177420304,
      1.702779758197261
+    ],
+    "ce_best": [
+     0.2793041937481438,
+     0.23197659657375633,
+     0.32701058350929063
     ]
    },
    "sigmoid of half the mean log-odds": {
@@ -2163,6 +2249,11 @@
      1.382194755888601,
      1.1880728580689035,
      1.6314528980015943
+    ],
+    "ce_best": [
+     0.27886765058999174,
+     0.23094790358096615,
+     0.3251782914351396
     ]
    }
   }
@@ -2175,7 +2266,9 @@
    "ce_half": 0.2841986346636332,
    "t": 0.6493168325719236,
    "ece": 0.043024188726121966,
-   "ece_half": 0.033379111227004536
+   "ece_half": 0.033379111227004536,
+   "ce_best": 0.27552076168694734,
+   "gain_share": 0.6680884505691239
   },
   "2": {
    "n": 49180,
@@ -2184,7 +2277,9 @@
    "ce_half": 0.2854675926985612,
    "t": 0.6518934601236717,
    "ece": 0.041479998238532295,
-   "ece_half": 0.0350275055849045
+   "ece_half": 0.0350275055849045,
+   "ce_best": 0.2765940808391674,
+   "gain_share": 0.6522873184867019
   },
   "3": {
    "n": 49180,
@@ -2193,7 +2288,9 @@
    "ce_half": 0.2908957638886525,
    "t": 0.6653185510377216,
    "ece": 0.04114842078564874,
-   "ece_half": 0.037387525763395976
+   "ece_half": 0.037387525763395976,
+   "ce_best": 0.2810489641739284,
+   "gain_share": 0.5618324266669671
   }
  },
  "reliability": {
@@ -2303,7 +2400,7 @@
   ]
  },
  "mix": {
-  "waters and all empty points (the mix the networks were trained on)": {
+  "waters and all empty points, near-misses included (the shares of a training set, without its carried waters)": {
    "networks": 25,
    "ce": [
     0.41089575623188507,
@@ -2328,7 +2425,9 @@
     "ce_half": 0.33525239299084514,
     "t": 0.5839426268106752,
     "ece": 0.06676223159208788,
-    "ece_half": 0.05193143479933525
+    "ece_half": 0.05193143479933525,
+    "ce_best": 0.33203753499340266,
+    "gain_share": 0.9283442576266787
    }
   },
   "waters and random empty points only": {
@@ -2356,7 +2455,9 @@
     "ce_half": 0.28200634734084123,
     "t": 0.6804167053530693,
     "ece": 0.04340079566334433,
-    "ece_half": 0.04624301524403277
+    "ece_half": 0.04624301524403277,
+    "ce_best": 0.2701330828722752,
+    "gain_share": 0.41872399334685667
    }
   },
   "waters and near-miss empty points only": {
@@ -2384,7 +2485,9 @@
     "ce_half": 0.3703296621629842,
     "t": 0.5922977660305841,
     "ece": 0.07166937219155854,
-    "ece_half": 0.03911313641834858
+    "ece_half": 0.03911313641834858,
+    "ce_best": 0.36647934267279,
+    "gain_share": 0.9132723028251882
    }
   }
  },
@@ -2418,6 +2521,149 @@
    "waters": 174,
    "near_miss": 82,
    "random": 167
+  }
+ },
+ "gain": {
+  "1": {
+   "single": {
+    "ce": 0.3016658988223248,
+    "ce_half": 0.2841986346636332,
+    "ce_best": 0.27552076168694734,
+    "share": 0.6680884505691239
+   },
+   "average": {
+    "ce": 0.30170338969975063,
+    "ce_half": 0.29176021444205313,
+    "ce_best": 0.28070196146909965,
+    "share": 0.47345233612187
+   },
+   "average_ece": [
+    0.05314670496989472,
+    0.05841684193605308
+   ]
+  },
+  "2": {
+   "single": {
+    "ce": 0.30211374788373685,
+    "ce_half": 0.2854675926985612,
+    "ce_best": 0.2765940808391674,
+    "share": 0.6522873184867019
+   },
+   "average": {
+    "ce": 0.3002030484355386,
+    "ce_half": 0.29227251738629,
+    "ce_best": 0.28020757957883646,
+    "share": 0.3966164087515457
+   },
+   "average_ece": [
+    0.05294694477540733,
+    0.06159714660983384
+   ]
+  },
+  "3": {
+   "single": {
+    "ce": 0.3035216442945086,
+    "ce_half": 0.2908957638886525,
+    "ce_best": 0.2810489641739284,
+    "share": 0.5618324266669671
+   },
+   "average": {
+    "ce": 0.2925571118724292,
+    "ce_half": 0.2954259860318801,
+    "ce_best": 0.28002703716044186,
+    "share": -0.22895906252707718
+   },
+   "average_ece": [
+    0.048869151196961336,
+    0.061206923942402104
+   ]
+  }
+ },
+ "training_sets": {
+  "8OM1": {
+   "points": 10834,
+   "waters": 4460,
+   "deposited": 2505,
+   "carried": 1955,
+   "other_waters": 0,
+   "empty": 6374,
+   "near_miss": 2102,
+   "networks": 15,
+   "networks_n_train_plus_n_val": [
+    10834
+   ],
+   "mix_points": 6084,
+   "mix_waters": 2505,
+   "mix_near_miss": 1181,
+   "mix_empty": 3579
+  },
+  "7O71": {
+   "points": 12533,
+   "waters": 5160,
+   "deposited": 3136,
+   "carried": 2024,
+   "other_waters": 0,
+   "empty": 7373,
+   "near_miss": 2431,
+   "networks": 15,
+   "networks_n_train_plus_n_val": [
+    12533
+   ],
+   "mix_points": 7616,
+   "mix_waters": 3136,
+   "mix_near_miss": 1478,
+   "mix_empty": 4480
+  },
+  "7R44": {
+   "points": 13440,
+   "waters": 5533,
+   "deposited": 3515,
+   "carried": 2018,
+   "other_waters": 0,
+   "empty": 7907,
+   "near_miss": 2608,
+   "networks": 15,
+   "networks_n_train_plus_n_val": [
+    13440
+   ],
+   "mix_points": 8537,
+   "mix_waters": 3515,
+   "mix_near_miss": 1657,
+   "mix_empty": 5022
+  },
+  "7ZMB": {
+   "points": 13037,
+   "waters": 5367,
+   "deposited": 3168,
+   "carried": 2199,
+   "other_waters": 0,
+   "empty": 7670,
+   "near_miss": 2528,
+   "networks": 15,
+   "networks_n_train_plus_n_val": [
+    13037
+   ],
+   "mix_points": 7694,
+   "mix_waters": 3168,
+   "mix_near_miss": 1493,
+   "mix_empty": 4526
+  },
+  "6YJ4": {
+   "points": 13629,
+   "waters": 5612,
+   "deposited": 3876,
+   "carried": 1736,
+   "other_waters": 0,
+   "empty": 8017,
+   "near_miss": 2645,
+   "networks": 15,
+   "networks_n_train_plus_n_val": [
+    13629
+   ],
+   "mix_points": 9413,
+   "mix_waters": 3876,
+   "mix_near_miss": 1827,
+   "mix_empty": 5537
   }
  },
  "grid": {
@@ -3693,6 +3939,779 @@
    }
   }
  },
+ "ninesmi_more": {
+  "lists": [
+   "final list, run 1",
+   "final list, run 2",
+   "final list, run 3",
+   "run 1, refit seeds 5-9",
+   "halved, run 1",
+   "halved, run 2",
+   "halved, run 3"
+  ],
+  "waters_per_point": [
+   16.24,
+   16.38
+  ],
+  "margin": 0.009428721497011794,
+  "one_water": [
+   {
+    "list": "final list, run 1",
+    "confirmed": 683,
+    "with": 682,
+    "G": 0.8719908627657702,
+    "d": [
+     -1.467228958003865,
+     -0.3431799682567984,
+     -0.900278727557918
+    ],
+    "mean": -0.9035625512728606,
+    "one_sign": true,
+    "verdict": "moved down"
+   },
+   {
+    "list": "final list, run 1",
+    "confirmed": 683,
+    "with": 684,
+    "G": 0.9949920927780695,
+    "d": [
+     -1.5902301880161644,
+     -0.3431799682567984,
+     -0.900278727557918
+    ],
+    "mean": -0.9445629612769603,
+    "one_sign": true,
+    "verdict": "not moved"
+   },
+   {
+    "list": "final list, run 2",
+    "confirmed": 678,
+    "with": 677,
+    "G": 0.9334914777719234,
+    "d": [
+     -1.5287295730100183,
+     -0.2817549068317362,
+     -0.900278727557918
+    ],
+    "mean": -0.9035877357998908,
+    "one_sign": true,
+    "verdict": "not moved"
+   },
+   {
+    "list": "final list, run 2",
+    "confirmed": 678,
+    "with": 679,
+    "G": 0.9334914777719234,
+    "d": [
+     -1.5287295730100183,
+     -0.40460502968186063,
+     -0.900278727557918
+    ],
+    "mean": -0.9445377767499323,
+    "one_sign": true,
+    "verdict": "moved down"
+   },
+   {
+    "list": "final list, run 3",
+    "confirmed": 672,
+    "with": 671,
+    "G": 0.9334914777719234,
+    "d": [
+     -1.5287295730100183,
+     -0.3431799682567984,
+     -0.8387781125517648
+    ],
+    "mean": -0.9035625512728606,
+    "one_sign": true,
+    "verdict": "not moved"
+   },
+   {
+    "list": "final list, run 3",
+    "confirmed": 672,
+    "with": 673,
+    "G": 0.9334914777719234,
+    "d": [
+     -1.5287295730100183,
+     -0.3431799682567984,
+     -0.9617793425640642
+    ],
+    "mean": -0.9445629612769603,
+    "one_sign": true,
+    "verdict": "moved down"
+   },
+   {
+    "list": "run 1, refit seeds 5-9",
+    "confirmed": 667,
+    "with": 666,
+    "G": 0.9950678324517241,
+    "d": [
+     -1.5287295730100183,
+     -0.3431799682567984,
+     -0.900278727557918
+    ],
+    "mean": -0.9240627562749116,
+    "one_sign": true,
+    "verdict": "not moved"
+   },
+   {
+    "list": "run 1, refit seeds 5-9",
+    "confirmed": 667,
+    "with": 668,
+    "G": 0.8719151230921156,
+    "d": [
+     -1.5287295730100183,
+     -0.3431799682567984,
+     -0.900278727557918
+    ],
+    "mean": -0.9240627562749116,
+    "one_sign": true,
+    "verdict": "moved down"
+   },
+   {
+    "list": "halved, run 1",
+    "confirmed": 663,
+    "with": 662,
+    "G": 0.9334914777719234,
+    "d": [
+     -1.5897796340600792,
+     -0.3431799682567984,
+     -0.900278727557918
+    ],
+    "mean": -0.9444127766249318,
+    "one_sign": true,
+    "verdict": "moved down"
+   },
+   {
+    "list": "halved, run 1",
+    "confirmed": 663,
+    "with": 664,
+    "G": 0.9334914777719234,
+    "d": [
+     -1.4676795119599575,
+     -0.3431799682567984,
+     -0.900278727557918
+    ],
+    "mean": -0.9037127359248913,
+    "one_sign": true,
+    "verdict": "not moved"
+   },
+   {
+    "list": "halved, run 2",
+    "confirmed": 672,
+    "with": 671,
+    "G": 0.9334914777719234,
+    "d": [
+     -1.5287295730100183,
+     -0.4046427832537205,
+     -0.900278727557918
+    ],
+    "mean": -0.9445503612738856,
+    "one_sign": true,
+    "verdict": "moved down"
+   },
+   {
+    "list": "halved, run 2",
+    "confirmed": 672,
+    "with": 673,
+    "G": 0.9334914777719234,
+    "d": [
+     -1.5287295730100183,
+     -0.28171715325986924,
+     -0.900278727557918
+    ],
+    "mean": -0.9035751512759352,
+    "one_sign": true,
+    "verdict": "not moved"
+   },
+   {
+    "list": "halved, run 3",
+    "confirmed": 661,
+    "with": 660,
+    "G": 0.9334914777719234,
+    "d": [
+     -1.5287295730100183,
+     -0.3431799682567984,
+     -0.9614408070686196
+    ],
+    "mean": -0.9444501161118121,
+    "one_sign": true,
+    "verdict": "moved down"
+   },
+   {
+    "list": "halved, run 3",
+    "confirmed": 661,
+    "with": 662,
+    "G": 0.9334914777719234,
+    "d": [
+     -1.5287295730100183,
+     -0.3431799682567984,
+     -0.8391166480472165
+    ],
+    "mean": -0.9036753964380111,
+    "one_sign": true,
+    "verdict": "not moved"
+   }
+  ],
+  "one_water_turn": 7,
+  "rows": {
+   "committed": {
+    "G": 0.9334914777719234,
+    "d": [
+     -1.5287295730100183,
+     -0.3431799682567984,
+     -0.900278727557918
+    ],
+    "mean": -0.9240627562749116,
+    "one_sign": true,
+    "verdict": "not moved"
+   },
+   "of_new": {
+    "G": 0.7626073100957953,
+    "d": [
+     -1.2971054693345252,
+     -0.5435618382918292,
+     -0.629290617848973
+    ],
+    "mean": -0.8233193084917758,
+    "one_sign": true,
+    "verdict": "moved down"
+   },
+   "confirmed": {
+    "G": 16,
+    "d": [
+     -20,
+     -6,
+     -11
+    ],
+    "mean": -12.333333333333334,
+    "one_sign": true,
+    "verdict": "not moved"
+   },
+   "gap_of_three_runs": {
+    "G": 0.67650676506765,
+    "d": [
+     -1.5287295730100183,
+     -0.3431799682567984,
+     -0.900278727557918
+    ],
+    "mean": -0.9240627562749116,
+    "one_sign": true,
+    "verdict": "moved down"
+   }
+  },
+  "cuts": {
+   "2000": {
+    "counts": {
+     "final list, run 1": {
+      "placed": 2000,
+      "new": 1301,
+      "comparable": 1221,
+      "on": 616,
+      "share": 50.450450450450454
+     },
+     "final list, run 2": {
+      "placed": 2000,
+      "new": 1307,
+      "comparable": 1232,
+      "on": 605,
+      "share": 49.107142857142854
+     },
+     "final list, run 3": {
+      "placed": 2000,
+      "new": 1314,
+      "comparable": 1229,
+      "on": 606,
+      "share": 49.308380797396254
+     },
+     "run 1, refit seeds 5-9": {
+      "placed": 2000,
+      "new": 1300,
+      "comparable": 1219,
+      "on": 604,
+      "share": 49.54881050041017
+     },
+     "halved, run 1": {
+      "placed": 2000,
+      "new": 1305,
+      "comparable": 1229,
+      "on": 592,
+      "share": 48.169243287225385
+     },
+     "halved, run 2": {
+      "placed": 2000,
+      "new": 1312,
+      "comparable": 1235,
+      "on": 605,
+      "share": 48.987854251012145
+     },
+     "halved, run 3": {
+      "placed": 2000,
+      "new": 1311,
+      "comparable": 1232,
+      "on": 595,
+      "share": 48.29545454545455
+     }
+    },
+    "G": 1.3433075933075997,
+    "d": [
+     -2.2812071632250692,
+     -0.11928860613070924,
+     -1.0129262519417068
+    ],
+    "mean": -1.137807340432495,
+    "one_sign": true,
+    "verdict": "not moved"
+   },
+   "2300": {
+    "counts": {
+     "final list, run 1": {
+      "placed": 2300,
+      "new": 1554,
+      "comparable": 1455,
+      "on": 657,
+      "share": 45.154639175257735
+     },
+     "final list, run 2": {
+      "placed": 2300,
+      "new": 1551,
+      "comparable": 1456,
+      "on": 653,
+      "share": 44.8489010989011
+     },
+     "final list, run 3": {
+      "placed": 2300,
+      "new": 1563,
+      "comparable": 1456,
+      "on": 649,
+      "share": 44.574175824175825
+     },
+     "run 1, refit seeds 5-9": {
+      "placed": 2300,
+      "new": 1553,
+      "comparable": 1455,
+      "on": 643,
+      "share": 44.192439862542955
+     },
+     "halved, run 1": {
+      "placed": 2300,
+      "new": 1563,
+      "comparable": 1465,
+      "on": 642,
+      "share": 43.822525597269625
+     },
+     "halved, run 2": {
+      "placed": 2300,
+      "new": 1556,
+      "comparable": 1454,
+      "on": 652,
+      "share": 44.84181568088033
+     },
+     "halved, run 3": {
+      "placed": 2300,
+      "new": 1560,
+      "comparable": 1460,
+      "on": 640,
+      "share": 43.83561643835616
+     }
+    },
+    "G": 0.9621993127147803,
+    "d": [
+     -1.3321135779881104,
+     -0.007085418020771783,
+     -0.7385593858196629
+    ],
+    "mean": -0.6925861272761816,
+    "one_sign": true,
+    "verdict": "not moved"
+   },
+   "2800": {
+    "counts": {
+     "final list, run 1": {
+      "placed": 2800,
+      "new": 2009,
+      "comparable": 1871,
+      "on": 698,
+      "share": 37.30625334045965
+     },
+     "final list, run 2": {
+      "placed": 2800,
+      "new": 2001,
+      "comparable": 1870,
+      "on": 698,
+      "share": 37.32620320855615
+     },
+     "final list, run 3": {
+      "placed": 2800,
+      "new": 2004,
+      "comparable": 1862,
+      "on": 694,
+      "share": 37.27175080558539
+     },
+     "run 1, refit seeds 5-9": {
+      "placed": 2800,
+      "new": 1997,
+      "comparable": 1865,
+      "on": 682,
+      "share": 36.56836461126005
+     },
+     "halved, run 1": {
+      "placed": 2800,
+      "new": 2004,
+      "comparable": 1870,
+      "on": 680,
+      "share": 36.36363636363637
+     },
+     "halved, run 2": {
+      "placed": 2800,
+      "new": 2012,
+      "comparable": 1879,
+      "on": 690,
+      "share": 36.72166045769026
+     },
+     "halved, run 3": {
+      "placed": 2800,
+      "new": 2002,
+      "comparable": 1869,
+      "on": 680,
+      "share": 36.383092562867844
+     }
+    },
+    "G": 0.7578385972961001,
+    "d": [
+     -0.942616976823281,
+     -0.6045427508658889,
+     -0.8886582427175469
+    ],
+    "mean": -0.8119393234689056,
+    "one_sign": true,
+    "verdict": "moved down"
+   },
+   "3100": {
+    "counts": {
+     "final list, run 1": {
+      "placed": 3100,
+      "new": 2292,
+      "comparable": 2133,
+      "on": 704,
+      "share": 33.005157055789965
+     },
+     "final list, run 2": {
+      "placed": 3100,
+      "new": 2283,
+      "comparable": 2140,
+      "on": 704,
+      "share": 32.89719626168224
+     },
+     "final list, run 3": {
+      "placed": 3100,
+      "new": 2284,
+      "comparable": 2134,
+      "on": 703,
+      "share": 32.94283036551078
+     },
+     "run 1, refit seeds 5-9": {
+      "placed": 3100,
+      "new": 2278,
+      "comparable": 2124,
+      "on": 688,
+      "share": 32.39171374764595
+     },
+     "halved, run 1": {
+      "placed": 3100,
+      "new": 2288,
+      "comparable": 2137,
+      "on": 685,
+      "share": 32.05428170332242
+     },
+     "halved, run 2": {
+      "placed": 3100,
+      "new": 2295,
+      "comparable": 2149,
+      "on": 697,
+      "share": 32.433690088413215
+     },
+     "halved, run 3": {
+      "placed": 3100,
+      "new": 2283,
+      "comparable": 2140,
+      "on": 688,
+      "share": 32.149532710280376
+     }
+    },
+    "G": 0.6134433081440136,
+    "d": [
+     -0.9508753524675484,
+     -0.46350617326902466,
+     -0.7932976552304041
+    ],
+    "mean": -0.7358930603223257,
+    "one_sign": true,
+    "verdict": "moved down"
+   }
+  },
+  "only": {
+   "1": {
+    "not_identical": {
+     "halved": {
+      "placed": 922,
+      "new": 655,
+      "comparable": 623,
+      "on": 237,
+      "share": 38.04173354735153
+     },
+     "final": {
+      "placed": 922,
+      "new": 648,
+      "comparable": 611,
+      "on": 257,
+      "share": 42.06219312602291
+     }
+    },
+    "none_within": {
+     "halved": {
+      "placed": 191,
+      "new": 144,
+      "comparable": 135,
+      "on": 35,
+      "share": 25.925925925925927
+     },
+     "final": {
+      "placed": 191,
+      "new": 135,
+      "comparable": 125,
+      "on": 37,
+      "share": 29.6
+     }
+    }
+   },
+   "2": {
+    "not_identical": {
+     "halved": {
+      "placed": 925,
+      "new": 651,
+      "comparable": 600,
+      "on": 206,
+      "share": 34.333333333333336
+     },
+     "final": {
+      "placed": 925,
+      "new": 642,
+      "comparable": 601,
+      "on": 212,
+      "share": 35.27454242928452
+     }
+    },
+    "none_within": {
+     "halved": {
+      "placed": 197,
+      "new": 147,
+      "comparable": 128,
+      "on": 25,
+      "share": 19.53125
+     },
+     "final": {
+      "placed": 197,
+      "new": 137,
+      "comparable": 128,
+      "on": 33,
+      "share": 25.78125
+     }
+    }
+   },
+   "3": {
+    "not_identical": {
+     "halved": {
+      "placed": 942,
+      "new": 655,
+      "comparable": 621,
+      "on": 235,
+      "share": 37.84219001610306
+     },
+     "final": {
+      "placed": 942,
+      "new": 655,
+      "comparable": 612,
+      "on": 246,
+      "share": 40.19607843137255
+     }
+    },
+    "none_within": {
+     "halved": {
+      "placed": 216,
+      "new": 163,
+      "comparable": 154,
+      "on": 37,
+      "share": 24.025974025974026
+     },
+     "final": {
+      "placed": 216,
+      "new": 155,
+      "comparable": 141,
+      "on": 27,
+      "share": 19.148936170212767
+     }
+    }
+   }
+  },
+  "cut_off": {
+   "placed": 662,
+   "new": 620,
+   "comparable": 578,
+   "on": 21,
+   "share": 3.633217993079585
+  }
+ },
+ "order_only": {
+  "final second stage, halved p in the order only, run 1 against final list, run 1": {
+   "8OM1": {
+    "placed": 2706,
+    "identical": 2244,
+    "within": 2612
+   },
+   "7O71": {
+    "placed": 2730,
+    "identical": 2243,
+    "within": 2641
+   },
+   "7R44": {
+    "placed": 2516,
+    "identical": 2060,
+    "within": 2420
+   },
+   "7ZMB": {
+    "placed": 2638,
+    "identical": 2184,
+    "within": 2551
+   },
+   "6YJ4": {
+    "placed": 2733,
+    "identical": 2238,
+    "within": 2647
+   },
+   "all": {
+    "placed": 13323,
+    "identical": 10969,
+    "within": 12871
+   }
+  },
+  "final second stage, halved p in the order only, run 2 against final list, run 2": {
+   "8OM1": {
+    "placed": 2706,
+    "identical": 2258,
+    "within": 2614
+   },
+   "7O71": {
+    "placed": 2730,
+    "identical": 2298,
+    "within": 2636
+   },
+   "7R44": {
+    "placed": 2516,
+    "identical": 2094,
+    "within": 2417
+   },
+   "7ZMB": {
+    "placed": 2638,
+    "identical": 2200,
+    "within": 2565
+   },
+   "6YJ4": {
+    "placed": 2733,
+    "identical": 2258,
+    "within": 2639
+   },
+   "all": {
+    "placed": 13323,
+    "identical": 11108,
+    "within": 12871
+   }
+  },
+  "final second stage, halved p in the order only, run 3 against final list, run 3": {
+   "8OM1": {
+    "placed": 2706,
+    "identical": 2343,
+    "within": 2625
+   },
+   "7O71": {
+    "placed": 2730,
+    "identical": 2332,
+    "within": 2652
+   },
+   "7R44": {
+    "placed": 2516,
+    "identical": 2132,
+    "within": 2446
+   },
+   "7ZMB": {
+    "placed": 2638,
+    "identical": 2208,
+    "within": 2541
+   },
+   "6YJ4": {
+    "placed": 2733,
+    "identical": 2318,
+    "within": 2645
+   },
+   "all": {
+    "placed": 13323,
+    "identical": 11333,
+    "within": 12909
+   }
+  }
+ },
+ "order_only_control": {
+  "1": true,
+  "2": true,
+  "3": true
+ },
+ "committed_reference": {
+  "reference": {
+   "found": [
+    2883,
+    2877,
+    2903,
+    2885
+   ],
+   "map_found": [
+    1605,
+    1634,
+    1629,
+    1623
+   ],
+   "new_density": [
+    1970,
+    1982,
+    1991,
+    1986
+   ],
+   "deposited_poor_found": [
+    31,
+    30,
+    33,
+    32
+   ],
+   "map_poor_found": [
+    56,
+    58,
+    59,
+    55
+   ],
+   "near_energy": [
+    63.11,
+    63.47,
+    62.98,
+    63.15
+   ]
+  },
+  "G": {
+   "found": 26,
+   "map_found": 29,
+   "new_density": 21,
+   "deposited_poor_found": 3,
+   "map_poor_found": 4,
+   "near_energy": 0.49
+  }
+ },
  "expectations": {
   "F1": {
    "measures": [
@@ -3743,7 +4762,7 @@
   },
   "F6": {
    "measures": [
-    "9SMI share of 7R44's new waters"
+    "9SMI: confirmed share of 7R44's comparable new waters"
    ],
    "verdicts": [
     "not moved"
@@ -3782,7 +4801,19 @@
      "within_ok": true
     }
    ],
-   "held": true
+   "held": true,
+   "cells": 15,
+   "cells_outside": [
+    {
+     "list": "halved, run 3",
+     "pid": "7O71",
+     "placed": 2730,
+     "identical": 1547,
+     "within": 2469,
+     "identical_ok": false,
+     "within_ok": true
+    }
+   ]
   },
   "F8": {
    "identical_0.65": 9159,
@@ -3813,10 +4844,13 @@
   }
  },
  "quotes": {
+  "Lists:": "Lists: halved (factor 0.5) for runs 1, 2, 3; factor 0.65 for run 1; an unchanged copy for run 1 (must give the final list back). All cut to the yardstick's number of waters per structure (13,323 in all).",
+  "Reference lists, four:": "Reference lists, four: the final list's runs 1, 2, 3, and run 1 with the second stage's other refit seeds (5-9; file stage2_v2_rest_s5.npz, on disk since T-15). Measured before the side lists exist: deposited internal waters found 2,883 / 2,877 / 2,903 / 2,885; map waters found 1,605 / 1,634 / 1,629 / 1,623; new waters on a density peak 1,970 / 1,982 / 1,991 / 1,986; blind spot, deposited 31 / 30 / 33 / 32; blind spot, map 56 / 58 / 59 / 55; placed waters beside an energy-alone water 63.11 / 63.47 / 62.98 / 63.15 %. Gap G of a measure = highest minus lowest of the four: 26, 29, 21, 3, 4, 0.49 points. The 9SMI share of 7R44's new waters gets its four reference values and its G from the script, counted the same way.",
   "Rule:": "Rule: d_k = halved list of run k minus final list of run k (same networks, same refit seeds), k = 1, 2, 3. A measure has moved if the three d_k have one sign and the size of their mean is above G. Three differences of pure noise share a sign 1 time in 4, so the sign alone settles nothing. Smallest result that turns 'not moved' into 'moved': one sign and a mean of 27 waters (deposited), 30 (map), 22 (density peak), 4 and 5 (blind spot), 0.5 points (energy-alone).",
   "F1-F6:": "F1-F6: none of the seven measures moves (deposited found, map found, density peak, the two blind-spot counts, beside an energy-alone water, 9SMI share). Forecast size of the mean d for deposited waters found: within 15 either way.",
   "F7:": "F7: of a halved list's waters, 60 to 90 % are the identical grid point of the final list of its run and at least 90 % have one within 1.0 A (guess 75 % and 94 %). For scale: two final runs share 53 to 58 % and 88.6 to 90.1 %; run 1 against run 1 with other refit seeds 73.2 % and 93.8 %; an unchanged copy 100 %.",
   "F8:": "F8: the 0.65 list is nearer the final list of run 1 than the halved list of run 1 is: more identical grid points (chance 1 in 2 if unrelated), and a smaller or equal size of d in at least 4 of the 6 yardstick measures (chance 34 % if unrelated).",
+  "Known from the pilot": "Known from the pilot, to be recounted by the script, not forecasts: the pool (five-network p of 0.5 or more) of run 1 holds 460,391 points as output and 460,837 halved, 493 leave and 939 enter; best factor per network 0.55 to 0.82 on the held-out test points; on made-up data the output's log-odds are twice the true ones.",
   "What the page may claim:": "What the page may claim: 'the halved p gives a better list' only for a measure that moved upward by the rule; otherwise that the list is the same within the noise and how much of it is the same waters."
  },
  "commit": "57351e2",
@@ -3946,6 +4980,16 @@
   "dowserpy": [
    {
     "file": "python_scripts/nn_evaluate.py",
+    "first": 229,
+    "last": 230,
+    "text": "def gaussian(energies, cutoff=-4): \u23ce return np.exp(-(cutoff - energies) ** 2)",
+    "effect": "changes (another function of the size of p: exp(\u2212(0.5 \u2212 p)\u00b2))",
+    "found_at": [
+     229
+    ]
+   },
+   {
+    "file": "python_scripts/nn_evaluate.py",
     "first": 234,
     "last": 234,
     "text": "accuracy_threshold = 0.5",
@@ -3956,12 +5000,52 @@
    },
    {
     "file": "python_scripts/nn_evaluate.py",
+    "first": 236,
+    "last": 236,
+    "text": "P_threshold = 0.5",
+    "effect": "unchanged, and no test of p: exp(\u2212(0.5 \u2212 p)\u00b2) is above 0.77 for every p between 0 and 1, so P > 0.5 counts every water",
+    "found_at": [
+     236
+    ]
+   },
+   {
+    "file": "python_scripts/nn_evaluate.py",
+    "first": 240,
+    "last": 240,
+    "text": "P = gaussian(acc_and_bfactors[:, 0], cutoff=accuracy_threshold)",
+    "effect": "changes (another function of the size of p: exp(\u2212(0.5 \u2212 p)\u00b2))",
+    "found_at": [
+     240
+    ]
+   },
+   {
+    "file": "python_scripts/nn_evaluate.py",
     "first": 248,
     "last": 248,
     "text": "percent_above_threshold_acc = np.sum(accuracy_values > accuracy_threshold) / num_of_water",
     "effect": "unchanged for one network (a 0.5 cut-off: the sign of the log-odds does not change)",
     "found_at": [
      248
+    ]
+   },
+   {
+    "file": "python_scripts/nn_evaluate.py",
+    "first": 250,
+    "last": 250,
+    "text": "percent_above_threshold_P = np.sum(P > P_threshold) / num_of_water",
+    "effect": "unchanged, and no test of p: exp(\u2212(0.5 \u2212 p)\u00b2) is above 0.77 for every p between 0 and 1, so P > 0.5 counts every water",
+    "found_at": [
+     250
+    ]
+   },
+   {
+    "file": "python_scripts/nn_evaluate.py",
+    "first": 264,
+    "last": 264,
+    "text": "ax[2].bar(np.arange(num_of_water), P)",
+    "effect": "changes (another function of the size of p: exp(\u2212(0.5 \u2212 p)\u00b2))",
+    "found_at": [
+     264
     ]
    },
    {
@@ -3985,6 +5069,16 @@
     ]
    },
    {
+    "file": "python_scripts/nn_evaluate.py",
+    "first": 320,
+    "last": 320,
+    "text": "plot_water_data(acc_and_bfactors, figname, sort_key)",
+    "effect": "the call of the function that holds the rows of lines 234 to 264",
+    "found_at": [
+     320
+    ]
+   },
+   {
     "file": "python_scripts/nn_prune_clashes.py",
     "first": 30,
     "last": 30,
@@ -3999,7 +5093,7 @@
     "first": 95,
     "last": 95,
     "text": "key = (round(float(np.sum(score(keep, removed))), 6),",
-    "effect": "changes (a sum or a mean of p)",
+    "effect": "changes, and the waters kept can change with it (the set with the highest sum of p is kept; halving can change which set that is)",
     "found_at": [
      95
     ]
@@ -4023,6 +5117,16 @@
     "found_at": [
      173
     ]
+   },
+   {
+    "file": "python_scripts/nn_prune_clashes.py",
+    "first": 175,
+    "last": 176,
+    "text": "if best[0] is None or total > best[0] + 1e-9: \u23ce best = (total, set(removed))",
+    "effect": "changes, and the waters kept can change with it (the set with the highest sum of p is kept; halving can change which set that is)",
+    "found_at": [
+     175
+    ]
    }
   ],
   "shown": [
@@ -4034,6 +5138,17 @@
     "effect": null,
     "found_at": [
      19
+    ],
+    "repo": "dowsernn"
+   },
+   {
+    "file": "dock_water.py",
+    "first": 28,
+    "last": 28,
+    "text": "plt.plot(docking_result[:, 0])",
+    "effect": null,
+    "found_at": [
+     28
     ],
     "repo": "dowsernn"
    },
@@ -4060,6 +5175,94 @@
     "repo": "dowsernn"
    },
    {
+    "file": "train_model.py",
+    "first": 139,
+    "last": 139,
+    "text": "np.savetxt('low_accuracy_water.txt', np.array(entry), fmt='%s')",
+    "effect": null,
+    "found_at": [
+     139
+    ],
+    "repo": "dowsernn"
+   },
+   {
+    "file": "test_model.py",
+    "first": 22,
+    "last": 22,
+    "text": "ax.bar(np.arange(num_of_water), accuracy_values)",
+    "effect": null,
+    "found_at": [
+     22
+    ],
+    "repo": "dowsernn"
+   },
+   {
+    "file": "test_model.py",
+    "first": 52,
+    "last": 52,
+    "text": "entry.append(f\"{water_index[i]} {accuracy_values[water_index[i]]}\")",
+    "effect": null,
+    "found_at": [
+     52
+    ],
+    "repo": "dowsernn"
+   },
+   {
+    "file": "test_model.py",
+    "first": 54,
+    "last": 54,
+    "text": "np.savetxt('low_accuracy_water.txt', np.array(entry), fmt='%s')",
+    "effect": null,
+    "found_at": [
+     54
+    ],
+    "repo": "dowsernn"
+   },
+   {
+    "file": "rotation_test.py",
+    "first": 23,
+    "last": 23,
+    "text": "ax.bar(np.arange(num_of_water), accuracy_values)",
+    "effect": null,
+    "found_at": [
+     23
+    ],
+    "repo": "dowsernn"
+   },
+   {
+    "file": "find_low_accuracy_waters.py",
+    "first": 10,
+    "last": 10,
+    "text": "water_accuracy = water_data[:, 1].astype(float)",
+    "effect": null,
+    "found_at": [
+     10
+    ],
+    "repo": "dowsernn"
+   },
+   {
+    "file": "find_low_accuracy_waters.py",
+    "first": 15,
+    "last": 16,
+    "text": "one_water = water_info[i][0:61] + f\"{water_accuracy[i]:1.2f} \" +\\ \u23ce water_info[i][66:]",
+    "effect": null,
+    "found_at": [
+     15
+    ],
+    "repo": "dowsernn"
+   },
+   {
+    "file": "python_scripts/nn_evaluate.py",
+    "first": 252,
+    "last": 252,
+    "text": "ax[0].bar(np.arange(num_of_water), accuracy_values)",
+    "effect": null,
+    "found_at": [
+     252
+    ],
+    "repo": "dowserpy"
+   },
+   {
     "file": "python_scripts/nn_evaluate.py",
     "first": 313,
     "last": 313,
@@ -4084,6 +5287,62 @@
   ],
   "dowsernn_read": true,
   "dowserpy_read": true,
+  "versions": [
+   {
+    "file": "pixi.toml",
+    "first": 11,
+    "last": 11,
+    "text": "tensorflow = \">=2.6.2,<3\"",
+    "effect": "the TensorFlow version the repository asks for",
+    "found_at": [
+     11
+    ]
+   }
+  ],
+  "stored_model": {
+   "file": "python_scripts/train_data_CAVs-beyond3.5L/Training_CAVs-beyond3.5L_b0.7_Adam_32_1000_adapt_restart_acc94.h5",
+   "sha256": "ff2a60fdcd83e4436b9d81183f790a4fa8d077b84e143194c9d1a3c10f335134",
+   "keras_version": "2.10.0",
+   "backend": "tensorflow",
+   "layers": [
+    {
+     "class": "Dense",
+     "units": 4,
+     "activation": "relu"
+    },
+    {
+     "class": "Dense",
+     "units": 2,
+     "activation": "softmax"
+    }
+   ],
+   "loss": "binary_crossentropy",
+   "kernel": [
+    [
+     -1.4679954051971436,
+     1.4679949283599854
+    ],
+    [
+     1.3194401264190674,
+     -1.3194397687911987
+    ],
+    [
+     -2.3088231086730957,
+     2.3088223934173584
+    ],
+    [
+     0.45363134145736694,
+     -0.4536312222480774
+    ]
+   ],
+   "bias": [
+    -10.217874526977539,
+    10.21787166595459
+   ],
+   "sum_max_abs": 7.152557373046875e-07,
+   "bias_sum": -2.86102294921875e-06,
+   "weight_max_abs": 2.3088231086730957
+  },
   "own": {
    "def": 213,
    "softmax": {
