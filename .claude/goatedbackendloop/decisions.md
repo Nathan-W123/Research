@@ -398,3 +398,17 @@
 - Source: assumption, unconfirmed
 - Revisit if: the review finds the control or the count unfair to the list or to the points.
 
+### D-57 · Next task after the bridged breaks: a calibrated p, as a side comparison (2026-12-24)
+- Decision: Q-25 (what next after T-21) had no answer at its deadline, 2026-12-24 09:49 UTC; option 1 is taken: measure how far the networks' p is from a probability, mend it by halving its log-odds, and show how the water list would change with the mended p (backlog 26). Task T-22. The final list, the networks and the stored model stay as they are (D-53).
+- Why: the recommended option and the only P2 item left; it bears on how the group reads its own network's output (same output layer and loss), and it needs no retraining: the stored scores of every network are log-odds.
+- Alternatives considered: an independent review of what the fix round added to the bridged-breaks page (backlog 31a); the softened-energy result into the report document (15 minutes, still open); done for now.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user picks another option or stops the loop.
+
+### D-58 · T-22: what "calibrated" means here and how far the task goes (2026-12-24)
+- Decision: (1) The mended p of one network is the sigmoid of half its stored margin (the margin is the log-odds of the output p). The mended p of the five-network ensemble is the mean of the five mended p, as the pipeline averages p now. (2) Side comparison only: the halved margins are written as new score files under a model tag of their own (outer and nested folds, all three sets of seeds), and the existing second stage and yardsticks run on them unchanged, with the refit seeds of the run they stand beside. No published file, list, network or stored model changes (D-53). (3) Whether halving is right is measured on the held-out structure's test points, which the networks never saw, and by the best single factor beside one half. The page says what the mended p is a probability of (a point of the training mix being labelled a water) and what it is not (the chance that a cavity grid point or a listed water is a real water). (4) No network is retrained with one sigmoid output.
+- Why: the mechanism is known (T-15's review): training optimises a proper loss for half the log-odds, so halving is the theory's answer and needs no fitted number. Retraining would change the networks, against D-53, and would add seed noise to a comparison that can be made without any.
+- Alternatives considered: retraining with one sigmoid output (other networks, seed noise); a factor fitted per network on its validation blocks (a fitted number where the theory gives one half; reported as a check, not used); averaging the five networks in log-odds (a second change mixed into the first; reported beside the main variant only if it costs one more second-stage run).
+- Source: assumption, unconfirmed
+- Revisit if: the best single factor on held-out points is far from one half, or the two raw outputs of the networks do not mirror each other; the user wants the final list switched to the mended p (an owner's decision, like G1).
+
