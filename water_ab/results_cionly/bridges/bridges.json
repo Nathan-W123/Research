@@ -9939,5 +9939,636 @@
     "same pairs": true
    }
   ]
+ },
+ "after2": {
+  "settings": {
+   "second review": "18078fc",
+   "second carry": {
+    "C-alpha atoms within": 12.0,
+    "pairs at least": 4,
+    "pairs dropped beyond": 2.0,
+    "room": 2.0
+   }
+  },
+  "levels": {
+   "eligible points": 336043,
+   "on a new water": 53275,
+   "nearer than the spacing to a new water": 226203,
+   "on a W9 water": 27246
+  },
+  "ties": {
+   "eligible points at the distance of a new water": 7879,
+   "like": [
+    {
+     "points": 2366,
+     "at the distance of a new water": 92,
+     "closer than the distance to a new water": 831
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 85,
+     "closer than the distance to a new water": 872
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 85,
+     "closer than the distance to a new water": 862
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 76,
+     "closer than the distance to a new water": 851
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 83,
+     "closer than the distance to a new water": 828
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 74,
+     "closer than the distance to a new water": 815
+    },
+    {
+     "points": 2365,
+     "at the distance of a new water": 78,
+     "closer than the distance to a new water": 778
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 98,
+     "closer than the distance to a new water": 836
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 80,
+     "closer than the distance to a new water": 852
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 86,
+     "closer than the distance to a new water": 811
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 88,
+     "closer than the distance to a new water": 790
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 89,
+     "closer than the distance to a new water": 836
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 72,
+     "closer than the distance to a new water": 867
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 81,
+     "closer than the distance to a new water": 827
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 68,
+     "closer than the distance to a new water": 856
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 93,
+     "closer than the distance to a new water": 817
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 82,
+     "closer than the distance to a new water": 867
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 74,
+     "closer than the distance to a new water": 865
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 89,
+     "closer than the distance to a new water": 814
+    },
+    {
+     "points": 2366,
+     "at the distance of a new water": 68,
+     "closer than the distance to a new water": 825
+    }
+   ],
+   "links at the link distance": {
+    "all new waters": {
+     "list": 35,
+     "like": [
+      68,
+      63,
+      51,
+      75,
+      64,
+      63,
+      61,
+      53,
+      63,
+      68,
+      69,
+      62,
+      57,
+      58,
+      52,
+      57,
+      67,
+      50,
+      59,
+      56
+     ]
+    },
+    "new waters of tiers A and B": {
+     "list": 9,
+     "like": [
+      11,
+      9,
+      13,
+      18,
+      11,
+      10,
+      19,
+      9,
+      8,
+      13,
+      17,
+      19,
+      11,
+      10,
+      4,
+      7,
+      14,
+      18,
+      11,
+      10
+     ]
+    },
+    "confirmed new waters": {
+     "list": 3,
+     "like": [
+      7,
+      5,
+      11,
+      12,
+      11,
+      7,
+      4,
+      13,
+      6,
+      10,
+      13,
+      7,
+      9,
+      7,
+      14,
+      15,
+      11,
+      10,
+      9,
+      9
+     ]
+    }
+   }
+  },
+  "by fewest": {
+   "1": {
+    "closed by each like draw": [
+     17,
+     19,
+     16,
+     18,
+     21,
+     17,
+     19,
+     14,
+     17,
+     19,
+     18,
+     19,
+     17,
+     20,
+     19,
+     19,
+     19,
+     17,
+     17,
+     20
+    ]
+   },
+   "2": {
+    "closed by each like draw": [
+     14,
+     18,
+     12,
+     12,
+     15,
+     11,
+     13,
+     13,
+     15,
+     13,
+     12,
+     14,
+     16,
+     16,
+     14,
+     13,
+     11,
+     13,
+     13,
+     10
+    ]
+   },
+   "3 or 4": {
+    "closed by each like draw": [
+     7,
+     11,
+     7,
+     8,
+     6,
+     6,
+     11,
+     8,
+     7,
+     9,
+     3,
+     8,
+     10,
+     9,
+     9,
+     11,
+     7,
+     4,
+     8,
+     10
+    ]
+   },
+   "5 or more": {
+    "closed by each like draw": [
+     14,
+     15,
+     12,
+     11,
+     14,
+     14,
+     15,
+     16,
+     10,
+     14,
+     9,
+     14,
+     12,
+     15,
+     8,
+     15,
+     14,
+     12,
+     17,
+     14
+    ]
+   }
+  },
+  "second carry": {
+   "new waters confirmed by both carries": 693,
+   "by the second carry only": 2,
+   "by the first carry only": 11,
+   "distances": {
+    "3.2": {
+     "list": {
+      "points": 695,
+      "all merges": 5,
+      "breaks closed": 5
+     },
+     "like": [
+      {
+       "points": 441,
+       "all merges": 3,
+       "breaks closed": 2
+      },
+      {
+       "points": 410,
+       "all merges": 3,
+       "breaks closed": 3
+      },
+      {
+       "points": 429,
+       "all merges": 1,
+       "breaks closed": 1
+      },
+      {
+       "points": 444,
+       "all merges": 3,
+       "breaks closed": 3
+      },
+      {
+       "points": 425,
+       "all merges": 7,
+       "breaks closed": 6
+      },
+      {
+       "points": 442,
+       "all merges": 3,
+       "breaks closed": 2
+      },
+      {
+       "points": 437,
+       "all merges": 2,
+       "breaks closed": 2
+      },
+      {
+       "points": 435,
+       "all merges": 4,
+       "breaks closed": 3
+      },
+      {
+       "points": 408,
+       "all merges": 2,
+       "breaks closed": 2
+      },
+      {
+       "points": 407,
+       "all merges": 3,
+       "breaks closed": 3
+      },
+      {
+       "points": 415,
+       "all merges": 3,
+       "breaks closed": 2
+      },
+      {
+       "points": 443,
+       "all merges": 4,
+       "breaks closed": 2
+      },
+      {
+       "points": 445,
+       "all merges": 5,
+       "breaks closed": 0
+      },
+      {
+       "points": 438,
+       "all merges": 5,
+       "breaks closed": 3
+      },
+      {
+       "points": 434,
+       "all merges": 1,
+       "breaks closed": 1
+      },
+      {
+       "points": 433,
+       "all merges": 4,
+       "breaks closed": 3
+      },
+      {
+       "points": 451,
+       "all merges": 2,
+       "breaks closed": 2
+      },
+      {
+       "points": 463,
+       "all merges": 6,
+       "breaks closed": 2
+      },
+      {
+       "points": 428,
+       "all merges": 2,
+       "breaks closed": 1
+      },
+      {
+       "points": 454,
+       "all merges": 4,
+       "breaks closed": 3
+      }
+     ]
+    },
+    "3.5": {
+     "list": {
+      "points": 695,
+      "all merges": 11,
+      "breaks closed": 11
+     },
+     "like": [
+      {
+       "points": 441,
+       "all merges": 6,
+       "breaks closed": 6
+      },
+      {
+       "points": 410,
+       "all merges": 8,
+       "breaks closed": 8
+      },
+      {
+       "points": 429,
+       "all merges": 7,
+       "breaks closed": 7
+      },
+      {
+       "points": 444,
+       "all merges": 10,
+       "breaks closed": 9
+      },
+      {
+       "points": 425,
+       "all merges": 15,
+       "breaks closed": 14
+      },
+      {
+       "points": 442,
+       "all merges": 6,
+       "breaks closed": 6
+      },
+      {
+       "points": 437,
+       "all merges": 6,
+       "breaks closed": 6
+      },
+      {
+       "points": 435,
+       "all merges": 8,
+       "breaks closed": 8
+      },
+      {
+       "points": 408,
+       "all merges": 9,
+       "breaks closed": 7
+      },
+      {
+       "points": 407,
+       "all merges": 6,
+       "breaks closed": 6
+      },
+      {
+       "points": 415,
+       "all merges": 7,
+       "breaks closed": 6
+      },
+      {
+       "points": 443,
+       "all merges": 4,
+       "breaks closed": 4
+      },
+      {
+       "points": 445,
+       "all merges": 7,
+       "breaks closed": 6
+      },
+      {
+       "points": 438,
+       "all merges": 10,
+       "breaks closed": 8
+      },
+      {
+       "points": 434,
+       "all merges": 6,
+       "breaks closed": 5
+      },
+      {
+       "points": 433,
+       "all merges": 6,
+       "breaks closed": 5
+      },
+      {
+       "points": 451,
+       "all merges": 8,
+       "breaks closed": 8
+      },
+      {
+       "points": 463,
+       "all merges": 9,
+       "breaks closed": 7
+      },
+      {
+       "points": 428,
+       "all merges": 8,
+       "breaks closed": 8
+      },
+      {
+       "points": 454,
+       "all merges": 10,
+       "breaks closed": 10
+      }
+     ]
+    },
+    "3.8": {
+     "list": {
+      "points": 695,
+      "all merges": 17,
+      "breaks closed": 16
+     },
+     "like": [
+      {
+       "points": 441,
+       "all merges": 8,
+       "breaks closed": 8
+      },
+      {
+       "points": 410,
+       "all merges": 11,
+       "breaks closed": 11
+      },
+      {
+       "points": 429,
+       "all merges": 8,
+       "breaks closed": 7
+      },
+      {
+       "points": 444,
+       "all merges": 16,
+       "breaks closed": 16
+      },
+      {
+       "points": 425,
+       "all merges": 14,
+       "breaks closed": 14
+      },
+      {
+       "points": 442,
+       "all merges": 10,
+       "breaks closed": 9
+      },
+      {
+       "points": 437,
+       "all merges": 9,
+       "breaks closed": 8
+      },
+      {
+       "points": 435,
+       "all merges": 8,
+       "breaks closed": 8
+      },
+      {
+       "points": 408,
+       "all merges": 11,
+       "breaks closed": 11
+      },
+      {
+       "points": 407,
+       "all merges": 6,
+       "breaks closed": 6
+      },
+      {
+       "points": 415,
+       "all merges": 10,
+       "breaks closed": 10
+      },
+      {
+       "points": 443,
+       "all merges": 7,
+       "breaks closed": 7
+      },
+      {
+       "points": 445,
+       "all merges": 13,
+       "breaks closed": 13
+      },
+      {
+       "points": 438,
+       "all merges": 13,
+       "breaks closed": 13
+      },
+      {
+       "points": 434,
+       "all merges": 7,
+       "breaks closed": 6
+      },
+      {
+       "points": 433,
+       "all merges": 9,
+       "breaks closed": 9
+      },
+      {
+       "points": 451,
+       "all merges": 8,
+       "breaks closed": 8
+      },
+      {
+       "points": 463,
+       "all merges": 12,
+       "breaks closed": 12
+      },
+      {
+       "points": 428,
+       "all merges": 13,
+       "breaks closed": 13
+      },
+      {
+       "points": 454,
+       "all merges": 10,
+       "breaks closed": 10
+      }
+     ]
+    }
+   }
+  }
  }
 }
