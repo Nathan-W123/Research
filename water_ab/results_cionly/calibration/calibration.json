@@ -6794,5 +6794,1241 @@
    "pool of run 1, enter": 939
   },
   "reproduced": true
+ },
+ "keras2": {
+  "record": {
+   "versions": {
+    "python": "3.10.20",
+    "tensorflow": "2.10.0",
+    "keras": "2.10.0",
+    "numpy": "1.23.5",
+    "h5py": "3.16.0"
+   },
+   "backend": "tensorflow",
+   "wanted": {
+    "keras": "2.10.0",
+    "stored_model_records": "2.10.0",
+    "any_version": false
+   },
+   "lines": {
+    "rows": [
+     {
+      "what": "the softmax activation stores its raw input on its output",
+      "file": "keras/activations.py",
+      "sha256": "51b4c864ed78290b5df3526c777657c223a3a958c4349cfce6634c83ef2a2cb8",
+      "function": "softmax",
+      "line": 97,
+      "text": "output._keras_logits = x"
+     },
+     {
+      "what": "the loss named binary_crossentropy hands the output to the backend's function",
+      "file": "keras/losses.py",
+      "sha256": "a3100bc6e8dd54c2f9640f8e7ea124c038311d38880da2dcf7665e16c880ec6c",
+      "function": "binary_crossentropy",
+      "line": 2162,
+      "text": "backend.binary_crossentropy(y_true, y_pred, from_logits=from_logits),"
+     },
+     {
+      "what": "which asks for the raw input",
+      "file": "keras/backend.py",
+      "sha256": "6f409405cb3492e14f813991d9267370a4491c3e999f04eeffcfe972dfd04671",
+      "function": "binary_crossentropy",
+      "line": 5673,
+      "text": "output, from_logits = _get_logits("
+     },
+     {
+      "what": "the raw input is looked for on the output",
+      "file": "keras/backend.py",
+      "sha256": "6f409405cb3492e14f813991d9267370a4491c3e999f04eeffcfe972dfd04671",
+      "function": "_get_logits",
+      "line": 5450,
+      "text": "has_keras_logits = hasattr(output, \"_keras_logits\")"
+     },
+     {
+      "what": "and taken where it is found",
+      "file": "keras/backend.py",
+      "sha256": "6f409405cb3492e14f813991d9267370a4491c3e999f04eeffcfe972dfd04671",
+      "function": "_get_logits",
+      "line": 5452,
+      "text": "output_ = output._keras_logits"
+     },
+     {
+      "what": "and the loss is told that it holds raw outputs",
+      "file": "keras/backend.py",
+      "sha256": "6f409405cb3492e14f813991d9267370a4491c3e999f04eeffcfe972dfd04671",
+      "function": "_get_logits",
+      "line": 5453,
+      "text": "from_logits_ = True"
+     },
+     {
+      "what": "so each raw output is put through a sigmoid of its own",
+      "file": "keras/backend.py",
+      "sha256": "6f409405cb3492e14f813991d9267370a4491c3e999f04eeffcfe972dfd04671",
+      "function": "binary_crossentropy",
+      "line": 5677,
+      "text": "return tf.nn.sigmoid_cross_entropy_with_logits("
+     }
+    ],
+    "wheel": {
+     "name": "keras-2.10.0-py2.py3-none-any.whl",
+     "bytes": 1684294,
+     "sha256": "26a6e2c2522e7468ddea22710a99b3290493768fc08a39e75d1173a0e3452fdf",
+     "sha256_typed": "26a6e2c2522e7468ddea22710a99b3290493768fc08a39e75d1173a0e3452fdf",
+     "is_typed": true,
+     "files": {
+      "keras/activations.py": {
+       "sha256": "51b4c864ed78290b5df3526c777657c223a3a958c4349cfce6634c83ef2a2cb8",
+       "as_installed": true
+      },
+      "keras/losses.py": {
+       "sha256": "a3100bc6e8dd54c2f9640f8e7ea124c038311d38880da2dcf7665e16c880ec6c",
+       "as_installed": true
+      },
+      "keras/backend.py": {
+       "sha256": "6f409405cb3492e14f813991d9267370a4491c3e999f04eeffcfe972dfd04671",
+       "as_installed": true
+      }
+     }
+    }
+   },
+   "fresh": {
+    "settings": {
+     "seed": 7,
+     "data_seed": 20261224,
+     "points": 256,
+     "num_of_layers": 3,
+     "input_dim": 6,
+     "hidden_dim": 8,
+     "learning_rate": 0.0,
+     "sd_x": 3.0
+    },
+    "inputs_sha256": "2217d99324baa87e9608bb14cbe7106d8c3df7b2172a1c1ed7c7688b71a48c56",
+    "layers": [
+     {
+      "class": "Dense",
+      "units": 8,
+      "activation": "relu",
+      "kernel_initializer": "HeNormal",
+      "bias_initializer": "Zeros"
+     },
+     {
+      "class": "Dense",
+      "units": 4,
+      "activation": "relu",
+      "kernel_initializer": "HeNormal",
+      "bias_initializer": "Zeros"
+     },
+     {
+      "class": "Dense",
+      "units": 2,
+      "activation": "softmax",
+      "kernel_initializer": "GlorotUniform",
+      "bias_initializer": "Zeros"
+     }
+    ],
+    "compile": {
+     "loss": "binary_crossentropy",
+     "optimizer": "Adam",
+     "optimizer_module": "keras.optimizers.optimizer_v2.adam",
+     "learning_rate": 0.0,
+     "metrics": [
+      "accuracy"
+     ]
+    },
+    "weights": [
+     [
+      [
+       -0.986406683921814,
+       -0.1254289448261261,
+       0.17696553468704224,
+       -0.09661386907100677,
+       -0.16059164702892303,
+       1.2394145727157593,
+       -0.23376958072185516,
+       -0.20796366035938263
+      ],
+      [
+       -0.32393163442611694,
+       0.4028814136981964,
+       -0.5222501158714294,
+       0.29518234729766846,
+       -0.38857486844062805,
+       -0.3263896703720093,
+       -0.08075675368309021,
+       -0.1429993212223053
+      ],
+      [
+       0.06896565109491348,
+       0.6036033630371094,
+       -0.29361066222190857,
+       0.13134843111038208,
+       -0.6839776635169983,
+       0.4285387396812439,
+       -0.7117505073547363,
+       -0.03200129047036171
+      ],
+      [
+       0.9220449924468994,
+       -0.1633727252483368,
+       -0.3534378707408905,
+       1.0173678398132324,
+       0.27023518085479736,
+       0.5237010717391968,
+       -0.9347589612007141,
+       0.3016858398914337
+      ],
+      [
+       -0.15927283465862274,
+       0.7771186232566833,
+       -0.540297269821167,
+       0.7518399357795715,
+       -0.03851664811372757,
+       0.3395937383174896,
+       0.10943099111318588,
+       0.4671610891819
+      ],
+      [
+       -0.334688276052475,
+       0.13265009224414825,
+       0.06736300885677338,
+       0.40013325214385986,
+       0.8317514657974243,
+       -1.2845557928085327,
+       -0.00044171029003337026,
+       0.39474985003471375
+      ]
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      [
+       -0.15069672465324402,
+       0.1588892638683319,
+       -0.35111722350120544,
+       -0.9919707179069519
+      ],
+      [
+       -0.9249196648597717,
+       0.37232348322868347,
+       0.3605862259864807,
+       -0.24935314059257507
+      ],
+      [
+       0.5450514554977417,
+       -0.09959112852811813,
+       0.012260892428457737,
+       -0.7831198573112488
+      ],
+      [
+       1.0359904766082764,
+       0.26417961716651917,
+       0.25069060921669006,
+       0.8354434370994568
+      ],
+      [
+       0.28947901725769043,
+       0.41206952929496765,
+       0.5546514391899109,
+       -0.30282530188560486
+      ],
+      [
+       -0.3802889287471771,
+       0.7750433087348938,
+       0.7043843269348145,
+       -0.1461145579814911
+      ],
+      [
+       -0.1966298520565033,
+       0.38236501812934875,
+       -0.30334731936454773,
+       -0.4164808988571167
+      ],
+      [
+       -1.0895804166793823,
+       0.8842154741287231,
+       0.07800676673650742,
+       -0.34076988697052
+      ]
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      [
+       0.9776556491851807,
+       -0.3898429870605469
+      ],
+      [
+       0.0909731388092041,
+       -0.16365671157836914
+      ],
+      [
+       -0.1998918056488037,
+       0.5876798629760742
+      ],
+      [
+       -0.331465482711792,
+       -0.8178162574768066
+      ]
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ],
+    "same_weights_in_both_modes": true,
+    "by_hand": {
+     "sigmoid_each": 0.8536745924586637,
+     "softmax_binary": 1.0920439663607142,
+     "softmax_categorical": 1.0920453181874674
+    },
+    "keras": {
+     "graph": {
+      "run_eagerly": false,
+      "evaluate": 0.853674590587616,
+      "train_on_batch": 0.853674590587616,
+      "fit": 0.853674590587616,
+      "weights_unchanged": true
+     },
+     "eager": {
+      "run_eagerly": true,
+      "evaluate": 0.853674590587616,
+      "train_on_batch": 0.853674590587616,
+      "fit": 0.853674590587616,
+      "weights_unchanged": true
+     }
+    },
+    "control": {
+     "layers": [
+      {
+       "class": "Dense",
+       "units": 8,
+       "activation": "relu"
+      },
+      {
+       "class": "Dense",
+       "units": 4,
+       "activation": "relu"
+      },
+      {
+       "class": "Dense",
+       "units": 2,
+       "activation": "linear"
+      },
+      {
+       "class": "Softmax",
+       "units": null,
+       "activation": null
+      }
+     ],
+     "keras": {
+      "graph": {
+       "run_eagerly": false,
+       "evaluate": 1.0920437574386597,
+       "train_on_batch": 1.0920437574386597,
+       "fit": 1.0920437574386597,
+       "weights_unchanged": true,
+       "weights_of_the_first_network": true
+      },
+      "eager": {
+       "run_eagerly": true,
+       "evaluate": 1.0920438766479492,
+       "train_on_batch": 1.0920438766479492,
+       "fit": 1.0920438766479492,
+       "weights_unchanged": true,
+       "weights_of_the_first_network": true
+      }
+     }
+    }
+   },
+   "toy": {
+    "settings": {
+     "n": 20000,
+     "sd_x": 2.0,
+     "hidden": 8,
+     "epochs": 40,
+     "lr": 0.001,
+     "batch": 32,
+     "seeds": [
+      1029,
+      1030
+     ]
+    },
+    "steps_per_execution": 16,
+    "heads": {
+     "1": "softmax of two outputs, binary cross-entropy (the project's train.build; the group's train_model.py)",
+     "2": "softmax of two outputs, categorical cross-entropy"
+    },
+    "optimizer": "keras.optimizers.optimizer_v2.adam.Adam",
+    "data_sha256": {
+     "1029": "6ec2baa90eb836064ba35a1e30fb091b32aa0db859df982d8a06b0b77dc1582d",
+     "1030": "29d7cd90010fb15900721b467743d80daace6940e62d5fe07efa50f8cdeafa23"
+    },
+    "fresh": {
+     "1029": {
+      "n": 20000,
+      "share": 0.5070000290870667,
+      "ce_true": 0.4615994146603419
+     },
+     "1030": {
+      "n": 20000,
+      "share": 0.4941999912261963,
+      "ce_true": 0.46441458619489767
+     }
+    },
+    "rows": [
+     {
+      "seed": 1029,
+      "head": "1",
+      "last_layer": "Dense(2, activation=\"softmax\")",
+      "loss": "binary_crossentropy",
+      "slope": 1.971691116346639,
+      "intercept": -0.012016215538633203,
+      "ce_output": 0.5351672462831468,
+      "ce_halved": 0.46163397262257877,
+      "ce_true": 0.4615994146603419,
+      "t": 0.5084100461245513,
+      "keras_loss": 0.4616342782974243,
+      "max_abs_output_minus_sigmoid_of_log_odds": 2.1305104080937554e-07,
+      "two_sigmoid_ce": 0.46163426767060145,
+      "mirror": {
+       "corr": -0.9999986948338508,
+       "sum_mean": 0.0006010910026448389,
+       "sum_sd": 0.0031502845215636544,
+       "sum_max_abs": 0.025261790843126075,
+       "diff_sd": 3.895787689455515,
+       "slope_z0": 0.9858820346410068,
+       "slope_z1": -0.9858090817056334
+      },
+      "pairs": {
+       "start": {
+        "weight_sum_max_abs": 1.1266045272350311,
+        "bias_sum_abs": 0.0,
+        "weight_max_abs": 0.7608838081359863
+       },
+       "end": {
+        "weight_sum_max_abs": 1.2171609699726105,
+        "bias_sum_abs": 0.023604349233210087,
+        "weight_max_abs": 0.9235089421272278
+       },
+       "weight_sum_change_max_abs": 0.30915728211402893,
+       "bias_sum_change_abs": 0.023604349233210087
+      },
+      "weights": [
+       [
+        [
+         1.2372052669525146,
+         1.860579013824463,
+         0.07723379880189896,
+         0.9290817975997925,
+         0.5458347201347351,
+         -1.665785551071167,
+         -0.28531092405319214,
+         0.016361571848392487
+        ]
+       ],
+       [
+        -0.21008898317813873,
+        -0.024961626157164574,
+        -0.010544112883508205,
+        -0.015408266335725784,
+        -0.035401351749897,
+        0.1308959424495697,
+        0.05631846934556961,
+        -0.17343027889728546
+       ],
+       [
+        [
+         -0.09489396959543228,
+         0.04824234917759895
+        ],
+        [
+         0.45448997616767883,
+         -0.34780260920524597
+        ],
+        [
+         -0.16545486450195312,
+         -0.15472732484340668
+        ],
+        [
+         -0.25962844491004944,
+         -0.5820087790489197
+        ],
+        [
+         0.9235089421272278,
+         0.2936520278453827
+        ],
+        [
+         -0.4916609823703766,
+         0.5991140604019165
+        ],
+        [
+         -0.5059462785720825,
+         -0.12471926212310791
+        ],
+        [
+         -0.30486801266670227,
+         -0.57944256067276
+        ]
+       ],
+       [
+        0.039148200303316116,
+        -0.01554385107010603
+       ]
+      ],
+      "last_layer_start": [
+       [
+        [
+         -0.2863938510417938,
+         -0.06183820962905884
+        ],
+        [
+         0.28153324127197266,
+         -0.467606782913208
+        ],
+        [
+         -0.35875725746154785,
+         -0.2608356475830078
+        ],
+        [
+         -0.412201851606369,
+         -0.7144026756286621
+        ],
+        [
+         0.7608838081359863,
+         0.14711987972259521
+        ],
+        [
+         -0.48108184337615967,
+         0.46861064434051514
+        ],
+        [
+         -0.5383211970329285,
+         -0.21250003576278687
+        ],
+        [
+         -0.40356776118278503,
+         -0.6695616841316223
+        ]
+       ],
+       [
+        0.0,
+        0.0
+       ]
+      ]
+     },
+     {
+      "seed": 1029,
+      "head": "2",
+      "last_layer": "Dense(2, activation=\"softmax\")",
+      "loss": "categorical_crossentropy",
+      "slope": 0.9863763665944238,
+      "intercept": -0.00587881879324203,
+      "ce_output": 0.46166618770188106,
+      "ce_halved": 0.5048761523414543,
+      "ce_true": 0.4615994146603419,
+      "t": 1.017635171260023,
+      "keras_loss": 0.46166616678237915,
+      "max_abs_output_minus_sigmoid_of_log_odds": 2.3059535625424843e-07,
+      "two_sigmoid_ce": 0.6542484569085012,
+      "mirror": {
+       "corr": 0.3161073328090568,
+       "sum_mean": -1.6246987000258855,
+       "sum_sd": 2.3140026477911952,
+       "sum_max_abs": 14.426038418912896,
+       "diff_sd": 1.9489204187134646,
+       "slope_z0": -0.005839925129271501,
+       "slope_z1": -0.9922162917236933
+      },
+      "pairs": {
+       "start": {
+        "weight_sum_max_abs": 1.1266045272350311,
+        "bias_sum_abs": 0.0,
+        "weight_max_abs": 0.7608838081359863
+       },
+       "end": {
+        "weight_sum_max_abs": 1.126610517501831,
+        "bias_sum_abs": 1.2526288628578186e-07,
+        "weight_max_abs": 0.6709100604057312
+       },
+       "weight_sum_change_max_abs": 5.990266799926758e-06,
+       "bias_sum_change_abs": 1.2526288628578186e-07
+      },
+      "weights": [
+       [
+        [
+         1.452264428138733,
+         1.6450976133346558,
+         0.594159722328186,
+         1.0015853643417358,
+         0.308967649936676,
+         -1.4459222555160522,
+         -0.03317718207836151,
+         0.013839109800755978
+        ]
+       ],
+       [
+        -0.19268563389778137,
+        -0.016734527423977852,
+        0.10602127760648727,
+        -0.030907126143574715,
+        -0.013210907578468323,
+        0.07088740915060043,
+        -0.21377059817314148,
+        -0.08559811115264893
+       ],
+       [
+        [
+         -0.3054206967353821,
+         -0.04281020909547806
+        ],
+        [
+         0.24173307418823242,
+         -0.42780739068984985
+        ],
+        [
+         -0.37607166171073914,
+         -0.2435222566127777
+        ],
+        [
+         -0.45934343338012695,
+         -0.6672670841217041
+        ],
+        [
+         0.6709100604057312,
+         0.23709341883659363
+        ],
+        [
+         -0.3398231863975525,
+         0.3273519277572632
+        ],
+        [
+         -0.3605087697505951,
+         -0.3903127610683441
+        ],
+        [
+         -0.5418863296508789,
+         -0.531240701675415
+        ]
+       ],
+       [
+        -0.0013959832722321153,
+        0.0013958580093458295
+       ]
+      ],
+      "last_layer_start": [
+       [
+        [
+         -0.2863938510417938,
+         -0.06183820962905884
+        ],
+        [
+         0.28153324127197266,
+         -0.467606782913208
+        ],
+        [
+         -0.35875725746154785,
+         -0.2608356475830078
+        ],
+        [
+         -0.412201851606369,
+         -0.7144026756286621
+        ],
+        [
+         0.7608838081359863,
+         0.14711987972259521
+        ],
+        [
+         -0.48108184337615967,
+         0.46861064434051514
+        ],
+        [
+         -0.5383211970329285,
+         -0.21250003576278687
+        ],
+        [
+         -0.40356776118278503,
+         -0.6695616841316223
+        ]
+       ],
+       [
+        0.0,
+        0.0
+       ]
+      ]
+     },
+     {
+      "seed": 1030,
+      "head": "1",
+      "last_layer": "Dense(2, activation=\"softmax\")",
+      "loss": "binary_crossentropy",
+      "slope": 2.0350897268676227,
+      "intercept": 0.11598205653489443,
+      "ce_output": 0.552254763672889,
+      "ce_halved": 0.46483356011628457,
+      "ce_true": 0.46441458619489767,
+      "t": 0.4821526231812885,
+      "keras_loss": 0.4648364782333374,
+      "max_abs_output_minus_sigmoid_of_log_odds": 2.119132489486475e-07,
+      "two_sigmoid_ce": 0.46483650844919744,
+      "mirror": {
+       "corr": -0.9999897145195966,
+       "sum_mean": 0.004898422660283137,
+       "sum_sd": 0.009596550175030577,
+       "sum_max_abs": 0.042867603177224836,
+       "diff_sd": 4.0667767401025685,
+       "slope_z0": 1.0181981959462312,
+       "slope_z1": -1.0168915309213895
+      },
+      "pairs": {
+       "start": {
+        "weight_sum_max_abs": 1.3115159273147583,
+        "bias_sum_abs": 0.0,
+        "weight_max_abs": 0.7642099857330322
+       },
+       "end": {
+        "weight_sum_max_abs": 0.7724465429782867,
+        "bias_sum_abs": 0.037388820201158524,
+        "weight_max_abs": 0.787190854549408
+       },
+       "weight_sum_change_max_abs": 0.5564379990100861,
+       "bias_sum_change_abs": 0.037388820201158524
+      },
+      "weights": [
+       [
+        [
+         1.1055312156677246,
+         1.1408491134643555,
+         -1.8169901371002197,
+         -1.7453439235687256,
+         1.846023678779602,
+         1.6843845844268799,
+         1.7528740167617798,
+         -0.7101203203201294
+        ]
+       ],
+       [
+        0.11663632094860077,
+        -0.2033856213092804,
+        0.025435911491513252,
+        -0.21725769340991974,
+        -0.11960229277610779,
+        -0.09051518887281418,
+        -0.42481115460395813,
+        -0.05382421612739563
+       ],
+       [
+        [
+         0.3312388062477112,
+         -0.787190854549408
+        ],
+        [
+         0.4341016709804535,
+         0.33834487199783325
+        ],
+        [
+         -0.6538270711898804,
+         0.5689241886138916
+        ],
+        [
+         0.2093963772058487,
+         0.0028581025544553995
+        ],
+        [
+         -0.059916120022535324,
+         -0.2645202577114105
+        ],
+        [
+         0.49353137612342834,
+         0.1347852349281311
+        ],
+        [
+         -0.2936036288738251,
+         -0.1841970682144165
+        ],
+        [
+         -0.15486174821853638,
+         -0.1511457860469818
+        ]
+       ],
+       [
+        -0.03893594816327095,
+        0.07632476836442947
+       ]
+      ],
+      "last_layer_start": [
+       [
+        [
+         0.5848120450973511,
+         -0.5453009605407715
+        ],
+        [
+         0.7168306112289429,
+         0.5946853160858154
+        ],
+        [
+         -0.2727341055870056,
+         0.16076314449310303
+        ],
+        [
+         0.5857890844345093,
+         -0.40558260679244995
+        ],
+        [
+         0.20522058010101318,
+         0.020847201347351074
+        ],
+        [
+         0.7642099857330322,
+         0.40234386920928955
+        ],
+        [
+         -0.023678898811340332,
+         0.10231620073318481
+        ],
+        [
+         0.2208319902420044,
+         -0.5579903721809387
+        ]
+       ],
+       [
+        0.0,
+        0.0
+       ]
+      ]
+     },
+     {
+      "seed": 1030,
+      "head": "2",
+      "last_layer": "Dense(2, activation=\"softmax\")",
+      "loss": "categorical_crossentropy",
+      "slope": 1.0263834263595544,
+      "intercept": 0.07835578641016293,
+      "ce_output": 0.46503915714233096,
+      "ce_halved": 0.5018960154336044,
+      "ce_true": 0.46441458619489767,
+      "t": 0.957317749223316,
+      "keras_loss": 0.4650391638278961,
+      "max_abs_output_minus_sigmoid_of_log_odds": 2.200549128472673e-07,
+      "two_sigmoid_ce": 0.7472785395454085,
+      "mirror": {
+       "corr": 0.7863723543975353,
+       "sum_mean": 1.8871234470008593,
+       "sum_sd": 3.3906158234648194,
+       "sum_max_abs": 22.659527244347434,
+       "diff_sd": 2.051715958285494,
+       "slope_z0": 1.2702473996851154,
+       "slope_z1": 0.24386397332556223
+      },
+      "pairs": {
+       "start": {
+        "weight_sum_max_abs": 1.3115159273147583,
+        "bias_sum_abs": 0.0,
+        "weight_max_abs": 0.7642099857330322
+       },
+       "end": {
+        "weight_sum_max_abs": 1.3115158081054688,
+        "bias_sum_abs": 1.862645149230957e-07,
+        "weight_max_abs": 0.7141006588935852
+       },
+       "weight_sum_change_max_abs": 1.3113021850585938e-06,
+       "bias_sum_change_abs": 1.862645149230957e-07
+      },
+      "weights": [
+       [
+        [
+         0.7768092751502991,
+         0.3989475667476654,
+         -1.6924785375595093,
+         -1.821151614189148,
+         1.2610169649124146,
+         1.8314870595932007,
+         1.61037278175354,
+         -1.3208153247833252
+        ]
+       ],
+       [
+        0.07884683459997177,
+        -0.789520800113678,
+        -0.05980174243450165,
+        -0.17328523099422455,
+        -0.09474311023950577,
+        -0.01217039953917265,
+        -0.053245000541210175,
+        -0.1525818407535553
+       ],
+       [
+        [
+         0.522668719291687,
+         -0.483156681060791
+        ],
+        [
+         0.6920115947723389,
+         0.6195042133331299
+        ],
+        [
+         -0.5846237540245056,
+         0.47265148162841797
+        ],
+        [
+         0.27310997247695923,
+         -0.09290376305580139
+        ],
+        [
+         0.15279631316661835,
+         0.07327224314212799
+        ],
+        [
+         0.7141006588935852,
+         0.4524521231651306
+        ],
+        [
+         -0.04911204054951668,
+         0.12774966657161713
+        ],
+        [
+         -0.09449425339698792,
+         -0.24266304075717926
+        ]
+       ],
+       [
+        -0.03730131313204765,
+        0.03730112686753273
+       ]
+      ],
+      "last_layer_start": [
+       [
+        [
+         0.5848120450973511,
+         -0.5453009605407715
+        ],
+        [
+         0.7168306112289429,
+         0.5946853160858154
+        ],
+        [
+         -0.2727341055870056,
+         0.16076314449310303
+        ],
+        [
+         0.5857890844345093,
+         -0.40558260679244995
+        ],
+        [
+         0.20522058010101318,
+         0.020847201347351074
+        ],
+        [
+         0.7642099857330322,
+         0.40234386920928955
+        ],
+        [
+         -0.023678898811340332,
+         0.10231620073318481
+        ],
+        [
+         0.2208319902420044,
+         -0.5579903721809387
+        ]
+       ],
+       [
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    ]
+   },
+   "stored_model": {
+    "file": "python_scripts/train_data_CAVs-beyond3.5L/Training_CAVs-beyond3.5L_b0.7_Adam_32_1000_adapt_restart_acc94.h5",
+    "sha256": "ff2a60fdcd83e4436b9d81183f790a4fa8d077b84e143194c9d1a3c10f335134",
+    "keras_version": "2.10.0",
+    "backend": "tensorflow",
+    "model_class": "Sequential",
+    "layers": [
+     {
+      "class": "InputLayer",
+      "units": null,
+      "activation": null,
+      "kernel_initializer": null,
+      "bias_initializer": null,
+      "other": []
+     },
+     {
+      "class": "Dense",
+      "units": 4,
+      "activation": "relu",
+      "kernel_initializer": "HeNormal",
+      "bias_initializer": "Zeros",
+      "other": []
+     },
+     {
+      "class": "Dense",
+      "units": 2,
+      "activation": "softmax",
+      "kernel_initializer": "GlorotUniform",
+      "bias_initializer": "Zeros",
+      "other": []
+     }
+    ],
+    "inputs": 70,
+    "loss": "binary_crossentropy",
+    "optimizer": {
+     "class": "Adam",
+     "learning_rate": 9.999999747378752e-06,
+     "steps": 853000,
+     "names": [
+      "iter:0",
+      "dense/kernel/m:0",
+      "dense/bias/m:0",
+      "dense_1/kernel/m:0",
+      "dense_1/bias/m:0",
+      "dense/kernel/v:0",
+      "dense/bias/v:0",
+      "dense_1/kernel/v:0",
+      "dense_1/bias/v:0"
+     ]
+    },
+    "metrics": [
+     {
+      "class": "MeanMetricWrapper",
+      "name": "accuracy",
+      "fn": "categorical_accuracy"
+     },
+     {
+      "class": "acc_p",
+      "name": "acc_p",
+      "fn": null
+     },
+     {
+      "class": "acc_n",
+      "name": "acc_n",
+      "fn": null
+     }
+    ],
+    "not_plain": [],
+    "loaded": true,
+    "stand_ins": [
+     "acc_n",
+     "acc_p"
+    ],
+    "loss_after_loading": "binary_crossentropy",
+    "optimizer_after_loading": {
+     "class": "Adam",
+     "learning_rate": 9.999999747378752e-06
+    },
+    "weights_as_in_file": true,
+    "settings": {
+     "data_seed": 20261225,
+     "points": 512,
+     "sd_x": 1.0,
+     "input_dim": 70
+    },
+    "inputs_sha256": "8dabe1fa19968a7892da4d76d33198a39b684a7a6a537149277ee27ee7e3fd1a",
+    "evaluate": 19.861488342285156,
+    "evaluate_names": [
+     "loss",
+     "accuracy",
+     "acc_p",
+     "acc_n"
+    ],
+    "by_hand": {
+     "sigmoid_each": 19.861486644195292,
+     "softmax_binary": 7.837380987452661,
+     "softmax_categorical": 8.170584349105443
+    },
+    "predict_minus_softmax_max_abs": 6.469147748877635e-06
+   },
+   "search": {
+    "names": [
+     "acc_n",
+     "acc_p"
+    ],
+    "dowsernn": {
+     "files": 63,
+     "found_in": []
+    },
+    "dowserpy": {
+     "files": 31,
+     "found_in": [
+      {
+       "file": "python_scripts/train_data_CAVs-beyond3.5L/Training_CAVs-beyond3.5L_b0.7_Adam_32_1000_adapt_restart_acc94.h5",
+       "names": [
+        "acc_n",
+        "acc_p"
+       ],
+       "the_stored_model": true
+      }
+     ]
+    }
+   },
+   "group_script": {
+    "file": "train_model.py",
+    "sha256": "34d5d72bbfe0eaf245dcc4acb5931d1512a06b52424b5ab2e97e2de56a62cc01",
+    "rows": [
+     {
+      "key": "saving",
+      "what": "the script takes saving from Keras",
+      "found_at": [
+       8
+      ],
+      "line": 8,
+      "text": "from keras import saving",
+      "value": null
+     },
+     {
+      "key": "load",
+      "what": "and loads a model with it before it builds one",
+      "found_at": [
+       286
+      ],
+      "line": 286,
+      "text": "model = saving.load_model('test_data/DowserNN.keras')",
+      "value": null
+     },
+     {
+      "key": "hidden_dim",
+      "what": "the size of the first hidden layer",
+      "found_at": [
+       261
+      ],
+      "line": 261,
+      "text": "hidden_dim = 64",
+      "value": "64"
+     },
+     {
+      "key": "learning_rate",
+      "what": "the learning rate given to build_NN",
+      "found_at": [
+       291
+      ],
+      "line": 291,
+      "text": "learning_rate=0.0005)",
+      "value": "0.0005"
+     },
+     {
+      "key": "epochs",
+      "what": "the number of epochs",
+      "found_at": [
+       292
+      ],
+      "line": 292,
+      "text": "epochs = 30",
+      "value": "30"
+     },
+     {
+      "key": "metrics",
+      "what": "the metrics given to compile",
+      "found_at": [
+       225
+      ],
+      "line": 225,
+      "text": "loss=\"binary_crossentropy\", metrics=['accuracy'])",
+      "value": "'accuracy'"
+     }
+    ],
+    "try": {
+     "line": 285,
+     "text": "try:",
+     "handlers": [
+      {
+       "line": 288,
+       "text": "except ValueError:",
+       "catches": "ValueError"
+      }
+     ]
+    },
+    "keras_saving": {
+     "imported": true,
+     "has_load_model": false,
+     "raises": "AttributeError",
+     "caught_by_the_try": false
+    }
+   },
+   "saved_names": {
+    "prefix": "Adam/",
+    "cases": [
+     {
+      "case": "built, trained for one batch and saved",
+      "names": [
+       "Adam/iter:0",
+       "Adam/dense_20/kernel/m:0",
+       "Adam/dense_20/bias/m:0",
+       "Adam/dense_21/kernel/m:0",
+       "Adam/dense_21/bias/m:0",
+       "Adam/dense_22/kernel/m:0",
+       "Adam/dense_22/bias/m:0",
+       "Adam/dense_20/kernel/v:0",
+       "Adam/dense_20/bias/v:0",
+       "Adam/dense_21/kernel/v:0",
+       "Adam/dense_21/bias/v:0",
+       "Adam/dense_22/kernel/v:0",
+       "Adam/dense_22/bias/v:0"
+      ],
+      "with_prefix": 13
+     },
+     {
+      "case": "that file loaded and saved again",
+      "names": [
+       "iter:0",
+       "dense_20/kernel/m:0",
+       "dense_20/bias/m:0",
+       "dense_21/kernel/m:0",
+       "dense_21/bias/m:0",
+       "dense_22/kernel/m:0",
+       "dense_22/bias/m:0",
+       "dense_20/kernel/v:0",
+       "dense_20/bias/v:0",
+       "dense_21/kernel/v:0",
+       "dense_21/bias/v:0",
+       "dense_22/kernel/v:0",
+       "dense_22/bias/v:0"
+      ],
+      "with_prefix": 0
+     },
+     {
+      "case": "loaded, trained for one batch and saved",
+      "names": [
+       "iter:0",
+       "dense_20/kernel/m:0",
+       "dense_20/bias/m:0",
+       "dense_21/kernel/m:0",
+       "dense_21/bias/m:0",
+       "dense_22/kernel/m:0",
+       "dense_22/bias/m:0",
+       "dense_20/kernel/v:0",
+       "dense_20/bias/v:0",
+       "dense_21/kernel/v:0",
+       "dense_21/bias/v:0",
+       "dense_22/kernel/v:0",
+       "dense_22/bias/v:0"
+      ],
+      "with_prefix": 0
+     }
+    ]
+   }
+  },
+  "data_sha256": {
+   "1029": "6ec2baa90eb836064ba35a1e30fb091b32aa0db859df982d8a06b0b77dc1582d",
+   "1030": "29d7cd90010fb15900721b467743d80daace6940e62d5fe07efa50f8cdeafa23"
+  },
+  "own_steps": {
+   "networks": 75,
+   "lowest": 11946,
+   "highest": 58350,
+   "batch": 32,
+   "epochs_times_batches": 75
+  }
  }
 }
