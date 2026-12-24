@@ -426,3 +426,9 @@
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user picks another option or stops the loop.
 
+### D-61 · Next task after the second review: read the source of the Keras version the group's stored model records (2026-12-24)
+- Decision: Q-27 (what next after T-23) had no answer at its deadline, 2026-12-24 20:11 UTC; option 1 is taken: read the source of Keras 2.10.0, the version the stored group model records, and say on the networks' p page and in the note for the group how that version applies binary cross-entropy to a softmax output. Task T-24. No list, network or stored model changes.
+- Why: the recommended option. It is the one limit the page still names on the note for the group: the pairing was measured with the installed Keras 3.16 and read from the stored file's record, and the page says that how version 2.10.0 applies the pair is not known. Whether to pass the note on stays the owner's call; this decides only what the note may say.
+- Alternatives considered: the softened-energy result into the report document (15 minutes; still open, backlog 31 h); networks trained with a matching loss as a side run (half a day of training; backlog 31 f); done for now.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user picks another option or stops the loop.

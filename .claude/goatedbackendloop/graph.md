@@ -96,3 +96,4 @@
 - L-01, L-04, L-10, L-11, L-16, L-18, L-22, L-26 --applies-to--> C:calibration · 2026-12-24
 - T-23 --decided--> D-60 · 2026-12-24
 - T-23 --touched--> C:calibration, C:bridges, C:report · 2026-12-24
+- T-24 --decided--> D-61 · 2026-12-24
