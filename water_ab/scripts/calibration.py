@@ -10,6 +10,8 @@ divided by two, p_halved = sigmoid(log-odds / 2).
 What this script does
   toy     made-up data with a known answer, three output layers, the installed Keras: is the output's log-odds
           doubled, and does halving mend it?  -> <out>/toy.json  (trains six one-input networks, about 2 minutes)
+  scores  writes the changed score files (the stored log-odds times 0.5 for the three runs, times 0.65 for run 1, and an
+          unchanged copy) under model tags of their own; `ci_only.py stage2` is then run on each (run_all.sh, step 13c)
   run     (1) the 75 stored networks on the test points of the structure each never saw: cross-entropy, Brier score and
               calibration error of p as output and halved, the best single factor; the five-network averages; the
               dependence on the mix of points; the candidate grid; the points with five-network p >= 0.5.
@@ -34,6 +36,7 @@ What it does not do
   chance that a cavity grid point or a listed water is a real water.
 
   python scripts/calibration.py toy
+  python scripts/calibration.py scores
   python scripts/calibration.py run   --ci-dir "$CI_DIR" [--dowserpy <folder of the pipeline>]
   python scripts/calibration.py check [--tamper] --ci-dir "$CI_DIR" [--dowserpy <folder of the pipeline>]
 """
@@ -2846,9 +2849,26 @@ REVIEW = ("Review. One independent review was made of the first version of this 
           "the versions and the stored model's last layer, the further places in the scripts, the rewritten lines of the check and the broken copies for them) and the self-check itself were not reviewed again.")
 
 
+def cmd_scores(a):
+    """write the changed score files that the side lists are fitted on: every stored array of log-odds times one factor, under a model tag
+    of its own (times 0.5 in float32, which is exact; times 0.65 in float64, stored as float32; the copy unchanged). A file that exists is
+    left alone; `run` and `check` compare every array with the stored one times its factor"""
+    S = os.path.join(a.work, "scores")
+    jobs = [("h4", HALF_TAG[1], 0.5), ("h4.s2", HALF_TAG[2], 0.5), ("h4.s3", HALF_TAG[3], 0.5), ("h4", T65_TAG, T65), ("h4", SAME_TAG, 1.0)]
+    for src, dst, t in jobs:
+        for head in ("v2_B_", "v2pair_B_"):
+            path = os.path.join(S, head + dst + ".npz")
+            if os.path.exists(path):
+                print("kept ", path)
+                continue
+            z = np.load(os.path.join(S, head + src + ".npz"))
+            np.savez(path, **{k: z[k] if t == 1.0 else z[k] * np.float32(0.5) if t == 0.5 else (z[k].astype(np.float64) * t).astype(np.float32) for k in z.files})
+            print("wrote", path, flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["toy", "run", "check"])
+    ap.add_argument("cmd", choices=["toy", "scores", "run", "check"])
     ap.add_argument("--work", default="data/cionly", help="score files (scores/) and second-stage lists")
     ap.add_argument("--features", default="data/features", help="candidate grids and test points of the five structures")
     ap.add_argument("--mix", default="data/features_shellhn", help="the held-out structures' points in the training-like mix")
@@ -2863,7 +2883,7 @@ def main():
     ap.add_argument("--dowserpy", default="", help="the pipeline's folder (read only); empty: its rows are printed as stored and marked as not read again")
     ap.add_argument("--tamper", action="store_true")
     a = ap.parse_args()
-    {"toy": cmd_toy, "run": cmd_run, "check": cmd_check}[a.cmd](a)
+    {"toy": cmd_toy, "scores": cmd_scores, "run": cmd_run, "check": cmd_check}[a.cmd](a)
 
 
 if __name__ == "__main__":

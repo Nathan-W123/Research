@@ -192,5 +192,19 @@ python scripts/model5.py check --tamper --equiv all --rebuild 7R44 --ci-dir "$CI
 #     "capped at -12: list=stage2:stage2_v2-Bc12_rest" "capped at -12: first stage=scores:v2_Bc12_h4"
 #   python scripts/blind_spot.py --ci-dir "$CI_DIR"                                 # -> results_cionly/blind_spot/
 
+# 13c. how far the networks' p is from a probability, and a side comparison: the water list with the log-odds of p halved (the stored
+#      log-odds times 0.5 for the three runs, times 0.65 for run 1, and an unchanged copy that has to give the final list back). No network
+#      is trained again; the second stage is fitted again on each changed score file (about 12 minutes each). The final list, the networks
+#      and model/ are not changed. results_cionly/calibration/calibration.md (toy 2 minutes, run and check about a minute each)
+#   python scripts/calibration.py toy                                              # made-up data with a known answer, the installed Keras
+#   python scripts/calibration.py scores                                           # the changed score files, under tags of their own
+#   python scripts/ci_only.py stage2 --name v2 --arch h4same --targets rest
+#   python scripts/ci_only.py stage2 --name v2 --arch h4half --targets rest
+#   python scripts/ci_only.py stage2 --name v2 --arch h4half.s2 --targets rest --seed0 5
+#   python scripts/ci_only.py stage2 --name v2 --arch h4half.s3 --targets rest --seed0 10
+#   python scripts/ci_only.py stage2 --name v2 --arch h4t65 --targets rest
+#   python scripts/calibration.py run --ci-dir "$CI_DIR"            # add --dowserpy <folder of the DowserPy pipeline> to read its scripts and stored model
+#   python scripts/calibration.py check --tamper --ci-dir "$CI_DIR"
+
 # 14. the tables of README.md, between its two marker lines
 python scripts/ci_only.py readme
