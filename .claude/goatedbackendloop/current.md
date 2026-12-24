@@ -62,6 +62,7 @@ Request: Q-23 auto-picked at its deadline (2026-12-18 21:39 UTC, D-50): where th
 - T-20: one sentence I wrote in the first fix cycle was an explanation the numbers did not carry ('confirmed because they sit in the list's own sites'; 31% of those points are confirmed). The reviewer's recount of the split is now on the page in its place.
 - T-20: the new line and the new carry passed on their first run (16 of 16); nothing in the results had to change, and the page's new numbers equal those the reviewer had counted with its own code (30.8, 29.1 and 31.8%; ND1 27.0%, ND3 6.2%, ND6 16.7%).
 ## Pending question
+- Q-24 · asked 2026-12-24 00:41 UTC · What next? (1) the membrane arm's water network along its length: where it is broken in 7R44 and which waters of the list would bridge each break (backlog 31) (Recommended); (2) the softened-energy result into the report document; (3) a calibrated p (backlog 26); (4) done for now · recommended: 1 · deadline 2026-12-24 00:57 UTC · wake-up trig_01GuRgGgy2g3vPcgGPY13Dsu
 - Open with the owner, never auto-picked: G1 (switch the final list to the boosted list of T-15; recommendation: not yet, D-38); deleting the 17 GB of local data folders
 ## Handoff
 - T-20 is done and pushed. Nothing of mine is running. Helper files of this task lie only in the session's scratch folder (t20/, cleanup/write_readme.py) and are gone if the machine is replaced, as is water_ab/data (git-ignored; made again by run_all.sh).
