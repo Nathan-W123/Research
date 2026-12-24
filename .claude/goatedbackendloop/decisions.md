@@ -376,3 +376,18 @@
 - Alternatives considered: rewriting E3 and E5 against the stronger floor (changes an expectation after its result, against L-22); dropping the matched-points floor (it is the 9SMI page's and ties the two pages together); replacing the script's states by the check's own carry (the page's counts would then no longer be the 9SMI page's).
 - Source: assumption, unconfirmed
 - Revisit if: the group wants the labels at 9SMI's position as the main ones, or reads the confirmed waters' links differently.
+
+### D-54 · Next task after the map: the breaks of the membrane arm's network (2026-12-24)
+- Decision: Q-24 (what next after T-20) had no answer at its deadline, 2026-12-24 00:57 UTC; option 1 is taken: where the network of titratable residues and waters of 7R44's membrane arm is in pieces, which breaks the better-resolved 9SMI closes with waters, and which of those the list's waters close (backlog 31). Task T-21.
+- Why: it is the recommended option and the one nearest the project's aim (waters that could carry protons along the membrane arm); it reads only stored results and the two structures, and changes no model, list or earlier result.
+- Alternatives considered: the softened-energy result into the report document (15 minutes, still open); a calibrated p (backlog 26).
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user picks another option or stops the loop.
+
+### D-55 · T-21: what counts as a break and as closing it (2026-12-24)
+- Decision: the network is the wire script's (side-chain N and O atoms of Asp Glu His Lys Arg Tyr and water oxygens, linked within 3.5 A). No residue list from the literature or the manuscript is typed in (D-51 stands). The target is defined without the list: pairs of 7R44's groups that 9SMI's own model connects through its waters. The list is then scored by how many of those targets its waters close when added together, beside the same number of random points with the same surroundings. A pilot that looks only at the two deposited models (no list water, no score) comes first; the expectations are written after the pilot and before any count of the list.
+- Why: tested one at a time and added together, the list's waters link no more than like points (T-17, T-20), so a count of joins says little. Whether they close the breaks that a better structure closes is a question with a known answer for each break.
+- Alternatives considered: a map of every break (234 groups in the core: not a short list); the manuscript's named hydration gaps (needs the owner's word, D-51).
+- Source: assumption, unconfirmed
+- Revisit if: the pilot shows that 9SMI's waters close too few breaks to score a list on (then the page reports that and stops).
+
