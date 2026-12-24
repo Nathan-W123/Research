@@ -35,6 +35,7 @@
 - T-20 · where the confirmed new waters of 7R44 sit: 228 of 704 in the membrane-arm core (ND4 75, ND5 55, ND2 48); share confirmed 27.8% core, 34.4% rest, 1.5 and 1.7 times random points with the same surroundings; ND1+ND3+ND6, which have more moved C-alpha atoms than the whole complex, 20.7% against 30.2% (a split made after the results); confirmed waters are apart from the network more often than same-surroundings points (43.9% against 38.7%) and join groups as often (13.5% against 13.3%); 653 of the 704 are also the found 9SMI-only waters; E1-E5 hold as written, E3 and E5 not against the like-for-like floor; waters with no evidence are confirmed at 18.6% in the core and 16.4% in the rest (the core simply holds more of them); the mix of tiers is 51% of the core's lower share; three reviews found no wrong number and 26 weaknesses, all taken; check 16 lines and 133 broken copies · 2026-12-23 · done · decided: D-50, D-51, D-52
 - T-21 · bridged breaks of the membrane arm: the list's 2,366 new waters close 35 of the 68 breaks 9SMI closes, like points 34.7 (31-39); a lead of one break at 3.2 A only; precision not settled; 5 of 8 forecasts hold · 2026-12-24 · done
 - T-22 · the networks' p: over-confident in all 75 networks (best factor on the log-odds 0.55-0.82, not one half); a list with a halved p moves none of seven measures by the rule, the 9SMI share falls in 3 of 3 runs and misses its gap by 0.01 points; 8 of 9 forecasts hold; final list unchanged · 2026-12-24 · done
+- T-23 · second independent review of what the fix rounds added to the two newest pages and of their self-checks: no wrong number on either; findings on sentences that said more than their numbers and on check lines that tested less than their text; one fix round per page, no earlier count changed (the networks' p: 81 lines, 124 broken copies; the bridged breaks: 28 lines, 514 broken copies) · 2026-12-24 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -87,10 +88,11 @@
 - T-21 --touched--> C:bridges, C:report · 2026-12-24
 - T-21 --decided--> D-54, D-55, D-56 · 2026-12-24
 - D-51, D-55, D-56 --governs--> C:bridges · 2026-12-24
-- L-10, L-11, L-16, L-22, L-26 --applies-to--> C:bridges · 2026-12-24
+- L-04, L-10, L-11, L-16, L-22, L-26 --applies-to--> C:bridges · 2026-12-24
 - C:calibration --depends-on--> C:cionly, C:position, C:train, C:energyinput, C:missed · 2026-12-24
 - T-22 --touched--> C:calibration, C:report · 2026-12-24
 - T-22 --decided--> D-57, D-58, D-59 · 2026-12-24
 - D-53, D-58, D-59 --governs--> C:calibration · 2026-12-24
-- L-01, L-04, L-10, L-11, L-16, L-22, L-26 --applies-to--> C:calibration · 2026-12-24
+- L-01, L-04, L-10, L-11, L-16, L-18, L-22, L-26 --applies-to--> C:calibration · 2026-12-24
 - T-23 --decided--> D-60 · 2026-12-24
+- T-23 --touched--> C:calibration, C:bridges, C:report · 2026-12-24
