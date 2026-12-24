@@ -419,3 +419,10 @@
 - Source: assumption, unconfirmed
 - Revisit if: the halved lists and the 0.65 list disagree in the direction of a measure that moves.
 
+### D-60 · Next task after the networks' p: a second independent review of the two newest pages' additions and self-checks (2026-12-24)
+- Decision: Q-26 (what next after T-22) had no answer at its deadline, 2026-12-24 13:02 UTC; option 1 is taken: one fresh reviewer per page (the networks' p; the bridged breaks) for what the fix rounds added after the first reviews and for the self-checks, then one fix round. Task T-23. No list, network or stored model changes.
+- Why: the recommended option. Both pages say their fix-round additions and self-checks were not reviewed; every first review in this project changed wording or found check lines that could not fail (T-22: four such lines after 51 of 51 broken copies were caught), so unreviewed additions are likely to hold the same kind of fault.
+- Alternatives considered: the softened-energy result into the report document (15 minutes; still open, backlog 31 h); networks trained with a matching loss as a side run (half a day of training); done for now.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user picks another option or stops the loop.
+

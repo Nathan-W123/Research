@@ -93,3 +93,4 @@
 - T-22 --decided--> D-57, D-58, D-59 · 2026-12-24
 - D-53, D-58, D-59 --governs--> C:calibration · 2026-12-24
 - L-01, L-04, L-10, L-11, L-16, L-22, L-26 --applies-to--> C:calibration · 2026-12-24
+- T-23 --decided--> D-60 · 2026-12-24
