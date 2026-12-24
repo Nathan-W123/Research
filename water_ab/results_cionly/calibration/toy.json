@@ -54,6 +54,20 @@
     "diff_sd": 3.9646154258117785,
     "slope_z0": 1.0048015467111255,
     "slope_z1": -1.001716924393525
+   },
+   "pairs": {
+    "start": {
+     "weight_sum_max_abs": 1.1266045272350311,
+     "bias_sum_abs": 0.0,
+     "weight_max_abs": 0.7608838081359863
+    },
+    "end": {
+     "weight_sum_max_abs": 1.2184902131557465,
+     "bias_sum_abs": 0.029332274745684117,
+     "weight_max_abs": 0.927558958530426
+    },
+    "weight_sum_change_max_abs": 0.3104865252971649,
+    "bias_sum_change_abs": 0.029332274745684117
    }
   },
   {
@@ -78,6 +92,20 @@
     "diff_sd": 1.992145418027497,
     "slope_z0": -0.00400950676579413,
     "slope_z1": -1.0122419616867186
+   },
+   "pairs": {
+    "start": {
+     "weight_sum_max_abs": 1.1266045272350311,
+     "bias_sum_abs": 0.0,
+     "weight_max_abs": 0.7608838081359863
+    },
+    "end": {
+     "weight_sum_max_abs": 1.1266041994094849,
+     "bias_sum_abs": 1.341104507446289e-07,
+     "weight_max_abs": 0.6781063079833984
+    },
+    "weight_sum_change_max_abs": 2.7455389499664307e-06,
+    "bias_sum_change_abs": 1.341104507446289e-07
    }
   },
   {
@@ -116,6 +144,20 @@
     "diff_sd": 3.750549165959334,
     "slope_z0": 0.9388087405751111,
     "slope_z1": -0.9391307055413604
+   },
+   "pairs": {
+    "start": {
+     "weight_sum_max_abs": 1.3115159273147583,
+     "bias_sum_abs": 0.0,
+     "weight_max_abs": 0.7642099857330322
+    },
+    "end": {
+     "weight_sum_max_abs": 0.7734447717666626,
+     "bias_sum_abs": 0.04092608019709587,
+     "weight_max_abs": 0.7726309895515442
+    },
+    "weight_sum_change_max_abs": 0.5547488778829575,
+    "bias_sum_change_abs": 0.04092608019709587
    }
   },
   {
@@ -140,6 +182,20 @@
     "diff_sd": 1.881802488523765,
     "slope_z0": 1.2191985851087583,
     "slope_z1": 0.27715779774404914
+   },
+   "pairs": {
+    "start": {
+     "weight_sum_max_abs": 1.3115159273147583,
+     "bias_sum_abs": 0.0,
+     "weight_max_abs": 0.7642099857330322
+    },
+    "end": {
+     "weight_sum_max_abs": 1.3115159273147583,
+     "bias_sum_abs": 1.1920928955078125e-07,
+     "weight_max_abs": 0.704840898513794
+    },
+    "weight_sum_change_max_abs": 9.506940841674805e-06,
+    "bias_sum_change_abs": 1.1920928955078125e-07
    }
   },
   {
@@ -193,6 +249,5 @@
    "line": 1609,
    "text": "return tf.nn.sigmoid_cross_entropy_with_logits("
   }
- ],
- "seconds": 107
+ ]
 }
