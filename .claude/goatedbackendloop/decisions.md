@@ -432,3 +432,10 @@
 - Alternatives considered: the softened-energy result into the report document (15 minutes; still open, backlog 31 h); networks trained with a matching loss as a side run (half a day of training; backlog 31 f); done for now.
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user picks another option or stops the loop.
+
+### D-62 · Line 46 of the networks' p self-check: one named exemption for the bridged-breaks page's own fix round (2026-12-24)
+- Decision: Q-28 had no answer at its deadline, 2026-12-24 20:38 UTC; option 1 is taken. The line stays as strict as it is for every path and gets one named exemption: bridges.json, bridges.md and bridges.py are allowed only when every commit that touched them since 57351e2 is b227168 (the bridged-breaks page's own fix round). The line's text and the page say so; the reason (this page reads none of them) is tested from the scripts' imports and paths; broken copies for a fourth file, a second commit, another hash.
+- Why: the line is meant to show that the work on the networks' p did not touch earlier results or the scripts its measures are made with. It cannot tell that work from a later task on another page, so it went red at b227168 although no input of this page changed. A failing line left standing would hide a real failure of the same line later.
+- Alternatives considered: leave the line failing and say so on the page and in the README (the check then never passes again at HEAD); narrow the rule to the files the page reads (guards fewer files than now).
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user prefers the line left as it was; or another page's later round changes a file this line guards (then the same question comes up again, and a rule by dependency may be the better one).

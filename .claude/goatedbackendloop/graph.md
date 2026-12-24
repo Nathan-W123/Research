@@ -97,3 +97,5 @@
 - T-23 --decided--> D-60 · 2026-12-24
 - T-23 --touched--> C:calibration, C:bridges, C:report · 2026-12-24
 - T-24 --decided--> D-61 · 2026-12-24
+- T-24 --decided--> D-62 · 2026-12-24
+- D-62 --governs--> C:calibration · 2026-12-24
