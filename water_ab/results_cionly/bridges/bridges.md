@@ -138,34 +138,34 @@ Bin by bin, the count of all new waters is above all 20 of its draws in 0 of the
 
 | cluster | subunits | along the arm (A) | groups | breaks | closed by the cavity waters alone | W9 waters in its group | closed by all new waters | by their like points | closed by the confirmed new waters | by the like draws' confirmed points |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | ND1 | -1 to 4 | 2 | 1 | 1 | 37 | 1 | 1.0 (1-1) | 1 | 0.2 (0-1) |
-| 2 | ND1 | 11 to 34 | 6 | 5 | 4 | 36 | 5 | 4.9 (4-5) | 1 | 0.5 (0-1) |
-| 3 | ND1 | 14 to 17 | 2 | 1 | 1 | 68 | 1 | 1.0 (1-1) | 0 | 0.0 (0-0) |
-| 4 | ND1 ND3 | 18 to 36 | 4 | 3 | 1 | 639 | 1 | 1.0 (0-1) | 0 | 0.4 (0-1) |
-| 5 | ND1 | 32 to 43 | 3 | 2 | 0 | 11 | 1 | 1.0 (1-1) | 1 | 0.1 (0-1) |
-| 6 | ND4L ND6 | 38 to 46 | 3 | 2 | 2 | 14 | 2 | 2.0 (2-2) | 0 | 0.7 (0-2) |
-| 7 | ND6 | 44 to 49 | 2 | 1 | 1 | 2 | 1 | 0.4 (0-1) | 1 | 0.2 (0-1) |
-| 8 | ND4L ND6 | 44 to 54 | 2 | 1 | 1 | 72 | 0 | 0.9 (0-1) | 0 | 0.0 (0-0) |
-| 9 | ND3 ND6 | 57 to 62 | 2 | 1 | 1 | 3 | 1 | 0.9 (0-1) | 1 | 0.5 (0-1) |
-| 10 | ND2 | 61 to 79 | 4 | 3 | 3 | 15 | 3 | 2.0 (1-3) | 2 | 0.3 (0-2) |
-| 11 | ND2 ND4L ND5 | 69 to 84 | 4 | 3 | 2 | 14 | 3 | 2.2 (1-3) | 1 | 0.7 (0-2) |
-| 12 | ND2 | 76 to 81 | 2 | 1 | 1 | 24 | 1 | 0.9 (0-1) | 0 | 0.2 (0-1) |
-| 13 | ND2 | 85 to 95 | 2 | 1 | 1 | 16 | 1 | 0.9 (0-1) | 0 | 0.1 (0-1) |
-| 14 | ND2 | 94 to 100 | 2 | 1 | 0 | 11 | 0 | 0.0 (0-0) | 0 | 0.0 (0-0) |
-| 15 | ND4 | 104 to 108 | 2 | 1 | 1 | 5 | 1 | 0.9 (0-1) | 1 | 0.6 (0-1) |
-| 16 | ND4 | 105 to 124 | 7 | 6 | 1 | 39 | 1 | 0.9 (0-1) | 1 | 0.2 (0-1) |
-| 17 | ND4 | 109 to 134 | 4 | 3 | 1 | 27 | 1 | 0.9 (0-1) | 0 | 0.3 (0-1) |
-| 18 | ND4 ND5 | 118 to 149 | 6 | 5 | 3 | 74 | 1 | 2.5 (1-3) | 0 | 0.0 (0-0) |
-| 19 | ND4 | 120 to 123 | 2 | 1 | 0 | 15 | 0 | 0.9 (0-1) | 0 | 0.2 (0-1) |
-| 20 | ND4 | 124 to 133 | 4 | 3 | 0 | 5 | 2 | 1.7 (1-2) | 0 | 0.3 (0-1) |
-| 21 | ND4 | 126 to 138 | 4 | 3 | 3 | 9 | 2 | 2.3 (1-3) | 0 | 1.3 (0-2) |
-| 22 | ND4 ND5 | 131 to 165 | 12 | 11 | 2 | 66 | 2 | 2.6 (1-5) | 0 | 0.4 (0-2) |
-| 23 | ND4 ND5 | 138 to 148 | 3 | 2 | 1 | 18 | 1 | 0.7 (0-1) | 1 | 0.1 (0-1) |
-| 24 | ND5 | 142 to 152 | 2 | 1 | 0 | 8 | 1 | 0.8 (0-1) | 0 | 0.4 (0-1) |
-| 25 | ND4 | 143 to 144 | 2 | 1 | 0 | 50 | 0 | 0.0 (0-0) | 0 | 0.0 (0-0) |
-| 26 | ND4 ND5 | 145 to 149 | 2 | 1 | 1 | 14 | 1 | 1.0 (0-1) | 0 | 0.2 (0-1) |
-| 27 | ND5 | 160 to 173 | 4 | 3 | 1 | 35 | 1 | 1.1 (1-2) | 0 | 0.0 (0-0) |
-| 28 | ND5 | 169 to 173 | 2 | 1 | 0 | 6 | 0 | 0.0 (0-0) | 0 | 0.0 (0-0) |
+| 1 | ND1 | -0.8 to 4.5 | 2 | 1 | 1 | 37 | 1 | 1.0 (1-1) | 1 | 0.2 (0-1) |
+| 2 | ND1 | 10.9 to 34.3 | 6 | 5 | 4 | 36 | 5 | 4.9 (4-5) | 1 | 0.5 (0-1) |
+| 3 | ND1 | 13.6 to 16.7 | 2 | 1 | 1 | 68 | 1 | 1.0 (1-1) | 0 | 0.0 (0-0) |
+| 4 | ND1 ND3 | 18.4 to 36.5 | 4 | 3 | 1 | 639 | 1 | 1.0 (0-1) | 0 | 0.4 (0-1) |
+| 5 | ND1 | 32.1 to 42.6 | 3 | 2 | 0 | 11 | 1 | 1.0 (1-1) | 1 | 0.1 (0-1) |
+| 6 | ND4L ND6 | 38.4 to 45.8 | 3 | 2 | 2 | 14 | 2 | 2.0 (2-2) | 0 | 0.7 (0-2) |
+| 7 | ND6 | 43.6 to 48.7 | 2 | 1 | 1 | 2 | 1 | 0.4 (0-1) | 1 | 0.2 (0-1) |
+| 8 | ND4L ND6 | 43.9 to 53.7 | 2 | 1 | 1 | 72 | 0 | 0.9 (0-1) | 0 | 0.0 (0-0) |
+| 9 | ND3 ND6 | 57.3 to 62.2 | 2 | 1 | 1 | 3 | 1 | 0.9 (0-1) | 1 | 0.5 (0-1) |
+| 10 | ND2 | 60.8 to 78.6 | 4 | 3 | 3 | 15 | 3 | 2.0 (1-3) | 2 | 0.3 (0-2) |
+| 11 | ND2 ND4L ND5 | 69.1 to 83.8 | 4 | 3 | 2 | 14 | 3 | 2.2 (1-3) | 1 | 0.7 (0-2) |
+| 12 | ND2 | 76.4 to 81.0 | 2 | 1 | 1 | 24 | 1 | 0.9 (0-1) | 0 | 0.2 (0-1) |
+| 13 | ND2 | 85.0 to 94.7 | 2 | 1 | 1 | 16 | 1 | 0.9 (0-1) | 0 | 0.1 (0-1) |
+| 14 | ND2 | 94.3 to 100.5 | 2 | 1 | 0 | 11 | 0 | 0.0 (0-0) | 0 | 0.0 (0-0) |
+| 15 | ND4 | 104.4 to 107.8 | 2 | 1 | 1 | 5 | 1 | 0.9 (0-1) | 1 | 0.6 (0-1) |
+| 16 | ND4 | 104.6 to 124.5 | 7 | 6 | 1 | 39 | 1 | 0.9 (0-1) | 1 | 0.2 (0-1) |
+| 17 | ND4 | 108.9 to 134.4 | 4 | 3 | 1 | 27 | 1 | 0.9 (0-1) | 0 | 0.3 (0-1) |
+| 18 | ND4 ND5 | 118.0 to 148.6 | 6 | 5 | 3 | 74 | 1 | 2.5 (1-3) | 0 | 0.0 (0-0) |
+| 19 | ND4 | 119.6 to 123.2 | 2 | 1 | 0 | 15 | 0 | 0.9 (0-1) | 0 | 0.2 (0-1) |
+| 20 | ND4 | 124.4 to 132.8 | 4 | 3 | 0 | 5 | 2 | 1.7 (1-2) | 0 | 0.3 (0-1) |
+| 21 | ND4 | 125.7 to 138.2 | 4 | 3 | 3 | 9 | 2 | 2.3 (1-3) | 0 | 1.3 (0-2) |
+| 22 | ND4 ND5 | 131.0 to 165.4 | 12 | 11 | 2 | 66 | 2 | 2.6 (1-5) | 0 | 0.4 (0-2) |
+| 23 | ND4 ND5 | 138.3 to 148.3 | 3 | 2 | 1 | 18 | 1 | 0.7 (0-1) | 1 | 0.1 (0-1) |
+| 24 | ND5 | 142.3 to 151.7 | 2 | 1 | 0 | 8 | 1 | 0.8 (0-1) | 0 | 0.4 (0-1) |
+| 25 | ND4 | 142.7 to 144.2 | 2 | 1 | 0 | 50 | 0 | 0.0 (0-0) | 0 | 0.0 (0-0) |
+| 26 | ND4 ND5 | 144.8 to 149.3 | 2 | 1 | 1 | 14 | 1 | 1.0 (0-1) | 0 | 0.2 (0-1) |
+| 27 | ND5 | 160.2 to 172.6 | 4 | 3 | 1 | 35 | 1 | 1.1 (1-2) | 0 | 0.0 (0-0) |
+| 28 | ND5 | 169.4 to 173.0 | 2 | 1 | 0 | 6 | 0 | 0.0 (0-0) | 0 | 0.0 (0-0) |
 | all | | | 96 | 68 | 33 | | 35 | 34.7 (31-39) | 11 | 7.3 (4-15) |
 
 Clusters are numbered along the arm. Breaks closed of one cluster: its groups minus the groups left when they are merged along the target pairs the set closes. Like points: mean of 20 draws with the lowest and highest. All new waters close every break of 13 clusters and no break of 5; a like draw closes every break of 12.0 (10-14) clusters and no break of 5.4 (3-7). Cluster by cluster, as a description made after the expectations: the count of all new waters is above all 20 draws in 0 of the 28 clusters and below all 20 in 0; the count of the confirmed new waters is above all 20 draws in 0 and below all 20 in 0. `clusters.csv` holds these rows with the core residues of each cluster (as `ND4:GLU123`); its column `in_reach` is the column *closed by the cavity waters alone*. `pairs.csv` has one row for each of the 265 pairs of core groups that W9 joins (182) or that all new waters join (138; 55 are both): the fewest 9SMI waters on a way between the two groups, how many of the 20 like draws close the pair, and the list's waters on one way with the fewest of them, each as rank:tier:confirmed. `bridges_7R44.pdb` and `bridges_7R44.pml` show the 1,333 W9 waters in the groups of the clusters (109 of them needed) and the 125 new waters of the list on these ways (43 confirmed) in PyMOL. Of the 125, 60 lie on the way of a target pair (25 of 60 (41.7%) confirmed) and 65 only on ways of pairs that 9SMI does not join (18 of 65 (27.7%) confirmed). Of all new waters 704 of 2,366 (29.8%) are confirmed.
@@ -261,6 +261,7 @@ The first run of this page is commit 491a1cb. One independent review then counte
 - **Reworded:** the lead paragraph and the short answer (what holds at which link distance; precision is not settled); under Words the entries for W9, the cavity waters the list finds, confirmed and like points; the limits on like points and on the cavity grid. *In reach* is now *closed by the cavity waters alone*: the first run said the other breaks were out of the list's reach, and that was wrong.
 - **Verdict words removed** from every comparison that no expectation names (in Tables 1, 2, 3, 5 and 6 and in the limits). A count of draws stands there now.
 - **Rounding:** every mean, share and rate is now rounded by one rule (see Words), so a few last digits differ from the first run. The stored counts are the same.
+- **Table 6:** the extents along the arm are the one-decimal values of `clusters.csv` as they stand there. The first run printed them without decimals, rounded a second time, which put two of them 1 A off.
 
 The additions of this round and the self-check have not been reviewed independently.
 
@@ -276,37 +277,55 @@ The additions of this round and the self-check have not been reviewed independen
 
 ## What the check covers
 
-`python scripts/bridges.py check` reads the inputs again and prints 16 numbered lines, each `ok` or `FAIL` with what is wrong. The counts are made a second time with other code: both structure files are read by the map page's second parser, links are plain distances, every pair of core groups is held as an explicit pair and the groups come from a union-find of the check's own. The expectations are read again from the text committed before the run, and every line of this page down to this section is built again from `bridges.json` and the two CSV files. `check --tamper` then makes 194 broken copies, each of which must fail the line named for it: 87 edits of the stored files, 18 rules broken through switches of the analysis and 89 one-line changes of the script's own analysis code (the changed script writes its own files and its own check judges them).
+`python scripts/bridges.py check` reads the inputs again and prints 24 numbered lines, each `ok` or `FAIL` with what is wrong. The counts are made a second time with other code: both structure files are read by the map page's second parser, links are plain distances, every pair of core groups is held as an explicit pair and the groups come from a union-find of the check's own. Lines 17 to 23 make every count under the key `after` of `bridges.json` again in that way: at each link distance the network, its core groups, the target of W9 and every set are built again at that distance; the further draws and the stricter controls are drawn again from their seeds and must be the points the script used; what stands where is found by plain distances. Line 24 reads the files of the first run from git. The expectations are read again from the text committed before the run, and every line of this page down to this section is built again from `bridges.json` and the two CSV files by a second builder with its own arithmetic and its own rounding. `check --tamper` then makes 421 broken copies, each of which must fail the line named for it: 177 edits of the stored files, 35 rules broken through switches of the analysis and 209 one-line changes of the script's own analysis code (the changed script writes its own files and its own check judges them). A changed script that stops before it writes leaves the folder as it was; such a copy is named for line 15, which then says that the run stops.
 
 What each line rebuilds:
 
 1. Inputs and sets: the list is the published list (positions and scores); 2,366 new, 704 confirmed, 1,142 cavity waters, 684 found, as in the map page's files and in the brief; the settings; the eligible points counted by the check's own distances; the group counts are the map page's (where.json) and the second implementation's; the titles as gemmi reads them.
-2. The network and the targets again (second parser, plain distances, explicit links, the check's union-find; W9 by the check's rule from the carried positions, held against the check's own carry): 234 / 2,720 / 1,142 / 182 / 96 / 28 / 68 / 33, the three networks of Table 1, the table by subunit.
+2. The network and the targets again (second parser, plain distances, explicit links, the check's union-find; W9 by the check's rule from the carried positions, held against the check's own carry): 234 / 2,720 / 1,142 / 182 / 96 / 28 / 68 / 33, the three networks of Table 1, the table by subunit; the check's quick search for links against its search over all atoms.
 3. Table 2, the list's three sets: every measure by the second implementation (pairs of core groups as explicit sets).
 4. The like draws: drawn again from the brief's seeds they are the points compute draws; every point a free new cavity point, 2.4 A apart, region and surroundings matched stratum by stratum; every draw's row of Table 2 and the control's level by the second implementation.
 5. Table 3: the confirmed points of each like draw (the state after the carry, held against the check's own carry), their number and their breaks.
 6. Table 4: the found flags by plain distances, the 1,000 random sets drawn again and recounted, the needed / joining / other classes by leave-one-out with the second implementation.
-7. Table 5: the residues in large groups of every network, set and draw; the bins along the arm with the axis found again.
+7. Table 5, first table: the residues in large groups of every network, set and draw; the bins along the arm with the axis found again.
 8. The rows of clusters.csv: every cell of every row counted again (numbering, residues, extent, W9 waters, breaks closed by each set and by every draw).
 9. The rows of pairs.csv: every row counted again; each named way joins its two groups when added alone and no way has fewer list waters or a smaller sum of ranks (the check's own search); the fewest 9SMI waters; the counts of the ways from the rows.
 10. The expectations: the stored verdicts and the page's rows against the check's own reading of the committed text (about, measure, forecast typed from the brief).
-11. Made-up cases with known answers: the three words with ties at both ends, each of the eight forecasts holding and not holding, the size forecast, both implementations of the network on a made-up model, the ways and their tie-break, the axis, the formats.
-12. The page's words: every line of bridges.md down to its last section built again from bridges.json and the two CSV files by a second builder; the last section says what is not reviewed.
+11. Made-up cases with known answers: the three words with ties at both ends, each of the eight forecasts holding and not holding, the size forecast, both implementations of the network on a made-up model, the ways and their tie-break, the axis, the formats; the rounding rule of the script and of the check on half-way values (7.25, 12.35, 0.5625, 2365.95) and on others; the counts of draws with ties; points at, inside and outside a distance; the links between points; Table 9's classes on made-up rows.
+12. The page's words: every line of bridges.md down to its last section built again from bridges.json and the two CSV files by a second builder with its own arithmetic and its own rounding; the last section gives the check's own numbers and ends with what was reviewed independently and what was not.
 13. The viewer files: the atoms are the sets the legend names, at the positions counted again; each legend line against its colour command, the .pdb remark and what PyMOL shows; the selection of the core, the example.
 14. Every file is what its own stored counts and rows give (the page is render of the stored JSON and tables: nothing typed over).
 15. The stored files are what run writes now from the inputs (not stale, not edited).
 16. No other results folder changed since the last commit.
+17. Table 7, made after the expectations: at 3.2, 3.5 and 3.8 A the network, its core groups and the target of W9 are built again at that distance by the second implementation (where.Net2 on the second parser's atoms, explicit links and pairs, the check's union-find); the sets, their like draws, the confirmed points and E4's 1,000 random sets counted at each; the column of 3.5 A is the counts made for the expectations; the settings of the additions.
+18. The 100 further draws (stream 37): drawn again from their seeds they are the points compute draws; every point a free new cavity point, 2.4 A apart, region and surroundings matched; their rows at the three distances by the second implementation; the places a draw could not fill.
+19. Table 8, where the like points stand and how the points of a set lie to each other: the points within 1.0 A of a new water of the list, less than 2.4 A from one, within 1.0 A of a W9 water, and the draws' confirmed points within 1.0 A of a confirmed new water, by plain distances; the links between two points of a set and the points linked to a core group, for every set and every draw, by the check's own links.
+20. Table 8, the two stricter controls (streams 41 and 43): drawn again with a mask of the check's own (plain distances) they are the points compute draws; no point within 1.0 A of a new water of the list, in the second control none within 1.0 A of a W9 water either; the like-point properties of line 4; the eligible points, the rows and the places not filled.
+21. The W9 waters outside the cavity grid and near an atom (1,578 / 46 / 44; 60 / 1; 266 / 85 / 16) by plain distances to the second parser's atoms; the 26 waters of the list that find a cavity water and are not new; the target under two other rules for W9 (2,812 and 3,628 waters: pairs, breaks, the same pairs) by the second implementation.
+22. Table 5, second table, and the clusters closed whole: core residues in groups of 3, 4, 5, 6, 8 and 10 or more titratable residues for both networks, every set and every draw; the clusters of which a set closes every break, and no break, for the list and every draw; the size 5 against the first table, the list's clusters against clusters.csv.
+23. Table 9 and the waters on the ways, from the rows of pairs.csv: the target pairs by the fewest 9SMI waters (pairs, closed by all new waters, closed summed over the like draws; from the check's own rows as well); the list's waters on the way of a target pair and those only on other ways, with the confirmed ones.
+24. No count of the first run was changed: bridges.json without the key `after`, the two CSV files and the two viewer files are the files of commit 491a1cb, read from git.
+
+Shortcuts of `check --tamper` (the plain check has none):
+
+- A draw of like points is kept by what goes into it (the eligible points, the quotas, the state of its stream of random numbers), and a carry into 9SMI by the points carried. A copy that draws the same points again or carries the same points again takes the kept result. The draws that the check makes itself, to hold the script's against, are never taken from there.
+- The links of a set of points to a network (`wires.Net.links`) are kept by what goes into them: the atoms and waters of the network, the link distance and the points. A copy that links the same points to the same network again takes the kept result. This starts after the numbered lines have run; the check's own links are made by other code and never taken from there.
+- Nothing is left out: every copy of a broken rule and of changed code runs the whole analysis and writes all six files, and every copy runs its named line as the plain check does. A copy that leaves every file as the unbroken script writes it does not count as caught, whatever its line says.
 
 Not covered by any line:
 
-- The carry of 9SMI's waters into 7R44 is the map page's (`xstruct.py`). The check takes the carried positions from it, applies its own rule for W9 to them and holds them against its own rigid fit: at least 97% of the W9 waters must lie within 0.25 A of it. An error of the carry below that is not noticed.
-- The cavity grid, the list's scores and tiers, the confirmed state of each new water and the 9SMI-only waters are the map page's: they are read, not built again (the list's positions are held against the published list, the found flags against plain distances).
-- The like points are drawn with `wires.quotas` and `wires.draw`. The check draws them again with the same two functions and tests the points with its own counts (free new cavity points, 2.4 A apart, region and surroundings matched); an error inside the draw that keeps these properties is not noticed.
-- The confirmed state of a like point is the map page's carry; it is held against the check's own carry for the first five draws together, by the map page's limits.
-- Among ways with the same number of list waters and the same sum of ranks, which one is named is tested on a made-up graph only.
+- Among ways with the same number of list waters and the same sum of ranks, which one is named is tested on a made-up graph only. The waters on the ways are those of the named ways.
 - The two resolutions in the lead paragraph (2.40 A, 2.01 A) are typed text. The titles are compared without regard to case and spacing.
-- Sentences without a number (the definitions, the limits) are held to the committed wording; whether they are true is not something the check can tell.
+- Sentences without a number (the definitions, the limits, what the fix round reworded) are held to the committed wording; whether they are true is not something the check can tell. That a table, a row or a sentence was made after the expectations is such a statement, and so is what the page says about the review of the first run.
+- A distance exactly at a limit. *Within 1 A* counts a distance of exactly 1 A, *less than 2.4 A* does not count 2.4 A, and a stricter control takes a point only if it is more than 1 A from what it keeps away from. The cavity grid points and the list's new waters stand on one 0.5 A grid, so distances of exactly 1 A occur. The script and the check work a distance out the same way (the root of the summed squares), so they decide these cases alike; another way of working a distance out could decide some of them differently.
 - The viewer is run in PyMOL without a display: atoms, selections and colours are read from the loaded objects, the picture is not looked at.
-- This section is written from the check's own lists. No line builds its sentences a second time: line 12 looks for the numbers of lines and of broken copies, the list of the lines and the sentence on the review; line 14 holds it to what the script writes.
+- This section is written from the check's own lists. No line builds its sentences a second time: line 12 looks for the numbers of lines and of broken copies, the list of the lines, every entry of the three lists below them and the sentence on the review at the end; line 14 holds it to what the script writes.
 
-No independent review of this check has been made yet.
+Carried over from the pages this one stands on:
+
+- The carry of 9SMI's waters into 7R44 is the map page's (`xstruct.py`). The check takes the carried positions from it, applies its own rule for W9 to them and holds them against its own rigid fit: at least 97% of the W9 waters must lie within 0.25 A of it. An error of the carry below that is not noticed. The two other rules for W9 use the same carried positions.
+- The cavity grid, the list's scores and tiers, the confirmed state of each new water and the 9SMI-only waters are the map page's: they are read, not built again (the list's positions and scores are held against the published list, the found flags against plain distances).
+- The like points, the further draws and the stricter controls are drawn with `wires.quotas` and `wires.draw`. The check draws them again with the same two functions, for the stricter controls from the points that a mask of its own leaves, and tests the points with its own counts (free new cavity points, 2.4 A apart, region and surroundings matched, away from what a control keeps away from); an error inside the draw that keeps these properties is not noticed.
+- The confirmed state of a like point is the map page's carry; it is held against the check's own carry for the first five draws together, by the map page's limits. The same states are used at every link distance.
+
+Independent review. The numbers of the first run (commit 491a1cb) were counted again by one independent review with its own code; it found no wrong number. What the fix round added after that review (every count under the key `after` of `bridges.json`, Tables 7 to 9, the second table of Table 5, the rows and sentences marked *made after the expectations*, the reworded sentences) and this self-check have not been reviewed independently.

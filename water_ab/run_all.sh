@@ -154,6 +154,12 @@ python scripts/model5.py check --tamper --equiv all --rebuild 7R44 --ci-dir "$CI
 #   python scripts/where.py run --ci-dir "$CI_DIR"
 #   python scripts/where.py check --tamper --ci-dir "$CI_DIR"
 
+# 13a. the breaks of the membrane arm's network of 7R44 that 9SMI's waters close, and how many of them the new waters of step 12 close, beside
+#      random points with the same surroundings; three link distances, a file for PyMOL (about 5 minutes; the check about 10 minutes, with its
+#      broken copies about 65 minutes): results_cionly/bridges/bridges.md. Reads the results of steps 12 and 13.
+#   python scripts/bridges.py run --ci-dir "$CI_DIR"
+#   python scripts/bridges.py check --tamper --ci-dir "$CI_DIR"
+
 # 13b. softened Dowser-energy inputs (train.py input codes Bx50 / Bx80: energy hidden in that share of the training rows; Bc6 / Bc12: energy
 #      capped from above at -6 / -12 kcal/mol), each through both stages and one yardstick (about 35 minutes per code on 2 CPUs).
 #      results_cionly/energy_soft/energy_soft.md; the final list is not changed. blind_spot.py: what surrounds the waters at sites Dowser dislikes.

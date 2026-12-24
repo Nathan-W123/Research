@@ -225,14 +225,14 @@ def gate(name, got, want=None):
 # ----------------------------------------------------------------------------- made after the expectations were written
 # Added in the fix round after the independent review of the first run. These functions change no count made before: compute calls after() last and stores what it returns
 # under the key "after". Nothing here was forecast; the page gives it no verdict.
-def drawn(K, S, pts, tag, n, keys=W.FEAT, far_from=()):
+def drawn(K, S, pts, tag, n, keys=W.FEAT, far_from=(), away=MATCH_R):
     """n draws of like points of the points pts, by the rule of like_points, from the stream of random numbers `tag`. far_from: sets of points that the draws keep away from: only
     eligible points more than MATCH_R (1 A) from every one of them are taken; the quotas stay those of pts. Returns the draws, each as (points, places not filled), and the number
-    of eligible points the draws take from"""
+    of eligible points the draws take from. away: a switch of the self-check (another distance in place of MATCH_R)"""
     El, seed_ = S["El"], S["seed"]
     free = np.ones(len(El["xyz"]), bool)
     for x in far_from:
-        free &= cKDTree(x).query(El["xyz"])[0] > MATCH_R
+        free &= cKDTree(x).query(El["xyz"])[0] > away
     region, feat = W.in_arm(K.P, pts), W.surroundings(K.P, pts)
     quota = [(m[free[m]], cand) for m, cand in W.quotas(El, region, feat, keys)]
     out = []
@@ -261,16 +261,20 @@ def linked(K, pts):
 
 def at_distance(c, r):
     """Table 7: everything defined again with the link distance r: the network, its core groups, the target that W9 makes, and what each set of points closes. The points are the
-    same at every distance, and so are the random sets of cavity waters. Returns what the page prints, and every count of the sets (to hold against the counts made before)"""
+    same at every distance, and so are the random sets of cavity waters. Returns what the page prints, and every count of the sets (to hold against the counts made before).
+    Two switches of the self-check, each a rule broken on purpose, come in c.sw: "target_r" (W9 added with the links of another distance) and "like_at" (other like points at a distance)"""
     K = Core(c.P, r)
+    K.net.r = c.sw.get("target_r", r)
     E9 = K.edges(c.x9)
+    K.net.r = r
+    like = c.sw.get("like_at", {}).get(r, c.like)
     lab9, lab_cav = K.parts(E9), K.parts(E9, c.cav)
     K.target, K.reach = lab9[K.first], lab_cav[K.first]
     t9, t_cav = K.count(lab9), K.count(lab_cav)
     joined = [v for v in Counter(K.target.tolist()).values() if v >= 2]   # the clusters, by the number of their core groups
-    full = {"sets": {k: {"list": scored(K, c.pts[k]), "like": [scored(K, q) for q in c.like[k]]} for k in SETS},
+    full = {"sets": {k: {"list": scored(K, c.pts[k]), "like": [scored(K, q) for q in like[k]]} for k in SETS},
             "confirmed_only": {"list": scored(K, c.pts[CONF]), "like": [scored(K, q) for q in c.like_conf]}}
-    sets_rng, cavity = np.random.default_rng(c.pick_seed), np.flatnonzero(c.cav)
+    sets_rng, cavity = getattr(c, "rng", None) or np.random.default_rng(c.pick_seed), np.flatnonzero(c.cav)
     got = []
     for _ in range(c.n_pick):
         some = np.zeros(len(c.x9), bool)
@@ -288,11 +292,16 @@ def at_distance(c, r):
 
 
 def after(c):
-    """every count made after the expectations were written: Tables 7 to 9 of the page and the rows and sentences it marks so. c: what compute has at hand"""
-    K, S, P = c.K, c.S, c.P
+    """every count made after the expectations were written: Tables 7 to 9 of the page and the rows and sentences it marks so. c: what compute has at hand.
+    c.sw: switches of the self-check, each a rule broken on purpose (none: the page's rules). c.kept receives the points of the further draws and of the stricter controls"""
+    K, S, P, sw = c.K, c.S, c.P, c.sw
     new_xyz = c.pts[ALLNEW]
-    more, _ = drawn(K, S, new_xyz, TAG_MORE, c.n_more, c.keys)
-    c.more = [q for q, _ in more]
+    more, _ = drawn(K, S, new_xyz, sw.get("tag_more", TAG_MORE), c.n_more, c.keys)
+    c.more = c.kept["further"] = [q for q, _ in more]
+    if sw.get("redraw"):   # broken on purpose: other like points at every distance but the first one made
+        sw["like_at"] = {r: {k: [q for q, _ in drawn(K, S, c.pts[k], TAG[k] + int(round(10 * r)), c.n_draws, c.keys)[0]] for k in SETS} for r in DISTANCES if r != K.net.r}
+    if sw.get("one_stream"):   # broken on purpose: the random sets of cavity waters not drawn again from their seed at each distance
+        c.rng = np.random.default_rng(c.pick_seed)
 
     # other link distances; at the distance of the expectations the counts made before must come out again
     distances = {}
@@ -306,15 +315,18 @@ def after(c):
 
     # what the like points are: how many stand where the list or W9 has a water; the confirmed points of the like draws against the confirmed new waters
     t_new, t_w9, t_conf = cKDTree(new_xyz), cKDTree(c.x9), cKDTree(c.pts[CONF])
-    on = lambda tree, q: int((tree.query(q)[0] <= MATCH_R).sum()) if len(q) else 0   # noqa: E731
-    overlap = {"like": [{"points": int(len(q)), "on a new water": on(t_new, q), "nearer than the spacing to a new water": int((t_new.query(q)[0] < MIN_SEP).sum()), "on a W9 water": on(t_w9, q)} for q in c.like[ALLNEW]],
+    within = (lambda d: d < MATCH_R) if sw.get("on_strict") else (lambda d: d <= MATCH_R)   # noqa: E731
+    on = lambda tree, q: int(within(tree.query(q)[0]).sum()) if len(q) else 0   # noqa: E731
+    overlap = {"like": [{"points": int(len(q)), "on a new water": on(t_new, q), "nearer than the spacing to a new water": int((t_new.query(q)[0] < sw.get("beside", MIN_SEP)).sum()), "on a W9 water": on(t_w9, q)}
+                        for q in c.like[ALLNEW]],
                "new waters on a W9 water": on(t_w9, new_xyz),
                "confirmed points of the like draws": [{"points": int(len(q)), "on a confirmed new water": on(t_conf, q)} for q in c.like_conf]}
 
     # two stricter controls: like points of all new waters drawn only away from the list's new waters, and away from them and from W9
     controls = {}
     for name, far in ((AWAY_LIST, (new_xyz,)), (AWAY_BOTH, (new_xyz, c.x9))):
-        draws, pool = drawn(K, S, new_xyz, TAG_AWAY[name], c.n_draws, c.keys, far)
+        draws, pool = drawn(K, S, new_xyz, sw.get("tag_away", TAG_AWAY)[name], c.n_draws, c.keys, far[:sw.get("masks", {}).get(name, len(far))], sw.get("away", MATCH_R))
+        c.kept[name] = [q for q, _ in draws]
         controls[name] = {"tag": TAG_AWAY[name], "eligible points": pool, "like": [trim(scored(K, q)) for q, _ in draws], "places_left_empty": [e for _, e in draws]}
 
     # how the points of a set lie to each other, which the rule for like points does not match
@@ -369,13 +381,14 @@ def after(c):
 
 # ----------------------------------------------------------------------------- every count of the page
 def compute(a, D=None, S=None, n_draws=N_DRAWS, n_pick=N_PICK, gates=True, r_link=W.R_LINK, w9_sep=MIN_SEP, w9_extra=None, arm_all=False, tags=None, like_keys=W.FEAT,
-            pick_seed=SEED_PICK, list_xyz=None, found_seed=None, ties_above=False, kept=None, n_more=N_MORE):
+            pick_seed=SEED_PICK, list_xyz=None, found_seed=None, ties_above=False, kept=None, n_more=N_MORE, after_sw=None):
     """every count of the page (J) and the rows of the files (tables). Writes nothing. gates: stop if a number fixed in advance is not reproduced.
     The keywords after gates are switches of the self-check, each a rule broken on purpose (the defaults are the page's rules): r_link the link distance; w9_sep how far a W9 water
     must lie from every deposited water; w9_extra points counted among W9 that are not 9SMI's waters; arm_all every chain taken as membrane-arm core; tags and like_keys the random
     streams and the matched surroundings of the like points; pick_seed the seed of the random sets; list_xyz other positions in place of the list's; found_seed the found flags
-    shuffled; ties_above a tie with the highest draw read as above. kept: a dict that receives the points of the like draws. n_more: the further draws of like points that
-    after() makes (the counts made after the expectations; they are stored under the key "after" and enter no other count)"""
+    shuffled; ties_above a tie with the highest draw read as above. kept: a dict that receives the points of the like draws, of the further draws and of the stricter controls.
+    n_more: the further draws of like points that after() makes (the counts made after the expectations; they are stored under the key "after" and enter no other count).
+    after_sw: switches for after(), each a rule broken on purpose"""
     D = WH.load(a) if D is None else D
     S = WH.sets(a, D) if S is None else S
     kept = {} if kept is None else kept
@@ -592,7 +605,7 @@ def compute(a, D=None, S=None, n_draws=N_DRAWS, n_pick=N_PICK, gates=True, r_lin
     J["after"] = after(SimpleNamespace(P=P, K=K, S=S, keys=like_keys, gates=gates, n_draws=n_draws, n_more=n_more, n_pick=n_pick, pick_seed=pick_seed, x9=x9, cav=cav, found=found, needed=needed,
                                        n_found=n_found, out=out, ok=ok, d_own=d_own, new=new, conf=conf, kf=kf, pts={k: S["xyz"][member[k]] for k in SETS}, like={k: kept[k][-n_draws:] for k in SETS},
                                        like_conf=pts_like_conf, lab0=lab0, lab9=lab9, lab_set=lab_set, members=[members[m_] for m_ in cl_lab], on_way=on_way, pairs=pr_rows, sets=sets,
-                                       confirmed_only=confirmed_only, choice=choice, targets=targets))
+                                       confirmed_only=confirmed_only, choice=choice, targets=targets, sw=dict(after_sw or {}), kept=kept))
     return J, {"pairs": pr_rows, "clusters": cl_rows, "viewer": sorted(view)}
 
 
@@ -880,16 +893,26 @@ def verdict_rows(J):
 
 
 def check_covers():
-    """the page's last section, written from the lists of the self-check below: its lines, its broken copies, what no line covers, and what is not reviewed"""
+    """the page's last section, written from the lists of the self-check below: its lines, its broken copies, the shortcuts of the run with broken copies, what no line covers,
+    and at its end what was reviewed independently and what was not"""
     n = len(EDITS) + len(RULES) + len(CODE)
+    at = {fn.__name__: k + 1 for k, (_, fn) in enumerate(LINES)}
     o = [f"`python scripts/bridges.py check` reads the inputs again and prints {len(LINES)} numbered lines, each `ok` or `FAIL` with what is wrong. The counts are made a second time with other code: "
          "both structure files are read by the map page's second parser, links are plain distances, every pair of core groups is held as an explicit pair and the groups come from a union-find of the check's own. "
-         "The expectations are read again from the text committed before the run, and every line of this page down to this section is built again from `bridges.json` and the two CSV files. "
+         f"Lines {at['c_distances']} to {at['c_ways']} make every count under the key `after` of `bridges.json` again in that way: at each link distance the network, its core groups, the target of W9 and "
+         "every set are built again at that distance; the further draws and the stricter controls are drawn again from their seeds and must be the points the script used; what stands where is "
+         f"found by plain distances. Line {at['c_first']} reads the files of the first run from git. "
+         "The expectations are read again from the text committed before the run, and every line of this page down to this section is built again from `bridges.json` and the two CSV files "
+         "by a second builder with its own arithmetic and its own rounding. "
          f"`check --tamper` then makes {n} broken copies, each of which must fail the line named for it: {len(EDITS)} edits of the stored files, {len(RULES)} rules broken through switches of the analysis "
-         f"and {len(CODE)} one-line changes of the script's own analysis code (the changed script writes its own files and its own check judges them).", "",
+         f"and {len(CODE)} one-line changes of the script's own analysis code (the changed script writes its own files and its own check judges them). "
+         f"A changed script that stops before it writes leaves the folder as it was; such a copy is named for line {at['c_fresh']}, which then says that the run stops.", "",
          "What each line rebuilds:", ""]
     o += [f"{k + 1}. {label[0].upper()}{label[1:]}." for k, (label, _) in enumerate(LINES)]
-    return o + ["", "Not covered by any line:", ""] + [f"- {x}" for x in NOT_COVERED] + ["", REVIEW2]
+    o += ["", "Shortcuts of `check --tamper` (the plain check has none):", ""] + [f"- {x}" for x in SHORTCUTS]
+    o += ["", "Not covered by any line:", ""] + [f"- {x}" for x in NOT_COVERED]
+    o += ["", "Carried over from the pages this one stands on:", ""] + [f"- {x}" for x in CARRIED]
+    return o + ["", REVIEW2]
 
 
 def table7(J):
@@ -1015,7 +1038,8 @@ def changed(J):
             "confirmed and like points; the limits on like points and on the cavity grid. *In reach* is now *closed by the cavity waters alone*: the first run said the other breaks were out of the "
             "list's reach, and that was wrong.",
             "- **Verdict words removed** from every comparison that no expectation names (in Tables 1, 2, 3, 5 and 6 and in the limits). A count of draws stands there now.",
-            "- **Rounding:** every mean, share and rate is now rounded by one rule (see Words), so a few last digits differ from the first run. The stored counts are the same.", "",
+            "- **Rounding:** every mean, share and rate is now rounded by one rule (see Words), so a few last digits differ from the first run. The stored counts are the same.",
+            "- **Table 6:** the extents along the arm are the one-decimal values of `clusters.csv` as they stand there. The first run printed them without decimals, rounded a second time, which put two of them 1 A off.", "",
             "The additions of this round and the self-check have not been reviewed independently."]
 
 
@@ -1162,7 +1186,7 @@ def render(J, tables):
     one = lambda x: rounded(Fraction(x), "{:.1f}")  # noqa: E731  a mean of the table, stored with two decimals, printed with one
     tot = {k: 0 for k in ("groups", "breaks", "in_reach", "closed_by_list", "closed_by_confirmed")}
     for r in tables["clusters"]:
-        o.append(f"| {r['cluster']} | {r['subunits']} | {float(r['axis_min']):.0f} to {float(r['axis_max']):.0f} | {r['groups']} | {r['breaks']} | {r['in_reach']} | {int(r['waters_9SMI']):,} | {r['closed_by_list']} | "
+        o.append(f"| {r['cluster']} | {r['subunits']} | {r['axis_min']} to {r['axis_max']} | {r['groups']} | {r['breaks']} | {r['in_reach']} | {int(r['waters_9SMI']):,} | {r['closed_by_list']} | "
                  f"{one(r['like_mean'])} ({r['like_lowest']}-{r['like_highest']}) | {r['closed_by_confirmed']} | "
                  f"{one(r['like_confirmed_mean'])} ({r['like_confirmed_lowest']}-{r['like_confirmed_highest']}) |")
         for k in tot:
@@ -1306,6 +1330,18 @@ FORECAST = {"E1": ("breaks closed by all 2,366 new waters, against like points",
                     ("share found among the needed cavity waters against the share among the others", "within 14 points"))),
             "E5": ("the new waters of tiers A and B, against like points drawn for them", (("breaks closed", "inside the draws' range"), ("precision", "above every draw")))}
 SIZE_TEXT = "all new waters close 26-36 of the 68 breaks"
+# what the fix round added (the key "after" of bridges.json), typed from its description: the link distances of Table 7, the further draws and their stream, the two stricter controls
+# and their streams, the sizes of a large group, the classes of Table 9 (label, from, to), the two other rules for W9 (kept from this distance of a deposited water on; None: no rule)
+DIST2 = (3.2, 3.5, 3.8)
+N_MORE2, TAG_MORE2 = 100, 37
+AWAY2 = ("away from the list", "away from the list and from W9")
+TAG_AWAY2 = {AWAY2[0]: 41, AWAY2[1]: 43}
+SIZES2 = (3, 4, 5, 6, 8, 10)
+WIDTH2 = (("1", 1, 1), ("2", 2, 2), ("3 or 4", 3, 4), ("5 or more", 5, None))
+APART2 = (1.0, None)
+FIRST2 = "491a1cb"
+SLIM2 = ("points", "all merges", "breaks closed")
+KEYS_AFTER = ("settings", "distances", "further", "overlap", "controls", "links", "reach", "large", "clusters", "on ways", "found", "by fewest", "w9 rules")
 # the viewer's legend: words that the line of each chain must hold
 LEGEND2 = {"1": ("9SMI water", "needed"), "2": ("other 9SMI water",), "3": ("new water of the list", ", confirmed"), "4": ("new water of the list", "not confirmed")}
 # 9SMI's waters carried into 7R44: the script's carry (xstruct.py, the map page's) against the check's own (where.carry3, the rigid fit of the C-alpha pairs within 12 A).
@@ -1331,17 +1367,6 @@ def w_pctl(v, q):
     return float(s[lo]) if lo + 1 >= len(s) else float(s[lo] + (pos - lo) * (s[lo + 1] - s[lo]))
 
 
-def w_mr(v, nd=1, ends=None):
-    """mean (lowest-highest): the mean with nd decimals; the ends as whole numbers, or with `ends` decimals"""
-    if ends is None:
-        return f"{w_mean(v):,.{nd}f} ({min(v):,}-{max(v):,})"
-    return f"{w_mean(v):.{nd}f} ({min(v):.{ends}f}-{max(v):.{ends}f})"
-
-
-def w_share(x, n):
-    return f"{x:,} of {n:,} ({100.0 * x / n:.1f}%)"
-
-
 def w_rng(v):
     return f"{min(v):,}" if min(v) == max(v) else f"{min(v):,}-{max(v):,}"
 
@@ -1352,6 +1377,106 @@ def w_prec(t):
 
 def w_rate(t):
     return 100.0 * t["breaks closed"] / t["points"] if t["points"] else float("nan")
+
+
+def q_dec(text):
+    """a number written with decimals ("12.35"), as a ratio of whole numbers"""
+    s = str(text).strip()
+    neg, s = s.startswith("-"), s.lstrip("+-")
+    whole, _, part = s.partition(".")
+    p = int(whole or "0") * 10 ** len(part) + int(part or "0")
+    return (-p if neg else p, 10 ** len(part))
+
+
+def q_round(x, nd=1, comma=True):
+    """the ratio x = (p, q) of two whole numbers printed with nd decimals: worked out exactly and then rounded, a value exactly half-way goes up. The page's one rounding rule,
+    by the check's own whole-number arithmetic (no division of floats, no format of Python rounds here). None, or a ratio with nothing below the line: not defined"""
+    if x is None or not x[1]:
+        return "not defined"
+    p, q = (x[0], x[1]) if x[1] > 0 else (-x[0], -x[1])
+    k = (2 * p * 10 ** nd + q) // (2 * q)   # the whole number below p/q * 10^nd + 1/2, or that number itself
+    sign, k = ("-", -k) if k < 0 else ("", k)
+    whole, part = divmod(k, 10 ** nd)
+    return sign + (f"{whole:,}" if comma else str(whole)) + (f".{part:0{nd}d}" if nd else "")
+
+
+def q_cmp(x, y):
+    """1, 0 or -1 as the ratio x is greater than y, equal to it or less (cross-multiplied whole numbers); None if one of them is not defined"""
+    if x is None or y is None or not x[1] or not y[1]:
+        return None
+    l, r = x[0] * y[1], y[0] * x[1]   # what stands below the line is a count: greater than zero
+    return (l > r) - (l < r)
+
+
+def q_all(v):
+    """whole numbers as ratios; ratios stay"""
+    return [x if x is None or isinstance(x, tuple) else (int(x), 1) for x in v]
+
+
+def q_ends(v):
+    """the lowest and the highest of ratios"""
+    lo = hi = v[0]
+    for x in v[1:]:
+        lo, hi = (x if q_cmp(x, lo) < 0 else lo), (x if q_cmp(x, hi) > 0 else hi)
+    return lo, hi
+
+
+def q_mean(v):
+    """the mean of ratios, as a ratio: the exact sum over a common denominator"""
+    L = 1
+    for _, q in v:
+        L = L * q // math.gcd(L, q)
+    return (sum(p * (L // q) for p, q in v), L * len(v))
+
+
+def q_mr(v, nd=1, ends=0, comma=True):
+    """mean (lowest-highest) of whole numbers or ratios: the mean with nd decimals, the ends with `ends` decimals"""
+    v = q_all(v)
+    if any(x is None or not x[1] for x in v):
+        return "not defined"
+    lo, hi = q_ends(v)
+    return f"{q_round(q_mean(v), nd, comma)} ({q_round(lo, ends, comma)}-{q_round(hi, ends, comma)})"
+
+
+def q_share(a, b):
+    return f"{a:,} of {b:,} ({q_round((100 * a, b), 1, False)}%)"
+
+
+def q_pct(parts):
+    """a share of every draw, each given as (part, whole): the mean share in per cent with the lowest and the highest"""
+    v = [(100 * a, b) for a, b in parts]
+    lo, hi = q_ends(v)
+    return f"{q_round(q_mean(v), 1, False)}% ({q_round(lo, 1, False)}-{q_round(hi, 1, False)}%)"
+
+
+def q_split(x, v):
+    """how many of the values v lie above x, equal it, lie below it"""
+    x = x if x is None or isinstance(x, tuple) else (int(x), 1)
+    c = [q_cmp(d, x) for d in q_all(v)]
+    return sum(1 for k in c if k == 1), sum(1 for k in c if k == 0), sum(1 for k in c if k == -1)
+
+
+def q_among(x, v, long=False):
+    """where a value lies among its draws, as a count: how many draws it is above, how many it equals. long: the words of a sentence, otherwise of a cell"""
+    up, eq, _ = (lambda s: (s[2], s[1], s[0]))(q_split(x, v))
+    if long:
+        return f"above {up} of the {len(v)} draws" + (f" and equal to {eq}" if eq else "")
+    return f"above {up} of {len(v)}" + (f", equal to {eq}" if eq else "")
+
+
+def q_side(x, v):
+    """the three words of the expectations for a value against its draws; a tie with the highest or the lowest draw is inside"""
+    above, equal, below = q_split(x, v)
+    return SIDE_W[0] if below == len(v) else SIDE_W[1] if above == len(v) else SIDE_W[2]
+
+
+def q_val(t, kind):
+    """one measure of a scored set as a ratio of whole numbers: precision = breaks closed / all merges, per 100 points = 100 * breaks closed / points; None where not defined"""
+    if kind == "precision":
+        return (t["breaks closed"], t["all merges"]) if t["all merges"] else None
+    if kind == "per 100 points":
+        return (100 * t["breaks closed"], t["points"]) if t["points"] else None
+    return (t[kind], 1)
 
 
 def differ(want, got, path=""):
@@ -1366,6 +1491,31 @@ def differ(want, got, path=""):
     same = list(want) == list(got) if isinstance(want, (list, tuple)) and isinstance(got, (list, tuple)) else want == got and type(want) is type(got) or (
         isinstance(want, (int, float)) and isinstance(got, (int, float)) and not isinstance(want, bool) and not isinstance(got, bool) and want == got)
     return [] if same else [f"{path}: {str(got)[:60]} in the file, {str(want)[:60]} counted again"]
+
+
+def beside(X, Y, r, block=64):
+    """index pairs (i of X, j of Y) within r, with their distances, by plain distances. The points of X are taken in the order of their first coordinate, and a block of them is held
+    against the slab of Y beside it only: inside the slab every distance is worked out, as where.near2 does over all points"""
+    X, Y = np.asarray(X, float).reshape(-1, 3), np.asarray(Y, float).reshape(-1, 3)
+    ox, oy = np.argsort(X[:, 0], kind="stable"), np.argsort(Y[:, 0], kind="stable")
+    xs, ys = X[ox], Y[oy]
+    I, J_, Dd = [np.zeros(0, int)], [np.zeros(0, int)], [np.zeros(0)]
+    for k in range(0, len(xs), block):
+        x = xs[k:k + block]
+        lo, hi = int(np.searchsorted(ys[:, 0], x[0, 0] - r - 1e-6, "left")), int(np.searchsorted(ys[:, 0], x[-1, 0] + r + 1e-6, "right"))
+        if hi > lo:
+            d = np.sqrt(((x[:, None, :] - ys[None, lo:hi, :]) ** 2).sum(2))
+            i, j = np.nonzero(d <= r)
+            I.append(ox[k + i]), J_.append(oy[lo + j]), Dd.append(d[i, j])
+    return np.concatenate(I), np.concatenate(J_), np.concatenate(Dd)
+
+
+def with_one(X, Y, r, less=False):
+    """per point of X: does a point of Y lie within r of it (less: closer than r), by plain distances"""
+    I, _, Dd = beside(X, Y, r)
+    out = np.zeros(len(np.asarray(X).reshape(-1, 3)), bool)
+    out[I[Dd < r] if less else I] = True
+    return out
 
 
 class Again:
@@ -1385,12 +1535,35 @@ class Again:
         self.name = [f"{s}:{lb.split(':')[1]}" for s, lb in zip(self.sub, net.rlabel)]
         self.res = {g: [n for n in range(self.nR) if self.arm[n] and self.of[n] == g] for g in self.core}   # the core residues of each core group, in file order
 
-    def links(self, pts):
-        """the points' links: per point the groups of the model it links to, and the pairs of points within r"""
+    def links(self, pts, slow=False):
+        """the points' links: per point the groups of the model it links to, and the pairs of points within r. slow: by where.Net2.links and where.near2, over all atoms (the
+        check's first way; recount holds the quick search against it)"""
         pts = np.asarray(pts, float).reshape(-1, 3)
         if not len(pts):
             return [], []
-        return [sorted({self.of[n] for n in L}) for L in self.net.links(pts)], [(int(i), int(j)) for i, j in WH.near2(pts, pts, self.r) if i < j]
+        if slow:
+            return [sorted({self.of[n] for n in L}) for L in self.net.links(pts)], sorted((int(i), int(j)) for i, j in WH.near2(pts, pts, self.r) if i < j)
+        gl = [set() for _ in pts]
+        for i, j in zip(*(v.tolist() for v in beside(pts, self.net.ax, self.r)[:2])):
+            gl[i].add(self.of[int(self.net.an[j])])
+        for i, j in zip(*(v.tolist() for v in beside(pts, self.net.wx, self.r)[:2])):
+            gl[i].add(self.of[self.nR + j])
+        return [sorted(g) for g in gl], sorted((i, j) for i, j in zip(*(v.tolist() for v in beside(pts, pts, self.r)[:2])) if i < j)
+
+    def spread(self, E):
+        """how the points of a set lie to each other: the links between two of its points, and the points with at least one link to a node of a core group"""
+        gl, pp = E
+        core = set(self.core)
+        return {"links between points": len(pp), "points linked to a core group": sum(1 for gs in gl if any(g in core for g in gs))}
+
+    def short(self, joined, target):
+        """all merges and breaks closed of a set of points, from the pairs of core groups it joins"""
+        return {"all merges": len(self.core) - self.left(joined), "breaks closed": len(self.core) - self.left(joined & target)}
+
+    def core_sizes(self, lab):
+        """per core residue: the titratable residues of its group"""
+        size = Counter(lab[self.of[n]] for n in range(self.nR))
+        return [size[lab[self.of[n]]] for n in range(self.nR) if self.arm[n]]
 
     def groups(self, E, keep=None):
         """the group of every model group and of every point (the points are the last nodes). keep: the points that stay"""
@@ -1560,14 +1733,16 @@ def recount(a, D, S, Xw):
     out = X.carry(D["B"], D["A"], X.match_chains(D["B"], D["A"])[0], ref_w)[3]
     fit = ~np.isnan(out[:, 0])
     ok = fit.copy()
-    ok[fit] = (T["heavy"].query(out[fit])[0] >= CLASH2) & (T["wat"].query(out[fit])[0] > BESIDE2)
+    room, d_wat = fit.copy(), np.full(len(out), np.inf)
+    room[fit], d_wat[fit] = T["heavy"].query(out[fit])[0] >= CLASH2, T["wat"].query(out[fit])[0]
+    ok = room & (d_wat > BESIDE2)
     w9 = np.flatnonzero(ok)
     x9 = out[w9]
     cav = cKDTree(D["L"]["xyz"]).query(x9)[0] <= G_INT2
     n9 = len(w9)
     back = WH.carry3(Xw["local_back"], ref_w[w9])
     fb = ~np.isnan(back[:, 0])
-    Q.update({"x9": x9, "cav": cav, "w9": w9, "carry3": (float(fb.mean()), float((np.linalg.norm(back[fb] - x9[fb], axis=1) <= BACK_R).mean()) if fb.any() else 0.0)})
+    Q.update({"x9": x9, "cav": cav, "w9": w9, "out": out, "room": room, "d_wat": d_wat, "carry3": (float(fb.mean()), float((np.linalg.norm(back[fb] - x9[fb], axis=1) <= BACK_R).mean()) if fb.any() else 0.0)})
     bx = np.array([[float(r[c]) for c in "xyz"] for r in B_rows], float).reshape(-1, 3)
     Q["cav_off"] = float(np.abs(bx - x9[cav]).max()) if len(bx) == int(cav.sum()) else float("inf")
     found = np.zeros(n9, bool)
@@ -1577,6 +1752,8 @@ def recount(a, D, S, Xw):
     Q["found_off"] = int(((d_pub <= ON2) != found)[cav & (np.abs(d_pub - ON2) > 2e-3)].sum())   # the map page's flags against plain distances to the published list's printed positions
     # the target
     E9 = N.links(x9)
+    E9_slow, EL_slow = N.links(x9, slow=True), (N.links(lx), N.links(lx, slow=True))
+    Q["links_off"] = E9 != E9_slow or EL_slow[0] != EL_slow[1]   # the check's two searches for links, on W9 and on the list's new waters
     lab9, lab_cav = N.groups(E9), N.groups(E9, keep=cav.tolist())
     TP, RP = N.pairs(lab9), N.pairs(lab_cav)
     by9 = {}
@@ -1614,7 +1791,10 @@ def recount(a, D, S, Xw):
         keep[rng.choice(idx_cav, n_found, replace=False)] = True
         picks.append(closed(N.groups(E9, keep=keep.tolist())))
     finders = sorted({int(r["list_rank"]) for r in B_rows if int(r["found_by_list"])})
-    count = lambda pts: (lambda lab: (lab, N.pairs(lab), N.tally(lab, TP, RP)))(N.groups(N.links(pts)))  # noqa: E731  groups, pairs joined, measures of a set of points
+    def count(pts):   # of a set of points: groups, pairs joined, measures, and how its points lie to each other
+        E = N.links(pts)
+        lab = N.groups(E)
+        return lab, N.pairs(lab), N.tally(lab, TP, RP), N.spread(E)
     G["choice"] = {"cavity waters": int(cav.sum()), "found": n_found, "breaks closed by the found waters": closed(N.groups(E9, keep=found.tolist())),
                    "random sets": {"n": N_PICK2, "seed": SEED_PICK2, "breaks closed": picks, "mean": w_mean(picks), "low": w_pctl(picks, LOW2), "high": w_pctl(picks, HIGH2)},
                    "waters of the list that find them": len(finders), "breaks closed by those waters of the list": count(S["xyz"][np.array(finders, int) - 1])[2]["breaks closed"]}
@@ -1640,7 +1820,8 @@ def recount(a, D, S, Xw):
     G["sets"] = {k: {"tag": TAG2[k], "list": row(member[k].sum(), own[k]), "like": [row(len(q), c_) for q, c_ in zip(draws[k], like[k])],
                      "places_left_empty": [int(member[k].sum()) - len(q) for q in draws[k]]} for k in SETS2}
     G["confirmed_only"] = {"list": G["sets"][CONF2]["list"], "like": [row(int((st == 0).sum()), c_) for st, c_ in zip(states, like_conf)]}
-    Q.update({"draws": draws, "states": states, "member": member, "seed": seed, "eligible": len(free)})
+    Q.update({"draws": draws, "states": states, "member": member, "seed": seed, "eligible": len(free), "El": El, "found": found, "needed": np.array(needed, bool), "finders": finders, "RP": RP,
+              "clus": clus, "own": own, "like": like, "like_conf": like_conf, "lab9": lab9, "base": base})
     # the networks of Table 1 and the residues in large groups along the arm
     names9 = WH.header2(Xw["paths"][1])[1]
     N9 = Again(WH.Net2(Rr, R_LINK2, set(names9)), names9)
@@ -1700,6 +1881,104 @@ def recount(a, D, S, Xw):
     return Q
 
 
+def recount_after(a, D, S, Xw, Q):
+    """every count under the key "after" of bridges.json again, in its layout (Q["G"]["after"]), by the second implementation: at each link distance where.Net2 is built again from
+    the second parser's atoms and the network, its core groups, the target that W9 makes and every set are counted with explicit links, explicit pairs and the check's union-find.
+    The further draws and the two stricter controls are drawn again from the seeds typed above (the controls with a mask of the check's own, from plain distances); overlaps and
+    links are plain distances. Nothing of after(), at_distance(), drawn(), linked() or the class Core is used. The waters on the ways come from pairs.csv, in the line that reads them"""
+    N, R, T, P = Q["N"], Xw["R"], Xw["trees"], D["P"]
+    x9, cav, found, lx, member, El, seed = Q["x9"], Q["cav"], Q["found"], Q["lx"], Q["member"], Q["El"], Q["seed"]
+    plain_draw = getattr(W.draw, "plain", W.draw)
+    pts = {k: lx[member[k]] for k in SETS2}
+    new, n_found = pts[ALL2], int(found.sum())
+    conf_like = [q[st == 0] for q, st in zip(Q["draws"][ALL2], Q["states"])]
+    # the further draws and the stricter controls, drawn again. The quotas are those of all new waters; a control takes only the eligible points that the check's own mask leaves
+    quota = W.quotas(El, W.in_arm(P, new), W.surroundings(P, new), W.FEAT)
+    more = [El["xyz"][plain_draw(El, quota, np.random.default_rng([seed, j, TAG_MORE2]))[0]] for j in range(N_MORE2)]
+    far_list, far_w9 = ~with_one(El["xyz"], new, ON2), ~with_one(El["xyz"], x9, ON2)
+    free = {AWAY2[0]: far_list, AWAY2[1]: far_list & far_w9}
+    away = {k: [El["xyz"][plain_draw(El, [(m[free[k][m]], cand) for m, cand in quota], np.random.default_rng([seed, j, TAG_AWAY2[k]]))[0]] for j in range(N_DRAWS2)] for k in AWAY2}
+    Q.update({"more": more, "away": away, "more_bad": like_props(Xw, D, new, more, "further draw"), "away_bad": []})
+    for k in AWAY2:
+        Q["away_bad"] += like_props(Xw, D, new, away[k], f"{k}, draw")
+        for j, q in enumerate(away[k]):   # what makes the control stricter, by plain distances
+            n_list, n_w9 = int(with_one(q, new, ON2).sum()), int(with_one(q, x9, ON2).sum())
+            if n_list or (n_w9 and k == AWAY2[1]):
+                Q["away_bad"].append(f"{k}, draw {j + 1}: {n_list:,} points within {ON2:g} A of a new water of the list" + (f", {n_w9:,} within {ON2:g} A of a W9 water" if k == AWAY2[1] else ""))
+    # the link distances: everything again at each
+    dist, short_at = {}, {}
+    for r in DIST2:
+        Nr = N if r == R_LINK2 else Again(WH.Net2(R, r, set(WH.ND_7R44)), N.names)
+        nC = len(Nr.core)
+        E9 = Nr.links(x9)
+        lab9, lab_cav = Nr.groups(E9), Nr.groups(E9, keep=cav.tolist())
+        TP, RP = Nr.pairs(lab9), Nr.pairs(lab_cav)
+        by = {}
+        for g in Nr.core:
+            by.setdefault(lab9[g], []).append(g)
+        clus = [m for m in by.values() if len(m) >= 2]
+        short = short_at[r] = lambda q, Nr=Nr, TP=TP: {"points": int(len(q)), **Nr.short(Nr.pairs(Nr.groups(Nr.links(q))), TP)}   # noqa: E731
+        closed = lambda lab: nC - Nr.left(Nr.pairs(lab) & TP)   # noqa: E731
+        rng, idx, picks = np.random.default_rng(SEED_PICK2), np.flatnonzero(cav), []
+        for _ in range(N_PICK2):
+            keep = np.zeros(len(x9), bool)
+            keep[rng.choice(idx, n_found, replace=False)] = True
+            picks.append(closed(Nr.groups(E9, keep=keep.tolist())))
+        dist[f"{r:g}"] = {"core groups": nC,
+                          "targets": {"pairs": len(TP), "groups": sum(len(m) for m in clus), "breaks": nC - Nr.left(TP), "clusters": len(clus), "cavity waters alone": {"breaks": nC - Nr.left(RP), "pairs": len(RP)}},
+                          "sets": {k: {"list": short(pts[k]), "like": [short(q) for q in Q["draws"][k]]} for k in (ALL2, AB2)},
+                          "confirmed_only": {"list": short(pts[CONF2]), "like": [short(q) for q in conf_like]},
+                          "further": [short(q) for q in more],
+                          "choice": {"breaks closed by the found waters": closed(Nr.groups(E9, keep=found.tolist())),
+                                     "random sets": {"n": N_PICK2, "breaks closed": picks, "lowest percentile": w_pctl(picks, LOW2), "highest percentile": w_pctl(picks, HIGH2)}}}
+    # what the like points overlap: plain distances to the list's new waters, to W9, and of the draws' confirmed points to the confirmed new waters
+    on = lambda q, Y, r=ON2, less=False: int(with_one(q, Y, r, less).sum())   # noqa: E731
+    overlap = {"like": [{"points": int(len(q)), "on a new water": on(q, new), "nearer than the spacing to a new water": on(q, new, BESIDE2, True), "on a W9 water": on(q, x9)} for q in Q["draws"][ALL2]],
+               "new waters on a W9 water": on(new, x9),
+               "confirmed points of the like draws": [{"points": int(len(q)), "on a confirmed new water": on(q, pts[CONF2])} for q in conf_like]}
+    controls = {k: {"tag": TAG_AWAY2[k], "eligible points": int(free[k].sum()), "like": [short_at[R_LINK2](q) for q in away[k]], "places_left_empty": [int(len(new) - len(q)) for q in away[k]]} for k in AWAY2}
+    links = {k: {"list": Q["own"][k][3], "like": [c_[3] for c_ in Q["like"][k]]} for k in SETS2}
+    # the W9 waters outside the cavity grid and near an atom
+    off, needed, on_list, on_new = ~cav, Q["needed"], with_one(x9, S["xyz"], ON2), with_one(x9, new, ON2)
+    heavy = R["xyz"][~R["water"]]
+    tight = with_one(x9, heavy, BESIDE2, True)
+    reach = {"W9 outside the cavities": int(off.sum()), "with a water of the list on it": int((off & on_list).sum()), "with a new water of the list on it": int((off & on_new).sum()),
+             "needed W9 outside the cavities": int((off & needed).sum()), "needed, with a water of the list on it": int((off & needed & on_list).sum()),
+             "W9 nearer than the spacing to an atom": int(tight.sum()), "of them cavity waters": int((tight & cav).sum()), "of them needed": int((tight & needed).sum()),
+             "new waters nearer than the spacing to an atom": int(with_one(new, heavy, BESIDE2 - 1e-6, True).sum())}
+    # other sizes of a large group; the clusters closed whole and not at all
+    sizes = lambda lab: (lambda v: [sum(1 for x in v if x >= k) for k in SIZES2])(N.core_sizes(lab))   # noqa: E731
+    large = {"sizes": list(SIZES2), "model": sizes(Q["base"]), "with W9": sizes(Q["lab9"]),
+             "sets": {k: {"list": sizes(Q["own"][k][0]), "like": [sizes(c_[0]) for c_ in Q["like"][k]]} for k in SETS2}}
+    shut = lambda joined, m: len(m) - N.left(joined, among=m)   # noqa: E731
+    whole = lambda joined: sum(1 for m in Q["clus"].values() if shut(joined, m) == len(m) - 1)   # noqa: E731
+    none = lambda joined: sum(1 for m in Q["clus"].values() if shut(joined, m) == 0)   # noqa: E731
+    JL, Jk = Q["own"][ALL2][1], [c_[1] for c_ in Q["like"][ALL2]]
+    clusters = {"every break closed": {"list": whole(JL), "like": [whole(j) for j in Jk]}, "no break closed": {"list": none(JL), "like": [none(j) for j in Jk]}}
+    # the list's waters that find a cavity water and are not new; the target pairs by the fewest 9SMI waters, from the check's own rows; the target under two other rules for W9
+    is_new = set(Q["rank"].tolist())
+    rules = []
+    for apart in APART2:
+        keep = Q["room"] if apart is None else Q["room"] & (Q["d_wat"] > apart)
+        joined = N.pairs(N.groups(N.links(Q["out"][keep])))
+        rules.append({"apart": apart, "waters": int(keep.sum()), "pairs": len(joined), "breaks": len(N.core) - N.left(joined), "same pairs": joined == Q["TP"]})
+    Q["G"]["after"] = {"settings": {"distances": list(DIST2), "further draws": N_MORE2, "further tag": TAG_MORE2, "away": ON2, "away tags": dict(TAG_AWAY2), "sizes": list(SIZES2), "first run": FIRST2},
+                       "distances": dist, "further": {"places_left_empty": [int(len(new) - len(q)) for q in more]}, "overlap": overlap, "controls": controls, "links": links, "reach": reach,
+                       "large": large, "clusters": clusters, "found": {"waters of the list that find them, not new": sum(1 for k in Q["finders"] if k not in is_new)},
+                       "by fewest": by_fewest(Q["pairs"]), "w9 rules": rules}
+    return Q
+
+
+def by_fewest(rows):
+    """the target pairs by the fewest 9SMI waters on a way, from rows of pairs.csv: the pairs of each class, those all new waters close, the like draws that close them (summed)"""
+    num = lambda r, c: int(r[c])  # noqa: E731
+    out = {}
+    for label, lo, hi in WIDTH2:
+        mine = [r for r in rows if num(r, "in_9SMI") and lo <= num(r, "fewest_9SMI_waters") and (hi is None or num(r, "fewest_9SMI_waters") <= hi)]
+        out[label] = {"pairs": len(mine), "closed by all new waters": sum(num(r, "closed_by_list") for r in mine), "closed, summed over the like draws": sum(num(r, "like_draws_that_close_it") for r in mine)}
+    return out
+
+
 OBJ2 = "bridges"   # the viewer's object, and the columns of the two tables, typed again
 PAIR_COLS2 = ("group_a", "group_b", "residues_a", "residues_b", "subunits_a", "subunits_b", "cluster", "in_9SMI", "fewest_9SMI_waters", "closed_by_list", "closed_by_confirmed",
               "like_draws_that_close_it", "list_waters_on_a_way")
@@ -1733,77 +2012,152 @@ def judge(J):
 # ---- the page's lines, built again from the stored counts and rows: the check's own arithmetic, formats and table of words
 MORE_W = {SIDE_W[0]: "more of these breaks than like points in every draw", SIDE_W[1]: "fewer of these breaks than like points in every draw",
           SIDE_W[2]: "as many of these breaks as like points do (inside the draws' range)"}
-SHARE_W = {SIDE_W[0]: "a larger share of their merges are breaks that 9SMI closes than in every draw of like points",
-           SIDE_W[1]: "a smaller share of their merges are breaks that 9SMI closes than in every draw of like points",
-           SIDE_W[2]: "the share of their merges that are breaks 9SMI closes is inside the range of the like points' draws"}
+PREC_W = {SIDE_W[0]: "At the distance of the expectations the list is more precise than like points in every draw, but the comparison is not like for like",
+          SIDE_W[1]: "At the distance of the expectations the list is less precise than like points in every draw, but the comparison is not like for like",
+          SIDE_W[2]: "Whether the list is more precise than like points is not settled either way, and the comparison is not like for like"}
+LATER2 = "made after the expectations were written; a description, no verdict"
+CONTROL2 = {AWAY2[0]: "like points more than {r:g} A from every new water of the list", AWAY2[1]: "like points more than {r:g} A from every new water of the list and from every W9 water"}
+E_CELL2 = {(ALL2, "breaks closed"): "E1", (ALL2, "precision"): "E2", (AB2, "breaks closed"): "E5", (AB2, "precision"): "E5"}   # the cells of Table 2 that an expectation names
+FEW2 = 2          # Table 9's sentence: the target pairs that at most this many waters join
+HALF2 = (29, 4)   # the example of the rounding rule under Words: 7.25
 LAST = "## What the check covers"
+
+
+def on_ways2(rows):
+    """the list's waters named on the ways of pairs.csv: those on the way of a target pair, and those only on ways of pairs that 9SMI does not join; of each, the confirmed ones"""
+    hit = {tk for r in rows if int(r["in_9SMI"]) for tk in r["list_waters_on_a_way"].split()}
+    rest = {tk for r in rows if not int(r["in_9SMI"]) for tk in r["list_waters_on_a_way"].split()} - hit
+    conf = lambda s: sum(1 for tk in s if tk.endswith(":1"))  # noqa: E731
+    return {"target pairs": {"waters": len(hit), "confirmed": conf(hit)}, "other pairs only": {"waters": len(rest), "confirmed": conf(rest)}}
 
 
 def words_of(J, pairs, clusters, titles):
     """(what, line) for every line of the page down to the heading of its last section, built again from bridges.json and the rows of the two CSV files. Nothing of render or of
-    the functions it words with is called. What the rows hold is counted from the rows; the settings are the check's typed constants; the expectations are judge()'s"""
+    the functions it words with is called: the sentences are typed again, every mean, share and rate comes from the check's whole-number arithmetic (q_round and the functions
+    on it). What the rows hold is counted from the rows; the settings are the check's typed constants; the expectations are judge()'s"""
     t, ref = J["target"], J["ref"]
-    G, N, Z, T, S_, C_, ch, cls, AL, st = (J[k] for k in ("groups", "networks", "sizes", "targets", "sets", "confirmed_only", "choice", "classes", "along", "settings"))
+    G, N, Z, T, S_, C_, ch, cls, AL, st, AF = (J[k] for k in ("groups", "networks", "sizes", "targets", "sets", "confirmed_only", "choice", "classes", "along", "settings", "after"))
     a, ab, cf, n = S_[ALL2], S_[AB2], S_[CONF2], N_DRAWS2
+    DS, OV, CT, RC, LG = AF["distances"], AF["overlap"], AF["controls"], AF["reach"], AF["large"]
+    link, dists = f"{R_LINK2:g}", [f"{r:g}" for r in DIST2]
+    others = [r for r in dists if r != link]
     num = lambda r, c: int(r[c])  # noqa: E731
     core, ncl, breaks, in_cl, reach = G["core groups"], len(clusters), sum(num(r, "breaks") for r in clusters), sum(num(r, "groups") for r in clusters), sum(num(r, "in_reach") for r in clusters)
     tp = sum(num(r, "in_9SMI") for r in pairs)
     cavp = T["cavity waters alone"]["pairs"]
-    of = lambda s, fn: (fn(s["list"]), [fn(d) for d in s["like"]])  # noqa: E731
-    cnt = lambda key: (lambda x: x[key])  # noqa: E731
+    of = lambda s, kind: (q_val(s["list"], kind), [q_val(d, kind) for d in s["like"]])  # noqa: E731
+    ND = {"precision": 3, "per 100 points": 2}
+    high = lambda x, v: q_side(x, v) == SIDE_W[0]   # noqa: E731  above every draw
+    top_of = lambda v: q_ends(q_all(v))[1][0]   # noqa: E731  the highest of whole numbers
 
     def cells(s, kind):
-        if kind == "precision":
-            x, v = of(s, w_prec)
-            return f"{s['list']['breaks closed']:,} of {s['list']['all merges']:,} ({x:.3f})", w_mr(v, 3, 3), w_side(x, v)
-        if kind == "per 100":
-            x, v = of(s, w_rate)
-            return f"{x:.2f}", w_mr(v, 2, 2), w_side(x, v)
-        x, v = of(s, cnt(kind))
-        return f"{x:,}", w_mr(v), w_side(x, v)
+        x, v = of(s, kind)
+        nd = ND.get(kind)
+        own = f"{s['list']['breaks closed']:,} of {s['list']['all merges']:,} ({q_round(x, 3, False)})" if kind == "precision" else q_round(x, nd, False) if nd else f"{x[0]:,}"
+        return own, q_mr(v, nd, nd, False) if nd else q_mr(v), q_side(x, v)
     held = lambda s, kind: "{} against {}: {}".format(*cells(s, kind))  # noqa: E731
-    lb, lp = of(a, cnt("breaks closed")), of(a, w_prec)
-    cb = of(C_, cnt("breaks closed"))
+    told = lambda s, kind: "{} against {} ({})".format(*cells(s, kind)[:2], q_among(*of(s, kind)))  # noqa: E731
+    cnt = lambda s, kind: (s["list"][kind], [d[kind] for d in s["like"]])  # noqa: E731
+    (xb, vb), (xp, vp), (xc, vc) = cnt(a, "breaks closed"), of(a, "precision"), cnt(C_, "breaks closed")
+    pts_c = [d["points"] for d in C_["like"]]
+    spread = lambda k, what="links between points": (AF["links"][k]["list"][what], [d[what] for d in AF["links"][k]["like"]])  # noqa: E731
+    xl, vl = spread(ALL2)
+    pct = lambda key: q_pct([(d[key], d["points"]) for d in OV["like"]])  # noqa: E731
+    pct_conf = q_pct([(d["on a confirmed new water"], d["points"]) for d in OV["confirmed points of the like draws"]])
+
+    def more(r):   # the further draws at one distance against all new waters: above the list, equal, below; on breaks closed, then on precision
+        own = DS[r]["sets"][ALL2]["list"]
+        return q_split(own["breaks closed"], [d["breaks closed"] for d in DS[r]["further"]]), q_split(q_val(own, "precision"), [q_val(d, "precision") for d in DS[r]["further"]])
     out = []
     add = lambda what, text: out.append((what, text))  # noqa: E731
     add("the title", f"# The breaks that {ref} closes in the membrane arm's network of {t}, and the list's new waters")
     add("", "")
-    add("the lead paragraph",
+    add("the lead: the question",
         f"Made by `scripts/bridges.py run`. The network of bovine {t} (2.40 A; titratable side chains and deposited waters, linked within {R_LINK2} A) falls into "
         f"{core:,} groups in the membrane-arm core. The waters of {ref} (the same enzyme at 2.01 A), carried into {t}, join {in_cl:,} of these groups into "
         f"{ncl:,} clusters: {breaks:,} breaks closed. The question was whether the {Z['new']:,} new waters of {t}'s list close these breaks, and whether they close more of them "
-        f"than random free cavity points with the same surroundings (like points). They close {lb[0]:,} of the {breaks:,}; like points close "
-        f"{w_mr(lb[1])}, so the list's count is {w_side(*lb)}. Of the list's {a['list']['all merges']:,} merges, {lb[0]:,} are breaks "
-        f"that {ref} closes (precision {lp[0]:.3f}); like points reach {w_mr(lp[1], 3, 3)}: "
-        f"{w_side(*lp)}. The {Z['confirmed']:,} confirmed new waters alone close {cb[0]:,}; the confirmed points of the like draws close "
-        f"{w_mr(cb[1])}: {w_side(*cb)}. Nothing was tuned on this page; the expectations near the end were written before any water of the list "
-        "was added to the network.")
+        f"than like points do. Like points are random free cavity points with the same surroundings. They are another filling of the same cavities: "
+        f"{pct('on a new water')} of them lie within {ON2:g} A of a new water of the list.")
+    add("", "")
+
+    def other(r):   # breaks closed by all new waters at another link distance
+        x, v = cnt(DS[r]["sets"][ALL2], "breaks closed")
+        o = f"With links within {r} A the list closes {x:,} of {DS[r]['targets']['breaks']:,} breaks and like points {q_mr(v)}: the list is {q_among(x, v, True)}."
+        if high(x, v):
+            hi, eq, _ = more(r)[0]
+            o += f" That is {x - top_of(v):,} more than the highest draw. Of {N_MORE2:,} further draws of like points, {hi:,} close more breaks than the list and {eq:,} as many."
+        return o
+    add("the lead: breaks closed",
+        f"**Breaks closed.** With links within {R_LINK2} A, the distance fixed before the run, the list closes {xb:,} of the {breaks:,} breaks and like points close "
+        f"{q_mr(vb)}: the list is {q_among(xb, vb, True)}. The other distances were tried after the expectations were written. " + " ".join(other(r) for r in others))
+    add("", "")
+    add("the lead: precision",
+        f"**Precision.** Of the list's {a['list']['all merges']:,} merges at {R_LINK2} A, {xb:,} are breaks that {ref} closes (precision {q_round(xp, 3, False)}); like points reach "
+        f"{q_mr(vp, 3, 3, False)}. The list is {q_among(xp, vp, True)} at {link} A. Made after the expectations: it is "
+        + " and ".join(f"{q_among(*of(DS[r]['sets'][ALL2], 'precision'), True)} at {r} A" for r in others)
+        + f". Of the {N_MORE2:,} further draws, the number that reach the list's precision is " + ", ".join(f"{sum(more(r)[1][:2]):,} at {r} A" for r in dists) + ". "
+        f"{PREC_W[q_side(xp, vp)]}: the list's waters have {xl:,} links between two of them and like points have {q_mr(vl)} "
+        f"({sum(1 for d in vl if d > xl)} of the {n} draws have more than the list). Such links change what a set merges (Table 8).")
+    add("", "")
+    add("the lead: confirmed waters",
+        f"**Confirmed waters.** The {Z['confirmed']:,} confirmed new waters alone close {xc:,} breaks. The confirmed points of a like draw, {q_mr(pts_c)} of them, close {q_mr(vc)}.")
+    add("", "")
+    add("the lead: what this shows",
+        f"**What this shows.** A closed break is a statement about distances in two models. Like points close {q_mr(vb)} of the {breaks:,} breaks, so a break closed by the list does not show "
+        f"that the water is there. The expectations near the end were written before any water of the list was added to the network. They are judged at {link} A with the {n} draws made for them. "
+        "Whatever is marked *made after the expectations* is named in no expectation: it is a description and has no verdict.")
     add("", "")
     add("heading", "## Short answer")
     add("", "")
     fa, na, fb, nb = cls["found"][0], cls["cavity waters"][0], sum(cls["found"][1:]), sum(cls["cavity waters"][1:])
     picks = ch["random sets"]["breaks closed"]
-    p_mean, p_lo, p_hi = w_mean(picks), w_pctl(picks, LOW2), w_pctl(picks, HIGH2)
+    p_mean, p_lo, p_hi = q_round((sum(picks), len(picks))), w_pctl(picks, LOW2), w_pctl(picks, HIGH2)
+    gap = lambda s: (s["list"]["breaks closed"] - s["list"]["breaks closed in reach"], [d["breaks closed"] - d["breaks closed in reach"] for d in s["like"]])  # noqa: E731  beyond the cavity waters' breaks
     add("short answer: the target",
         f"- **The target, made without the list:** {t}'s network has {core:,} core groups. The {Z['W9']:,} carried waters of {ref} (W9) join {in_cl:,} of them into {ncl:,} clusters: "
-        f"{tp:,} target pairs, {breaks:,} breaks. The {Z['in a cavity']:,} of them that lie in a cavity of {t} close {reach:,} of the {breaks:,} alone ({cavp:,} pairs); "
-        f"for the other {breaks - reach:,}, {ref}'s way runs through a water outside the cavities, where the list places no water.")
+        f"{tp:,} target pairs, {breaks:,} breaks. The {Z['in a cavity']:,} of them that lie in a cavity of {t} (the cavity waters) close {reach:,} of the {breaks:,} alone "
+        f"({cavp:,} pairs). The other {breaks - reach:,} are closed only when W9 waters outside the cavity grid are added as well. Of those {breaks - reach:,} "
+        f"the list closes {gap(a)[0]:,} and like points {q_mr(gap(a)[1])}.")
     add("short answer: all new waters",
-        f"- **All {Z['new']:,} new waters** (E1, E2; like points: mean of {n} draws with the lowest and highest): breaks closed {held(a, 'breaks closed')}. All merges {held(a, 'all merges')}. "
-        f"Precision {held(a, 'precision')}.")
+        f"- **All {Z['new']:,} new waters** (E1, E2; like points: mean of {n} draws with the lowest and highest): breaks closed {held(a, 'breaks closed')}. Precision {held(a, 'precision')}. "
+        f"All merges, which no expectation names: {told(a, 'all merges')}.")
     add("short answer: tiers A and B",
         f"- **The {ab['list']['points']:,} new waters of tiers A and B** (E5), against like points drawn for them: breaks closed {held(ab, 'breaks closed')}. Precision {held(ab, 'precision')}.")
     add("short answer: the confirmed new waters",
-        f"- **The {cf['list']['points']:,} confirmed new waters** (E3), against the confirmed points of the like draws of all new waters ({w_mr([d['points'] for d in C_['like']])} points a draw): "
-        f"breaks closed {held(C_, 'breaks closed')}; per 100 confirmed points {held(C_, 'per 100')}. Against like points drawn for the confirmed waters themselves, {cf['list']['points']:,} a draw "
-        f"(not among the expectations): breaks closed {held(cf, 'breaks closed')}; all merges {held(cf, 'all merges')}; precision {held(cf, 'precision')}.")
+        f"- **The {cf['list']['points']:,} confirmed new waters** (E3), against the confirmed points of the like draws of all new waters. The two sides differ in size: {cf['list']['points']:,} points "
+        f"against {q_mr(pts_c)} a draw. Breaks closed {held(C_, 'breaks closed')}; per 100 confirmed points {held(C_, 'per 100 points')}. "
+        f"{pct_conf} of a like draw's confirmed points lie within {ON2:g} A of a confirmed new water "
+        f"of the list, so the two sides stand in many of the same places. Against like points drawn for the confirmed waters themselves, {cf['list']['points']:,} a draw (no expectation names this; "
+        f"a description): breaks closed {told(cf, 'breaks closed')}; all merges {told(cf, 'all merges')}; precision {told(cf, 'precision')}.")
     add("short answer: which cavity waters the list has",
         f"- **Which of {ref}'s cavity waters the list has** (E4): the {ch['found']:,} that the list finds close {ch['breaks closed by the found waters']:,} breaks at {ref}'s positions; "
-        f"random sets of {ch['found']:,} of the {ch['cavity waters']:,} close {p_mean:.1f} ({LOW2:g}th-{HIGH2:g}th percentile {p_lo:g}-{p_hi:g}). "
-        f"The list finds {w_share(fa, na)} of the needed cavity waters and {w_share(fb, nb)} of the others.")
+        f"random sets of {ch['found']:,} of the {ch['cavity waters']:,} close {p_mean} ({LOW2:g}th-{HIGH2:g}th percentile {p_lo:g}-{p_hi:g}). "
+        f"The list finds {q_share(fa, na)} of the needed cavity waters and {q_share(fb, nb)} of the others.")
+    add("short answer: other link distances",
+        "- **Other link distances** (made after the expectations; Table 7). Every link, group and target is defined again with the other distance; the like points stay the same. "
+        + " ".join(f"At {r} A all new waters close {DS[r]['sets'][ALL2]['list']['breaks closed']:,} of {DS[r]['targets']['breaks']:,} breaks against "
+                   f"{q_mr(cnt(DS[r]['sets'][ALL2], 'breaks closed')[1])} ({q_among(*cnt(DS[r]['sets'][ALL2], 'breaks closed'))}); precision {told(DS[r]['sets'][ALL2], 'precision')}." for r in others)
+        + f" Of {N_MORE2:,} further draws of like points, "
+        + "; ".join(("at {} A {:,} close more breaks than the list, {:,} as many and {:,} fewer" if i == 0 else "at {} A {:,}, {:,} and {:,}").format(r, *more(r)[0]) for i, r in enumerate(dists)) + ".")
+    ctl = lambda k: q_mr([d["breaks closed"] for d in CT[k]["like"]])  # noqa: E731
+    add("short answer: what the like points are",
+        f"- **What the like points are** (made after the expectations; Table 8). {pct('on a new water')} of them lie within {ON2:g} A of a new water of the list, "
+        f"{pct('nearer than the spacing to a new water')} less than {BESIDE2} A from one, and {pct('on a W9 water')} within {ON2:g} A of a W9 water "
+        f"(of the list's own new waters: {q_share(OV['new waters on a W9 water'], Z['new'])}). So *no better than like points* means no better than another dense filling of the same cavities. "
+        f"It does not mean no better than chance in the protein. Two stricter controls: like points drawn only more than {ON2:g} A from every new water of the list close "
+        f"{ctl(AWAY2[0])} breaks; drawn more than {ON2:g} A from every new water of the list and from every W9 water, {ctl(AWAY2[1])}. The list closes {xb:,}.")
+
+    def so(r):   # all new waters at another link distance, in words that hold whatever the counts are
+        x, v = cnt(DS[r]["sets"][ALL2], "breaks closed")
+        if high(x, v):
+            hi, eq, _ = more(r)[0]
+            return f"at {r} A it closes {x - top_of(v):,} more than the highest of the {len(v)} draws, and {hi + eq:,} of {N_MORE2:,} further draws close as many breaks as the list or more"
+        return f"at {r} A it is {q_among(x, v, True)}"
     add("short answer: so",
-        f"- **So:** the list's new waters close {MORE_W[w_side(*lb)]}, and {SHARE_W[w_side(*lp)]}. "
-        f"Like points close {w_mr(lb[1])} of the {breaks:,} breaks, so a break closed by the list does not show that the water is there. "
+        f"- **So:** with links within {link} A, the distance of the expectations, the list's new waters close {MORE_W[q_side(xb, vb)]}. At the other distances (made after the expectations): "
+        + "; ".join(so(r) for r in others) + f". On precision the list is {q_among(xp, vp, True)} at {link} A ("
+        + "; ".join(f"{q_among(*of(DS[r]['sets'][ALL2], 'precision'))} at {r} A" for r in others) + f"). {PREC_W[q_side(xp, vp)]} (Table 8). "
+        f"Like points close {q_mr(vb)} of the {breaks:,} breaks, so a break closed by the list does not show that the water is there. "
         "A closed break is a statement about distances in two models; the page does not show that protons move along any of these links.")
     add("", "")
     add("heading", "## Words")
@@ -1813,33 +2167,47 @@ def words_of(J, pairs, clusters, titles):
         f"N or O atoms lie within {R_LINK2} A (the wire page's network). A *group* is a connected part ({G['groups']:,} groups; {G['groups that hold a titratable residue']:,} hold a titratable residue). "
         f"A *core group* holds a titratable residue of the membrane-arm core, the seven ND subunits ({core:,} groups; {G['titratable residues of the core']:,} such residues).")
     add("words: W9",
-        f"- **W9:** the waters of {ref}'s model carried into {t} (the local fit of `xstruct.py`, as on the map page) and kept when the fit holds, no non-water atom of {t} lies within {CLASH2:.1f} A "
-        f"and every deposited water of {t} is more than {BESIDE2} A away: {Z['W9']:,} of {ref}'s {Z['waters of the reference']:,} waters. *Cavity waters*: the {Z['in a cavity']:,} of them within "
-        f"{G_INT2} A of a cavity grid point of {t} (the map page's {ref}-only waters); the list *finds* {Z['found by the list']:,} of them (a water of the list within {ON2:g} A).")
+        f"- **W9:** the waters of {ref}'s model carried into {t} (the local fit of `xstruct.py`, as on the map page). A water is kept when the fit holds, no non-water atom of {t} lies closer than "
+        f"{CLASH2:.1f} A (a water at exactly {CLASH2:.1f} A is kept) and every deposited water of {t} is more than {BESIDE2} A away: {Z['W9']:,} of {ref}'s {Z['waters of the reference']:,} waters. "
+        f"*Cavity waters*: the {Z['in a cavity']:,} of them within {G_INT2} A of a cavity grid point of {t} (the map page's {ref}-only waters). The list *finds* a cavity water when any water of the list, "
+        f"new or not, lies within {ON2:g} A of it: it finds {Z['found by the list']:,}.")
     add("words: adding points",
         f"- **Adding points:** the points of a set are added to the network together. Each links to the residues and waters within {R_LINK2} A and to the other points of the set within {R_LINK2} A.")
     add("words: target pair, cluster, break",
         f"- **Target pair, cluster, break:** a *target pair* is two core groups that lie in one group once W9 is added ({tp:,} pairs among {in_cl:,} groups). Merged along the target pairs "
         f"these groups fall into {ncl:,} *clusters*; a cluster of k groups is k-1 *breaks* ({breaks:,}). A set of points *closes* a target pair if the two groups lie in one group once the set "
-        f"is added. *Breaks closed* by a set: {core:,} minus the groups left when the core groups are merged along the target pairs it closes. *In reach*: the {reach:,} breaks that the "
-        "cavity waters close alone.")
+        f"is added. *Breaks closed* by a set: {core:,} minus the groups left when the core groups are merged along the target pairs it closes. *Closed by the cavity waters alone*: the "
+        f"{reach:,} breaks that are closed when only the cavity waters are added. This describes {ref}'s waters. It is not a limit of what the list can close.")
     add("words: all merges, precision",
         f"- **All merges, precision:** *all merges* of a set: {core:,} minus the core groups left once the set is added, whether {ref} joins them or not. *Precision*: breaks closed / all merges.")
     add("words: the list, new water, confirmed",
         f"- **The list, new water, confirmed:** as on the map page (`results_cionly/where`). The list is the published water list of {t}; tiers A to D are bands of its score. A *new water* is a water of the list "
-        f"more than {BESIDE2} A from every deposited water ({Z['new']:,}). *Confirmed*: a new water with a {ref} water within {ON2:g} A after it is carried into {ref} ({Z['confirmed']:,}).")
+        f"more than {BESIDE2} A from every deposited water ({Z['new']:,}). *Confirmed*: a new water that can be carried into {ref} (the C-alpha atoms around it fit), has room there "
+        f"({CLASH2:.1f} A or more from every non-water atom of {ref}) and has a {ref} water within {ON2:g} A of the carried position ({Z['confirmed']:,}).")
     add("words: like points",
         f"- **Like points** of a set: random new cavity points (on the 0.5 A grid, {BESIDE2} A from every atom of the model, more than {BESIDE2} A from every deposited water; {st['eligible_points']:,} "
         f"such points), one for each point of the set, {BESIDE2} A apart, each in the region and with the surroundings of the point whose place it takes (the wire page's rule: the number of N and O atoms "
-        f"within 3.5 A, a carbon within 3 A or not, an N or O atom within 3 A or not, the number of deposited waters within 3.5 A). {n} draws for each set. They are free cavity points, not points without a water.")
+        f"within 3.5 A, a carbon within 3 A or not, an N or O atom within 3 A or not, the number of deposited waters within 3.5 A). {n} draws for each set. They are free cavity points, not points without a water: "
+        f"{pct('on a new water')} of the like points of all new waters lie within {ON2:g} A of a new water of the list (Table 8). "
+        "*No better than like points* therefore means no better than another dense filling of the same cavities, not no better than chance in the protein.")
     add("words: above, below, inside",
         "- **Above every draw, below every draw, inside the draws' range:** a value is *above every draw* if it is greater than the highest draw, *below every draw* if it is less than the lowest, "
-        "otherwise *inside the draws' range*; a tie with the highest or the lowest draw is inside.")
+        "otherwise *inside the draws' range*; a tie with the highest or the lowest draw is inside. These three phrases are the words of the expectations. The page uses them only for the comparisons "
+        "that an expectation names.")
+    add("words: above k of the draws",
+        f"- **Above k of {n}:** for every other comparison the page counts draws. *Above k of {n}* says that k of the set's {n} like draws have a lower value than the list. *Equal to m* says that m more "
+        "have the same value. The remaining draws are higher. No verdict goes with such a count.")
+    add("words: made after the expectations",
+        "- **Made after the expectations:** a table, row or sentence marked so is named in no expectation. It was not forecast, so it is a description and not a test. "
+        "What this round added (see *Changed after the first run*) was also made after the first results were seen.")
     add("words: needed water", "- **Needed water:** a W9 water without which at least one target pair comes apart, the other W9 waters staying in place.")
+    add("words: rounding",
+        "- **Rounding:** a mean, a share or a rate is worked out exactly from whole numbers and then rounded; a value exactly half-way goes up "
+        f"({q_round(HALF2, 2, False)} is printed as {q_round(HALF2)}).")
     add("", "")
     add("heading", "## Table 1. The networks and the target (no water of the list)")
     add("", "")
-    big = lambda x: w_share(x[LARGE2], x["titratable residues of the core"])  # noqa: E731
+    big = lambda x: q_share(x[LARGE2], x["titratable residues of the core"])  # noqa: E731
     own9 = N[f"{ref}, its own model"]
     add("Table 1: labels", f"| network | waters in it | core groups | core residues in groups of {BIG2} or more titratable residues |")
     add("Table 1: rule", "|---|---|---|---|")
@@ -1849,151 +2217,325 @@ def words_of(J, pairs, clusters, titles):
     add("", "")
     one = [r for r in clusters if len(r["subunits"].split()) == 1]
     top = max(clusters, key=lambda r: (num(r, "groups"), -num(r, "cluster")))
-    add("Table 1: the target in words",
+    WR = AF["w9 rules"]
+    same = all(v["same pairs"] for v in WR)
+    kept_when = lambda v: (f"when it is more than {v['apart']:g} A from every deposited water ({v['waters']:,} waters)" if v["apart"] is not None  # noqa: E731
+                           else f"whatever its distance to a deposited water ({v['waters']:,} waters)")
+    add("Table 1: the target in words, the other rules for W9",
         f"W9 leaves {core - breaks:,} of the {core:,} core groups: {breaks:,} breaks closed, {tp:,} target pairs among {in_cl:,} groups in {ncl:,} clusters "
         f"(Table 6). The cavity waters alone close {reach:,} of the {breaks:,} breaks ({cavp:,} of the {tp:,} pairs). {len(one):,} of the "
         f"{ncl:,} clusters hold core residues of one subunit only ({sum(num(r, 'breaks') for r in one):,} breaks); the largest cluster (number {top['cluster']}) joins "
-        f"{num(top, 'groups'):,} groups. By subunit:")
+        f"{num(top, 'groups'):,} groups. Made after the expectations: the rule that a W9 water lies more than {BESIDE2} A from every deposited water "
+        + ("does not decide the target. " if same else "was changed in two ways. ") + "If a carried water is kept " + ", or ".join(kept_when(v) for v in WR) + ", W9 joins "
+        + (f"the same {tp:,} target pairs and closes the same {breaks:,} breaks" if same else " and ".join(f"{v['pairs']:,} target pairs and closes {v['breaks']:,} breaks" for v in WR))
+        + ". By subunit:")
     add("", "")
-    add("by subunit: labels", "| subunit | core groups | of them in a cluster | clusters | their breaks | in reach | closed by all new waters | closed by like points | |")
+    add("by subunit: labels",
+        f"| subunit | core groups | of them in a cluster | clusters | their breaks | closed by the cavity waters alone | closed by all new waters | closed by like points | all new waters among the {n} draws |")
     add("by subunit: rule", "|---|---|---|---|---|---|---|---|---|")
     for s in ND2:
         v, mine = T["by_subunit"][s], [r for r in clusters if s in r["subunits"].split()]
         tot = lambda c: sum(num(r, c) for r in mine)  # noqa: E731
         add(f"by subunit: {s}", f"| {s} | {v['core groups']:,} | {v['in a cluster']:,} | {len(mine):,} | {tot('breaks'):,} | {tot('in_reach'):,} | {tot('closed_by_list'):,} | "
-            f"{w_mr(v['like'])} | {w_side(tot('closed_by_list'), v['like'])} |")
+            f"{q_mr(v['like'])} | {q_among(tot('closed_by_list'), v['like'])} |")
     add("", "")
     add("by subunit: note", "A core group counts for every subunit it holds a core residue of, and a cluster for every subunit of its groups, so the rows add to more than the totals. "
-        f"Like points: those of all new waters, mean of {n} draws with the lowest and highest.")
+        f"Like points: those of all new waters, mean of {n} draws with the lowest and highest. The split by subunit is named in no expectation: the last column is a description, made after the "
+        "expectations were written.")
     add("", "")
     add("heading", "## Table 2. Three sets of the list's new waters, each against its own like points")
     add("", "")
-    add("Table 2: labels", "| | all new waters | their like points | | tiers A and B | their like points | | confirmed new waters | their like points | |")
+    add("Table 2: labels",
+        f"| | all new waters | their like points | the set among its {n} draws | tiers A and B | their like points | the set among its {n} draws | confirmed new waters | their like points | the set among its {n} draws |")
     add("Table 2: rule", "|---|---|---|---|---|---|---|---|---|---|")
     name2 = {"points": "points", "all merges": "all merges (core groups fewer)", "breaks closed": f"breaks closed (of {breaks:,})",
-             "breaks closed in reach": f"breaks closed among the {reach:,} in reach", "pairs joined": "pairs of core groups joined",
+             "breaks closed in reach": f"breaks closed among the {reach:,} that the cavity waters close alone", "pairs joined": "pairs of core groups joined",
              "target pairs closed": f"target pairs closed (of {tp:,})", "precision": "precision: breaks closed of all merges"}
-    short2 = {"all merges": "all merges", "breaks closed": "breaks closed", "breaks closed in reach": f"breaks closed among the {reach:,} in reach", "pairs joined": "pairs of core groups joined",
-              "target pairs closed": "target pairs closed", "precision": "precision"}
+    short2 = {"all merges": "all merges", "breaks closed": "breaks closed", "breaks closed in reach": f"breaks closed among the {reach:,} that the cavity waters close alone",
+              "pairs joined": "pairs of core groups joined", "target pairs closed": "target pairs closed", "precision": "precision"}
     rows2 = ("points", "all merges", "breaks closed", "breaks closed in reach", "pairs joined", "target pairs closed", "precision")
+
+    def third(k, row):   # the third cell of a set: a count of draws; where an expectation names the cell, its word as well
+        if row == "points":
+            return ""
+        return q_among(*of(S_[k], row)) + (f"; {E_CELL2[(k, row)]}: {cells(S_[k], row)[2]}" if (k, row) in E_CELL2 else "")
     for row in rows2:
-        add(f"Table 2: {row}", f"| {name2[row]} | " + " | ".join(" | ".join(cells(S_[k], row)) for k in SETS2) + " |")
-    off = [f"{k}, {short2[row]}: {cells(S_[k], row)[2]}" for k in SETS2 for row in rows2[1:] if cells(S_[k], row)[2] != SIDE_W[2]]
+        add(f"Table 2: {row}", f"| {name2[row]} | " + " | ".join(" | ".join((*cells(S_[k], row)[:2], third(k, row))) for k in SETS2) + " |")
+    n_cmp = len(SETS2) * (len(rows2) - 1)
+    off = [f"{k}, {short2[row]} ({q_among(*of(S_[k], row))})" for k in SETS2 for row in rows2[1:] if cells(S_[k], row)[2] != SIDE_W[2]]
     add("", "")
     add("Table 2: note",
         f"Like points: mean of {n} draws with the lowest and highest draw; each set has its own draws, one point for each water of the set. Places a draw could not fill: "
         + ", ".join(f"{w_rng(S_[k]['places_left_empty'])} of {S_[k]['list']['points']:,}" for k in SETS2) + ". Pairs joined: every two core groups that end in one group, target pair or not. "
-        + (f"Outside the draws' range: {'; '.join(off)}. " if off else "No value of the table lies outside the draws' range. ")
-        + f"The table holds {len(SETS2) * (len(rows2) - 1)} comparisons beside the first row, and they are not independent; a value that is itself a like draw falls outside the range of {n} draws "
-        f"2 times in {n + 1}.")
+        f"The third column of each set counts draws (see Words). {len(E_CELL2)} cells are the comparisons of the expectations ({', '.join(dict.fromkeys(E_CELL2.values()))}) and carry their word as well; "
+        "their verdicts stand in the table *Written down before the run*. Every other cell is a description made after the expectations were written.")
+    add("", "")
+    add("Table 2: how many comparisons, and those above or below every draw",
+        f"Beside the first row the table makes {n_cmp} comparisons of a value of the list with {n} draws. If the list were one more like draw, its value would lie above all {n} draws or below all of them "
+        f"2 times in {n + 1} by chance. That gives about {q_round((2 * n_cmp, n + 1))} of the {n_cmp} comparisons. {len(off)} of the list's values lie there"
+        + (f": {'; '.join(off)}. " if off else ". ")
+        + f"The {n_cmp} comparisons are not independent, and they can share a cause: like points link to each other more than the list's waters do ({q_mr(vl)} links between two points against "
+        f"{xl:,}; Table 8), and more such links can mean more merges, more pairs joined and a lower precision.")
     add("", "")
     add("heading", "## Table 3. Confirmed points only")
     add("", "")
     add("Table 3: labels", f"| | the {C_['list']['points']:,} confirmed new waters | the confirmed points of each like draw of all new waters | |")
     add("Table 3: rule", "|---|---|---|---|")
-    for kind, label in (("points", "confirmed points"), ("breaks closed", name2["breaks closed"]), ("per 100", "breaks closed per 100 confirmed points")):
-        add(f"Table 3: {label}", f"| {label} | " + " | ".join(cells(C_, kind)) + " |")
+    for kind, label in (("points", "confirmed points"), ("breaks closed", name2["breaks closed"]), ("per 100 points", "breaks closed per 100 confirmed points")):
+        add(f"Table 3: {label}", f"| {label} | " + " | ".join((*cells(C_, kind)[:2], "" if kind == "points" else cells(C_, kind)[2])) + " |")
     add("", "")
     add("Table 3: note",
-        f"A like draw's confirmed points are those of its points with a {ref} water within {ON2:g} A after the carry into {ref}: the test the confirmed new waters passed. "
-        f"They are fewer than the confirmed new waters, so the count and the rate are both given. Mean of {n} draws with the lowest and highest.")
+        f"A like draw's confirmed points are those of its points that pass the test the confirmed new waters passed: carried into {ref}, with room there and a {ref} water within {ON2:g} A. "
+        f"The two sides differ in size: {C_['list']['points']:,} confirmed new waters against {q_mr(pts_c)} confirmed points a draw. So the count and the rate are both given. "
+        f"Mean of {n} draws with the lowest and highest. The two rows of breaks are E3's comparisons. Made after the expectations: "
+        f"{pct_conf} of a like draw's confirmed points lie within {ON2:g} A of a confirmed new water "
+        "of the list. The two sides stand in many of the same places, so this is not a comparison of the list with points far from it.")
     add("", "")
     add("heading", f"## Table 4. Which of {ref}'s cavity waters the list has")
     add("", "")
+    kf = ch["waters of the list that find them"]
     add("Table 4: labels", "| waters added to the network | waters | breaks closed |")
     add("Table 4: rule", "|---|---|---|")
     add("Table 4: the found cavity waters", f"| cavity waters found by the list, at {ref}'s positions | {ch['found']:,} | {ch['breaks closed by the found waters']:,} |")
     add("Table 4: the random sets",
-        f"| random sets of {ch['found']:,} of the {ch['cavity waters']:,} cavity waters, at {ref}'s positions ({len(picks):,} sets) | {ch['found']:,} | mean {p_mean:.1f}; {LOW2:g}th-{HIGH2:g}th percentile "
+        f"| random sets of {ch['found']:,} of the {ch['cavity waters']:,} cavity waters, at {ref}'s positions ({len(picks):,} sets) | {ch['found']:,} | mean {p_mean}; {LOW2:g}th-{HIGH2:g}th percentile "
         f"{p_lo:g}-{p_hi:g}; lowest-highest {min(picks):,}-{max(picks):,} |")
-    add("Table 4: the list's waters that find them",
-        f"| the list's waters that find them, at the list's own positions | {ch['waters of the list that find them']:,} | {ch['breaks closed by those waters of the list']:,} |")
+    add("Table 4: the list's waters that find them", f"| the list's waters that find them, at the list's own positions | {kf:,} | {ch['breaks closed by those waters of the list']:,} |")
     add("", "")
     add("Table 4, classes: labels", f"| a W9 water is | of all {Z['W9']:,} | of the {Z['in a cavity']:,} cavity waters | of these found by the list |")
     add("Table 4, classes: rule", "|---|---|---|---|")
     for c, k in enumerate(KLASS2):
-        add(f"Table 4, classes: {k}", f"| {k} | {cls['W9'][c]:,} | {cls['cavity waters'][c]:,} | {w_share(cls['found'][c], cls['cavity waters'][c])} |")
+        add(f"Table 4, classes: {k}", f"| {k} | {cls['W9'][c]:,} | {cls['cavity waters'][c]:,} | {q_share(cls['found'][c], cls['cavity waters'][c])} |")
     add("", "")
     add("Table 4: note",
-        f"Needed against the rest: the list finds {w_share(fa, na)} of the needed cavity waters and {w_share(fb, nb)} of the others. The third row of the first table is a description: "
-        f"the random sets are sets of {ref}'s positions, the list's waters lie up to {ON2:g} A from them.")
+        f"Needed against the rest: the list finds {q_share(fa, na)} of the needed cavity waters and {q_share(fb, nb)} of the others. The third row of the first table is a description: "
+        f"the random sets are sets of {ref}'s positions, the list's waters lie up to {ON2:g} A from them. That row has no random counterpart. {AF['found']['waters of the list that find them, not new']:,} "
+        f"of its {kf:,} waters of the list are not new waters: they lie within {BESIDE2} A of a deposited water of {t}.")
     add("", "")
-    add("heading", "## Table 5. Core residues in large groups (made after the expectations were written; a description, no verdict)")
+    add("heading", f"## Table 5. Core residues in large groups ({LATER2})")
     add("", "")
     nc = G["titratable residues of the core"]
-    add("Table 5: labels", f"| network | core residues in groups of {BIG2} or more titratable residues | with the set's like points in its place | |")
+    add("Table 5: labels", f"| network | core residues in groups of {BIG2} or more titratable residues | with the set's like points in its place | the set among its {n} draws |")
     add("Table 5: rule", "|---|---|---|---|")
     add("Table 5: the deposited model", f"| {t} | {big(N[t])} | | |")
     add("Table 5: with W9", f"| {t} with W9 | {big(N[f'{t} with W9'])} | | |")
     for k in SETS2:
-        x, v = of(S_[k], cnt(LARGE2))
-        add(f"Table 5: {k}", f"| {t} with {'' if k == ALL2 else 'the '}{k} | {w_share(x, nc)} | {w_mr(v)} of {nc:,} | {w_side(x, v)} |")
+        x, v = cnt(S_[k], LARGE2)
+        add(f"Table 5: {k}", f"| {t} with {'' if k == ALL2 else 'the '}{k} | {q_share(x, nc)} | {q_mr(v)} of {nc:,} | {q_among(x, v)} |")
+    add("", "")
+    add("Table 5: other sizes in words",
+        f"Other sizes of a large group, added after the review. Each cell: core residues in groups of that many titratable residues or more, of the {nc:,} core residues. "
+        f"For a set: its count, then its like points (mean of {n} draws with the lowest and highest), then how many of the draws the set is above.")
+    add("", "")
+    add("Table 5, other sizes: labels",
+        f"| a large group holds | {t} | {t} with W9 | with all new waters | with their like points | among its {n} draws | with the new waters of tiers A and B | with their like points | among its {n} draws | "
+        f"with the confirmed new waters | with their like points | among its {n} draws |")
+    add("Table 5, other sizes: rule", "|---|---|---|---|---|---|---|---|---|---|---|---|")
+    at = lambda k, i: (LG["sets"][k]["list"][i], [d[i] for d in LG["sets"][k]["like"]])  # noqa: E731
+    for i, size in enumerate(SIZES2):
+        add(f"Table 5, other sizes: {size} or more",
+            f"| {size} or more | {LG['model'][i]:,} | {LG['with W9'][i]:,} | " + " | ".join(f"{at(k, i)[0]:,} | {q_mr(at(k, i)[1])} | {q_among(*at(k, i))}" for k in SETS2) + " |")
+    lg = [(f"{k}, {size} or more", *at(k, i)) for k in SETS2 for i, size in enumerate(SIZES2)]
+    lg_low, lg_top = [nm for nm, x, v in lg if q_side(x, v) == SIDE_W[1]], [nm for nm, x, v in lg if q_side(x, v) == SIDE_W[0]]
+    add("", "")
+    add("Table 5, other sizes: the counts below and above every draw",
+        f"Of the {len(lg):,} counts of a set in this table, {len(lg_low):,} lie below all {n} draws of the set's like points" + (f" ({'; '.join(lg_low)})" if lg_low else "")
+        + f" and {len(lg_top):,} lie above all {n}" + (f" ({'; '.join(lg_top)})" if lg_top else "")
+        + ". One reason can be that like points link to each other more than the list's waters do (Table 8).")
     add("", "")
     add("Table 5: the bins in words",
         f"By position along the arm (bins of {BIN2:g} A; the axis is the first principal axis of the C-alpha atoms of the seven ND subunits, from ND1 to ND5, zero at the lowest of these atoms; "
-        "a residue stands at the mean of its titratable N and O atoms). Each cell: core residues in large groups of the bin's core residues.")
+        f"a residue stands at the mean of its titratable N and O atoms). Each cell: core residues in groups of {BIG2} or more titratable residues, of the bin's core residues.")
     add("", "")
     add("bins: labels", "| along the arm (A) | " + " | ".join(f"{x:g} to {x + BIN2:g}" for x in AL["from"]) + " |")
     add("bins: rule", "|---|" + "---|" * len(AL["from"]))
     for label, v in ((t, AL[t]), (f"{t} with W9", AL[f"{t} with W9"]), (f"{t} with all new waters", AL[ALL2])):
         add(f"bins: {label}", f"| {label} | " + " | ".join(f"{x:,} of {b:,}" for x, b in zip(v, AL["core residues"])) + " |")
     per_bin = [[d[b] for d in AL["like"]] for b in range(len(AL["from"]))]
-    add("bins: the like points", f"| {t} with their like points ({n} draws) | " + " | ".join(f"{w_mr(v)} of {b:,}" for v, b in zip(per_bin, AL["core residues"])) + " |")
-    wb = [w_side(x, v) for x, v in zip(AL[ALL2], per_bin)]
+    add("bins: the like points", f"| {t} with their like points ({n} draws) | " + " | ".join(f"{q_mr(v)} of {b:,}" for v, b in zip(per_bin, AL["core residues"])) + " |")
+    wb = [q_side(x, v) for x, v in zip(AL[ALL2], per_bin)]
     add("", "")
-    add("bins: note", f"All new waters against their like points, bin by bin: {', '.join(f'{k} in {wb.count(k):,}' for k in SIDE_W)} of the {len(per_bin):,} bins.")
+    add("bins: note", f"Bin by bin, the count of all new waters is above all {n} of its draws in {wb.count(SIDE_W[0]):,} of the {len(per_bin):,} bins and below all {n} in {wb.count(SIDE_W[1]):,}.")
     add("", "")
     add("heading", f"## Table 6. The {ncl:,} clusters")
     add("", "")
-    add("Table 6: labels", "| cluster | subunits | along the arm (A) | groups | breaks | in reach | W9 waters in its group | closed by all new waters | by their like points | closed by the confirmed new waters | "
+    add("Table 6: labels",
+        "| cluster | subunits | along the arm (A) | groups | breaks | closed by the cavity waters alone | W9 waters in its group | closed by all new waters | by their like points | closed by the confirmed new waters | "
         "by the like draws' confirmed points |")
     add("Table 6: rule", "|---|---|---|---|---|---|---|---|---|---|---|")
+    one_dec = lambda text: q_round(q_dec(text), 1, False)  # noqa: E731  a mean of the table, stored with two decimals, printed with one
     for r in clusters:
         add(f"Table 6: cluster {r['cluster']}",
-            f"| {r['cluster']} | {r['subunits']} | {float(r['axis_min']):.0f} to {float(r['axis_max']):.0f} | {r['groups']} | {r['breaks']} | {r['in_reach']} | {num(r, 'waters_9SMI'):,} | {r['closed_by_list']} | "
-            f"{float(r['like_mean']):.1f} ({r['like_lowest']}-{r['like_highest']}) | {r['closed_by_confirmed']} | "
-            f"{float(r['like_confirmed_mean']):.1f} ({r['like_confirmed_lowest']}-{r['like_confirmed_highest']}) |")
+            f"| {r['cluster']} | {r['subunits']} | {r['axis_min']} to {r['axis_max']} | {r['groups']} | {r['breaks']} | {r['in_reach']} | {num(r, 'waters_9SMI'):,} | "
+            f"{r['closed_by_list']} | {one_dec(r['like_mean'])} ({r['like_lowest']}-{r['like_highest']}) | {r['closed_by_confirmed']} | "
+            f"{one_dec(r['like_confirmed_mean'])} ({r['like_confirmed_lowest']}-{r['like_confirmed_highest']}) |")
     tot = lambda c: sum(num(r, c) for r in clusters)  # noqa: E731
-    add("Table 6: all", f"| all | | | {in_cl:,} | {breaks:,} | {reach:,} | | {tot('closed_by_list'):,} | {w_mr(lb[1])} | {tot('closed_by_confirmed'):,} | {w_mr(cb[1])} |")
+    add("Table 6: all", f"| all | | | {in_cl:,} | {breaks:,} | {reach:,} | | {tot('closed_by_list'):,} | {q_mr(vb)} | {tot('closed_by_confirmed'):,} | {q_mr(vc)} |")
     add("", "")
-    w_all = [w_side(num(r, "closed_by_list"), [num(r, "like_lowest"), num(r, "like_highest")]) for r in clusters]
-    w_conf = [w_side(num(r, "closed_by_confirmed"), [num(r, "like_confirmed_lowest"), num(r, "like_confirmed_highest")]) for r in clusters]
+    edge = lambda mine, lo, hi: (sum(1 for r in clusters if num(r, mine) > num(r, hi)), sum(1 for r in clusters if num(r, mine) < num(r, lo)))  # noqa: E731  clusters above all draws, below all
+    e_all, e_conf = edge("closed_by_list", "like_lowest", "like_highest"), edge("closed_by_confirmed", "like_confirmed_lowest", "like_confirmed_highest")
     both = [r for r in pairs if num(r, "in_9SMI") and num(r, "closed_by_list")]
     on_way = {tk for r in pairs for tk in r["list_waters_on_a_way"].split()}
+    n_way, CL, OW = len({tk.split(":")[0] for tk in on_way}), AF["clusters"], on_ways2(pairs)
     add("Table 6: note and the files",
-        f"Clusters are numbered along the arm. Breaks closed of one cluster: its groups minus the groups left when they are merged along the target pairs the set closes. All new waters close every break of "
-        f"{sum(1 for r in clusters if num(r, 'closed_by_list') == num(r, 'breaks')):,} clusters and no break of {sum(1 for r in clusters if num(r, 'closed_by_list') == 0):,}. "
-        f"Like points: mean of {n} draws with the lowest and highest. Cluster by cluster the count of all new waters is "
-        f"{', '.join(f'{k} in {w_all.count(k):,}' for k in SIDE_W)} of the {ncl:,} clusters; the count of the confirmed new waters {', '.join(f'{k} in {w_conf.count(k):,}' for k in SIDE_W)}; "
-        f"over all clusters: {w_side(*lb)} for all new waters, {w_side(*cb)} for the confirmed new waters. "
-        "`clusters.csv` holds these rows with the core residues of each cluster (as `ND4:GLU123`). "
+        f"Clusters are numbered along the arm. Breaks closed of one cluster: its groups minus the groups left when they are merged along the target pairs the set closes. Like points: mean of {n} draws with the "
+        f"lowest and highest. All new waters close every break of {sum(1 for r in clusters if num(r, 'closed_by_list') == num(r, 'breaks')):,} clusters and no break of "
+        f"{sum(1 for r in clusters if num(r, 'closed_by_list') == 0):,}; a like draw closes every break of {q_mr(CL['every break closed']['like'])} clusters and no break of "
+        f"{q_mr(CL['no break closed']['like'])}. Cluster by cluster, as a description made after the expectations: the count of all new waters is above all {n} draws in "
+        f"{e_all[0]:,} of the {ncl:,} clusters and below all {n} in {e_all[1]:,}; the count of the confirmed new waters is above all {n} draws in {e_conf[0]:,} and below all {n} in {e_conf[1]:,}. "
+        "`clusters.csv` holds these rows with the core residues of each cluster (as `ND4:GLU123`); its column `in_reach` is the column *closed by the cavity waters alone*. "
         f"`pairs.csv` has one row for each of the {len(pairs):,} pairs of core groups that W9 joins ({tp:,}) or that all new waters join ({sum(num(r, 'closed_by_list') for r in pairs):,}; "
         f"{len(both):,} are both): the fewest {ref} waters on a way between the two groups, how many of the {n} like draws close the pair, and the list's waters on one way with "
         f"the fewest of them, each as rank:tier:confirmed. `bridges_{t}.pdb` and `bridges_{t}.pml` show the {tot('waters_9SMI'):,} W9 waters in the groups of the clusters "
-        f"({cls['W9'][0]:,} of them needed) and the {len({tk.split(':')[0] for tk in on_way}):,} waters of the list on these ways ({len({tk.split(':')[0] for tk in on_way if tk.endswith(':1')}):,} confirmed) in PyMOL.")
+        f"({cls['W9'][0]:,} of them needed) and the {n_way:,} new waters of the list on these ways ({len({tk.split(':')[0] for tk in on_way if tk.endswith(':1')}):,} confirmed) in PyMOL. "
+        f"Of the {n_way:,}, {OW['target pairs']['waters']:,} lie on the way of a target pair ({q_share(OW['target pairs']['confirmed'], OW['target pairs']['waters'])} confirmed) and "
+        f"{OW['other pairs only']['waters']:,} only on ways of pairs that {ref} does not join ({q_share(OW['other pairs only']['confirmed'], OW['other pairs only']['waters'])} confirmed). "
+        f"Of all new waters {q_share(Z['confirmed'], Z['new'])} are confirmed.")
+    add("", "")
+    # Table 7: the other link distances
+    add("heading", f"## Table 7. Other link distances ({LATER2})")
+    add("", "")
+    row7 = lambda name, fn: add(f"Table 7: {name}", f"| {name} | " + " | ".join(fn(DS[r], r) for r in dists) + " |")  # noqa: E731
+    add("Table 7: labels", "| links within | " + " | ".join(f"{r} A" + (" (the distance of the expectations)" if r == link else "") for r in dists) + " |")
+    add("Table 7: rule", "|---|" + "---|" * len(dists))
+    row7("core groups", lambda d, r: f"{d['core groups']:,}")
+    row7("core groups that W9 joins, and the clusters they make", lambda d, r: f"{d['targets']['groups']:,} in {d['targets']['clusters']:,}")
+    row7("target pairs", lambda d, r: f"{d['targets']['pairs']:,}")
+    row7(f"breaks that {ref} closes", lambda d, r: f"{d['targets']['breaks']:,}")
+    row7("of them closed by the cavity waters alone", lambda d, r: f"{d['targets']['cavity waters alone']['breaks']:,}")
+    for k, name in ((ALL2, "all new waters"), (AB2, "tiers A and B")):
+        for what in ("breaks closed", "all merges", "precision"):
+            row7(f"{name}: {what}", lambda d, r, k=k, what=what: told(d["sets"][k], what))
+        if k == ALL2:
+            row7(f"of {N_MORE2:,} further draws: close more breaks than all new waters, as many, fewer", lambda d, r: "{:,}, {:,}, {:,}".format(*more(r)[0]))
+            row7(f"of {N_MORE2:,} further draws: precision above that of all new waters, equal to it, below it", lambda d, r: "{:,}, {:,}, {:,}".format(*more(r)[1]))
+    row7("confirmed new waters against the confirmed points of each like draw: breaks closed", lambda d, r: told(d["confirmed_only"], "breaks closed"))
+    row7("the same: breaks closed per 100 confirmed points", lambda d, r: told(d["confirmed_only"], "per 100 points"))
+    row7("the same: all merges", lambda d, r: told(d["confirmed_only"], "all merges"))
+    row7("the same: precision", lambda d, r: told(d["confirmed_only"], "precision"))
+
+    def e4(d, r):
+        v = d["choice"]["random sets"]["breaks closed"]
+        return (f"{d['choice']['breaks closed by the found waters']:,} against mean {q_round((sum(v), len(v)))} ({LOW2:g}th-{HIGH2:g}th percentile "
+                f"{w_pctl(v, LOW2):g}-{w_pctl(v, HIGH2):g})")
+    row7(f"the cavity waters the list finds, at {ref}'s positions, against the {N_PICK2:,} random sets: breaks closed", e4)
+    cell7 = [(f"{name}, {what} at {r} A", of(DS[r]["sets"][k] if k else DS[r]["confirmed_only"], what)) for r in dists
+             for k, name, whats in ((ALL2, "all new waters", ("breaks closed", "all merges", "precision")), (AB2, "tiers A and B", ("breaks closed", "all merges", "precision")),
+                                    (None, "confirmed new waters against the like draws' confirmed points", ("breaks closed", "per 100 points", "all merges", "precision"))) for what in whats]
+    top7, low7 = [nm for nm, (x, v) in cell7 if q_side(x, v) == SIDE_W[0]], [nm for nm, (x, v) in cell7 if q_side(x, v) == SIDE_W[1]]
+    lead7 = []
+    for r in dists:
+        x, v = cnt(DS[r]["sets"][ALL2], "breaks closed")
+        if high(x, v):
+            lead7.append(f"At {r} A all new waters close {x - top_of(v):,} more than the highest of the {n} draws; of the {N_MORE2:,} further draws {more(r)[0][0]:,} close more breaks than the list, "
+                         f"{more(r)[0][1]:,} as many and {more(r)[0][2]:,} fewer.")
+    add("", "")
+    add("Table 7: note",
+        f"The expectations name {link} A only; the other columns were made after them. In each column everything is defined again with that distance: the links of {t}'s network, its core groups, the target pairs "
+        f"and breaks that W9 makes, and the links of every added point. The like points are the same {n} draws in every column (their rule does not use the link distance), and so are the "
+        f"{N_PICK2:,} random sets of cavity waters. A cell gives the list's value against the like points' mean (lowest-highest), then how many of the {n} draws the list is above. "
+        f"In the rows of the confirmed new waters the two sides differ in size, as in Table 3: {C_['list']['points']:,} points against "
+        f"{q_mr(pts_c)} a draw. "
+        f"The {N_MORE2:,} further draws are like points of all new waters, drawn by the same rule from another stream of random numbers (places a draw could not fill: "
+        f"{w_rng(AF['further']['places_left_empty'])} of {Z['new']:,}).")
+    add("", "")
+    add("Table 7: the cells above and below every draw",
+        f"The list lies above all {n} of its draws in {len(top7):,} of the {len(cell7):,} cells of the table" + (f": {'; '.join(top7)}" if top7 else "") + f". It lies below all {n} in {len(low7):,}"
+        + (f": {'; '.join(low7)}" if low7 else "") + f". By chance about {q_round((2 * len(cell7), n + 1))} of {len(cell7):,} such cells would lie above or below all draws (see under Table 2), "
+        "and the cells are not independent: the columns share the draws, and the rows share the points." + "".join(" " + x for x in lead7))
+    add("", "")
+    # Table 8: what the like points are
+    add("heading", f"## Table 8. What the like points are ({LATER2})")
+    add("", "")
+    add("Table 8, where they stand: labels", f"| of the like points of all new waters ({n} draws) | share of a draw's points: mean (lowest-highest) |")
+    add("Table 8, where they stand: rule", "|---|---|")
+    add("Table 8: on a new water", f"| within {ON2:g} A of a new water of the list | {pct('on a new water')} |")
+    add("Table 8: nearer than the spacing to a new water", f"| less than {BESIDE2} A from a new water of the list | {pct('nearer than the spacing to a new water')} |")
+    add("Table 8: on a W9 water", f"| within {ON2:g} A of a W9 water | {pct('on a W9 water')} |")
+    add("Table 8: the list's new waters on a W9 water", f"| for comparison: of the list's own new waters, within {ON2:g} A of a W9 water | {q_share(OV['new waters on a W9 water'], Z['new'])} |")
+    add("", "")
+    add("Table 8: what like points are, in words",
+        f"Like points are free cavity points with the surroundings of the list's new waters. They are not points far from water. Points of one set keep {BESIDE2} A apart, so a like point less than "
+        f"{BESIDE2} A from a new water of the list could not stand beside that water: it stands in that water's place or crowds it. Like points are therefore another filling of the same cavities, "
+        "about as dense as the list. On this page *no better than like points* means no better than another dense filling of the same cavities. It does not mean no better than chance in the protein.")
+    add("", "")
+    add("Table 8, controls: labels",
+        f"| points added to the network | eligible points to draw from | places a draw could not fill (of {Z['new']:,}) | all merges | breaks closed (of {breaks:,}) | precision |")
+    add("Table 8, controls: rule", "|---|---|---|---|---|---|")
+    ctl3 = lambda like: " | ".join(f"{cells(s, what)[1]}; the list is {q_among(*of(s, what))}" for s in ({"list": a["list"], "like": like},) for what in ("all merges", "breaks closed", "precision"))  # noqa: E731
+    add("Table 8, controls: all new waters", f"| all new waters of the list | | | {a['list']['all merges']:,} | {a['list']['breaks closed']:,} | {cells(a, 'precision')[0]} |")
+    add("Table 8, controls: like points", f"| like points (Table 2) | {st['eligible_points']:,} | {q_mr(a['places_left_empty'])} | {ctl3(a['like'])} |")
+    for k in AWAY2:
+        add(f"Table 8, controls: {k}", f"| {CONTROL2[k].format(r=ON2)} | {CT[k]['eligible points']:,} | {q_mr(CT[k]['places_left_empty'])} | {ctl3(CT[k]['like'])} |")
+    add("", "")
+    add("Table 8: the stricter controls in words",
+        f"The second row is the control of the expectations. The two rows below it are stricter controls, {n} draws each, drawn by the same rule and for the same quotas: one point for each new water of the list, "
+        f"in its region and with its surroundings. They differ in where a point may stand. The third row takes only eligible points more than {ON2:g} A from every new water of the list, so it leaves out "
+        f"the list's own places. The fourth row also takes no point within {ON2:g} A of a W9 water, so it leaves out the places where {ref} has a water as well. The fourth row is biased against closing "
+        f"these breaks by construction: the breaks are the ones that {ref}'s waters close, and this control may not stand where those waters are. Both stricter controls are still dense fillings of the same "
+        f"cavities. Each cell of the like rows: mean of {n} draws with the lowest and highest, then how many of the draws the list's value is above.")
+    add("", "")
+    add("Table 8, links: labels",
+        f"| | all new waters | their like points | among its {n} draws | tiers A and B | their like points | among its {n} draws | confirmed new waters | their like points | among its {n} draws |")
+    add("Table 8, links: rule", "|---|---|---|---|---|---|---|---|---|---|")
+    for what, name in (("links between points", f"links between two points of the set (within {R_LINK2} A)"), ("points linked to a core group", "points with a link to a core group")):
+        add(f"Table 8, links: {what}", f"| {name} | " + " | ".join(f"{x:,} | {q_mr(v)} | {q_among(x, v)}" for x, v in (spread(k, what) for k in SETS2)) + " |")
+    fewer = [k for k in SETS2 if q_side(*spread(k)) == SIDE_W[1]]
+    add("", "")
+    add("Table 8: the links in words",
+        f"The like points here are those of Table 2, each set with its own {n} draws. The rule for like points matches the surroundings of each point. It does not match how the points of a set lie to each other. "
+        f"The {Z['new']:,} new waters of the list have {xl:,} links between two of them; their like points have {q_mr(vl)}. "
+        + (f"The list has fewer such links than every one of its {n} draws for {len(fewer):,} of the {len(SETS2):,} sets ({'; '.join(fewer)}). " if fewer else f"For no set does the list have fewer such links than every one of its {n} draws. ")
+        + "Points that link to each other more make longer chains, and a chain of points can join groups that single points do not join. This can give like points more merges and more pairs joined "
+        "than the list, and with more merges a lower precision. The page does not measure how much of the differences in Table 2 comes from this. It is one reason why the precision comparison "
+        "(E2, E5) is not like for like.")
+    add("", "")
+    # Table 9: the target pairs by the fewest 9SMI waters, from the rows of pairs.csv
+    BF = by_fewest(pairs)
+    add("heading", f"## Table 9. The target pairs by the number of {ref} waters between the two groups ({LATER2})")
+    add("", "")
+    psum = lambda rows, key: sum(v[key] for v in rows)  # noqa: E731
+    like9 = lambda rows: f"{q_round((100 * psum(rows, 'closed, summed over the like draws'), n * psum(rows, 'pairs')), 1, False)}%"  # noqa: E731
+    shut9 = lambda rows: q_share(psum(rows, "closed by all new waters"), psum(rows, "pairs"))  # noqa: E731
+    add("Table 9: labels", f"| fewest {ref} waters on a way between the two groups | target pairs | closed by all new waters | closed by a like draw: mean share of the {n} draws |")
+    add("Table 9: rule", "|---|---|---|---|")
+    for label, _, _ in WIDTH2:
+        add(f"Table 9: {label}", f"| {label} | {BF[label]['pairs']:,} | {shut9([BF[label]])} | {like9([BF[label]])} |")
+    add("Table 9: all", f"| all | {psum(list(BF.values()), 'pairs'):,} | {shut9(list(BF.values()))} | {like9(list(BF.values()))} |")
+    few, many = [BF[lb] for lb, _, hi in WIDTH2 if hi is not None and hi <= FEW2], [BF[lb] for lb, _, hi in WIDTH2 if hi is None or hi > FEW2]
+    add("", "")
+    add("Table 9: note",
+        f"The first column is the column `fewest_9SMI_waters` of `pairs.csv`: the smallest number of W9 waters on any way from one core group of the pair to the other. The last column: how many of the "
+        f"{n} like draws close a pair, as a share, averaged over the pairs of the row. Of the target pairs that {FEW2} waters or fewer can join, all new waters close "
+        f"{shut9(few)} and a like draw {like9(few)}; of the pairs that need more than {FEW2}, "
+        f"{shut9(many)} and {like9(many)}. The table counts pairs, not breaks: a cluster of many groups has many pairs.")
     add("", "")
     add("heading", "## Written down before the run")
     add("", "")
     add("expectations: labels", "| | about | measure | forecast, as written | value | like points, or the random sets | | verdict |")
     add("expectations: rule", "|---|---|---|---|---|---|---|---|")
     E, parts = judge(J), []
+    by_measure = {"precision": "precision", "breaks closed per 100 confirmed points": "per 100 points"}
+    src = {"E1": a, "E2": a, "E3": C_, "E5": ab}
     for k, (about, fc) in FORECAST.items():
         for p in E[k]["parts"]:
             parts.append((k, p))
             if "draws" in p:
-                nd = 3 if p["measure"] == "precision" else 2 if "per 100" in p["measure"] else None
-                val = f"{p['value']:,}" if nd is None else f"{p['value']:.{nd}f}"
-                drw = (w_mr(p["draws"]) if nd is None else w_mr(p["draws"], nd, nd)) + f"; the value is above {sum(1 for d in p['draws'] if p['value'] > d)} of the {n} draws"
+                kind = by_measure.get(p["measure"], p["measure"])
+                x, v = of(src[k], kind)
+                nd = ND.get(kind)
+                val = q_round(x, nd, False) if nd else f"{x[0]:,}"
+                drw = (q_mr(v, nd, nd, False) if nd else q_mr(v)) + f"; the value is above {q_split(x, v)[2]} of the {n} draws"
                 word = p["side"]
             elif "range" in p:
-                val, drw = f"{p['value']:,}", f"mean {p_mean:.1f}, {LOW2:g}th-{HIGH2:g}th percentile {p['range'][0]:g}-{p['range'][1]:g}"
+                val, drw = f"{p['value']:,}", f"mean {p_mean}, {LOW2:g}th-{HIGH2:g}th percentile {p['range'][0]:g}-{p['range'][1]:g}"
                 word = "inside that range" if p["range"][0] <= p["value"] <= p["range"][1] else "outside that range"
             else:
-                val, drw, word = f"{w_share(fa, na)} against {w_share(fb, nb)}", "", f"{p['points']:.1f} points apart"
+                val, drw, word = f"{q_share(fa, na)} against {q_share(fb, nb)}", "", f"{q_round((abs(100 * (fa * nb - fb * na)), na * nb), 1, False)} points apart"
             add(f"expectations: {k}, {p['measure']}", f"| {k} | {about} | {p['measure']} | {p['forecast']} | {val} | {drw} | {word} | {p['verdict']} |")
     lost = [f"{k} ({p['measure']}: forecast {p['forecast'].split(' (')[0]}, found {p['side']})" if "side" in p else f"{k} ({p['measure']})" for k, p in parts if p["verdict"] != HOLDS[True]]
     ctl = J["control"]
-    cp = [b / m for b, m in zip(ctl["breaks closed"], ctl["all merges"])]
+    cp = [(b, m) for b, m in zip(ctl["breaks closed"], ctl["all merges"])]
     add("", "")
     add("expectations: how many hold, the size forecast",
         f"{sum(1 for _, p in parts if p['verdict'] == HOLDS[True])} of the {len(parts)} forecasts hold" + (f"; not: {'; '.join(lost)}." if lost else ".")
@@ -2001,27 +2543,69 @@ def words_of(J, pairs, clusters, titles):
     add("", "")
     add("expectations: when they were written, the control's level",
         f"These lines were written after a pilot on the two deposited models and after the control's level was measured with the map page's {len(cp)} draws of like points (breaks closed "
-        f"{min(ctl['breaks closed'])}-{max(ctl['breaks closed'])}, precision {min(cp):.2f}-{max(cp):.2f}), and before any water of the list was added to the network. "
+        f"{min(ctl['breaks closed'])}-{max(ctl['breaks closed'])}, precision {q_round(q_ends(cp)[0], 2, False)}-{q_round(q_ends(cp)[1], 2, False)}), and before any water of the list was added to the network. "
         f"With {n} draws a like draw comes out *above every draw* of the others 1 time in {n + 1}. One merge can turn a verdict at the edge of the range.")
+    add("", "")
+    # what the fix round changed
+    add("heading", "## Changed after the first run")
+    add("", "")
+    add("changed: the first run and its review",
+        f"The first run of this page is commit {FIRST2}. One independent review then counted every number of that run again with its own code and found none wrong. "
+        "It found that the page said more than its numbers show. This round changes the page for that. No expectation, no verdict and no count of the first run was changed: "
+        "each stands in `bridges.json` under the name it had, and the new counts stand under the key `after`.")
+    add("", "")
+    add("changed: added",
+        "- **Added, all made after the expectations and without a verdict:** Table 7 (other link distances, with "
+        f"{N_MORE2:,} further draws of like points); Table 8 (where the like points stand, two stricter controls, the links between the points of a set); Table 9 (the target pairs by the "
+        "number of waters between the groups); the second table of Table 5 (other sizes of a large group); the like points' value beside counts that stood alone (the clusters closed whole, "
+        "the target pairs the list does not close, the waters on the ways); the W9 waters near an atom; the target under two other rules for W9.")
+    add("changed: reworded",
+        "- **Reworded:** the lead paragraph and the short answer (what holds at which link distance; precision is not settled); under Words the entries for W9, the cavity waters the list finds, "
+        "confirmed and like points; the limits on like points and on the cavity grid. *In reach* is now *closed by the cavity waters alone*: the first run said the other breaks were out of the "
+        "list's reach, and that was wrong.")
+    add("changed: verdict words removed",
+        "- **Verdict words removed** from every comparison that no expectation names (in Tables 1, 2, 3, 5 and 6 and in the limits). A count of draws stands there now.")
+    add("changed: rounding",
+        "- **Rounding:** every mean, share and rate is now rounded by one rule (see Words), so a few last digits differ from the first run. The stored counts are the same.")
+    add("changed: Table 6",
+        "- **Table 6:** the extents along the arm are the one-decimal values of `clusters.csv` as they stand there. The first run printed them without decimals, rounded a second time, which put two of them 1 A off.")
+    add("", "")
+    add("changed: what is not reviewed", REVIEW_PAGE)
     add("", "")
     add("heading", "## Limits")
     add("", "")
-    d = lambda x: x["breaks closed"] - x["breaks closed in reach"]  # noqa: E731
-    by_draws = [num(r, "like_draws_that_close_it") for r in both]
+    like_of = lambda rows: [num(r, "like_draws_that_close_it") for r in rows]  # noqa: E731
+    by_draws, not_closed = like_of(both), like_of([r for r in pairs if num(r, "in_9SMI") and not num(r, "closed_by_list")])
+    some, half = (lambda v: sum(1 for x in v if x > 0)), (lambda v: sum(1 for x in v if 2 * x >= n))
     add("limits: the two titles (compared without regard to case and spacing)",
         f"- **One pair of structures, in two states of the enzyme.** {t} is \"{titles[0]}\", {ref} is \"{titles[1]}\". A water or a link of one state need not exist in the other. "
         f"The targets are what {ref}'s waters join in {t}'s model.")
-    add("limits: a link is a distance", f"- **A link is a distance** between N and O atoms ({R_LINK2} A). The models have no hydrogens, so a link is not a proven hydrogen bond.")
+    add("limits: a link is a distance",
+        f"- **A link is a distance** between N and O atoms ({R_LINK2} A). The models have no hydrogens, so a link is not a proven hydrogen bond. The counts change with this distance (Table 7): "
+        f"{ref} closes " + ", ".join(f"{DS[r]['targets']['breaks']:,} breaks at {r} A" for r in dists) + f". The expectations were written and judged at {link} A only.")
     add("limits: a closed break is geometry",
         "- **A closed break is geometry.** It says that waters at these positions would link two groups of residues. It does not show that protons move there, and the page names no proton path.")
-    add("limits: random points close many of the same breaks",
-        f"- **Random points close many of the same breaks.** Like points close {w_mr(lb[1])} of the {breaks:,} breaks, the list {lb[0]:,}. "
-        f"Of the {len(both):,} target pairs the list closes, {sum(1 for v in by_draws if v > 0):,} are also closed by at least one of the "
-        f"{n} like draws and {sum(1 for v in by_draws if 2 * v >= n):,} by half of them or more. So a closed break is weak evidence that the water is there.")
-    add("limits: reach",
-        f"- **Reach.** The list places waters only at cavity grid points of {t}. The cavity waters alone close {reach:,} of the {breaks:,} breaks; the other {breaks - reach:,} need a "
-        f"{ref} water outside {t}'s cavities and are out of the list's reach by construction, unless cavity points join the same groups another way. Beyond the {reach:,} the list closes "
-        f"{d(a['list']):,} breaks, like points {w_mr([d(x) for x in a['like']])} ({w_side(d(a['list']), [d(x) for x in a['like']])}).")
+    add("limits: like points close many of the same breaks",
+        f"- **Like points close many of the same breaks, and they are not chance.** Like points close {q_mr(vb)} of the {breaks:,} breaks, the list {xb:,}. "
+        f"Of the {len(both):,} target pairs the list closes, {some(by_draws):,} are also closed by at least one of the "
+        f"{n} like draws and {half(by_draws):,} by half of them or more. Of the {tp - len(both):,} target pairs the list does not "
+        f"close, {some(not_closed):,} are closed by at least one draw and {half(not_closed):,} by half of them or more. "
+        "So a closed break is weak evidence that the water is there. Like points are another dense filling of the same cavities (Table 8), so *no better than like points* does not mean no better than chance "
+        "in the protein. The page has no control that stands for chance in the protein.")
+    add("limits: the precision comparison",
+        "- **The precision comparison is not like for like.** Like points link to each other more than the list's waters do (Table 8). The page does not measure what that does to their merges, "
+        "so it cannot say whether the list is more precise than like points.")
+    add("limits: the cavity grid",
+        f"- **The cavity grid.** The list's new waters and the like points stand on cavity grid points of {t}, {BESIDE2} A or more from every non-water atom "
+        f"({RC['new waters nearer than the spacing to an atom']:,} of the {Z['new']:,} new waters lie closer). The cavity waters alone close {reach:,} of the {breaks:,} breaks; the other "
+        f"{breaks - reach:,} are closed only when W9 waters outside the cavity grid are added as well. That does not put them out of the list's reach: beyond the {reach:,} the list "
+        f"closes {gap(a)[0]:,} breaks and like points {q_mr(gap(a)[1])} ({q_among(*gap(a))}; made after the expectations). Points on the grid can join the same groups another way, "
+        f"and a water of the list can lie close to a W9 water that is off the grid: {RC['with a water of the list on it']:,} of the {RC['W9 outside the cavities']:,} W9 waters outside the cavity grid have a "
+        f"water of the list within {ON2:g} A ({RC['with a new water of the list on it']:,} of them a new water). Of the {cls['W9'][0]:,} needed W9 waters, {RC['needed W9 outside the cavities']:,} lie "
+        f"outside the cavity grid, and {RC['needed, with a water of the list on it']:,} of these has a water of the list within {ON2:g} A. "
+        f"{RC['W9 nearer than the spacing to an atom']:,} of the {Z['W9']:,} W9 waters lie closer than {BESIDE2} A to a non-water atom of {t} "
+        f"({RC['of them cavity waters']:,} of them cavity waters, {RC['of them needed']:,} of them needed). No new water of the list and no like point can stand at exactly such a position, because both "
+        f"keep {BESIDE2} A from every atom; they can only stand near it.")
     add("limits: no residue list",
         "- **No residue list from the literature was used.** The core is the seven ND subunits and the residues are all their Asp, Glu, His, Lys, Arg and Tyr. The page does not say which of them carry protons.")
     add("", "")
@@ -2041,7 +2625,8 @@ def parse_out(F, t="7R44"):
 
 
 def read_out(folder, t="7R44"):
-    return parse_out({f.format(t=t): open(os.path.join(folder, f.format(t=t))).read() for f in OUT}, t)
+    """the files of a folder. A page that is not there is left out (a broken copy made without it); a line that reads the page then cannot run, and a line that cannot run has not passed"""
+    return parse_out({f.format(t=t): open(os.path.join(folder, f.format(t=t))).read() for f in OUT if f != "bridges.md" or os.path.exists(os.path.join(folder, f))}, t)
 
 
 def others_changed(status_text):
@@ -2102,6 +2687,7 @@ def c_target(X_, O):
     G = Q["G"]
     bad = [f"W9: only {100 * Q['carry3'][1]:.1f}% of the waters lie within {BACK_R} A of their 9SMI position carried by the check's own fit ({100 * Q['carry3'][0]:.1f}% fitted by it)"] \
         if Q["carry3"][1] < BACK_SHARE or Q["carry3"][0] < BACK_FIT else []
+    bad += ["the check's two searches for links (all atoms by where.near2; the sorted slabs) do not give the same links for W9 or for the list's new waters"] if Q["links_off"] else []
     cav = Q["cav"]
     if int(cav.sum()) != len(S["only"]) or not np.array_equal(Q["w9"][cav], S["only"]) or np.abs(Q["x9"][cav] - S["only_xyz"]).max() > 1e-9 or Q["cav_off"] > 6e-4:
         bad.append("the cavity waters of W9, by the check's rule, are not the 9SMI-only waters of where.sets and of the map page's file")
@@ -2125,25 +2711,31 @@ def c_sets(X_, O):
     return bad
 
 
-def draw_props(Xw, Q, D):
-    """what is wrong with the like points as the check draws them from the brief's seeds: every point must be a free new cavity point of the grid, the points of a draw 2.4 A apart,
-    and a draw must have, stratum by stratum, the region and the surroundings of the waters whose places it takes (the check's own counts of both)"""
+def like_props(Xw, D, pts, draws, name, slow=0):
+    """what is wrong with draws of like points of the points pts: every point must be a free new cavity point of the grid, the points of a draw 2.4 A apart, and a draw must have,
+    stratum by stratum, the region and the surroundings of the waters whose places it takes (the check's own counts of both). slow: so many points counted by plain distances too"""
     T, bad = Xw["trees"], []
-    grid = cKDTree(D["L"]["xyz"])
+    grid = D["grid_tree"] if "grid_tree" in D else cKDTree(D["L"]["xyz"])
     feat = lambda q, fast=True: [(int(a_),) + s_[3] for a_, s_ in zip(WH.arm2(Xw, q), WH.surr_fast(Xw, q) if fast else WH.surr2(Xw["R"], q))]  # noqa: E731
-    for k in SETS2:
-        pts = Q["lx"][Q["member"][k]]
-        tgt = Counter(feat(pts))
-        if k == ALL2 and feat(pts[:150], fast=False) != feat(pts[:150]):
-            bad.append("the check's two ways of counting surroundings disagree")
-        for j, q in enumerate(Q["draws"][k]):
-            tag = f"{k}, like draw {j + 1}"
-            if T["wat"].query(q)[0].min() <= BESIDE2 - 1e-3 or T["heavy"].query(q)[0].min() < BESIDE2 - 1e-3 or grid.query(q)[0].max() > 1e-3 or not spaced(q, BESIDE2):
-                bad.append(f"{tag} holds points that are not free new cavity points {BESIDE2} A apart")
-            have = Counter(feat(q))
-            if sum((have - tgt).values()) or sum((tgt - have).values()) != len(pts) - len(q):
-                bad.append(f"{tag} does not have the region and surroundings of the waters whose places it takes ({len(pts) - len(q)} places empty)")
+    tgt = Counter(feat(pts))
+    if slow and feat(pts[:slow], fast=False) != feat(pts[:slow]):
+        bad.append("the check's two ways of counting surroundings disagree")
+    for j, q in enumerate(draws):
+        tag = f"{name} {j + 1}"
+        if not len(q):
+            bad.append(f"{tag} holds no point")
+            continue
+        if T["wat"].query(q)[0].min() <= BESIDE2 - 1e-3 or T["heavy"].query(q)[0].min() < BESIDE2 - 1e-3 or grid.query(q)[0].max() > 1e-3 or not spaced(q, BESIDE2):
+            bad.append(f"{tag} holds points that are not free new cavity points {BESIDE2} A apart")
+        have = Counter(feat(q))
+        if sum((have - tgt).values()) or sum((tgt - have).values()) != len(pts) - len(q):
+            bad.append(f"{tag} does not have the region and surroundings of the waters whose places it takes ({len(pts) - len(q)} places empty)")
     return bad
+
+
+def draw_props(Xw, Q, D):
+    """what is wrong with the like points of the three sets as the check draws them from the brief's seeds"""
+    return [x for k in SETS2 for x in like_props(Xw, D, Q["lx"][Q["member"][k]], Q["draws"][k], f"{k}, like draw", slow=150 if k == ALL2 else 0)]
 
 
 def c_draws(X_, O):
@@ -2377,6 +2969,128 @@ def c_others(X_, O):
     return [f"git: {r.stderr.strip()[:100]}"] if r.returncode else [f"changed since the last commit: {p}" for p in others_changed(r.stdout)]
 
 
+# ---- the lines for what the fix round added (the key "after" of bridges.json). Each holds the stored counts against recount_after's
+def stored_after(O):
+    """the counts made after the expectations, as bridges.json stores them ({} if it stores none)"""
+    return O["J"].get("after") or {}
+
+
+def same_points(kept, mine, name, seed_of):
+    """what is wrong if the points compute drew are not the check's own draws from the typed seeds"""
+    bad = [f"{name}: compute made {len(kept)} draws, the check {len(mine)}"] if len(kept) != len(mine) else []
+    for j, (p, q) in enumerate(zip(kept, mine)):
+        if len(p) != len(q) or (len(q) and np.abs(np.asarray(p) - q).max() > 1e-9):
+            bad.append(f"{name} {j + 1}: the points compute draws are not the draw from the seed {seed_of(j)} by the page's rule")
+    return bad
+
+
+def c_distances(X_, O):
+    """Table 7: the settings of the additions; at 3.2, 3.5 and 3.8 A the network, the core groups, the target of W9, the sets, their like draws, the confirmed points and E4's random
+    sets by the second implementation; the column of 3.5 A against the counts of Tables 1 to 4"""
+    J, Q, AF = O["J"], X_["Q"], stored_after(O)
+    GA, got = Q["G"]["after"], AF.get("distances", {})
+    names = [f"{r:g}" for r in DIST2]
+    bad = [f'bridges.json holds under "after": {sorted(AF)}'] if sorted(AF) != sorted(KEYS_AFTER) else []
+    bad += differ(GA["settings"], AF.get("settings", {}), "after/settings")
+    bad += [f"after/distances: the columns are {list(got)}, the page names {names}"] if list(got) != names else []
+    less = lambda d: {k: v for k, v in d.items() if k != "further"}  # noqa: E731  the further draws have their own line
+    for r in names:
+        bad += differ(less(GA["distances"][r]), less(got.get(r, {})), f"after/distances/{r}")
+    cut = lambda s: {"list": {k: s["list"][k] for k in SLIM2}, "like": [{k: x[k] for k in SLIM2} for x in s["like"]]}  # noqa: E731
+    rs = J["choice"]["random sets"]
+    was = {"core groups": J["groups"]["core groups"], "targets": {k: J["targets"][k] for k in ("pairs", "groups", "breaks", "clusters", "cavity waters alone")},
+           "sets": {k: cut(J["sets"][k]) for k in (ALL2, AB2)}, "confirmed_only": cut(J["confirmed_only"]),
+           "choice": {"breaks closed by the found waters": J["choice"]["breaks closed by the found waters"],
+                      "random sets": {"n": rs["n"], "breaks closed": rs["breaks closed"], "lowest percentile": rs["low"], "highest percentile": rs["high"]}}}
+    return bad + differ(was, less(got.get(f"{R_LINK2:g}", {})), f"after/distances/{R_LINK2:g} against the counts made for the expectations")
+
+
+def c_further(X_, O):
+    """the 100 further draws of like points: drawn again from their seeds they are the points compute draws; like points by the check's own tests; their rows at the three distances"""
+    Q, AF = X_["Q"], stored_after(O)
+    GA = Q["G"]["after"]
+    bad = list(Q["more_bad"]) + same_points(X_["kept"].get("further", []), Q["more"], "further draw", lambda j: [Q["seed"], j, TAG_MORE2])
+    bad += differ(GA["further"], AF.get("further", {}), "after/further")
+    for r in (f"{r:g}" for r in DIST2):
+        bad += differ(GA["distances"][r]["further"], AF.get("distances", {}).get(r, {}).get("further", []), f"after/distances/{r}/further")
+    return bad
+
+
+def c_overlap(X_, O):
+    """Table 8, first and third table: where the like points stand, and how the points of a set lie to each other, by plain distances and the check's own links"""
+    Q, AF = X_["Q"], stored_after(O)
+    return differ(Q["G"]["after"]["overlap"], AF.get("overlap", {}), "after/overlap") + differ(Q["G"]["after"]["links"], AF.get("links", {}), "after/links")
+
+
+def c_controls(X_, O):
+    """Table 8, second table: the two stricter controls drawn again with the check's own mask; no point within 1 A of what the control keeps away from; like points otherwise"""
+    Q, AF = X_["Q"], stored_after(O)
+    bad = list(Q["away_bad"])
+    for k in AWAY2:
+        bad += same_points(X_["kept"].get(k, []), Q["away"][k], f"{k}, draw", lambda j, k=k: [Q["seed"], j, TAG_AWAY2[k]])
+    return bad + differ(Q["G"]["after"]["controls"], AF.get("controls", {}), "after/controls")
+
+
+def c_reach(X_, O):
+    """the W9 waters outside the cavity grid and near an atom; the list's waters that find a cavity water and are not new; the target under two other rules for W9"""
+    Q, AF = X_["Q"], stored_after(O)
+    GA = Q["G"]["after"]
+    return differ(GA["reach"], AF.get("reach", {}), "after/reach") + differ(GA["found"], AF.get("found", {}), "after/found") + differ(GA["w9 rules"], AF.get("w9 rules", []), "after/w9 rules")
+
+
+def c_sizes(X_, O):
+    """Table 5, second table: six sizes of a large group for every network, set and draw; the clusters a set closes whole or not at all"""
+    J, Q, AF = O["J"], X_["Q"], stored_after(O)
+    GA, LG, CL = Q["G"]["after"], AF.get("large", {}), AF.get("clusters", {})
+    bad = differ(GA["large"], LG, "after/large") + differ(GA["clusters"], CL, "after/clusters")
+    if not bad:   # the size of the first table, and the clusters of clusters.csv, must come out again
+        i = SIZES2.index(BIG2)
+        for k in SETS2:
+            bad += differ([J["sets"][k]["list"][LARGE2]] + [x[LARGE2] for x in J["sets"][k]["like"]], [LG["sets"][k]["list"][i]] + [x[i] for x in LG["sets"][k]["like"]], f"after/large/{k} at {BIG2} against Table 5")
+        rows = O["clusters"]
+        bad += differ({"every break closed": sum(1 for r in rows if int(r["closed_by_list"]) == int(r["breaks"])), "no break closed": sum(1 for r in rows if int(r["closed_by_list"]) == 0)},
+                      {k: CL[k]["list"] for k in ("every break closed", "no break closed")}, "after/clusters against clusters.csv")
+    return bad
+
+
+def c_ways(X_, O):
+    """the list's waters on the named ways and Table 9, from the rows of pairs.csv; Table 9 from the check's own rows as well"""
+    Q, AF, rows = X_["Q"], stored_after(O), O["pairs"]
+    if not rows or list(rows[0]) != list(PAIR_COLS2):
+        return [f"pairs.csv has the columns {list(rows[0]) if rows else []}"]
+    odd = [r for r in rows if r["in_9SMI"] not in ("0", "1") or (r["in_9SMI"] == "1") != r["fewest_9SMI_waters"].isdigit()]
+    if odd:   # a target pair has a way of 9SMI waters, and only a target pair has one
+        return [f"pairs.csv: {len(odd)} rows are marked as target pairs without a number of 9SMI waters on a way, or the other way round (the first: groups {odd[0]['group_a']} and {odd[0]['group_b']})"]
+    hit = {int(tk.split(":")[0]) for r in rows if int(r["in_9SMI"]) for tk in r["list_waters_on_a_way"].split()}
+    rest = {int(tk.split(":")[0]) for r in rows if not int(r["in_9SMI"]) for tk in r["list_waters_on_a_way"].split()} - hit
+    conf = lambda s: sum(Q["conf_of"].get(k, 0) for k in s)  # noqa: E731  confirmed, by the map page's state of each new water
+    mine = {"target pairs": {"waters": len(hit), "confirmed": conf(hit)}, "other pairs only": {"waters": len(rest), "confirmed": conf(rest)}}
+    bad = differ(mine, AF.get("on ways", {}), "after/on ways") + differ(on_ways2(rows), AF.get("on ways", {}), "after/on ways, by the marks of pairs.csv")
+    bf = by_fewest(rows)
+    bad += [f"Table 9's classes hold {sum(v['pairs'] for v in bf.values()):,} pairs, pairs.csv has {sum(int(r['in_9SMI']) for r in rows):,} target pairs"] if sum(v["pairs"] for v in bf.values()) != sum(int(r["in_9SMI"]) for r in rows) else []
+    return bad + differ(bf, AF.get("by fewest", {}), "after/by fewest") + differ(Q["G"]["after"]["by fewest"], AF.get("by fewest", {}), "after/by fewest, from the check's own rows")
+
+
+FIRST_FILES = {}   # the files of the first run, as git gives them
+
+
+def c_first(X_, O):
+    """no count of the first run was changed: bridges.json without the key "after", the two CSV files and the two viewer files are the files of the first run's commit"""
+    a = X_["a"]
+    rel = os.path.relpath(os.path.abspath(a.out), os.path.dirname(HERE))
+    if rel not in FIRST_FILES:
+        got = {}
+        for f in OUT:
+            r = subprocess.run(["git", "show", f"{FIRST2}:./{rel}/{f.format(t=a.target)}"], capture_output=True, text=True, cwd=os.path.dirname(HERE))
+            if r.returncode:
+                return [f"git does not give {f.format(t=a.target)} of commit {FIRST2}: {r.stderr.strip()[:100]}"]
+            got[f.format(t=a.target)] = r.stdout
+        FIRST_FILES[rel] = got
+    was = FIRST_FILES[rel]
+    bad = differ(json.loads(was["bridges.json"]), {k: v for k, v in O["J"].items() if k != "after"}, f"bridges.json against commit {FIRST2}")
+    return bad + [f"{f} is not the file of commit {FIRST2}" for f in was if f not in ("bridges.json", "bridges.md") and was[f] != O.get(f)]
+
+
 def made_up(b1, m1, like1, c3, like3, b5, m5, like5, x4, found):
     """counts with known answers for the expectations: all new waters (breaks, merges) and their draws; the confirmed waters (breaks, points) and the draws' confirmed points;
     tiers A and B; the breaks of the found waters against random sets whose 2.5th and 97.5th percentiles are 9 and 20; the found cavity waters by class, of 10, 50 and 50"""
@@ -2391,7 +3105,7 @@ def made_up(b1, m1, like1, c3, like3, b5, m5, like5, x4, found):
 
 def c_made_up(X_=None, O=None):
     """cases with a known answer: the words and the expectations, clause by clause; both implementations of the network on a made-up model; the ways and their tie-break;
-    the axis; the formats"""
+    the axis; the formats; the rounding rule on half-way values; the counts of draws; points within a distance; the links between points; Table 9's classes"""
     bad = []
     # the three words, ties included
     cases = ((6, [1, 5], 0), (5, [1, 5], 2), (3, [1, 5], 2), (1, [1, 5], 2), (0, [1, 5], 1), (0.8, [0.6, 0.8], 2), (0.6, [0.6, 0.8], 2), (2, [2, 2], 2), (0.81, [0.6, 0.8], 0), (0.59, [0.6, 0.8], 1))
@@ -2482,8 +3196,55 @@ def c_made_up(X_=None, O=None):
     want_f = ["3.0 (1-6)", "0.375 (0.250-0.500)", "2,000.0 (1,000-3,000)", "1 of 4 (25.0%)", "1,234 of 2,000 (61.7%)", 0.75, 6.0, 50, (0.75, [0.25, 0.8]), ("3 of 4 (0.750)", "0.525 (0.250-0.800)", SIDE_W[2]),
               ("3", "3.0 (2-4)", SIDE_W[2]), ("6.00", "7.00 (4.00-10.00)", SIDE_W[2]), "4 against 6.5 (5-8): below every draw", (2, [0, 3]), ((5, 10), (64, 100))]
     bad += [f"the script's formats on made-up values: {[x for x, y in zip(fm, want_f) if x != y]}"] if fm != want_f else []
-    fw = [w_mr([1, 2, 6]), w_mr([0.25, 0.5], 3, 3), w_mr([1000, 3000]), w_share(1, 4), w_share(1234, 2000), w_prec(t_), w_rate(t_), w_rng([0, 0]), w_rng([0, 1]), round(w_mean([0.1, 0.2, 0.3]), 12)]
-    bad += [f"the check's formats on made-up values: {fw}"] if fw != ["3.0 (1-6)", "0.375 (0.250-0.500)", "2,000.0 (1,000-3,000)", "1 of 4 (25.0%)", "1,234 of 2,000 (61.7%)", 0.75, 6.0, "0", "0-1", 0.2] else []
+    fw = [q_mr([1, 2, 6]), q_mr([(1, 4), (1, 2)], 3, 3, False), q_mr([1000, 3000]), q_share(1, 4), q_share(1234, 2000), w_prec(t_), w_rate(t_), w_rng([0, 0]), w_rng([0, 1]), round(w_mean([0.1, 0.2, 0.3]), 12),
+          q_val(t_, "precision"), q_val(t_, "per 100 points"), q_val(t_, "points"), q_val({**t_, "all merges": 0}, "precision"), q_mr([(1, 2), None], 3, 3, False), q_round(None), q_round((1, 0))]
+    bad += [f"the check's formats on made-up values: {fw}"] if fw != ["3.0 (1-6)", "0.375 (0.250-0.500)", "2,000.0 (1,000-3,000)", "1 of 4 (25.0%)", "1,234 of 2,000 (61.7%)", 0.75, 6.0, "0", "0-1", 0.2,
+                                                                         (3, 4), (300, 50), (50, 1), None, "not defined", "not defined", "not defined"] else []
+    # the one rounding rule: the script's (exact fractions) and the check's (whole numbers). A value exactly half-way goes up (7.25, 12.35, 0.5625, 2365.95); any other goes to the nearest
+    fmt = {(0, True): "{:,}", (1, True): "{:,.1f}", (2, False): "{:.2f}", (3, False): "{:.3f}"}
+    cases = (((29, 4), 1, True, "7.3"), ((247, 20), 1, True, "12.4"), ((9, 16), 3, False, "0.563"), ((47319, 20), 1, True, "2,366.0"), ((29, 4), 2, False, "7.25"), ((1, 3), 2, False, "0.33"),
+             ((2, 3), 1, True, "0.7"), ((724, 100), 1, True, "7.2"), ((-1, 4), 1, True, "-0.2"), ((5, 2), 0, True, "3"), ((1999, 2), 0, True, "1,000"), ((7, 1), 1, True, "7.0"), ((1, 16), 2, False, "0.06"))
+    r1 = [rounded(Fraction(p_, q_), fmt[(nd, cm)]) for (p_, q_), nd, cm, _ in cases] + [rounded(7.25), rounded(12.35), rounded(0.5625, "{:.3f}"), rounded(2365.95), rounded(1 / 3, "{:.2f}"), rounded(float("nan")), rounded(41)]
+    r2 = [q_round(x, nd, cm) for x, nd, cm, _ in cases] + [q_round(q_dec("7.25")), q_round(q_dec("12.35")), q_round(q_dec("0.5625"), 3, False), q_round(q_dec("2365.95")), q_round((1, 3), 2, False), q_round(None), q_round((41, 1))]
+    want_r = [w for _, _, _, w in cases] + ["7.3", "12.4", "0.563", "2,366.0", "0.33", "not defined", "41.0"]
+    bad += [f"the rounding rule on made-up values, by the script: {[(x, y) for x, y in zip(r1, want_r) if x != y]}"] if r1 != want_r else []
+    bad += [f"the rounding rule on made-up values, by the check: {[(x, y) for x, y in zip(r2, want_r) if x != y]}"] if r2 != want_r else []
+    bad += [f"q_dec: {q_dec('-0.8')}, {q_dec('12')}, {q_dec('0.05')}"] if (q_dec("-0.8"), q_dec("12"), q_dec("0.05")) != ((-8, 10), (12, 1), (5, 100)) else []
+    v20 = [13] * 7 + [12] * 13   # twenty draws whose mean is 12.35
+    m1 = [mean_rng([7, 8, 7, 7]), mean_rng(v20), share(1, 16), share(1, 8), pct_rng([(1, 4), (1, 2)]), pct_rng([(1, 3), (2, 3)]), pct_rng([(1, 16), (1, 16)]), mean_rng([0.25, 0.5, float("nan")], "{:.3f}", "{:.3f}")]
+    m2 = [q_mr([7, 8, 7, 7]), q_mr(v20), q_share(1, 16), q_share(1, 8), q_pct([(1, 4), (1, 2)]), q_pct([(1, 3), (2, 3)]), q_pct([(1, 16), (1, 16)]), q_mr([(1, 4), (1, 2), None], 3, 3, False)]
+    want_m = ["7.3 (7-8)", "12.4 (12-13)", "1 of 16 (6.3%)", "1 of 8 (12.5%)", "37.5% (25.0-50.0%)", "50.0% (33.3-66.7%)", "6.3% (6.3-6.3%)", "not defined"]
+    bad += [f"means and shares on made-up values, by the script: {[(x, y) for x, y in zip(m1, want_m) if x != y]}"] if m1 != want_m else []
+    bad += [f"means and shares on made-up values, by the check: {[(x, y) for x, y in zip(m2, want_m) if x != y]}"] if m2 != want_m else []
+    # where a value lies among its draws, as a count: ties counted apart
+    a1 = [among(5, [1, 5, 5, 9]), among(5, [1, 5, 5, 9], True), among(10, [1, 2]), among(0, [1, 2], True), among(0.5, [0.25, 0.5, 0.75]), split(5, [1, 5, 5, 9]), split(0.75, [0.25, 0.8])]
+    a2 = [q_among(5, [1, 5, 5, 9]), q_among(5, [1, 5, 5, 9], True), q_among(10, [1, 2]), q_among(0, [1, 2], True), q_among((1, 2), [(1, 4), (2, 4), (3, 4)]), q_split(5, [1, 5, 5, 9]), q_split((3, 4), [(1, 4), (4, 5)])]
+    want_a = ["above 1 of 4, equal to 2", "above 1 of the 4 draws and equal to 2", "above 2 of 2", "above 0 of the 2 draws", "above 1 of 3, equal to 1", (1, 2, 1), (1, 0, 1)]
+    bad += [f"among the draws on made-up values, by the script: {[(x, y) for x, y in zip(a1, want_a) if x != y]}"] if a1 != want_a else []
+    bad += [f"among the draws on made-up values, by the check: {[(x, y) for x, y in zip(a2, want_a) if x != y]}"] if a2 != want_a else []
+    sd = [q_side(x, v) for x, v in ((6, [1, 5]), (5, [1, 5]), (0, [1, 5]), ((4, 5), [(3, 5), (4, 5)]), ((81, 100), [(3, 5), (4, 5)]), ((1, 2), [(3, 5), (4, 5)]))]
+    bad += [f"the check's three words on made-up ratios: {sd}"] if sd != [SIDE_W[0], SIDE_W[2], SIDE_W[1], SIDE_W[2], SIDE_W[0], SIDE_W[1]] else []
+    # points within a distance: at the distance itself, just inside, far; the check's two searches on scattered points
+    px_, py_ = np.array([[0.0, 0, 0], [1.0, 0, 0], [0, 2.4, 0], [0, 0, 2.39], [10.0, 0, 0]]), np.array([[0.0, 0, 0], [40.0, 0, 0]])
+    w1 = [with_one(px_, py_, 1.0).tolist(), with_one(px_, py_, 1.0, True).tolist(), with_one(px_, py_, 2.4, True).tolist(), with_one(px_, np.zeros((0, 3)), 5.0).tolist()]
+    bad += [f"points within a distance of made-up points: {w1}"] if w1 != [[True, True, False, False, False], [True, False, False, False, False], [True, True, False, True, False], [False] * 5] else []
+    rs_ = np.random.default_rng(1)
+    qa, qb = rs_.uniform(0, 25, (300, 3)), rs_.uniform(0, 25, (200, 3))
+    bad += ["the check's two searches for pairs within 3.5 A differ on scattered points"] if sorted(zip(*(v.tolist() for v in beside(qa, qb, 3.5)[:2]))) != sorted((int(i), int(j)) for i, j in WH.near2(qa, qb, 3.5)) else []
+    # how the points of a set lie to each other, on the made-up model with its W9: three links between two waters; five waters linked to a core group
+    sp = [linked(K, x9), N.spread(N.links(x9)), N.spread(N.links(x9, slow=True)), linked(K, x9[:0]), N.spread(N.links(x9[:0]))]
+    bad += [f"links between points and points linked to a core group on the made-up model: {sp}"] if sp != [{"links between points": 3, "points linked to a core group": 5}] * 3 + [{"links between points": 0, "points linked to a core group": 0}] * 2 else []
+    cs = [sorted(N.core_sizes(l9)), sorted(N.core_sizes(N.groups(N.links(x9[:0]))))]
+    bad += [f"the sizes of the core residues' groups on the made-up model: {cs}"] if cs != [[1, 1, 5, 5, 5, 5], [1] * 6] else []
+    # Table 9's classes and the waters on the ways, from made-up rows of pairs.csv
+    mk = lambda in9, few_, shut_, like_, way: {"in_9SMI": str(in9), "fewest_9SMI_waters": str(few_), "closed_by_list": str(shut_), "like_draws_that_close_it": str(like_), "list_waters_on_a_way": way}  # noqa: E731
+    rows_ = [mk(1, 1, 1, 20, "3:A:1 9:B:0"), mk(1, 2, 0, 5, ""), mk(1, 4, 1, 0, "9:B:0"), mk(1, 7, 0, 3, ""), mk(1, 3, 1, 4, ""), mk(0, 0, 1, 2, "9:B:0 12:C:1 15:D:0")]
+    bf_ = by_fewest(rows_)
+    want_b = {"1": {"pairs": 1, "closed by all new waters": 1, "closed, summed over the like draws": 20}, "2": {"pairs": 1, "closed by all new waters": 0, "closed, summed over the like draws": 5},
+              "3 or 4": {"pairs": 2, "closed by all new waters": 2, "closed, summed over the like draws": 4}, "5 or more": {"pairs": 1, "closed by all new waters": 0, "closed, summed over the like draws": 3}}
+    bad += [f"Table 9's classes on made-up rows: {bf_}"] if bf_ != want_b else []
+    ow_ = on_ways2(rows_)
+    bad += [f"the waters on the ways of made-up rows: {ow_}"] if ow_ != {"target pairs": {"waters": 2, "confirmed": 1}, "other pairs only": {"waters": 2, "confirmed": 1}} else []
     oc = others_changed(" M water_ab/results_cionly/missed/missed.md\n?? water_ab/results_cionly/bridges/bridges.md\n M water_ab/scripts/bridges.py\nR  a -> water_ab/results_cionly/where/x.csv\n")
     bad += [f"others_changed: {oc}"] if oc != ["water_ab/results_cionly/missed/missed.md", "water_ab/results_cionly/where/x.csv"] else []
     wy = way_of("12:A:1 7:D:0"), way_of("12:A"), way_of("")
@@ -2494,34 +3255,60 @@ def c_made_up(X_=None, O=None):
 LINES = (("inputs and sets: the list is the published list (positions and scores); 2,366 new, 704 confirmed, 1,142 cavity waters, 684 found, as in the map page's files and in the brief; the settings; "
           "the eligible points counted by the check's own distances; the group counts are the map page's (where.json) and the second implementation's; the titles as gemmi reads them", c_inputs),
          ("the network and the targets again (second parser, plain distances, explicit links, the check's union-find; W9 by the check's rule from the carried positions, held against the check's "
-          "own carry): 234 / 2,720 / 1,142 / 182 / 96 / 28 / 68 / 33, the three networks of Table 1, the table by subunit", c_target),
+          "own carry): 234 / 2,720 / 1,142 / 182 / 96 / 28 / 68 / 33, the three networks of Table 1, the table by subunit; the check's quick search for links against its search over all atoms", c_target),
          ("Table 2, the list's three sets: every measure by the second implementation (pairs of core groups as explicit sets)", c_sets),
          ("the like draws: drawn again from the brief's seeds they are the points compute draws; every point a free new cavity point, 2.4 A apart, region and surroundings matched "
           "stratum by stratum; every draw's row of Table 2 and the control's level by the second implementation", c_draws),
          ("Table 3: the confirmed points of each like draw (the state after the carry, held against the check's own carry), their number and their breaks", c_confirmed),
          ("Table 4: the found flags by plain distances, the 1,000 random sets drawn again and recounted, the needed / joining / other classes by leave-one-out with the second implementation", c_choice),
-         ("Table 5: the residues in large groups of every network, set and draw; the bins along the arm with the axis found again", c_large),
+         ("Table 5, first table: the residues in large groups of every network, set and draw; the bins along the arm with the axis found again", c_large),
          ("the rows of clusters.csv: every cell of every row counted again (numbering, residues, extent, W9 waters, breaks closed by each set and by every draw)", c_clusters),
          ("the rows of pairs.csv: every row counted again; each named way joins its two groups when added alone and no way has fewer list waters or a smaller sum of ranks (the check's own search); "
           "the fewest 9SMI waters; the counts of the ways from the rows", c_pairs),
          ("the expectations: the stored verdicts and the page's rows against the check's own reading of the committed text (about, measure, forecast typed from the brief)", c_expect),
          ("made-up cases with known answers: the three words with ties at both ends, each of the eight forecasts holding and not holding, the size forecast, both implementations of the "
-          "network on a made-up model, the ways and their tie-break, the axis, the formats", c_made_up),
-         ("the page's words: every line of bridges.md down to its last section built again from bridges.json and the two CSV files by a second builder; the last section says what is not reviewed", c_words),
+          "network on a made-up model, the ways and their tie-break, the axis, the formats; the rounding rule of the script and of the check on half-way values (7.25, 12.35, 0.5625, 2365.95) and on others; "
+          "the counts of draws with ties; points at, inside and outside a distance; the links between points; Table 9's classes on made-up rows", c_made_up),
+         ("the page's words: every line of bridges.md down to its last section built again from bridges.json and the two CSV files by a second builder with its own arithmetic and its own rounding; "
+          "the last section gives the check's own numbers and ends with what was reviewed independently and what was not", c_words),
          ("the viewer files: the atoms are the sets the legend names, at the positions counted again; each legend line against its colour command, the .pdb remark and what PyMOL shows; "
           "the selection of the core, the example", c_viewer),
          ("every file is what its own stored counts and rows give (the page is render of the stored JSON and tables: nothing typed over)", c_page),
          ("the stored files are what run writes now from the inputs (not stale, not edited)", c_fresh),
-         ("no other results folder changed since the last commit", c_others))
-REVIEW2 = "No independent review of this check has been made yet."
+         ("no other results folder changed since the last commit", c_others),
+         ("Table 7, made after the expectations: at 3.2, 3.5 and 3.8 A the network, its core groups and the target of W9 are built again at that distance by the second implementation "
+          "(where.Net2 on the second parser's atoms, explicit links and pairs, the check's union-find); the sets, their like draws, the confirmed points and E4's 1,000 random sets counted at each; "
+          "the column of 3.5 A is the counts made for the expectations; the settings of the additions", c_distances),
+         ("the 100 further draws (stream 37): drawn again from their seeds they are the points compute draws; every point a free new cavity point, 2.4 A apart, region and surroundings matched; "
+          "their rows at the three distances by the second implementation; the places a draw could not fill", c_further),
+         ("Table 8, where the like points stand and how the points of a set lie to each other: the points within 1.0 A of a new water of the list, less than 2.4 A from one, within 1.0 A of a W9 water, "
+          "and the draws' confirmed points within 1.0 A of a confirmed new water, by plain distances; the links between two points of a set and the points linked to a core group, "
+          "for every set and every draw, by the check's own links", c_overlap),
+         ("Table 8, the two stricter controls (streams 41 and 43): drawn again with a mask of the check's own (plain distances) they are the points compute draws; no point within 1.0 A of a new water "
+          "of the list, in the second control none within 1.0 A of a W9 water either; the like-point properties of line 4; the eligible points, the rows and the places not filled", c_controls),
+         ("the W9 waters outside the cavity grid and near an atom (1,578 / 46 / 44; 60 / 1; 266 / 85 / 16) by plain distances to the second parser's atoms; the 26 waters of the list that find "
+          "a cavity water and are not new; the target under two other rules for W9 (2,812 and 3,628 waters: pairs, breaks, the same pairs) by the second implementation", c_reach),
+         ("Table 5, second table, and the clusters closed whole: core residues in groups of 3, 4, 5, 6, 8 and 10 or more titratable residues for both networks, every set and every draw; "
+          "the clusters of which a set closes every break, and no break, for the list and every draw; the size 5 against the first table, the list's clusters against clusters.csv", c_sizes),
+         ("Table 9 and the waters on the ways, from the rows of pairs.csv: the target pairs by the fewest 9SMI waters (pairs, closed by all new waters, closed summed over the like draws; "
+          "from the check's own rows as well); the list's waters on the way of a target pair and those only on other ways, with the confirmed ones", c_ways),
+         (f"no count of the first run was changed: bridges.json without the key `after`, the two CSV files and the two viewer files are the files of commit {FIRST2}, read from git", c_first))
+# how the page's last section must end: what had an independent review, and what had none
+REVIEW2 = (f"Independent review. The numbers of the first run (commit {FIRST2}) were counted again by one independent review with its own code; it found no wrong number. "
+           "What the fix round added after that review (every count under the key `after` of `bridges.json`, Tables 7 to 9, the second table of Table 5, the rows and sentences marked "
+           "*made after the expectations*, the reworded sentences) and this self-check have not been reviewed independently.")
+REVIEW_PAGE = "The additions of this round and the self-check have not been reviewed independently."   # the last line of the section "Changed after the first run"
 
 
 def c_last(page):
     """what is wrong with the page's last section: it must give the check's own numbers and say what is not reviewed"""
     i = page.find(LAST)
     part = page[i:] if i >= 0 else ""
-    need = [REVIEW2, f"{len(LINES)} numbered lines", f"{len(EDITS) + len(RULES) + len(CODE)} broken copies", f"{len(CODE)} one-line changes", "Not covered"] + [f"{n + 1}. " for n in range(len(LINES))]
-    return [f"the last section of the page does not say: {x}" for x in need if x not in part]
+    need = [REVIEW2, f"{len(LINES)} numbered lines", f"{len(EDITS) + len(RULES) + len(CODE)} broken copies", f"{len(EDITS)} edits of the stored files", f"{len(RULES)} rules broken",
+            f"{len(CODE)} one-line changes", "Shortcuts of `check --tamper` (the plain check has none):", "Not covered by any line:", "Carried over from the pages this one stands on:"] + [f"- {x}" for x in SHORTCUTS + NOT_COVERED + CARRIED] + [
+            f"{n + 1}. {label[0].upper()}{label[1:]}." for n, (label, _) in enumerate(LINES)]
+    bad = [f"the last section of the page does not say: {x[:120]}" for x in need if x not in part]
+    return bad + (["the last section of the page does not end with what was reviewed independently and what was not"] if not part.rstrip().endswith(REVIEW2) else [])
 
 
 def independent(a, D, S):
@@ -2533,6 +3320,7 @@ def independent(a, D, S):
     Q["titles2"] = [WH.title2(p) for p in Xw["paths"]]
     Q["draw_bad"] = draw_props(Xw, Q, D)
     Q["agree"] = WH.agree(Xw, np.concatenate(Q["draws"][ALL2][:5]), np.concatenate(Q["states"][:5]), "the first five like draws of all new waters, together")
+    recount_after(a, D, S, Xw, Q)
     return {**Xw, "Q": Q}
 
 
@@ -2592,6 +3380,24 @@ def digest(*arrays):
     return hashlib.sha1(b"".join(np.ascontiguousarray(x).tobytes() for x in arrays)).hexdigest()
 
 
+def kept_links(fn):
+    """wires.Net.links with its results kept by everything it reads: the points of its two trees, the atoms, their residues, the waters, the link distance and the points asked about.
+    For the broken copies, which link the same points to the same network many times. fn.plain is fn itself"""
+    kept = {}
+
+    def again(self, q, skip=None):
+        if skip is not None:
+            return fn(self, q, skip)
+        q2 = np.atleast_2d(np.asarray(q, float))
+        parts = (self.tt.data, self.wt.data, self.T["xyz"], self.T["res"], self.wx, q2)
+        k = (float(self.r), int(self.nR), tuple(np.shape(x) for x in parts), tuple(digest(x) for x in parts))
+        if k not in kept:
+            kept[k] = fn(self, q)
+        return kept[k]
+    again.plain = fn
+    return again
+
+
 # ---- broken copies. Each names the line that must fail
 # (c) one-line changes of the script's own analysis code: (what is changed, the text, its replacement, the line that must fail, what the changed script makes again:
 # "compute" every count from the inputs, "words" the expectations and the six files from the counts, "" nothing: a function without inputs, the made-up cases judge it)
@@ -2612,7 +3418,9 @@ CODE = (
     ("ways: two neighbouring points taken as one", "nG + v - K.n0 for v in (x, y))", "nG + (v - K.n0) // 2 for v in (x, y))", "c_pairs", "compute"),
     ("ways: a water named by the rank before its own", "rank = (k_new + 1).tolist()", "rank = k_new.tolist()", "c_pairs", "compute"),
     ("ways, the tie-break: among the ways with the fewest waters, the largest sum of ranks", "nd = (d[0] + 1, d[1] + key[u - nG], ", "nd = (d[0] + 1, d[1] - key[u - nG], ", "c_pairs", "compute"),
-    ("ways: a group on the way counted like a water", "if u >= nG else d", "if u >= nG else (d[0] + 1, d[1], d[2])", "c_pairs", "compute"),
+    ("ways: a group on the way counted like a water once three waters lie on the way", "if u >= nG else d", "if u >= nG else (d[0] + (d[0] > 2), d[1], d[2])", "c_pairs", "compute"),
+    ("ways: a group on the way counted like a water (no pair is left that one 9SMI water joins: the script stops at Table 9 and writes nothing)", "if u >= nG else d", "if u >= nG else (d[0] + 1, d[1], d[2])",
+     "c_fresh", "compute"),
     ("needed classes: joining and other exchanged", "klass = np.where(needed, 0, np.where(in_join, 1, 2))", "klass = np.where(needed, 0, np.where(in_join, 2, 1))", "c_choice", "compute"),
     ("needed classes: a water left out with only the cavity waters in place", "keep = np.ones(len(w9), bool)\n        keep[k] = False", "keep = cav.copy()\n        keep[k] = False", "c_choice", "compute"),
     ("random sets: waters drawn with replacement", "keep[rng.choice(idx_cav, n_found, replace=False)] = True", "keep[rng.choice(idx_cav, n_found, replace=True)] = True", "c_choice", "compute"),
@@ -2625,7 +3433,10 @@ CODE = (
     ("Table 1: the groups left by W9 counted from the pairs", '"core groups": K.n - t9["all merges"]', '"core groups": K.n - t9["pairs joined"]', "c_target", "compute"),
     ("bins: a residue put in the nearest bin, not the one it lies in", "bin_of = np.floor(pos / BIN).astype(int) - b_lo", "bin_of = np.round(pos / BIN).astype(int) - b_lo", "c_large", "compute"),
     ("clusters: numbered by their upper end", "cl_lab = sorted(cl_lab, key=lambda c: (span[c][0], ", "cl_lab = sorted(cl_lab, key=lambda c: (span[c][1], ", "c_clusters", "compute"),
-    ("clusters.csv: in reach and closed by the list exchanged", 'closed_in(c_cav, m), closed_in(c_list, m), f"{np.mean(lk):.2f}"', 'closed_in(c_list, m), closed_in(c_cav, m), f"{np.mean(lk):.2f}"', "c_clusters", "compute"),
+    ("clusters.csv: the breaks the cavity waters close alone filled with those the list closes", 'closed_in(c_cav, m), closed_in(c_list, m), f"{np.mean(lk):.2f}"',
+     'closed_in(c_list, m), closed_in(c_list, m), f"{np.mean(lk):.2f}"', "c_clusters", "compute"),
+    ("clusters.csv: in reach and closed by the list exchanged (the script's own comparison of clusters.csv with the clusters it counted stops the run)", 'closed_in(c_cav, m), closed_in(c_list, m), f"{np.mean(lk):.2f}"',
+     'closed_in(c_list, m), closed_in(c_cav, m), f"{np.mean(lk):.2f}"', "c_fresh", "compute"),
     ("by subunit: a group counted as in a cluster only from three groups up", "int(sum(size9[K.target[g]] >= 2 for g in gs))", "int(sum(size9[K.target[g]] >= 3 for g in gs))", "c_target", "compute"),
     ("pairs.csv: closed by the confirmed waters taken from all new waters", "int(inL), int(cC[g] == cC[h])", "int(inL), int(cL[g] == cL[h])", "c_pairs", "compute"),
     ("pairs.csv: the like draws that close a pair counted over the first ten", "for c_ in cK))", "for c_ in cK[:10]))", "c_pairs", "compute"),
@@ -2641,9 +3452,12 @@ CODE = (
     ("viewer: the occupancy of a list water taken from p, not from the score", 'float(S["score"][r - 1]), float(cl))', 'float(S["p"][r - 1]), float(cl))', "c_viewer", "compute"),
     ("viewer: needed and other W9 waters exchanged", 'view = [("1" if needed[k] else "2", ', 'view = [("2" if needed[k] else "1", ', "c_viewer", "compute"),
     ("side: a tie with the lowest draw read as below", "SIDE[1] if x < min(v) else SIDE[2]", "SIDE[1] if x <= min(v) else SIDE[2]", "c_made_up", ""),
+    ("side: a tie with the highest draw read as above", 'return SIDE[0] if x > max(v) or (TIES["above"] and x == max(v))', 'return SIDE[0] if x >= max(v) or (TIES["above"] and x == max(v))', "c_made_up", ""),
     ("verdict: the two words exchanged", 'return "holds" if ok else "does not hold"', 'return "does not hold" if ok else "holds"', "c_expect", "words"),
-    ("precision: breaks closed over the pairs joined", 'return t["breaks closed"] / t["all merges"] if t["all merges"] else float("nan")',
-     'return t["breaks closed"] / t["pairs joined"] if t["all merges"] else float("nan")', "c_expect", "words"),
+    ("precision: breaks closed over the number of points", 'return t["breaks closed"] / t["all merges"] if t["all merges"] else float("nan")',
+     'return t["breaks closed"] / t["points"] if t["all merges"] else float("nan")', "c_expect", "words"),
+    ("precision: breaks closed over the pairs joined (the script stops at Table 7, whose counts hold no pairs joined, and writes nothing)",
+     'return t["breaks closed"] / t["all merges"] if t["all merges"] else float("nan")', 'return t["breaks closed"] / t["pairs joined"] if t["all merges"] else float("nan")', "c_fresh", "words"),
     ("a set held against its first ten draws only", '[value(t, row) for t in s["like"]]', '[value(t, row) for t in s["like"][:10]]', "c_expect", "words"),
     ("expectations, E4: the share among the others taken over the joining waters only", "return (f[0], c[0]), (f[1] + f[2], c[1] + c[2])", "return (f[0], c[0]), (f[1], c[1])", "c_expect", "words"),
     ("expectations, E1 judged as: holds only inside the draws' range", "*b1, lambda s: s != SIDE[0])", "*b1, lambda s: s == SIDE[2])", "c_made_up", ""),
@@ -2655,16 +3469,17 @@ CODE = (
     ("expectations, E5 judged as: the count holds unless above every draw", "*b5, lambda s: s == SIDE[2])", "*b5, lambda s: s != SIDE[0])", "c_made_up", ""),
     ("expectations, E5 judged as: the precision holds unless below every draw", "*p5, lambda s: s == SIDE[0])", "*p5, lambda s: s != SIDE[1])", "c_made_up", ""),
     ("expectations, the size forecast judged without its ends", "bool(SIZE[0] <= b1[0] <= SIZE[1])", "bool(SIZE[0] < b1[0] < SIZE[1])", "c_made_up", ""),
-    ("every table: the mean of the draws replaced by their median", "f.format(float(np.mean(v)))", "f.format(float(np.median(v)))", "c_words", "words"),
-    ("every share: the part and its base exchanged", 'return f"{a:,} of {b:,} ({WH.pct(a, b):.1f}%)"', 'return f"{b:,} of {a:,} ({WH.pct(a, b):.1f}%)"', "c_words", "words"),
-    ("Table 2, the precision cell: the merges replaced by the pairs joined", "{s['list']['breaks closed']:,} of {s['list']['all merges']:,} ({f.format(x)})",
-     "{s['list']['breaks closed']:,} of {s['list']['pairs joined']:,} ({f.format(x)})", "c_words", "words"),
+    ("every table: the mean of the draws replaced by their median", "{rounded(sum(map(exact, v)) / len(v), f)} ({rounded(min(v), ends)}",
+     "{rounded(sorted(map(exact, v))[len(v) // 2], f)} ({rounded(min(v), ends)}", "c_words", "words"),
+    ("every share: the part and its base exchanged", 'return f"{a:,} of {b:,} ({rounded(Fraction(100 * a, b)', 'return f"{b:,} of {a:,} ({rounded(Fraction(100 * a, b)', "c_words", "words"),
+    ("every precision cell: the merges replaced by the number of points", "{s['list']['breaks closed']:,} of {s['list']['all merges']:,} ({rounded(x, f)})",
+     "{s['list']['breaks closed']:,} of {s['list']['points']:,} ({rounded(x, f)})", "c_words", "words"),
     ("short answer: the list's value and the like points' exchanged", 'return f"{own} against {like}: {word}"', 'return f"{like} against {own}: {word}"', "c_words", "words"),
     ("limits, reach: all merges beyond the breaks in reach", 'd = lambda t: t["breaks closed"] - t["breaks closed in reach"]', 'd = lambda t: t["all merges"] - t["breaks closed in reach"]', "c_words", "words"),
-    ("Table 2, the row label of the breaks in reach: the pairs in place of the breaks", "f\"breaks closed among the {T['cavity waters alone']['breaks']:,} in reach\"",
-     "f\"breaks closed among the {T['cavity waters alone']['pairs']:,} in reach\"", "c_words", "words"),
-    ("lead paragraph: the list's merges given as the breaks it closes", "They close {a['list']['breaks closed']:,} of the {T['breaks']:,}; like points close ",
-     "They close {a['list']['all merges']:,} of the {T['breaks']:,}; like points close ", "c_words", "words"),
+    ("Table 2, the row label of the breaks the cavity waters close alone: the pairs in place of the breaks", "f\"breaks closed among the {T['cavity waters alone']['breaks']:,} that the cavity waters close alone\"",
+     "f\"breaks closed among the {T['cavity waters alone']['pairs']:,} that the cavity waters close alone\"", "c_words", "words"),
+    ("lead paragraph: the list's merges given as the breaks it closes", "the list closes {xb:,} of the {T['breaks']:,} breaks and like points close ",
+     "the list closes {a['list']['all merges']:,} of the {T['breaks']:,} breaks and like points close ", "c_words", "words"),
     ("short answer: tiers A and B held against the like points of all new waters", "against like points drawn for them: breaks closed {held(ab, 'breaks closed')}",
      "against like points drawn for them: breaks closed {held(a, 'breaks closed')}", "c_words", "words"),
     ("short answer: the two shares found exchanged", 'f"The list finds {share(fa, na)} of the needed cavity waters and {share(fb, nb)} of the others."',
@@ -2675,8 +3490,9 @@ CODE = (
     ("Table 1: the cavity waters given as the waters carried", "deposited and {Z['W9']:,} carried from {ref}", "deposited and {Z['in a cavity']:,} carried from {ref}", "c_words", "words"),
     ("by subunit: in reach and closed by all new waters exchanged", "{v['closed by the cavity waters alone']:,} | {v['closed by all new waters']:,} | \"",
      "{v['closed by all new waters']:,} | {v['closed by the cavity waters alone']:,} | \"", "c_words", "words"),
-    ("Table 2, the note: the first row counted among the comparisons", "{len(SETS) * (len(ROWS) - 1)} comparisons", "{len(SETS) * len(ROWS)} comparisons", "c_words", "words"),
-    ("Table 3: the confirmed waters held against like points drawn for them, not the draws' confirmed points", '" | ".join(cells(C, row)) + " |")', '" | ".join(cells(S[CONF], row)) + " |")', "c_words", "words"),
+    ("Table 2, the note: the first row counted among the comparisons", "every = [(k, row) for k in SETS for row in ROWS[1:]]", "every = [(k, row) for k in SETS for row in ROWS]", "c_words", "words"),
+    ("Table 3: the confirmed waters held against like points drawn for them, not the draws' confirmed points", '" | ".join((*cells(C, row)[:2], "" if row == "points" else cells(C, row)[2]))',
+     '" | ".join((*cells(S[CONF], row)[:2], "" if row == "points" else cells(S[CONF], row)[2]))', "c_words", "words"),
     ("Table 4: the found waters as a share of all W9 waters of the class", "{share(cls['found'][c], cls['cavity waters'][c])}", "{share(cls['found'][c], cls['W9'][c])}", "c_words", "words"),
     ("Table 5: the share taken of all titratable residues", "| {share(x, nc)} | {mean_rng(v)} of {nc:,} |", "| {share(x, G['titratable residues'])} | {mean_rng(v)} of {nc:,} |", "c_words", "words"),
     ("bins: the rows of W9 and of all new waters exchanged", '(f"{t} with W9", AL[f"{t} with W9"]), (f"{t} with all new waters", AL[ALLNEW])',
@@ -2685,7 +3501,8 @@ CODE = (
     ("the files sentence: the other W9 waters given as the needed ones", "({J['viewer']['1']:,} of them needed)", "({J['viewer']['2']:,} of them needed)", "c_words", "words"),
     ("the forecasts that hold listed as those that do not", 'for k, p in parts if p["verdict"] != "holds"]', 'for k, p in parts if p["verdict"] == "holds"]', "c_words", "words"),
     ("the control's precision turned over", 'cp = [b / m for b, m in zip(ctl["breaks closed"], ctl["all merges"])]', 'cp = [m / b for b, m in zip(ctl["breaks closed"], ctl["all merges"])]', "c_words", "words"),
-    ("limits, reach: every break said to need a water outside the cavities", "the other {T['breaks'] - cav['breaks']:,} need a", "the other {T['breaks']:,} need a", "c_words", "words"),
+    ("limits, the cavity grid: every break said to be closed only with waters outside the cavity grid", "{T['breaks'] - cav['breaks']:,} are closed only when W9 waters outside the cavity grid are added as well. That does not",
+     "{T['breaks']:,} are closed only when W9 waters outside the cavity grid are added as well. That does not", "c_words", "words"),
     ("limits: the two titles exchanged", r'''{t} is \"{J['titles'][t]}\", {ref} is \"{J['titles'][ref]}\"''', r'''{t} is \"{J['titles'][ref]}\", {ref} is \"{J['titles'][t]}\"''', "c_words", "words"),
     ("Table 4: the highest random set one too low", "lowest-highest {min(rs['breaks closed']):,}-{max(rs['breaks closed']):,} |", "lowest-highest {min(rs['breaks closed']):,}-{max(rs['breaks closed']) - 1:,} |", "c_words", "words"),
     ("Table 6, the row of all clusters: the confirmed set's like points under all new waters", "| {tot['closed_by_list']:,} | {mean_rng(against(a, 'breaks closed')[1])} | \"",
@@ -2700,6 +3517,152 @@ CODE = (
     ("viewer script: the legend texts in reverse order", 'o += [f"# {c} ({COLOR[c]}) = {txt}" for c, txt in CHAIN.items()]',
      'o += [f"# {c} ({COLOR[c]}) = {txt}" for c, txt in zip(CHAIN, reversed(list(CHAIN.values())))]', "c_viewer", "words"),
     ("viewer script: the core selected without its last chain", '"+".join(J["nd_chains"].values())', '"+".join(list(J["nd_chains"].values())[:-1])', "c_viewer", "words"),
+    # the two ideas left from the first check
+    ("all merges: counted from the pairs joined (the script's own comparison with wires.py stops the run)", '{"all merges": self.n - left(c), ', '{"all merges": pairs(c), ', "c_fresh", "compute"),
+    ("like draws: a draw's row filled with the counts of the set itself", 'rows.append({"points": int(len(q)), **K.count(lab)})', 'rows.append({"points": int(len(q)), **K.count(lab_set[name_])})', "c_draws", "compute"),
+    # what the fix round added. drawn: the further draws and the stricter controls
+    ("stricter controls: the mask turned round (only points within 1 A of what a control keeps away from)", 'free &= cKDTree(x).query(El["xyz"])[0] > away', 'free &= cKDTree(x).query(El["xyz"])[0] <= away', "c_controls", "compute"),
+    ("stricter controls: a point at exactly 1 A taken (>= for >)", 'free &= cKDTree(x).query(El["xyz"])[0] > away', 'free &= cKDTree(x).query(El["xyz"])[0] >= away', "c_controls", "compute"),
+    ("stricter controls: the points counted as left, the draw not held to them", "quota = [(m[free[m]], cand) for m, cand in W.quotas(El, region, feat, keys)]", "quota = [(m, cand) for m, cand in W.quotas(El, region, feat, keys)]",
+     "c_controls", "compute"),
+    ("stricter controls: the eligible points counted before the mask", "return out, int(free.sum())", "return out, len(free)", "c_controls", "compute"),
+    ("further draws: every draw from the seed of the first", "np.random.default_rng([seed_, j, tag])", "np.random.default_rng([seed_, 0, tag])", "c_further", "compute"),
+    ("further draws: drawn for the new waters of tiers A and B", 'more, _ = drawn(K, S, new_xyz, sw.get("tag_more", TAG_MORE)', 'more, _ = drawn(K, S, c.pts[TIER_AB], sw.get("tag_more", TAG_MORE)', "c_further", "compute"),
+    ("further draws: the surroundings not matched (the region only)", 'sw.get("tag_more", TAG_MORE), c.n_more, c.keys)', 'sw.get("tag_more", TAG_MORE), c.n_more, ())', "c_further", "compute"),
+    ("further draws: scored without their last point", '"further": [trim(scored(K, q)) for q in c.more]', '"further": [trim(scored(K, q[:-1])) for q in c.more]', "c_further", "compute"),
+    ("further draws: the places not filled taken from the first draw", '"further": {"places_left_empty": [e for _, e in more]}', '"further": {"places_left_empty": [more[0][1] + 1 for _, e in more]}', "c_further", "compute"),
+    ("stricter controls: the second keeps away from the list only", "(AWAY_BOTH, (new_xyz, c.x9))", "(AWAY_BOTH, (new_xyz,))", "c_controls", "compute"),
+    ("stricter controls: the rows of the first control given for both", '"like": [trim(scored(K, q)) for q, _ in draws], "places_left_empty"', '"like": [trim(scored(K, q)) for q in c.kept[AWAY_LIST]], "places_left_empty"',
+     "c_controls", "compute"),
+    # at_distance: Table 7
+    ("Table 7: the network built with links within 3.5 A in every column", "K = Core(c.P, r)", "K = Core(c.P)", "c_distances", "compute"),
+    ("Table 7: the cavity waters' breaks counted with all of W9", "lab9, lab_cav = K.parts(E9), K.parts(E9, c.cav)", "lab9, lab_cav = K.parts(E9), K.parts(E9)", "c_distances", "compute"),
+    ("Table 7: a cluster counted from three groups on", "if v >= 2]   # the clusters, by the number of their core groups", "if v >= 3]   # the clusters, by the number of their core groups", "c_distances", "compute"),
+    ("Table 7: the like draws themselves in place of their confirmed points", '"like": [scored(K, q) for q in c.like_conf]}', '"like": [scored(K, q) for q in c.like[ALLNEW]]}', "c_distances", "compute"),
+    ("Table 7: the random sets one water smaller", "sets_rng.choice(cavity, c.n_found, replace=False)", "sets_rng.choice(cavity, c.n_found - 1, replace=False)", "c_distances", "compute"),
+    ("Table 7: the breaks of the found waters counted with every cavity water", 'K.count(K.parts(E9, c.found))["breaks closed"]', 'K.count(K.parts(E9, c.cav))["breaks closed"]', "c_distances", "compute"),
+    ("Table 7: the median of the random sets given as their highest percentile", '"highest percentile": float(np.percentile(got, HIGH))', '"highest percentile": float(np.percentile(got, 50))', "c_distances", "compute"),
+    ("Table 7: the target pairs counted as breaks", '"targets": {"pairs": t9["pairs joined"], "groups"', '"targets": {"pairs": t9["all merges"], "groups"', "c_distances", "compute"),
+    ("Table 7: tiers A and B given the counts of all new waters", '"sets": {k: both(full["sets"][k]) for k in (ALLNEW, TIER_AB)}', '"sets": {k: both(full["sets"][ALLNEW]) for k in (ALLNEW, TIER_AB)}', "c_distances", "compute"),
+    ("Table 7: the like draws scored without their first point", '"like": [scored(K, q) for q in like[k]]} for k in SETS}', '"like": [scored(K, q[1:]) for q in like[k]]} for k in SETS}', "c_distances", "compute"),
+    ("Table 7: the core groups of the model at 3.5 A stored in every column", 'page = {"core groups": int(K.n),', 'page = {"core groups": int(c.K.n),', "c_distances", "compute"),
+    ("Table 7 and the controls: a set's number of points counted one too many", 'return {"points": int(len(pts)), **K.count(K.labels(pts))}', 'return {"points": int(len(pts)) + 1, **K.count(K.labels(pts))}',
+     "c_distances", "compute"),
+    ("Table 7 and the controls: the merges kept where the breaks closed stand", "return {k: t[k] for k in SLIM}", "return {k: t[SLIM[1] if k == SLIM[2] else k] for k in SLIM}", "c_controls", "compute"),
+    ("the core groups: taken from every titratable residue, not from those of the arm's core (the script's own comparison with wires.py stops the run)", "ids = np.unique(lr[self.arm])", "ids = np.unique(lr)",
+     "c_fresh", "compute"),
+    ("a description: the list's value and the draws' exchanged", 'return f"{own} against {like} ({among(*against(s, row))})"', 'return f"{like} against {own} ({among(*against(s, row))})"', "c_words", "words"),
+    ("Table 8: the links of a set held against its first ten draws only", 'return L["list"][what], [t[what] for t in L["like"]]', 'return L["list"][what], [t[what] for t in L["like"][:10]]', "c_words", "words"),
+    # after: where the like points stand, the links
+    ("overlap: the confirmed points of the draws held against all new waters", '"on a confirmed new water": on(t_conf, q)', '"on a confirmed new water": on(t_new, q)', "c_overlap", "compute"),
+    ("overlap: the like points held against the cavity waters only, not all of W9", "cKDTree(new_xyz), cKDTree(c.x9), cKDTree(c.pts[CONF])", "cKDTree(new_xyz), cKDTree(c.x9[c.cav]), cKDTree(c.pts[CONF])", "c_overlap", "compute"),
+    ("overlap: the spacing counted for the first draw's points in every draw", 'int((t_new.query(q)[0] < sw.get("beside", MIN_SEP)).sum())', 'int((t_new.query(c.like[ALLNEW][0])[0] < sw.get("beside", MIN_SEP)).sum())',
+     "c_overlap", "compute"),
+    ("overlap: the list's new waters on W9 counted among the confirmed ones only", '"new waters on a W9 water": on(t_w9, new_xyz)', '"new waters on a W9 water": on(t_w9, c.pts[CONF])', "c_overlap", "compute"),
+    ("links between points: counted within the link distance less 1 A", "cKDTree(pts).query_pairs(K.net.r)", "cKDTree(pts).query_pairs(K.net.r - 1.0)", "c_overlap", "compute"),
+    ("points linked to a core group: every point with a link counted", "any(core[K.net.lab[n]] for n, _, _ in L)", "any(True for n, _, _ in L)", "c_overlap", "compute"),
+    ("points linked to a core group: the links counted, not the points", "int(sum(any(core[K.net.lab[n]]", "int(sum(sum(core[K.net.lab[n]]", "c_overlap", "compute"),
+    ("points linked to a core group: every group with a titratable residue taken as a core group", "core[K.net.lab[K.first]] = True", "core[K.net.lab[:K.nR]] = True", "c_overlap", "compute"),
+    ("links: every set given the links of all new waters", '{"list": linked(K, c.pts[k]), "like"', '{"list": linked(K, c.pts[ALLNEW]), "like"', "c_overlap", "compute"),
+    # after: reach, found, the other rules for W9
+    ("reach: the cavity waters counted as the W9 waters outside the cavities", "off, tight = ~c.cav, d_atom < MIN_SEP", "off, tight = c.cav, d_atom < MIN_SEP", "c_reach", "compute"),
+    ("reach: near an atom read as closer than 2.0 A", "~c.cav, d_atom < MIN_SEP", "~c.cav, d_atom < MIN_SEP - 0.4", "c_reach", "compute"),
+    ("reach: the new waters taken as all waters of the list", "d_new, d_atom = cKDTree(S[\"xyz\"]).query(c.x9)[0], t_new.query(c.x9)[0]", "d_new, d_atom = cKDTree(S[\"xyz\"]).query(c.x9)[0], cKDTree(S[\"xyz\"]).query(c.x9)[0]",
+     "c_reach", "compute"),
+    ("reach: every needed W9 water counted as outside the cavities", '"needed W9 outside the cavities": int((off & c.needed).sum())', '"needed W9 outside the cavities": int(c.needed.sum())', "c_reach", "compute"),
+    ("reach: the W9 waters near an atom that are needed, counted among the cavity waters only", '"of them needed": int((tight & c.needed).sum())', '"of them needed": int((tight & c.needed & c.cav).sum())', "c_reach", "compute"),
+    ("found: the new waters counted where the page counts those that are not new", "int((~c.new[c.kf]).sum())", "int((c.new[c.kf]).sum())", "c_reach", "compute"),
+    ("other rules for W9: kept from 2.0 A on, not 1.0 A", "c.ok & (c.d_own > apart)", "c.ok & (c.d_own > 2 * apart)", "c_reach", "compute"),
+    ("other rules for W9: the pairs given as the breaks", '"pairs": t["pairs joined"], "breaks": t["all merges"], "same pairs"', '"pairs": t["pairs joined"], "breaks": t["pairs joined"], "same pairs"', "c_reach", "compute"),
+    ("other rules for W9: the waters counted before the rule", '{"apart": apart, "waters": int(keep.sum()),', '{"apart": apart, "waters": int(c.ok.sum()),', "c_reach", "compute"),
+    # after: other sizes of a large group, the clusters closed whole
+    ("other sizes: counted over all titratable residues, not those of the core", "(np.bincount(lab[:K.nR])[lab[:K.nR]] >= k)[K.arm].sum()", "(np.bincount(lab[:K.nR])[lab[:K.nR]] >= k).sum()", "c_sizes", "compute"),
+    ("other sizes: k or more read as more than k", "[lab[:K.nR]] >= k)[K.arm]", "[lab[:K.nR]] > k)[K.arm]", "c_sizes", "compute"),
+    ("other sizes: the network with W9 given the counts of the model", '"with W9": [big(c.lab9, k) for k in SIZES]', '"with W9": [big(c.lab0, k) for k in SIZES]', "c_sizes", "compute"),
+    ("other sizes: every set's draws given those of all new waters", '"like": [[big(lab, s) for s in SIZES] for lab in lab_like[k]]}', '"like": [[big(lab, s) for s in SIZES] for lab in lab_like[ALLNEW]]}', "c_sizes", "compute"),
+    ("clusters closed whole: the draws' clusters with no break closed given as those closed whole", '"like": [none(lab) for lab in lab_like[ALLNEW]]}}', '"like": [whole(lab) for lab in lab_like[ALLNEW]]}}', "c_sizes", "compute"),
+    ("clusters closed whole: the draws counted with the labels of the tiers' draws", '"like": [whole(lab) for lab in lab_like[ALLNEW]]}', '"like": [whole(lab) for lab in lab_like[TIER_AB]]}', "c_sizes", "compute"),
+    ("clusters closed whole: a cluster with one break left counted as closed (the script's own comparison with clusters.csv stops the run)", "left(lab, m) == 1 for m in c.members", "left(lab, m) <= 2 for m in c.members",
+     "c_fresh", "compute"),
+    # after: the waters on the ways, Table 9
+    ("waters on the ways: every water counted as only on other ways", "[r for r, cl in c.on_way.items() if not cl]", "[r for r, cl in c.on_way.items()]", "c_ways", "compute"),
+    ("waters on the ways: the confirmed ones of a target pair's ways counted over all ways", "int(sum(c.conf[r - 1] for r in hit))", "int(sum(c.conf[r - 1] for r in c.on_way))", "c_ways", "compute"),
+    ("Table 9: a class takes the pairs of one water more than its upper end", '(hi is None or int(r["fewest_9SMI_waters"]) <= hi)]', '(hi is None or int(r["fewest_9SMI_waters"]) <= hi + 1)]', "c_ways", "compute"),
+    ("Table 9: the classes filled with the pairs the list closes, not the target pairs (the script stops at a pair without a way of 9SMI waters and writes nothing)",
+     'rows = [r for r in c.pairs if r["in_9SMI"] and lo <=', 'rows = [r for r in c.pairs if r["closed_by_list"] and lo <=', "c_fresh", "compute"),
+    ("Table 9: the draws summed over every pair in each class", 'int(sum(r["like_draws_that_close_it"] for r in rows))', 'int(sum(r["like_draws_that_close_it"] for r in c.pairs))', "c_ways", "compute"),
+    ("Table 9: closed by the confirmed new waters given as closed by all new waters", '"closed by all new waters": int(sum(r["closed_by_list"] for r in rows))', '"closed by all new waters": int(sum(r["closed_by_confirmed"] for r in rows))',
+     "c_ways", "compute"),
+    # the rounding rule and the counts of draws: functions without inputs, judged by the made-up cases; and what they do to the page
+    ("rounding: a value exactly half-way goes down", "k = math.floor(exact(x) * 10 ** nd + Fraction(1, 2))", "k = math.ceil(exact(x) * 10 ** nd - Fraction(1, 2))", "c_made_up", ""),
+    ("rounding: Python's own rounding of the float", "k = math.floor(exact(x) * 10 ** nd + Fraction(1, 2))", "k = round(float(x) * 10 ** nd)", "c_made_up", ""),
+    ("rounding: a float not brought back to its fraction", "return Fraction(float(x)).limit_denominator(10 ** 6)", "return Fraction(float(x))", "c_made_up", ""),
+    ("rounding on the page: a value exactly half-way goes down", "k = math.floor(exact(x) * 10 ** nd + Fraction(1, 2))", "k = math.ceil(exact(x) * 10 ** nd - Fraction(1, 2))", "c_words", "words"),
+    ("counting draws: a tie counted as above", "up, eq = sum(x > d for d in v), sum(x == d for d in v)", "up, eq = sum(x >= d for d in v), sum(x == d for d in v)", "c_made_up", ""),
+    ("counting draws on the page: the draws above the value counted", "up, eq = sum(x > d for d in v), sum(x == d for d in v)", "up, eq = sum(x < d for d in v), sum(x == d for d in v)", "c_words", "words"),
+    ("counting draws: the equal draws left out of the sentence", 'return f"above {up} of the {len(v)} draws" + (f" and equal to {eq}" if eq else "")', 'return f"above {up} of the {len(v)} draws"', "c_made_up", ""),
+    ("the further draws: equal draws counted as below", "return sum(d > x for d in v), sum(d == x for d in v), sum(d < x for d in v)", "return sum(d > x for d in v), sum(d == x for d in v), sum(d <= x for d in v)",
+     "c_made_up", ""),
+    ("every share of the draws: the lowest share printed for the mean", "return f\"{rounded(sum(v) / len(v), '{:.1f}')}% (", "return f\"{rounded(min(v), '{:.1f}')}% (", "c_words", "words"),
+    ("every share of the draws: per thousand, not per cent", "v = [Fraction(100 * a, b) for a, b in parts]", "v = [Fraction(1000 * a, b) for a, b in parts]", "c_made_up", ""),
+    # the sentences the fix round reworded, and its tables
+    ("lead: the further draws that reach the list's precision counted on breaks closed", "reach = lambda r: sum(further(DS[r])[1][:2])", "reach = lambda r: sum(further(DS[r])[0][:2])", "c_words", "words"),
+    ("lead: the draws with fewer links than the list counted as those with more", "({sum(d > xl for d in vl)} of the {n} draws have more than the list)", "({sum(d < xl for d in vl)} of the {n} draws have more than the list)", "c_words", "words"),
+    ("lead: the like points on a new water taken from those on a W9 water", "{pct_rng([(d['on a new water'], d['points']) for d in AF['overlap']['like']])} of them lie within {st['on']:g} A of a new water of the list.\"",
+     "{pct_rng([(d['on a W9 water'], d['points']) for d in AF['overlap']['like']])} of them lie within {st['on']:g} A of a new water of the list.\"", "c_words", "words"),
+    ("lead: the precision at the other distances said for the distance of the expectations", '" and ".join(f"{among(*against(DS[r][\'sets\'][ALLNEW], \'precision\'), True)} at {r} A" for r in DS if r != link)',
+     '" and ".join(f"{among(*against(DS[link][\'sets\'][ALLNEW], \'precision\'), True)} at {r} A" for r in DS if r != link)', "c_words", "words"),
+    ("short answer: the two stricter controls exchanged", "{ctl(AWAY_LIST)} breaks; drawn more than", "{ctl(AWAY_BOTH)} breaks; drawn more than", "c_words", "words"),
+    ("short answer: beyond the cavity waters' breaks, the breaks among them given", 'd = lambda t: t["breaks closed"] - t["breaks closed in reach"]', 'd = lambda t: t["breaks closed in reach"]', "c_words", "words"),
+    ("short answer: all merges given a verdict word again", "All merges, which no expectation names: {told(a, 'all merges')}.", "All merges, which no expectation names: {held(a, 'all merges')}.", "c_words", "words"),
+    ("short answer: the further draws at the other distances counted on precision", '.format(r, *further(DS[r])[0]) for i, r in enumerate(DS)) + "."', '.format(r, *further(DS[r])[1]) for i, r in enumerate(DS)) + "."', "c_words", "words"),
+    ("short answer: the list's new waters on W9 given as a share of all W9 waters", "(of the list's own new waters: {share(OV['new waters on a W9 water'], Z['new'])})", "(of the list's own new waters: {share(OV['new waters on a W9 water'], Z['W9'])})",
+     "c_words", "words"),
+    ("Words: the example of the rounding rule printed with two decimals twice", "is printed as {rounded(HALF)})", "is printed as {rounded(HALF, '{:.2f}')})", "c_words", "words"),
+    ("Table 1's sentence: the other rules for W9 always said to change the target", 'w9_same = all(v["same pairs"] for v in AF["w9 rules"])', "w9_same = False", "c_words", "words"),
+    ("Table 1, by subunit: the last column counts against the first draw only", "{mean_rng(v['like'])} | {among(v['closed by all new waters'], v['like'])} |", "{mean_rng(v['like'])} | {among(v['closed by all new waters'], v['like'][:1])} |",
+     "c_words", "words"),
+    ("Table 2: the word of the expectation left out of its cells", '(f"; {E_CELL[(k, row)]}: {cells(S[k], row)[2]}" if (k, row) in E_CELL else "")', '(f"; {E_CELL[(k, row)]}: {cells(S[k], row)[2]}" if False else "")', "c_words", "words"),
+    ("Table 2's note: by chance one side counted (1 in 21)", "That gives about {rounded(Fraction(2 * n_cmp, n + 1))} of the {n_cmp} comparisons.", "That gives about {rounded(Fraction(n_cmp, n + 1))} of the {n_cmp} comparisons.", "c_words", "words"),
+    ("Table 4's note: the waters that are not new given as the waters that find them", "{AF['found']['waters of the list that find them, not new']:,} \"", "{kf:,} \"", "c_words", "words"),
+    ("Table 5, other sizes: the draws of the first size in every row", "{mean_rng([d[i] for d in LG['sets'][k]['like']])} | {among(LG['sets'][k]['list'][i], [d[i] for d in LG['sets'][k]['like']])}",
+     "{mean_rng([d[0] for d in LG['sets'][k]['like']])} | {among(LG['sets'][k]['list'][i], [d[i] for d in LG['sets'][k]['like']])}", "c_words", "words"),
+    ("Table 5, other sizes: the counts below every draw found with ties", "lg_low, lg_top = [nm for nm, x, v in lg if x < min(v)]", "lg_low, lg_top = [nm for nm, x, v in lg if x <= max(v)]", "c_words", "words"),
+    ("Table 6's note: a like draw's clusters closed whole taken from those with no break closed", "a like draw closes every break of {mean_rng(CL['every break closed']['like'])} clusters",
+     "a like draw closes every break of {mean_rng(CL['no break closed']['like'])} clusters", "c_words", "words"),
+    ("Table 6's note: the confirmed waters on other ways as a share of those on target ways", "({share(OW['other pairs only']['confirmed'], OW['other pairs only']['waters'])} confirmed)",
+     "({share(OW['other pairs only']['confirmed'], OW['target pairs']['waters'])} confirmed)", "c_words", "words"),
+    ("Table 7: the distance of the expectations marked on the other columns", '(" (the distance of the expectations)" if r == link else "")', '(" (the distance of the expectations)" if r != link else "")', "c_words", "words"),
+    ("Table 7: the pairs printed where the groups in a cluster stand", "f\"{d['targets']['groups']:,} in {d['targets']['clusters']:,}\"", "f\"{d['targets']['pairs']:,} in {d['targets']['clusters']:,}\"", "c_words", "words"),
+    ("Table 7: the further draws counted against tiers A and B", 'own = d["sets"][ALLNEW]["list"]', 'own = d["sets"][TIER_AB]["list"]', "c_words", "words"),
+    ("Table 7: the confirmed rows filled from the like points of all new waters", 'lambda d: told(d["confirmed_only"], "breaks closed")', 'lambda d: told(d["sets"][ALLNEW], "breaks closed")', "c_words", "words"),
+    ("Table 7: the highest percentile of the random sets printed twice", "{c['random sets']['lowest percentile']:g}-{c['random sets']['highest percentile']:g}", "{c['random sets']['highest percentile']:g}-{c['random sets']['highest percentile']:g}",
+     "c_words", "words"),
+    ("Table 7's note: by chance one side counted", "By chance about {rounded(Fraction(2 * len(cell), n + 1))} of", "By chance about {rounded(Fraction(len(cell), n + 1))} of", "c_words", "words"),
+    ("Table 7's note: the cells below every draw listed as above", "top, low = [nm for nm, (x, v) in cell if x > max(v)], [nm for nm, (x, v) in cell if x < min(v)]",
+     "top, low = [nm for nm, (x, v) in cell if x < min(v)], [nm for nm, (x, v) in cell if x > max(v)]", "c_words", "words"),
+    ("Table 7's note: the places the further draws left empty taken from the like draws", "{WH.rng(AF['further']['places_left_empty'], '{:,}')} of {Z['new']:,}", "{WH.rng(J['sets'][ALLNEW]['places_left_empty'], '{:,}')} of {Z['new']:,}",
+     "c_words", "words"),
+    ("Table 8: the share on a W9 water printed in the row of the spacing", "A from a new water of the list | {shares('nearer than the spacing to a new water')} |", "A from a new water of the list | {shares('on a W9 water')} |", "c_words", "words"),
+    ("Table 8: the controls held against their own first draw, not the list", '({"list": a["list"], "like": like},)', '({"list": like[0], "like": like},)', "c_words", "words"),
+    ("Table 8: the eligible points of the second control printed for both", "{CT[k]['eligible points']:,} | {mean_rng(CT[k]['places_left_empty'])}", "{CT[AWAY_BOTH]['eligible points']:,} | {mean_rng(CT[k]['places_left_empty'])}", "c_words", "words"),
+    ("Table 8: the row of the links filled with the points linked to a core group", '(("links between points", f"links between two points of the set', '(("points linked to a core group", f"links between two points of the set', "c_words", "words"),
+    ("Table 8's note: fewer links said of a set that is below its highest draw", "fewer = [k for k in SETS if spread(J, k)[0] < min(spread(J, k)[1])]", "fewer = [k for k in SETS if spread(J, k)[0] > min(spread(J, k)[1])]", "c_words", "words"),
+    ("Table 9: the like draws' share not divided by the number of draws", "n * sum(v['pairs'] for v in rows)), '{:.1f}')}%\"", "sum(v['pairs'] for v in rows)), '{:.1f}')}%\"", "c_words", "words"),
+    ("Table 9's note: the pairs of 3 or 4 waters counted among those of two or fewer", "if hi is not None and hi <= FEW]", "if hi is not None and hi <= 2 * FEW]", "c_words", "words"),
+    ("Table 9: the row of all pairs left out", '*[line(lb, [BF[lb]]) for lb in BF], line("all", list(BF.values())), "",', '*[line(lb, [BF[lb]]) for lb in BF], "",', "c_words", "words"),
+    ("Changed after the first run: the number of like draws given for the further draws", "f\"{AF['settings']['further draws']:,} further draws of like points); Table 8", "f\"{st['draws']:,} further draws of like points); Table 8", "c_words", "words"),
+    ("Changed after the first run: the sentence on what is not reviewed left out", '"The additions of this round and the self-check have not been reviewed independently."]', '""]', "c_words", "words"),
+    ("limits: the pairs closed by half of the draws counted only when every draw closes them", "sum(v for k, v in d.items() if 2 * int(k) >= n))", "sum(v for k, v in d.items() if int(k) >= n))", "c_words", "words"),
+    ("limits: the breaks at each distance taken from the cavity waters", "f\"{DS[r]['targets']['breaks']:,} breaks at {r} A\" for r in DS)", "f\"{DS[r]['targets']['cavity waters alone']['breaks']:,} breaks at {r} A\" for r in DS)", "c_words", "words"),
+    ("limits, the cavity grid: the W9 waters with a new water on them given for those with any water", "{RC['with a water of the list on it']:,} of the {RC['W9 outside the cavities']:,} W9 waters",
+     "{RC['with a new water of the list on it']:,} of the {RC['W9 outside the cavities']:,} W9 waters", "c_words", "words"),
+    ("limits, the cavity grid: the list's place among the draws beyond the cavity waters' breaks, on all breaks", "({among(*beyond(a))}; made after the expectations)", "({among(*against(a, 'breaks closed'))}; made after the expectations)", "c_words", "words"),
+    ("the last section: the sentence on the review left out", 'return o + ["", REVIEW2]', "return o", "c_words", "words"),
+    ("the last section: a carried-over limit left out", '[f"- {x}" for x in CARRIED]', '[f"- {x}" for x in CARRIED[:-1]]', "c_words", "words"),
+    ("the last section: the last line of the check not listed", "for k, (label, _) in enumerate(LINES)]\n    o += [\"\", \"Shortcuts", "for k, (label, _) in enumerate(LINES[:-1])]\n    o += [\"\", \"Shortcuts", "c_words", "words"),
+    ("the last section: a shortcut of the run with broken copies left out", '[f"- {x}" for x in SHORTCUTS]', '[f"- {x}" for x in SHORTCUTS[:1]]', "c_words", "words"),
+    ("the last section: the edits counted among the changes of code", "and {len(CODE)} one-line changes of the script's own analysis code", "and {len(CODE) + len(EDITS)} one-line changes of the script's own analysis code", "c_words", "words"),
 )
 
 
@@ -2832,7 +3795,7 @@ EDITS = (
     ("pairs.csv: a row dropped", "c_pairs", lambda F, X_: rows_of(F, "pairs.csv", lambda L: L[:10] + L[11:])),
     ("clusters.csv: the upper end of a cluster changed (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", 3, "axis_max", lambda v: f"{float(v) + 3.0:.1f}")),
     ("clusters.csv: a subunit added to a cluster (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", 0, "subunits", lambda v: "ND4L" if v == "ND6" else "ND6" if v == "ND4L" else v + " ND4L")),
-    ("clusters.csv: the breaks all new waters close in one cluster, one more (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", 2, "closed_by_list", lambda v: str(int(v) + 1))),
+    ("clusters.csv: the breaks all new waters close in one cluster, one more (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", lambda rows: next(i for i, r in enumerate(rows) if 1 <= int(r["closed_by_list"]) < int(r["breaks"]) - 1), "closed_by_list", lambda v: str(int(v) + 1))),
     ("clusters.csv: a residue of a cluster renamed (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", 5, "core_residues", lambda v: v.replace(":", ":X", 1))),
     ("clusters.csv: the like points' mean of one cluster changed (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", 7, "like_mean", lambda v: f"{float(v) + 0.5:.2f}")),
     ("clusters.csv: the W9 waters of a cluster, one more (the page made again)", "c_clusters", lambda F, X_: cell(F, "clusters.csv", 1, "waters_9SMI", lambda v: str(int(v) + 1))),
@@ -2848,7 +3811,7 @@ EDITS = (
     ("a cell of Table 5 typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| 7R44 with W9 \| ([\d,]+) of")),
     ("a cell of the bins typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| 7R44 with all new waters \| (\d+) of")),
     ("a column label typed over", "c_words", lambda F, X_: typed(F, MD, "| subunit | core groups |", "| subunit | groups |")),
-    ("a number typed over in the limits", "c_words", lambda F, X_: bump(F, MD, r"the list closes (\d+) breaks, like points")),
+    ("a number typed over in the limits", "c_words", lambda F, X_: bump(F, MD, r"breaks, the list (\d+)\. Of the")),
     ("a sentence of the limits deleted", "c_words", lambda F, X_: typed(F, MD, " The models have no hydrogens, so a link is not a proven hydrogen bond.", "")),
     ("a sentence added to the limits", "c_words", lambda F, X_: typed(F, MD, "So a closed break is weak evidence that the water is there.", "So a closed break is weak evidence that the water is there. The breaks the list closes are real.")),
     ("two rows of Table 6 exchanged on the page", "c_words", lambda F, X_: {**F, MD: re.sub(r"^(\| 1 \|.*)\n(\| 2 \|.*)$", r"\2\n\1", F[MD], count=1, flags=re.M)}),
@@ -2879,6 +3842,109 @@ EDITS = (
     ("the viewer script loads the file under another name", "c_viewer", lambda F, X_: typed(F, PML, "load bridges_7R44.pdb, bridges", "load bridges_7R44.pdb, waters")),
     ("a count changed and every file made again from it: the folder is not what the inputs give", "c_fresh", lambda F, X_: remade(F, plus("axis", "length", by=0.1))),
     ("another results folder changed since the last commit", "c_others", lambda F, X_: (F, {"git_status": " M water_ab/results_cionly/where/where.md\n"})),
+    # what the fix round added: a count under each part of the key "after" changed and every file made again from it
+    ("the number of further draws changed in the settings of the additions, every file made again", "c_distances", lambda F, X_: remade(F, plus("after", "settings", "further draws"))),
+    ("the stream of the second stricter control changed in the settings of the additions, every file made again", "c_distances", lambda F, X_: remade(F, plus("after", "settings", "away tags", AWAY2[1]))),
+    ("the commit of the first run changed in bridges.json, every file made again", "c_distances", lambda F, X_: remade(F, put("after", "settings", "first run", value="491a1cc"))),
+    ("the core groups at 3.2 A changed in bridges.json, every file made again", "c_distances", lambda F, X_: remade(F, plus("after", "distances", "3.2", "core groups"))),
+    ("the breaks 9SMI closes at 3.8 A changed in bridges.json, every file made again", "c_distances", lambda F, X_: remade(F, plus("after", "distances", "3.8", "targets", "breaks"))),
+    ("the cavity waters' breaks at 3.8 A changed in bridges.json, every file made again", "c_distances", lambda F, X_: remade(F, plus("after", "distances", "3.8", "targets", "cavity waters alone", "breaks"))),
+    ("the breaks closed by all new waters at 3.2 A changed in bridges.json, every file made again", "c_distances", lambda F, X_: remade(F, plus("after", "distances", "3.2", "sets", ALL2, "list", "breaks closed"))),
+    ("the merges of one like draw of tiers A and B at 3.8 A changed in bridges.json, every file made again", "c_distances", lambda F, X_: remade(F, lambda J: plus("all merges")(J["after"]["distances"]["3.8"]["sets"][AB2]["like"][6]))),
+    ("the breaks closed by one draw's confirmed points at 3.2 A changed in bridges.json, every file made again", "c_distances",
+     lambda F, X_: remade(F, lambda J: plus("breaks closed")(J["after"]["distances"]["3.2"]["confirmed_only"]["like"][3]))),
+    ("the breaks closed by one random set at 3.8 A changed in bridges.json, every file made again", "c_distances", lambda F, X_: remade(F, lambda J: plus(10)(J["after"]["distances"]["3.8"]["choice"]["random sets"]["breaks closed"]))),
+    ("the breaks closed by the found waters at 3.2 A changed in bridges.json, every file made again", "c_distances", lambda F, X_: remade(F, plus("after", "distances", "3.2", "choice", "breaks closed by the found waters"))),
+    ("the highest percentile of the random sets at 3.2 A changed in bridges.json, every file made again", "c_distances",
+     lambda F, X_: remade(F, plus("after", "distances", "3.2", "choice", "random sets", "highest percentile", by=1.0))),
+    ("a count of the 3.5 A column of Table 7 changed in bridges.json (no longer the count of Table 2), every file made again", "c_distances",
+     lambda F, X_: remade(F, lambda J: plus("all merges")(J["after"]["distances"]["3.5"]["sets"][AB2]["like"][0]))),
+    ("the breaks closed by one further draw at 3.2 A changed in bridges.json, every file made again", "c_further", lambda F, X_: remade(F, lambda J: plus("breaks closed")(J["after"]["distances"]["3.2"]["further"][17]))),
+    ("the merges of one further draw at 3.5 A changed in bridges.json, every file made again", "c_further", lambda F, X_: remade(F, lambda J: plus("all merges")(J["after"]["distances"]["3.5"]["further"][99]))),
+    ("the places one further draw left empty changed in bridges.json, every file made again", "c_further", lambda F, X_: remade(F, lambda J: plus(5)(J["after"]["further"]["places_left_empty"]))),
+    ("one further draw dropped at 3.8 A in bridges.json, every file made again", "c_further", lambda F, X_: remade(F, lambda J: J["after"]["distances"]["3.8"]["further"].pop())),
+    ("the like points of one draw on a new water changed in bridges.json, every file made again", "c_overlap", lambda F, X_: remade(F, lambda J: plus("on a new water")(J["after"]["overlap"]["like"][0]))),
+    ("the like points of one draw nearer than the spacing to a new water changed in bridges.json, every file made again", "c_overlap",
+     lambda F, X_: remade(F, lambda J: plus("nearer than the spacing to a new water")(J["after"]["overlap"]["like"][3]))),
+    ("the like points of one draw on a W9 water changed in bridges.json, every file made again", "c_overlap", lambda F, X_: remade(F, lambda J: plus("on a W9 water")(J["after"]["overlap"]["like"][9]))),
+    ("the list's new waters on a W9 water changed in bridges.json, every file made again", "c_overlap", lambda F, X_: remade(F, plus("after", "overlap", "new waters on a W9 water"))),
+    ("the confirmed points of one draw on a confirmed new water changed in bridges.json, every file made again", "c_overlap",
+     lambda F, X_: remade(F, lambda J: plus("on a confirmed new water")(J["after"]["overlap"]["confirmed points of the like draws"][12]))),
+    ("the links between two new waters of the list changed in bridges.json, every file made again", "c_overlap", lambda F, X_: remade(F, plus("after", "links", ALL2, "list", "links between points"))),
+    ("the points of one like draw of tiers A and B linked to a core group changed in bridges.json, every file made again", "c_overlap",
+     lambda F, X_: remade(F, lambda J: plus("points linked to a core group")(J["after"]["links"][AB2]["like"][5]))),
+    ("the eligible points of the first stricter control changed in bridges.json, every file made again", "c_controls", lambda F, X_: remade(F, plus("after", "controls", AWAY2[0], "eligible points"))),
+    ("the breaks closed by one draw of the second stricter control changed in bridges.json, every file made again", "c_controls",
+     lambda F, X_: remade(F, lambda J: plus("breaks closed")(J["after"]["controls"][AWAY2[1]]["like"][8]))),
+    ("the places one draw of a stricter control left empty changed in bridges.json, every file made again", "c_controls", lambda F, X_: remade(F, lambda J: plus(2)(J["after"]["controls"][AWAY2[0]]["places_left_empty"]))),
+    ("the stream of a stricter control changed under its rows in bridges.json, every file made again", "c_controls", lambda F, X_: remade(F, plus("after", "controls", AWAY2[0], "tag"))),
+    ("the W9 waters outside the cavities changed in bridges.json, every file made again", "c_reach", lambda F, X_: remade(F, plus("after", "reach", "W9 outside the cavities"))),
+    ("the W9 waters nearer than the spacing to an atom changed in bridges.json, every file made again", "c_reach", lambda F, X_: remade(F, plus("after", "reach", "W9 nearer than the spacing to an atom"))),
+    ("the needed W9 waters outside the cavities with a water of the list on them changed in bridges.json, every file made again", "c_reach", lambda F, X_: remade(F, plus("after", "reach", "needed, with a water of the list on it"))),
+    ("the new waters nearer than the spacing to an atom changed in bridges.json, every file made again", "c_reach", lambda F, X_: remade(F, plus("after", "reach", "new waters nearer than the spacing to an atom"))),
+    ("the waters of the list that find a cavity water and are not new changed in bridges.json, every file made again", "c_reach", lambda F, X_: remade(F, plus("after", "found", "waters of the list that find them, not new"))),
+    ("the waters kept under the first other rule for W9 changed in bridges.json, every file made again", "c_reach", lambda F, X_: remade(F, lambda J: plus("waters")(J["after"]["w9 rules"][0]))),
+    ("the second other rule for W9 said to change the target pairs in bridges.json, every file made again", "c_reach", lambda F, X_: remade(F, lambda J: put("same pairs", value=False)(J["after"]["w9 rules"][1]))),
+    ("the core residues in groups of 3 or more with all new waters changed in bridges.json, every file made again", "c_sizes", lambda F, X_: remade(F, lambda J: plus(0)(J["after"]["large"]["sets"][ALL2]["list"]))),
+    ("the core residues in groups of 10 or more of the model changed in bridges.json, every file made again", "c_sizes", lambda F, X_: remade(F, lambda J: plus(5)(J["after"]["large"]["model"]))),
+    ("one like draw of the confirmed new waters at 8 or more changed in bridges.json, every file made again", "c_sizes", lambda F, X_: remade(F, lambda J: plus(4)(J["after"]["large"]["sets"][CONF2]["like"][11]))),
+    ("the sizes of a large group changed in bridges.json (2 for 3), every file made again", "c_sizes", lambda F, X_: remade(F, lambda J: plus(0, by=-1)(J["after"]["large"]["sizes"]))),
+    ("the clusters one like draw closes whole changed in bridges.json, every file made again", "c_sizes", lambda F, X_: remade(F, lambda J: plus(4)(J["after"]["clusters"]["every break closed"]["like"]))),
+    ("the clusters of which one like draw closes no break changed in bridges.json, every file made again", "c_sizes", lambda F, X_: remade(F, lambda J: plus(15)(J["after"]["clusters"]["no break closed"]["like"]))),
+    ("the list's waters on the way of a target pair changed in bridges.json, every file made again", "c_ways", lambda F, X_: remade(F, plus("after", "on ways", "target pairs", "waters"))),
+    ("the confirmed waters only on other ways changed in bridges.json, every file made again", "c_ways", lambda F, X_: remade(F, plus("after", "on ways", "other pairs only", "confirmed"))),
+    ("the target pairs that one 9SMI water joins changed in bridges.json, every file made again", "c_ways", lambda F, X_: remade(F, plus("after", "by fewest", "1", "pairs"))),
+    ("the pairs of five or more waters closed by all new waters changed in bridges.json, every file made again", "c_ways", lambda F, X_: remade(F, plus("after", "by fewest", "5 or more", "closed by all new waters"))),
+    ("the like draws that close the pairs of 3 or 4 waters changed in bridges.json, every file made again", "c_ways", lambda F, X_: remade(F, plus("after", "by fewest", "3 or 4", "closed, summed over the like draws"))),
+    ("pairs.csv: a target pair of one 9SMI water written as a pair of five (the page made again)", "c_ways",
+     lambda F, X_: cell(F, "pairs.csv", lambda rows: next(i for i, r in enumerate(rows) if r["in_9SMI"] == "1" and r["fewest_9SMI_waters"] == "1"), "fewest_9SMI_waters", "5")),
+    ("pairs.csv: a pair that 9SMI does not join marked as a target pair (the page made again)", "c_ways",
+     lambda F, X_: cell(F, "pairs.csv", lambda rows: next(i for i, r in enumerate(rows) if r["in_9SMI"] == "0" and r["list_waters_on_a_way"]), "in_9SMI", "1")),
+    ("a count of the first run changed in bridges.json and every file made again (the page says no count of the first run was changed)", "c_first", lambda F, X_: remade(F, plus("groups", "deposited waters"))),
+    ("a cell of pairs.csv changed (the page made again): no longer the first run's file", "c_first", lambda F, X_: cell(F, "pairs.csv", 1, "closed_by_confirmed", lambda v: str(1 - int(v)))),
+    ("a count of the first run stored under another name in bridges.json, every file left as it was", "c_first",
+     lambda F, X_: {**F, "bridges.json": F["bridges.json"].replace('"waters of the list that find them":', '"list waters that find them":', 1)}),
+    # the page: a cell of each new table, each reworded sentence that carries a number
+    ("a cell of Table 7 typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| core groups \| (\d+) \|")),
+    ("a count of further draws typed over in Table 7", "c_words", lambda F, X_: bump(F, MD, r"^\| of 100 further draws: close more breaks than all new waters, as many, fewer \| (\d+),")),
+    ("a count of draws typed over in Table 7 (above k of 20)", "c_words", lambda F, X_: bump(F, MD, r"^\| tiers A and B: breaks closed \|.*?\(above (\d+) of 20")),
+    ("a share typed over in Table 8", "c_words", lambda F, X_: bump(F, MD, r"^\| within 1 A of a W9 water \| (\d+)\.")),
+    ("a cell of the stricter controls typed over in Table 8", "c_words", lambda F, X_: bump(F, MD, r"^\| like points more than 1 A from every new water of the list \| ([\d,]+) \|")),
+    ("a cell of the links typed over in Table 8", "c_words", lambda F, X_: bump(F, MD, r"^\| points with a link to a core group \| ([\d,]+) \|")),
+    ("a cell of Table 9 typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| 3 or 4 \| (\d+) \|")),
+    ("a share of Table 9 typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| all \| \d+ \| \d+ of \d+ \([\d.]+%\) \| (\d+)\.")),
+    ("a cell of the second table of Table 5 typed over", "c_words", lambda F, X_: bump(F, MD, r"^\| 8 or more \| (\d+) \|")),
+    ("a count of draws typed over in Table 2 (above k of 20)", "c_words", lambda F, X_: bump(F, MD, r"^\| pairs of core groups joined \|.*?above (\d+) of 20")),
+    ("a count of draws typed over in the table by subunit", "c_words", lambda F, X_: bump(F, MD, r"^\| ND5 \|.*\| above (\d+) of 20")),
+    ("the lead: the further draws that reach the list's precision typed over", "c_words", lambda F, X_: bump(F, MD, r"reach the list's precision is (\d+) at")),
+    ("the lead: the links between the list's waters typed over", "c_words", lambda F, X_: bump(F, MD, r"the list's waters have ([\d,]+) links")),
+    ("the lead: the list's place among its draws replaced by a verdict word", "c_words",
+     lambda F, X_: {**F, MD: (lambda t_: t_ if t_ != F[MD] else None)(re.sub(r"the list is above \d+ of the 20 draws and equal to \d+\.", "the list is inside the draws' range.", F[MD], count=1))}),
+    ("the short answer: the breaks closed beyond the cavity waters' typed over", "c_words", lambda F, X_: bump(F, MD, r"Of those \d+ the list closes (\d+) and like points")),
+    ("the short answer: a stricter control's mean typed over", "c_words", lambda F, X_: bump(F, MD, r"from every new water of the list close (\d+)\.")),
+    ("the short answer: the further draws that close more breaks at 3.2 A typed over", "c_words", lambda F, X_: bump(F, MD, r"at 3\.2 A (\d+) close more breaks than the list")),
+    ("Words: the like points within 1 A of a new water typed over", "c_words", lambda F, X_: bump(F, MD, r"not points without a water: (\d+)\.")),
+    ("Words: the example of the rounding rule typed over", "c_words", lambda F, X_: typed(F, MD, "7.25 is printed as 7.3", "7.25 is printed as 7.2")),
+    ("Table 1's sentence: the waters kept under another rule for W9 typed over", "c_words", lambda F, X_: bump(F, MD, r"from every deposited water \(([\d,]+) waters\)")),
+    ("Table 4's note: the waters of the list that are not new typed over", "c_words", lambda F, X_: bump(F, MD, r"no random counterpart\. (\d+) of its")),
+    ("Table 6's note: the clusters a like draw closes whole typed over", "c_words", lambda F, X_: bump(F, MD, r"a like draw closes every break of (\d+)\.")),
+    ("Table 6's note: the waters on the way of a target pair typed over", "c_words", lambda F, X_: bump(F, MD, r"Of the \d+, (\d+) lie on the way of a target pair")),
+    ("Table 7's note: the cells above every draw typed over", "c_words", lambda F, X_: bump(F, MD, r"The list lies above all 20 of its draws in (\d+) of the \d+ cells")),
+    ("Table 9's note: the pairs of two waters or fewer that the list closes typed over", "c_words", lambda F, X_: bump(F, MD, r"or fewer can join, all new waters close (\d+) of")),
+    ("the limits: the target pairs the list does not close that a draw closes typed over", "c_words", lambda F, X_: bump(F, MD, r"close, (\d+) are closed by at least one draw")),
+    ("the limits: the W9 waters outside the cavity grid typed over", "c_words", lambda F, X_: bump(F, MD, r"of the ([\d,]+) W9 waters outside the cavity grid have")),
+    ("the limits: the W9 waters closer than the spacing to an atom typed over", "c_words", lambda F, X_: bump(F, MD, r"\. (\d+) of the [\d,]+ W9 waters lie closer than")),
+    ("the limits: the breaks 9SMI closes at 3.2 A typed over", "c_words", lambda F, X_: bump(F, MD, r"closes (\d+) breaks at 3\.2 A")),
+    ("Changed after the first run: the commit typed over", "c_words", lambda F, X_: typed(F, MD, f"commit {FIRST2}. One independent review", "commit 491a1cc. One independent review")),
+    ("Changed after the first run: the additions said to be reviewed", "c_words", lambda F, X_: typed(F, MD, REVIEW_PAGE, REVIEW_PAGE.replace("have not been", "have been"))),
+    ("the last section: the additions and the self-check said to be reviewed", "c_words", lambda F, X_: typed(F, MD, REVIEW2, REVIEW2.replace("have not been", "have been"))),
+    ("the last section: the sentence on the review moved up from the end", "c_words", lambda F, X_: typed(typed(F, MD, "\n\n" + REVIEW2, ""), MD, "Not covered by any line:", REVIEW2 + "\n\nNot covered by any line:")),
+    ("a limit carried over deleted from the last section", "c_words", lambda F, X_: typed(F, MD, "- " + CARRIED[2] + "\n", "")),
+    ("a shortcut of the run with broken copies deleted from the last section", "c_words", lambda F, X_: typed(F, MD, "- " + SHORTCUTS[1] + "\n", "")),
+    ("the number of broken rules typed over in the last section", "c_words", lambda F, X_: bump(F, MD, r"(\d+) rules broken through switches")),
+    ("a cell of Table 8 typed over on the page", "c_page", lambda F, X_: bump(F, MD, r"^\| links between two points of the set \(within 3\.5 A\) \| ([\d,]+) \|")),
+    ("a cell of Table 9 typed over on the page", "c_page", lambda F, X_: bump(F, MD, r"^\| 5 or more \| (\d+) \| \d+ of ")),
+    ("a count changed under the key after and every file made again from it: the folder is not what the inputs give", "c_fresh", lambda F, X_: remade(F, plus("after", "reach", "of them needed"))),
 )
 
 
@@ -2920,7 +3986,25 @@ RULES = (
     ("rule: the random sets from another seed", "c_choice", lambda a, D, S: ({"pick_seed": 1}, None)),
     ("rule: the list's new waters replaced by another set of the same size", "c_sets", lambda a, D, S: ({"list_xyz": other_list(S)}, None)),
     ("rule: the found flags shuffled among the cavity waters", "c_choice", lambda a, D, S: ({"found_seed": 5}, None)),
-    ("rule: a tie with the highest draw read as above", "c_words", lambda a, D, S: ({"ties_above": True}, None)),
+    # the rules of what the fix round added, through the switches of after()
+    ("rule: the further draws from another stream of random numbers (38 for 37)", "c_further", lambda a, D, S: ({"after_sw": {"tag_more": TAG_MORE2 + 1}}, None)),
+    ("rule: 50 further draws", "c_further", lambda a, D, S: ({"n_more": 50}, None)),
+    ("rule: the first stricter control drawn without its mask", "c_controls", lambda a, D, S: ({"after_sw": {"masks": {AWAY2[0]: 0}}}, None)),
+    ("rule: the second stricter control drawn without its mask for W9", "c_controls", lambda a, D, S: ({"after_sw": {"masks": {AWAY2[1]: 1}}}, None)),
+    ("rule: the stricter controls keep 0.5 A away, not 1.0 A", "c_controls", lambda a, D, S: ({"after_sw": {"away": 0.5}}, None)),
+    ("rule: the stricter controls keep 1.5 A away, not 1.0 A", "c_controls", lambda a, D, S: ({"after_sw": {"away": 1.5}}, None)),
+    ("rule: the streams of the two stricter controls exchanged", "c_controls", lambda a, D, S: ({"after_sw": {"tag_away": {AWAY2[0]: TAG_AWAY2[AWAY2[1]], AWAY2[1]: TAG_AWAY2[AWAY2[0]]}}}, None)),
+    ("rule: less than 2.4 A from a new water read as less than 2.0 A", "c_overlap", lambda a, D, S: ({"after_sw": {"beside": 2.0}}, None)),
+    ("rule: within 1.0 A read as less than 1.0 A (< for <=)", "c_overlap", lambda a, D, S: ({"after_sw": {"on_strict": True}}, None)),
+    ("rule: links within 3.45 A in the analysis (the links between the points of a set)", "c_overlap", lambda a, D, S: ({"r_link": 3.45}, None)),
+    ("rule: a column of Table 7 built with the target of 3.5 A (W9 added with links within 3.5 A at every distance)", "c_distances", lambda a, D, S: ({"after_sw": {"target_r": R_LINK2}}, None)),
+    ("rule: the like points drawn again for each other distance of Table 7", "c_distances", lambda a, D, S: ({"after_sw": {"redraw": True}}, None)),
+    ("rule: the random sets of Table 7 not drawn again from their seed at each distance", "c_distances", lambda a, D, S: ({"after_sw": {"one_stream": True}}, None)),
+    ("rule: the random sets from another seed (Table 7's row of E4)", "c_distances", lambda a, D, S: ({"pick_seed": 1}, None)),
+    ("rule: fifty waters of the list counted among W9 (the W9 waters outside the cavities)", "c_reach", lambda a, D, S: ({"w9_extra": S["xyz"][S["new"]][:50]}, None)),
+    ("rule: ten draws of like points for each set (the second table of Table 5, the clusters closed whole)", "c_sizes", lambda a, D, S: ({"n_draws": 10}, None)),
+    ("rule: ten draws of like points for each set (Table 9's sums over the draws)", "c_ways", lambda a, D, S: ({"n_draws": 10}, None)),
+    ("rule: 500 random sets of cavity waters (no longer the counts of the first run)", "c_first", lambda a, D, S: ({"n_pick": 500}, None)),
 )
 
 
@@ -2929,7 +4013,7 @@ def broken_copies():
 
 
 def run_copy(a, X_, line, c):
-    """one broken copy through the line that must fail: (state, detail)"""
+    """one broken copy through the line that must fail: (state, detail). A copy that leaves every file as the unbroken script writes it is not a broken copy: it cannot be run"""
     kind, spec = c
     if kind == "code":
         old, new, level = spec
@@ -2946,6 +4030,8 @@ def run_copy(a, X_, line, c):
             except Exception as e:  # the changed script stops before it writes a file
                 Xm = {**X_, "fresh": None, "fresh_error": f"{type(e).__name__}: {e}"}
         F = Xm["fresh"] if Xm["fresh"] is not None else X_["fresh"]   # a changed script that stops writes nothing: the folder stays as it was
+        if Xm["fresh"] is not None and F == X_["fresh"]:
+            raise ValueError("the copy is not broken: the changed script writes the same files")
     elif kind == "rule":
         kw, S2 = spec(a, X_["D"], X_["S"])
         kept = {}
@@ -2954,6 +4040,8 @@ def run_copy(a, X_, line, c):
             F = files(J, tables)
         finally:
             TIES["above"] = False
+        if F == X_["fresh"]:
+            raise ValueError("the copy is not broken: the rule changes no file")
         G, Xm = globals(), {**X_, "fresh": F, "kept": kept}
     else:
         out = spec(X_["fresh"], X_)
@@ -2972,37 +4060,77 @@ CRITERIA = {"(1) the network of 7R44 has the group counts of the map page": ("a 
             "(2) the targets are defined from the two deposited models alone": ("rule: fifty waters of the list counted among W9", "rule: W9 kept from 1.0 A of a deposited water on",
                                                                                "rule: every chain taken as membrane-arm core", "code: adding points: the points left out of a set keep their links"),
             "(3) the expectations are judged as written": ("the verdict of E2 turned over in bridges.json, every file made again", "the forecast of E1 written stricter in bridges.json, every file made again",
-                                                           "rule: a tie with the highest draw read as above", "code: expectations, E1 judged as: holds only inside the draws' range",
+                                                           "code: side: a tie with the highest draw read as above", "code: expectations, E1 judged as: holds only inside the draws' range",
                                                            "code: expectations, E5 judged as: the count holds unless above every draw", "code: side: a tie with the lowest draw read as below"),
             "(4) every rate beside the same rate of like random points, a share beside its base": (
                 "rule: the like draws from other streams of random numbers", "rule: the like points matched on the region only", "rule: the list's new waters replaced by another set of the same size",
                 "code: Table 3: the confirmed waters held against like points drawn for them, not the draws' confirmed points", "code: Table 4: the found waters as a share of all W9 waters of the class",
-                "code: Table 5: the share taken of all titratable residues", "code: precision: breaks closed over the pairs joined"),
+                "code: Table 5: the share taken of all titratable residues", "code: precision: breaks closed over the number of points"),
             "(5) the files recount to the page": ("pairs.csv: the like draws that close a pair, one more (the page made again)", "clusters.csv: the breaks all new waters close in one cluster, one more (the page made again)",
                                                   "a cell of Table 6 typed over on the page", "a water of the viewer file moved 1 A", "a cell of clusters.csv changed, the page left as it was"),
             "(6) the check rebuilds from the inputs; every sentence, column and label has a line": (
                 "a count changed and every file made again from it: the folder is not what the inputs give", "a column label typed over", "a sentence of the limits deleted", "a number typed over in the lead paragraph",
                 "the legend of chain 3 given the colour of chain 4 in the viewer script"),
-            "(7) what is not reviewed is said on the page": ("the sentence on the review deleted from the last section", "a line of what is not covered deleted from the last section")}
+            "(7) what is not reviewed is said on the page": ("the sentence on the review deleted from the last section", "a line of what is not covered deleted from the last section",
+                                                             "the last section: the additions and the self-check said to be reviewed", "Changed after the first run: the additions said to be reviewed",
+                                                             "the last section: the sentence on the review moved up from the end"),
+            # the fix round
+            "(8) Table 7 is built again at each distance: network, core groups, W9 targets and every set": (
+                "the breaks closed by all new waters at 3.2 A changed in bridges.json, every file made again", "rule: a column of Table 7 built with the target of 3.5 A (W9 added with links within 3.5 A at every distance)",
+                "rule: the like points drawn again for each other distance of Table 7", "code: Table 7: the network built with links within 3.5 A in every column"),
+            "(9) the further draws and the stricter controls are drawn again from their seeds and are what their rule says": (
+                "rule: the further draws from another stream of random numbers (38 for 37)", "rule: 50 further draws", "rule: the first stricter control drawn without its mask",
+                "rule: the second stricter control drawn without its mask for W9", "code: stricter controls: a point at exactly 1 A taken (>= for >)"),
+            "(10) within 1.0 A counts 1.0 A, less than 2.4 A does not count 2.4 A": (
+                "rule: less than 2.4 A from a new water read as less than 2.0 A", "rule: within 1.0 A read as less than 1.0 A (< for <=)", "code: links between points: counted within the link distance less 1 A"),
+            "(11) one rounding rule: the exact value, a value exactly half-way goes up": (
+                "code: rounding: a value exactly half-way goes down", "code: rounding: Python's own rounding of the float", "code: rounding on the page: a value exactly half-way goes down",
+                "Words: the example of the rounding rule typed over"),
+            "(12) no count of the first run was changed": (
+                "a count of the first run changed in bridges.json and every file made again (the page says no count of the first run was changed)",
+                "rule: 500 random sets of cavity waters (no longer the counts of the first run)"),
+            "(13) every count under the key after is counted again by the second implementation": (
+                "the W9 waters outside the cavities changed in bridges.json, every file made again", "the core residues in groups of 3 or more with all new waters changed in bridges.json, every file made again",
+                "the clusters one like draw closes whole changed in bridges.json, every file made again", "the target pairs that one 9SMI water joins changed in bridges.json, every file made again",
+                "the waters kept under the first other rule for W9 changed in bridges.json, every file made again", "the links between two new waters of the list changed in bridges.json, every file made again")}
 NO_COPY = {}
+# the lines that read nothing under the key "after" of bridges.json and nothing of the page: a broken rule or changed code that names one of them is made without both
+# the shortcuts of the run with broken copies, in the page's words
+SHORTCUTS = (
+    "A draw of like points is kept by what goes into it (the eligible points, the quotas, the state of its stream of random numbers), and a carry into 9SMI by the points carried. "
+    "A copy that draws the same points again or carries the same points again takes the kept result. The draws that the check makes itself, to hold the script's against, are never taken from there.",
+    "The links of a set of points to a network (`wires.Net.links`) are kept by what goes into them: the atoms and waters of the network, the link distance and the points. A copy that links the same "
+    "points to the same network again takes the kept result. This starts after the numbered lines have run; the check's own links are made by other code and never taken from there.",
+    "Nothing is left out: every copy of a broken rule and of changed code runs the whole analysis and writes all six files, and every copy runs its named line as the plain check does. "
+    "A copy that leaves every file as the unbroken script writes it does not count as caught, whatever its line says.")
 # what no line of the check covers, in the page's words
 NOT_COVERED = (
-    "The carry of 9SMI's waters into 7R44 is the map page's (`xstruct.py`). The check takes the carried positions from it, applies its own rule for W9 to them and holds them against its own rigid fit: "
-    f"at least {100 * BACK_SHARE:g}% of the W9 waters must lie within {BACK_R} A of it. An error of the carry below that is not noticed.",
-    "The cavity grid, the list's scores and tiers, the confirmed state of each new water and the 9SMI-only waters are the map page's: they are read, not built again "
-    "(the list's positions are held against the published list, the found flags against plain distances).",
-    "The like points are drawn with `wires.quotas` and `wires.draw`. The check draws them again with the same two functions and tests the points with its own counts "
-    "(free new cavity points, 2.4 A apart, region and surroundings matched); an error inside the draw that keeps these properties is not noticed.",
-    "The confirmed state of a like point is the map page's carry; it is held against the check's own carry for the first five draws together, by the map page's limits.",
-    "Among ways with the same number of list waters and the same sum of ranks, which one is named is tested on a made-up graph only.",
+    "Among ways with the same number of list waters and the same sum of ranks, which one is named is tested on a made-up graph only. The waters on the ways are those of the named ways.",
     "The two resolutions in the lead paragraph (2.40 A, 2.01 A) are typed text. The titles are compared without regard to case and spacing.",
-    "Sentences without a number (the definitions, the limits) are held to the committed wording; whether they are true is not something the check can tell.",
+    "Sentences without a number (the definitions, the limits, what the fix round reworded) are held to the committed wording; whether they are true is not something the check can tell. "
+    "That a table, a row or a sentence was made after the expectations is such a statement, and so is what the page says about the review of the first run.",
+    f"A distance exactly at a limit. *Within {ON2:g} A* counts a distance of exactly {ON2:g} A, *less than {BESIDE2} A* does not count {BESIDE2} A, and a stricter control takes a point only if it is more than "
+    f"{ON2:g} A from what it keeps away from. The cavity grid points and the list's new waters stand on one 0.5 A grid, so distances of exactly {ON2:g} A occur. The script and the check work a distance out "
+    "the same way (the root of the summed squares), so they decide these cases alike; another way of working a distance out could decide some of them differently.",
     "The viewer is run in PyMOL without a display: atoms, selections and colours are read from the loaded objects, the picture is not looked at.",
-    "This section is written from the check's own lists. No line builds its sentences a second time: line 12 looks for the numbers of lines and of broken copies, the list of the lines and the sentence on the review; "
-    "line 14 holds it to what the script writes.")
+    "This section is written from the check's own lists. No line builds its sentences a second time: line " + str(next(k + 1 for k, (_, fn) in enumerate(LINES) if fn is c_words))
+    + " looks for the numbers of lines and of broken copies, the list of the lines, every entry of the three lists below them and the sentence on the review at the end; line "
+    + str(next(k + 1 for k, (_, fn) in enumerate(LINES) if fn is c_page)) + " holds it to what the script writes.")
+# what this page takes from the pages before it, and the check with it
+CARRIED = (
+    "The carry of 9SMI's waters into 7R44 is the map page's (`xstruct.py`). The check takes the carried positions from it, applies its own rule for W9 to them and holds them against its own rigid fit: "
+    f"at least {100 * BACK_SHARE:g}% of the W9 waters must lie within {BACK_R} A of it. An error of the carry below that is not noticed. The two other rules for W9 use the same carried positions.",
+    "The cavity grid, the list's scores and tiers, the confirmed state of each new water and the 9SMI-only waters are the map page's: they are read, not built again "
+    "(the list's positions and scores are held against the published list, the found flags against plain distances).",
+    "The like points, the further draws and the stricter controls are drawn with `wires.quotas` and `wires.draw`. The check draws them again with the same two functions, for the stricter controls "
+    "from the points that a mask of its own leaves, and tests the points with its own counts (free new cavity points, 2.4 A apart, region and surroundings matched, away from what a control "
+    "keeps away from); an error inside the draw that keeps these properties is not noticed.",
+    "The confirmed state of a like point is the map page's carry; it is held against the check's own carry for the first five draws together, by the map page's limits. "
+    "The same states are used at every link distance.")
 
 
 def cmd_check(a):
+    import time
     D = WH.load(a)
     S = WH.sets(a, D)
     if a.tamper:   # the broken copies draw the same sets and carry the same points many times: results kept by what goes in. The check's own redraw uses the plain functions
@@ -3018,20 +4146,26 @@ def cmd_check(a):
         print(f"  {n + 1:2d} {state:8s}{label}" + (f"\n       {detail}" if detail else ""), flush=True)
     if a.tamper:
         print("broken copies: each must fail the line named")
+        W.Net.links = kept_links(W.Net.links)   # from here on: the lines above ran without it
         label = {fn.__name__: n + 1 for n, (_, fn) in enumerate(LINES)}
         copies = broken_copies()
         caught = 0
         if X_["fresh"] is None:
             copies, fails = [], fails + 1
             print(f"  no copy made: compute does not run on the inputs ({X_.get('fresh_error')})")
+        if a.only:   # a part of the copies, for trying them out: such a run never passes
+            copies = [c for c in copies if re.search(a.only, c[0]) or re.search(a.only, c[1])]
+            fails += 1
+            print(f"  only the {len(copies)} copies that match {a.only!r}")
         for what, line, c in copies:
+            t0 = time.time()
             try:
                 state, detail = run_copy(a, X_, line, c)
             except Exception as e:  # a copy that cannot be made has not been caught
                 state, detail = "NOT RUN", f"{type(e).__name__}: {e}"
             ok = state == "FAIL"
             caught += ok
-            print(f"  {'caught' if ok else 'NOT CAUGHT' if state == 'ok' else 'NOT RUN':10s} {what}  ->  line {label[line]}\n       {detail[:230]}", flush=True)
+            print(f"  {'caught' if ok else 'NOT CAUGHT' if state == 'ok' else 'NOT RUN':10s} {what}  ->  line {label[line]}  [{time.time() - t0:.0f} s]\n       {detail[:230]}", flush=True)
         n_code = sum(c[0] == "code" for _, _, c in copies)
         print(f"{caught} of {len(copies)} broken copies caught ({sum(c[0] == 'edit' for _, _, c in copies)} edits of the stored files, {sum(c[0] == 'rule' for _, _, c in copies)} broken rules, "
               f"{n_code} changes of the script's own code)")
@@ -3063,6 +4197,7 @@ def main():
     ap.add_argument("--where", default="results_cionly/where", help="the map page's results folder")
     ap.add_argument("--out", default="results_cionly/bridges")
     ap.add_argument("--tamper", action="store_true")
+    ap.add_argument("--only", default="", help="with --tamper: only the broken copies whose description or line matches this pattern (for trying copies out; such a run does not pass)")
     a = ap.parse_args()
     if a.cmd == "run":
         cmd_run(a)
