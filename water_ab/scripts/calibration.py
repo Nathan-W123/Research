@@ -836,6 +836,7 @@ def page(D):
     hv = [OV[pair_name(HALF_LABELS[k - 1], f"final list, run {k}")]["all"] for k in (1, 2, 3)]
     same_pct, near_pct = [100.0 * o["identical"] / o["placed"] for o in hv], [100.0 * o["within"] / o["placed"] for o in hv]
     moved = [(m, name, R[m]["verdict"]) for m, name, _ in ALL_MEASURES if R[m]["verdict"] != VERDICT[2]]
+    signed = [(m, name) for m, name, _ in ALL_MEASURES if R[m]["one_sign"] and R[m]["verdict"] == VERDICT[2]]   # one sign, mean not above G
     said = glue([f"{name} {v}" for _, name, v in moved], "; ")
 
     # ------------------------------------------------------------------ lead
@@ -847,8 +848,11 @@ def page(D):
              "On made-up data with a known answer, the log-odds of p are twice the true ones, and halving them gives the true probability back. "
              "On the {} real networks, each tested on the structure it never saw, the factor that fits the log-odds best is not one half but {} to {} (one would mean p is right as it is): "
              "halving removes most of the over-confidence and goes a little too far. ", N(A["n"]), NT(A["t"][1], ".2f"), NT(A["t"][2], ".2f"))
-    tail = P("{} to {} % of its waters are the identical grid points of the final list ({} to {} % have a water of the final list within {} Å). ",
-             N(min(same_pct), ".1f"), N(max(same_pct), ".1f"), N(min(near_pct), ".1f"), N(max(near_pct), ".1f"), r1)
+    scale = lambda nm: 100.0 * OV[nm]["all"]["identical"] / OV[nm]["all"]["placed"]  # noqa: E731
+    runs = [scale(pair_name(REF_LABELS[i], REF_LABELS[j])) for i, j in ((0, 1), (0, 2), (1, 2))]
+    tail = P("{} to {} % of its waters are the identical grid points of the final list ({} to {} % have a water of the final list within {} Å); "
+             "for scale, a second stage fitted again with other seeds keeps {} % of the grid points, and a full new run {} to {} %. ",
+             N(min(same_pct), ".1f"), N(max(same_pct), ".1f"), N(min(near_pct), ".1f"), N(max(near_pct), ".1f"), r1, N(scale(pair_name(REF_LABELS[0], REF_LABELS[3])), ".1f"), N(min(runs), ".1f"), N(max(runs), ".1f"))
     if not moved:
         lead += ["A water list made with the halved p is the same as the final list within the noise: none of the seven measures moved by the rule fixed beforehand, and "] + tail
     else:
@@ -997,7 +1001,9 @@ def page(D):
           ["measure", "d, run 1", "d, run 2", "d, run 3", "mean d", "gap G", "one sign", "verdict", "factor 0.65 minus final list, run 1"],
           [[name + (" (% points)" if unit == "points" else "")] + [mfmt(m, x, True) for x in R[m]["d"]] + [N(R[m]["mean"], "+.2f"), mfmt(m, R[m]["G"]), "yes" if R[m]["one_sign"] else "no", R[m]["verdict"], mfmt(m, R[m]["d_0.65"], True)]
            for m, name, unit in ALL_MEASURES],
-          ["no measure moved: with the halved p the list is the same as the final list within the noise."] if not moved else
+          ["no measure moved: with the halved p the list is the same as the final list within the noise"] +
+          ((["; the three differences share a sign for "] + glue([P("{} (mean {}, G {})", name, N(R[m]["mean"], "+.2f"), mfmt(m, R[m]["G"])) for m, name in signed], " and for ") +
+            [", and there the size of the mean is not above G."]) if signed else ["."]) if not moved else
           ["by the rule, "] + said + ["; every other measure is the same within the noise"] +
           (["; for " + ", ".join(name for m, name, v in moved if v == VERDICT[0] and m in BETTER_UP) + ", and for nothing else, the halved p gives a better list."] if any(v == VERDICT[0] and m in BETTER_UP for m, _, v in moved) else ["."]))
     NS = D["ninesmi"]
@@ -1797,12 +1803,13 @@ def lines_inputs(a, X_, K):
     out.append((not bad, "made-up data: slope of head 1 over head 3 in 1.9 to 2.1, best factor of head 1 in 0.45 to 0.55, of heads 2 and 3 in 0.9 to 1.1, Keras's loss within 1e-4 of the two-sigmoid loss (both seeds)", "; ".join(bad)))
     bad = c_keras(X_["T"])
     out.append((not bad, f"the Keras lines of toy.json: the installed Keras is {X_['T']['keras']}, a new search finds the same {len(X_['T']['keras_lines'])} lines, and each stands in the installed file at its number", "; ".join(bad)))
-    G, pipe = K["group"], K["group"]["dowserpy_read"]
+    G, pipe = K["group"], K["group"]["dowserpy_read"] and not X_.get("pipeline_taken")
     bad = c_places(G, pipe) if G["dowsernn_read"] else ["the group's repository is not at " + a.dowsernn]
     n = len(G["head"] + G["dowsernn"]) + sum(r["repo"] == "dowsernn" for r in G["shown"])
     out.append((not bad, f"all {n} quoted places of the group's repository stand in its files at their line numbers", ", ".join(bad)))
     n = len(G["dowserpy"]) + sum(r["repo"] != "dowsernn" for r in G["shown"])
-    out.append((True, f"all {n} quoted places of the pipeline stand in its files at their line numbers" if pipe else f"the pipeline's folder was not given (--dowserpy): its {n} places are NOT read again", ""))
+    out.append((True, f"all {n} quoted places of the pipeline stand in its files at their line numbers" if pipe else f"the pipeline's folder was not given (--dowserpy): its {n} places are NOT read again"
+                      + ("; they are taken as calibration.json has them, so the comparison of the group's lines further down does not test them" if X_.get("pipeline_taken") else ""), ""))
     own = G["own"]
     out.append((bool(own["softmax"] and own["loss"] and own["softmax"]["line"] < own["loss"]["line"]), "the project's own train.py pairs a softmax layer of two outputs with binary cross-entropy in build()", ""))
     for what, ok in word_claims(K):
@@ -2099,9 +2106,12 @@ def cmd_check(a):
     X_ = {"T": json.load(open(os.path.join(a.out, "toy.json")))}
     J, text = json.load(open(os.path.join(a.out, "calibration.json"))), open(os.path.join(a.out, "calibration.md")).read()
     K = own_numbers(a, X_)
+    if not K["group"]["dowserpy_read"] and J["group"]["dowserpy_read"]:
+        # run was given the pipeline's folder and the check is not: the pipeline's rows are taken as calibration.json has them, and the check says so
+        K["group"].update(dowserpy=J["group"]["dowserpy"], dowserpy_read=True, shown=[j if j["repo"] != "dowsernn" else k for k, j in zip(K["group"]["shown"], J["group"]["shown"])])
+        X_["pipeline_taken"] = True
     rows, status = lines_inputs(a, X_, K)
     rows += verify(K, J, text)
-    n_page = text.count("\n- ", text.index("Broken copies.")) if "Broken copies." in text else 0
     rows.append((all(("- " + b) in text for b in BROKEN), f"the page lists the {len(BROKEN)} broken copies that --tamper makes", ""))
     bad = 0
     for k, (ok, what, detail) in enumerate(rows, 1):
@@ -2153,7 +2163,7 @@ NOT_COVERED = ("The made-up-data numbers (Tables 1, 2 and 20) are read from `toy
                "(0.4 to 0.6, 1.0 Å, 0.65), numbers inside quoted code, and the numbers of the quoted block (these are compared with the commit).",
                "Numbers written as words (one half, twice, about four in ten) and the explanations of terms are not counted; only the sentences in the script's list `word_claims` are tested.",
                "The pilot's values are typed into the script from the pilot's logs; the logs are not read.",
-               "Without `--dowserpy` the pipeline's rows are printed as stored and not read again.",
+               "Without `--dowserpy` the pipeline's rows are printed as stored and not read again, by `run` and by the check alike.",
                "Whether the group's repository or the pipeline holds further places where the size of p matters: the tables list the places that were found by reading the scripts.",
                "The limits of section 7 are statements, not tests.")
 
