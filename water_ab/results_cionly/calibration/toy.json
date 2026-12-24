@@ -1,0 +1,198 @@
+{
+ "keras": "3.16.0",
+ "tensorflow": "2.22.0",
+ "backend": "tensorflow",
+ "settings": {
+  "n": 20000,
+  "sd_x": 2.0,
+  "hidden": 8,
+  "epochs": 40,
+  "lr": 0.001,
+  "batch": 32,
+  "seeds": [
+   1029,
+   1030
+  ]
+ },
+ "heads": {
+  "1": "softmax of two outputs, binary cross-entropy (the project's train.build; the group's train_model.py)",
+  "2": "softmax of two outputs, categorical cross-entropy",
+  "3": "one sigmoid output, binary cross-entropy"
+ },
+ "fresh": {
+  "1029": {
+   "n": 20000,
+   "share": 0.5070000290870667,
+   "ce_true": 0.4615994146603419
+  },
+  "1030": {
+   "n": 20000,
+   "share": 0.4941999912261963,
+   "ce_true": 0.46441458619489767
+  }
+ },
+ "rows": [
+  {
+   "seed": 1029,
+   "head": "1",
+   "last_layer": "Dense(2, activation=\"softmax\")",
+   "loss": "binary_crossentropy",
+   "slope": 2.006518471104651,
+   "intercept": -0.08546006532017893,
+   "ce_output": 0.5397727586437345,
+   "ce_halved": 0.46168665765203215,
+   "ce_true": 0.4615994146603419,
+   "t": 0.49933954507456335,
+   "keras_loss": 0.4616895914077759,
+   "max_abs_output_minus_sigmoid_of_log_odds": 1.0071402944955565e-07,
+   "two_sigmoid_ce": 0.46168960612982024,
+   "mirror": {
+    "corr": -0.9999917477147887,
+    "sum_mean": -0.008884476402180357,
+    "sum_sd": 0.010145596258690789,
+    "sum_max_abs": 0.039586895162339666,
+    "diff_sd": 3.9646154258117785,
+    "slope_z0": 1.0048015467111255,
+    "slope_z1": -1.001716924393525
+   }
+  },
+  {
+   "seed": 1029,
+   "head": "2",
+   "last_layer": "Dense(2, activation=\"softmax\")",
+   "loss": "categorical_crossentropy",
+   "slope": 1.0082324549209247,
+   "intercept": -0.05498387687234664,
+   "ce_output": 0.4617680964322497,
+   "ce_halved": 0.5027974147028604,
+   "ce_true": 0.4615994146603419,
+   "t": 0.9947131085735547,
+   "keras_loss": 0.4617680609226227,
+   "max_abs_output_minus_sigmoid_of_log_odds": 1.1959631085467493e-07,
+   "two_sigmoid_ce": 0.6577890424431306,
+   "mirror": {
+    "corr": 0.3024842628568762,
+    "sum_mean": -1.6563824428584002,
+    "sum_sd": 2.354434506995048,
+    "sum_max_abs": 14.65764394863967,
+    "diff_sd": 1.992145418027497,
+    "slope_z0": -0.00400950676579413,
+    "slope_z1": -1.0122419616867186
+   }
+  },
+  {
+   "seed": 1029,
+   "head": "3",
+   "last_layer": "Dense(1, activation=\"sigmoid\")",
+   "loss": "binary_crossentropy",
+   "slope": 1.0031972882523514,
+   "intercept": -0.05136769761792609,
+   "ce_output": 0.4617272119911973,
+   "ce_halved": 0.5029326252907554,
+   "ce_true": 0.4615994146603419,
+   "t": 0.9947749518716036,
+   "keras_loss": 0.46172720193862915,
+   "max_abs_output_minus_sigmoid_of_log_odds": 1.2407544813797244e-07
+  },
+  {
+   "seed": 1030,
+   "head": "1",
+   "last_layer": "Dense(2, activation=\"softmax\")",
+   "loss": "binary_crossentropy",
+   "slope": 1.8779394461164713,
+   "intercept": 0.006245981577527839,
+   "ce_output": 0.5320870191432621,
+   "ce_halved": 0.4645793536009036,
+   "ce_true": 0.46441458619489767,
+   "t": 0.5220072533834813,
+   "keras_loss": 0.4645809531211853,
+   "max_abs_output_minus_sigmoid_of_log_odds": 1.0680896922465877e-07,
+   "two_sigmoid_ce": 0.4645809450059204,
+   "mirror": {
+    "corr": -0.9999928933096817,
+    "sum_mean": 0.0027327442325138455,
+    "sum_sd": 0.007098420339830418,
+    "sum_max_abs": 0.03538849154200893,
+    "diff_sd": 3.750549165959334,
+    "slope_z0": 0.9388087405751111,
+    "slope_z1": -0.9391307055413604
+   }
+  },
+  {
+   "seed": 1030,
+   "head": "2",
+   "last_layer": "Dense(2, activation=\"softmax\")",
+   "loss": "categorical_crossentropy",
+   "slope": 0.9420407873647094,
+   "intercept": 0.01624974999463101,
+   "ce_output": 0.46459502137414876,
+   "ce_halved": 0.5098039743393948,
+   "ce_true": 0.46441458619489767,
+   "t": 1.0429831943746275,
+   "keras_loss": 0.4645950198173523,
+   "max_abs_output_minus_sigmoid_of_log_odds": 1.2704349783287938e-07,
+   "two_sigmoid_ce": 0.7602678059473967,
+   "mirror": {
+    "corr": 0.8183618922708998,
+    "sum_mean": 1.8623643859837,
+    "sum_sd": 3.349639950404637,
+    "sum_max_abs": 22.401611129861372,
+    "diff_sd": 1.881802488523765,
+    "slope_z0": 1.2191985851087583,
+    "slope_z1": 0.27715779774404914
+   }
+  },
+  {
+   "seed": 1030,
+   "head": "3",
+   "last_layer": "Dense(1, activation=\"sigmoid\")",
+   "loss": "binary_crossentropy",
+   "slope": 0.9387183650283563,
+   "intercept": 0.011412286742804008,
+   "ce_output": 0.464614553804838,
+   "ce_halved": 0.5100273965313716,
+   "ce_true": 0.46441458619489767,
+   "t": 1.0449298988590814,
+   "keras_loss": 0.46461454033851624,
+   "max_abs_output_minus_sigmoid_of_log_odds": 1.610760653747434e-07
+  }
+ ],
+ "keras_lines": [
+  {
+   "what": "the softmax activation stores its raw input on its output",
+   "file": "keras/src/activations/activations.py",
+   "function": "softmax",
+   "line": 165,
+   "text": "output._keras_logits = x"
+  },
+  {
+   "what": "the backend's softmax does the same",
+   "file": "keras/src/backend/tensorflow/ops/nn.py",
+   "function": "softmax",
+   "line": 221,
+   "text": "output._keras_logits = logits"
+  },
+  {
+   "what": "a loss that asks for the raw input gets it back",
+   "file": "keras/src/backend/tensorflow/ops/nn.py",
+   "function": "_get_logits",
+   "line": 1398,
+   "text": "output_ = output._keras_logits"
+  },
+  {
+   "what": "binary cross-entropy asks for the raw input",
+   "file": "keras/src/backend/tensorflow/ops/nn.py",
+   "function": "binary_crossentropy",
+   "line": 1604,
+   "text": "output, from_logits = _get_logits("
+  },
+  {
+   "what": "and puts each raw output through a sigmoid of its own",
+   "file": "keras/src/backend/tensorflow/ops/nn.py",
+   "function": "binary_crossentropy",
+   "line": 1609,
+   "text": "return tf.nn.sigmoid_cross_entropy_with_logits("
+  }
+ ],
+ "seconds": 107
+}
