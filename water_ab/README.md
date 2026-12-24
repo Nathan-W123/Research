@@ -590,11 +590,11 @@ Tables: [`results_cionly/energy_soft/energy_soft.md`](results_cionly/energy_soft
 | under Keras 2.10.0 | Keras's own loss | by hand: a sigmoid on each raw output | by hand: from the two softmax probabilities |
 |---|---|---|---|
 | a network built as `train_model.py` builds it, not trained (graph and eager mode; `evaluate`, `train_on_batch`, `fit`) | 0.853675 | 0.853675 | 1.092044 |
-| control: the same weights, softmax as a layer of its own after `Dense(2)` | 1.092044 | 0.853675 | 1.092044 |
+| control: the same weights, a `Softmax()` layer after `Dense(2)` | 1.092044 | 0.853675 | 1.092044 |
 | the stored model, loaded by its own version, on made-up inputs | 19.861488 | 19.861487 | 7.837381 |
 
 - **The version behaves as the installed one.** On the made-up data it doubles the log-odds under this pairing (best factor 0.51 and 0.48) and not under the matching loss (1.02 and 0.96).
-- **It holds for softmax given as the layer's `activation`**, which is how `train_model.py` and this project's script write it. With softmax as a layer of its own, the same weights give the loss worked out from p (the control row).
+- **It was tested for softmax given by its name as the layer's `activation`**, which is how `train_model.py` and this project's script write it. It is not true of every way of writing a softmax: with a `Softmax()` layer after `Dense(2)`, the same weights give the loss worked out from p (the control row).
 - **The script that trained the stored model is not at hand.** The file's training record names two metric classes (`acc_n`, `acc_p`) found in no file of either repository but the stored model itself, and it counts 853,000 optimizer steps; the present `train_model.py` sets 64 hidden units where the stored model has 4, and calls a loading function that Keras 2.10.0 does not have (read, not run). So this shows what that version's code does with the pairing, not on which data or for how long the stored model was trained.
 
 A cut-off of 0.5 on one network is unaffected by halving. What depends on the size of p: the cut-offs of 0.9 and 0.8 in `rotation_test.py` (0.75 and 0.667 once halved), every printed mean or sum of p, and the clash pruning of the pipeline, which keeps the clash-free subset with the highest sum of p. New training avoids the doubling with categorical cross-entropy on the two outputs, or with one sigmoid output. The page lists every place found, with line numbers; it does not say the group's results are wrong.
