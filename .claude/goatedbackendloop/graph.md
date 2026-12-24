@@ -21,6 +21,7 @@
 - C:missed · the new waters of bovine 7R44's leave-one-out list held against 9SMI, the same enzyme at 2.01 A that no step read: carried both ways, ceiling, floors (random order, random points, split by evidence, matched on room), tiers, evidence classes, reverse count, self-check with broken copies · water_ab/scripts/missed.py, water_ab/results_cionly/missed
 - C:where · where the waters of the 9SMI test sit in 7R44: subunit by the nearest protein atom, membrane-arm core, links in the network of titratable side chains and deposited waters, labels at both positions of a water, moved C-alpha atoms, three random floors (matched on room; the new waters' surroundings; the confirmed waters' surroundings), tables, viewer file, self-check that builds the page's sentences again, carries every point a second way and runs changes of its own code · water_ab/scripts/where.py, water_ab/results_cionly/where · tasks: T-20
 - C:bridges · the breaks of the membrane arm's network of 7R44 that 9SMI's waters close, and how many the list's new waters close beside like points; three link distances, stricter controls, viewer file, self-check · water_ab/scripts/bridges.py, water_ab/results_cionly/bridges · tasks: T-21
+- C:calibration · how far the networks' p is from a probability (made-up data, 75 networks on held-out structures), side lists fitted on halved and 0.65 scores beside the final list, note for the group on output layer and loss, self-check · water_ab/scripts/calibration.py, water_ab/results_cionly/calibration · tasks: T-22
 ## Tasks
 - T-01 to T-10 · the earlier work with networks trained on X-ray proteins (neighbour-water inputs, cross-structure and map checks, mined negatives, second stage, water lists, site table, viewer files, water wires); numbers in EARLIER.md · 2026-12-16 · done · decided: D-01 to D-24 · taught: L-01 to L-17
 - T-12 · benchmark a published deep water predictor (HydraProt) on Complex I; gate passed on 30 of its test structures; 2 of 5 Complex I structures run; set aside by the user 2026-12-17 19:00 UTC (backlog 16) · 2026-12-17 · blocked · taught: L-19, L-20
@@ -33,6 +34,7 @@
 - T-19 · 7R44's new waters against 9SMI: 704 of 2,204 comparable new waters (31.9%) have a 9SMI water within 1 A against 7.1-7.3% of random new cavity points (11.2-12.1% matched on room) and 20.6-21.5% for a random order of the same points; tier A 72.7%, tier D 6.3%; with no evidence before 17.3% against 3.4-3.9%; the list finds 684 of the 1,142 cavity waters 9SMI has and 7R44's model lacks (random order 447-472); P1, P2, P3, P5, P6 hold, P4 does not; independent review: every count confirmed, 12 findings on wording, floors and the check, all fixed · 2026-12-18 · done · decided: D-47, D-48, D-49 · touched: C:missed, C:report
 - T-20 · where the confirmed new waters of 7R44 sit: 228 of 704 in the membrane-arm core (ND4 75, ND5 55, ND2 48); share confirmed 27.8% core, 34.4% rest, 1.5 and 1.7 times random points with the same surroundings; ND1+ND3+ND6, which have more moved C-alpha atoms than the whole complex, 20.7% against 30.2% (a split made after the results); confirmed waters are apart from the network more often than same-surroundings points (43.9% against 38.7%) and join groups as often (13.5% against 13.3%); 653 of the 704 are also the found 9SMI-only waters; E1-E5 hold as written, E3 and E5 not against the like-for-like floor; waters with no evidence are confirmed at 18.6% in the core and 16.4% in the rest (the core simply holds more of them); the mix of tiers is 51% of the core's lower share; three reviews found no wrong number and 26 weaknesses, all taken; check 16 lines and 133 broken copies · 2026-12-23 · done · decided: D-50, D-51, D-52
 - T-21 · bridged breaks of the membrane arm: the list's 2,366 new waters close 35 of the 68 breaks 9SMI closes, like points 34.7 (31-39); a lead of one break at 3.2 A only; precision not settled; 5 of 8 forecasts hold · 2026-12-24 · done
+- T-22 · the networks' p: over-confident in all 75 networks (best factor on the log-odds 0.55-0.82, not one half); a list with a halved p moves none of seven measures by the rule, the 9SMI share falls in 3 of 3 runs and misses its gap by 0.01 points; 8 of 9 forecasts hold; final list unchanged · 2026-12-24 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -41,7 +43,7 @@
 - L-04, L-06 --applies-to--> C:report · 2026-12-16
 - D-07, D-08 --governs--> C:xstruct · 2026-12-16
 - C:xstruct --depends-on--> C:placement · 2026-12-16
-- C:report --depends-on--> C:xstruct, C:mapcheck, C:position, C:cionly, C:earlier, C:independent, C:boost, C:names, C:sitefiles, C:model5, C:missed, C:where, C:bridges · 2026-12-24
+- C:report --depends-on--> C:xstruct, C:mapcheck, C:position, C:cionly, C:earlier, C:independent, C:boost, C:names, C:sitefiles, C:model5, C:missed, C:where, C:bridges, C:calibration · 2026-12-24
 - L-06 --applies-to--> C:xstruct · 2026-12-16
 - C:mapcheck --depends-on--> C:xstruct · 2026-12-16
 - D-10 --governs--> C:mapcheck · 2026-12-16
@@ -86,3 +88,8 @@
 - T-21 --decided--> D-54, D-55, D-56 · 2026-12-24
 - D-51, D-55, D-56 --governs--> C:bridges · 2026-12-24
 - L-10, L-11, L-16, L-22, L-26 --applies-to--> C:bridges · 2026-12-24
+- C:calibration --depends-on--> C:cionly, C:position, C:train, C:energyinput, C:missed · 2026-12-24
+- T-22 --touched--> C:calibration, C:report · 2026-12-24
+- T-22 --decided--> D-57, D-58, D-59 · 2026-12-24
+- D-53, D-58, D-59 --governs--> C:calibration · 2026-12-24
+- L-01, L-04, L-10, L-11, L-16, L-22, L-26 --applies-to--> C:calibration · 2026-12-24
