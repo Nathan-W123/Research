@@ -460,3 +460,18 @@
 - Alternatives considered: wording only, without the extra arms in the record (the page could then only say that no such arm was run); a second rule committed for the extra arms (their outcome was already known, so it would not be a test).
 - Source: assumption, unconfirmed
 - Revisit if: the user wants the extra arms left out, or wants them run under a new rule with other seeds.
+
+### D-66 · Next task after the mirror-image test: the two choices made on all five structures, made again per held-out structure (2026-12-25)
+- Decision: Q-31 (what next after T-26) had no answer at its deadline, 2026-12-25 10:51 UTC; option 1 is taken: backlog 9, first half. Task T-27. No list, network or stored model changes.
+- Why: the recommended option. It concerns the number quoted everywhere (71.2% of deposited internal waters found), where the README's Limits say that two choices used all five structures and that the gains are "somewhat optimistic for that reason" without a size.
+- Alternatives considered: more full retrainings for the noise level (backlog 24; bears on the open decision G1); the pipeline's networks trained with a matching loss (backlog 31 f); done for now.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user picks another option or stops the loop.
+
+### D-67 · T-27 is done from the stored results; no retraining and no new page (2026-12-25)
+- Decision: both choices are made again for each held-out structure from the other four structures' stored results (results_cionly/cionly.json, same number placed), by the two rules as written on 2026-12-17, with every reasonable reading of "at least four of five structures" for four structures and of "ties". The result goes into the README's Limits and the report document, recounted by an independent reader. The strict repeat (selection from networks that never saw the held-out structure: about 150 networks for three label variants on the ten pairs, 50 for a second stage nested one level deeper, and a second stage on v3) is not run.
+- Why: the pilot (no training) shows the second-stage target comes out the same for all five, and the label variant either the same (the rule read as it was applied) or v3 in four folds (a stricter reading), which moves the first stage by 8 deposited waters of 4,050. A retraining of 200 networks would test an effect whose size the pilot already bounds at the first stage. A new script or results folder would also turn line 46 of the networks' p self-check red (it lets no file under scripts/ or any results folder but that page's own change, D-62); changing that line is the owner's decision and is raised, not made.
+- Alternatives considered: the strict repeat now (half a day, and it needs the decision on line 46); a page of its own with a self-check (needs the same decision); a folder outside the paths line 46 watches (keeps the check green by where files are put, which the owner should choose, not the loop).
+- Source: assumption, unconfirmed
+- Revisit if: the user wants the strict repeat, or a page with a self-check for this result.
+
