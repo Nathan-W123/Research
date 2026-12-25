@@ -32,5 +32,6 @@ Request: Q-27 auto-picked at its deadline (2026-12-24 20:11 UTC, D-61): read the
 - A fixed round tolerance (1e-5, 1e-2) in the first round of T-24 let numbers edited at the printed digits pass, though L-16 already says a tolerance is set after measuring what it misses: the builder's brief did not repeat that sentence. Lessons that bear on a build go into the brief word for word.
 - 'Softmax as a layer of its own' was written as the rule from one control; four more cases showed the rule is which function makes the softmax. One control shows one contrast.
 ## Pending question
+- Q-29 · what next after T-24 · options: 1 the softened-energy experiment as a section of the report document (backlog 31 h, about 15 min) (Recommended); 2 why the stored model's last layer is so exact a mirror image: pair sums against the number of training steps under this loss (31 k, 1-2 h); 3 networks trained with a matching loss as a side run (31 f, about half a day); 4 Done for now · recommended: 1 · deadline 2026-12-25 00:45 UTC (16:45 PST on 2026-12-24) · wake-up trig_01EcFdToYcFLZ5zPAsfr5YNu
 - Open with the owner, never auto-picked: G1 (switch the final list to the boosted list of T-15; recommendation: not yet, D-38); deleting the 18 GB of local data folders; passing the note on the output layer and the loss to the group
 ## Handoff
