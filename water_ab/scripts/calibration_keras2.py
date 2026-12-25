@@ -50,8 +50,12 @@ A mode of its own, --mirror (added for T-26, 2026-12-25; the run above and keras
           The first layer is stored as each run ends, so that those rows can be counted again without this version.
           Written to <out>/mirror.json (or --mirror-out). Nothing is judged here: calibration.py holds the bound and the rule.
           `--mirror short` trains the arm with few steps and the pilot whole and every other run to epoch 30 (for the check);
-          `--mirror full` trains all of it (about 17 minutes with three runs at a time). Under any other Keras version
+          `--mirror full` trains all of it (three runs at a time; run_all.sh has the time measured). Under any other Keras version
           this mode writes nothing, and --any-version does not change that.
+          Added after a fourth review (T-26, 2026-12-25): two arms beside that plan, three seeds each, stored under the
+          record's key "extra": arm L, the first pairing with the lowered rate from the first step, and arm U, the first
+          arm's schedule with the inputs as the arrays hold them. They are no part of the rule: their outcome was known
+          before they were run for the record. The fifteen runs of the plan are trained as before and stored as before.
 
   <python with Keras 2.10.0> scripts/calibration_keras2.py --mirror full --ci-dir "$CI_DIR"
 """
@@ -121,6 +125,12 @@ MIRROR = {"sources": ["6YJ4", "7O71", "7R44", "7ZMB"],   # the group's published
           "pilot": {"seed": 999, "epochs": 30, "readings": [0, 1, 3, 10, 30],
                     "runs": [["binary_crossentropy", "unscaled"], ["binary_crossentropy", "scaled"], ["categorical_crossentropy", "scaled"]]},
           "short": {"whole": ["C"], "epochs": 30}}       # --mirror short: these arms and the pilot whole, every other run to this epoch
+# added after the fourth review (T-26, 2026-12-25): two arms beside the plan above, with the plan's seeds and arm A's epochs and readings. They are no part of the rule that
+# was committed before the runs: the reviewer had run both and reported their outcome before they were run for the record. The plan above and its fifteen runs are as they were.
+MIRROR_EXTRA = {"L": {"loss": "binary_crossentropy", "inputs": "scaled", "epochs": 2554, "low_after": 0,       # the lowered rate from the first step: set as epoch 0 begins,
+                      "readings": [0, 1, 3, 10, 30, 100, 300, 1000, 1277, 1280, 1287, 1307, 1377, 1577, 2000, 2554]},   # by the call that lowers it in arms B and C
+                "U": {"loss": "binary_crossentropy", "inputs": "unscaled", "epochs": 2554, "low_after": None,   # arm A's schedule on the inputs as the arrays hold them (float32)
+                      "readings": [0, 1, 3, 10, 30, 100, 300, 1000, 1277, 1280, 1287, 1307, 1377, 1577, 2000, 2554]}}
 
 
 def sha(path):
@@ -693,8 +703,8 @@ def mirror_refuse():
 
 
 def mirror_plan(kind):
-    """the runs of the plan, in the order they are stored: each arm with each seed, then the pilot. kind "short": the arms of MIRROR["short"]["whole"] and the pilot
-    whole, every other run to epoch MIRROR["short"]["epochs"] with the readings up to there"""
+    """the runs of the plan, in the order they are stored: each arm with each seed, then the pilot, then the arms beside the plan (MIRROR_EXTRA) with each seed.
+    kind "short": the arms of MIRROR["short"]["whole"] and the pilot whole, every other run to epoch MIRROR["short"]["epochs"] with the readings up to there"""
     runs = []
     for arm, A in MIRROR["arms"].items():
         to = A["epochs"] if kind == "full" or arm in MIRROR["short"]["whole"] else min(A["epochs"], MIRROR["short"]["epochs"])
@@ -702,6 +712,10 @@ def mirror_plan(kind):
                  for seed in MIRROR["seeds"]]
     P = MIRROR["pilot"]
     runs += [{"arm": "pilot", "seed": P["seed"], "loss": loss, "inputs": inputs, "epochs": P["epochs"], "low_after": None, "marks": list(P["readings"])} for loss, inputs in P["runs"]]
+    for arm, A in MIRROR_EXTRA.items():
+        to = A["epochs"] if kind == "full" else min(A["epochs"], MIRROR["short"]["epochs"])
+        runs += [{"arm": arm, "seed": seed, "loss": A["loss"], "inputs": A["inputs"], "epochs": to, "low_after": A["low_after"], "marks": [e for e in A["readings"] if e <= to]}
+                 for seed in MIRROR["seeds"]]
     return runs
 
 
@@ -790,7 +804,8 @@ def mirror_main(a):
             raise SystemExit(f"STOP: run {plan[k]} had other versions or other data than this process: {p['versions']}, {p['data']}. Nothing is written.")
     runs = [parts[k]["run"] for k in range(len(plan))]
     J = {"form": 1, "kind": a.mirror, "versions": versions, "wanted": {"keras": WANTED}, "settings": MIRROR, "data": data,
-         "pilot": [r for r in runs if r["arm"] == "pilot"], "runs": [r for r in runs if r["arm"] != "pilot"]}
+         "pilot": [r for r in runs if r["arm"] == "pilot"], "runs": [r for r in runs if r["arm"] in MIRROR["arms"]],
+         "extra": {"settings": MIRROR_EXTRA, "runs": [r for r in runs if r["arm"] in MIRROR_EXTRA]}}   # added after the fourth review: beside the plan, after its parts
     # no wall-clock time is stored: the file is to be the same from one run to the next
     path = a.mirror_out or os.path.join(a.out, MIRROR_FILE)
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
