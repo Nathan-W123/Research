@@ -446,3 +446,10 @@
 - Alternatives considered: why the stored model's last layer is so exact a mirror image (backlog 31 k, 1-2 h); networks trained with a matching loss as a side run (31 f, half a day); done for now.
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user picks another option or stops the loop.
+
+### D-64 · Next task after the report section: why the stored model's last layer is so exact a mirror image (2026-12-25)
+- Decision: Q-30 (what next after T-25) had no answer at its deadline, 2026-12-25 01:04 UTC; option 1 is taken: fresh networks of the stored model's shape are trained under Keras 2.10.0 and the sums of the pairs of last-layer weights are followed against the number of training steps (backlog 31 k). The rule is in current.md and is committed before any of its runs. No change to the final list, the networks, the stored model or any earlier result.
+- Why: the note for the group says of this point only that the reason is not known; a test needs nothing but the group's published arrays and the Keras 2.10.0 environment that T-24 made.
+- Alternatives considered: networks trained with a matching loss as a side run (31 f, half a day); the bridged-breaks check's git lines looked at for the renamed-file hole (31 l, 20 min); done for now.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user picks another option or stops the loop.
