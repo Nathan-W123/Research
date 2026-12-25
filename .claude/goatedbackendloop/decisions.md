@@ -439,3 +439,10 @@
 - Alternatives considered: leave the line failing and say so on the page and in the README (the check then never passes again at HEAD); narrow the rule to the files the page reads (guards fewer files than now).
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user prefers the line left as it was; or another page's later round changes a file this line guards (then the same question comes up again, and a rule by dependency may be the better one).
+
+### D-63 · Next task after the Keras 2.10.0 round: the softened-energy experiment into the report document (2026-12-25)
+- Decision: Q-29 (what next after T-24) had no answer at its deadline, 2026-12-25 00:45 UTC; option 1 is taken: the softened-energy experiment (hide or cap the Dowser-energy input; README section and results_cionly/energy_soft) gets its section in the report document (backlog 31 h). No number is counted again and no file of the repository changes but the records.
+- Why: the report document had no section on an experiment the user asked for and decided on (D-53); it is the cheapest open item (15 minutes) and the loop can do it alone.
+- Alternatives considered: why the stored model's last layer is so exact a mirror image (backlog 31 k, 1-2 h); networks trained with a matching loss as a side run (31 f, half a day); done for now.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user picks another option or stops the loop.
