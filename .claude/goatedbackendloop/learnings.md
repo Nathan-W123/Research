@@ -54,7 +54,7 @@ Sessions: 1 · Last consolidated: 2026-12-23
 - Adjustment: before marking an option "(Recommended)" in a question that can be auto-picked, list what it needs beyond the project's own code and data (downloaded code to execute, installs, new hosts, credentials, GPU). If it needs any, say so in the option, do not mark it recommended for auto-pick, and recommend the best option that needs none
 - Scope: workflow
 - Status: provisional
-- Outcomes: · +2026-12-25 helped (T-25: the recommended step at Q-29 was one the loop could finish alone in ten minutes)
+- Outcomes: +2026-12-25 helped (T-25: the recommended step at Q-29 was one the loop could finish alone in ten minutes)
 ### L-20 · After an approval for an exact command, freeze what it runs; keep an output that needs permission to rebuild
 - Observation: the user allowed one exact command; it ran twice; I then edited the script it runs and deleted its output to force a recompute, and the same command was refused, leaving neither the old output nor a new one
 - Evidence: 2026-12-17 · water_ab task T-12 (allowed 03:34 UTC, output deleted 03:38, re-run refused 03:39 UTC)
