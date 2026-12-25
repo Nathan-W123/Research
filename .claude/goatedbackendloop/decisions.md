@@ -475,3 +475,10 @@
 - Source: assumption, unconfirmed
 - Revisit if: the user wants the strict repeat, or a page with a self-check for this result.
 
+### D-68 · T-27 after the independent recount: the label choice is reported as not settled; the final labels stay v2 (2026-12-25)
+- Decision: the README and the report say that the second-stage target holds when chosen without the tested structure, and that the label variant is not settled: the rule as written (highest variant that passes) gives v3 on all five and for every structure; the tie reading that gave v2 was applied when the results were in (D-32); with it, one of three stored runs of the v2 first stage gives v2 and two give v3. The final labels, list, networks and stored model stay as they are (v2), as the user chose on D-53.
+- Why: the reviewer's findings were confirmed by my own count (scratchpad t27/confirm.py): runs 4,107 / 4,063 / 4,091 against v3's 4,143; gains +1.44 / +0.93 / +1.25 points; fold by fold v3 in three of five for the two further runs. v3 in place of v2 moves the first stage by -16 to +18 deposited and -7 to +41 map waters; no second stage exists on v3 labels. A choice the data cannot make is reported as open, and a switch of the final labels is not the loop's to make.
+- Alternatives considered: keep the first wording ("under the rule as applied, the reported numbers are what choosing without the tested structure gives"; rejected: true for one run of three and for a reading made after the results); switch the final labels to v3 (the user's call; it needs a second stage on v3 and gives up "new water on a density peak" as a test the labels did not shape).
+- Source: assumption, unconfirmed (one fix round after the independent recount; the corrected text was not reviewed again)
+- Revisit if: the user wants v3 as the final labels, or the strict repeat (backlog 9).
+

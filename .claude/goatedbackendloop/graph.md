@@ -39,6 +39,7 @@
 - T-24 · Keras 2.10.0, the version the group's stored model records, read and run: binary cross-entropy on a softmax made by Keras's own softmax function puts a sigmoid on each raw output, as the installed version does (0.853675 = 0.853675 by hand against 1.092044 from p; stored model 19.861488 = 19.861487); what decides is which function makes the softmax (6 ways run); the script that trained the stored model is not at hand; check line 46 given one named exemption; one review, one fix round (100 lines, 204 broken copies); final list unchanged · 2026-12-25 · done
 - T-25 · the softened-energy experiment (hide or cap the Dowser-energy input; hide 80% not confirmed over three runs, final list unchanged) written into the report document as its own section; no count made again · 2026-12-25 · done
 - T-26 · why a last layer can be as exact a mirror image as the stored model's: steps at a rate of 0.0005 are enough, the same steps at 0.00001 are not · 2026-12-25 · done
+- T-27 · the two choices made on all five structures, made again per structure from the other four's stored results: the second-stage target holds, the label variant is not settled · 2026-12-25 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -108,3 +109,6 @@
 - D-65 --governs--> C:calibration · 2026-12-25
 - T-25 --touched--> C:report · 2026-12-25
 - D-62 --governs--> C:calibration · 2026-12-24
+- T-27 --decided--> D-66, D-67, D-68 · 2026-12-25
+- T-27 --touched--> C:report · 2026-12-25
+- D-68 --governs--> C:cionly · 2026-12-25
