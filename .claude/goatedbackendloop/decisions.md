@@ -453,3 +453,10 @@
 - Alternatives considered: networks trained with a matching loss as a side run (31 f, half a day); the bridged-breaks check's git lines looked at for the renamed-file hole (31 l, 20 min); done for now.
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user picks another option or stops the loop.
+
+### D-65 · After the review of the mirror-image test: the rule stays, two extra arms and a qualification stand beside it (2026-12-25)
+- Decision: the committed rule (bdc73fe), its counts and its sentence are not changed. Two arms are added to the record as a described extra outside the rule: the first pairing at the rate 0.00001 from the first step, and arm A's schedule with unscaled inputs. The page says that their outcome was known from the reviewer's runs before they were run for the record. Wherever the rule's sentence stands, one code-built qualification stands beside it: the steps were at a rate of 0.0005 with scaled inputs, from how many steps on every seed passes, and what the two extra arms give.
+- Why: the review showed that the same number of steps at the stored rate is not enough (confirmed by my own runs), so the sentence alone would be read as more than the test shows. Changing the rule after the results would not be honest; leaving the sentence unqualified would mislead the group's reader.
+- Alternatives considered: wording only, without the extra arms in the record (the page could then only say that no such arm was run); a second rule committed for the extra arms (their outcome was already known, so it would not be a test).
+- Source: assumption, unconfirmed
+- Revisit if: the user wants the extra arms left out, or wants them run under a new rule with other seeds.
