@@ -38,6 +38,7 @@
 - T-23 · second independent review of what the fix rounds added to the two newest pages and of their self-checks: no wrong number on either; findings on sentences that said more than their numbers and on check lines that tested less than their text; one fix round per page, no earlier count changed (the networks' p: 81 lines, 124 broken copies; the bridged breaks: 28 lines, 514 broken copies) · 2026-12-24 · done
 - T-24 · Keras 2.10.0, the version the group's stored model records, read and run: binary cross-entropy on a softmax made by Keras's own softmax function puts a sigmoid on each raw output, as the installed version does (0.853675 = 0.853675 by hand against 1.092044 from p; stored model 19.861488 = 19.861487); what decides is which function makes the softmax (6 ways run); the script that trained the stored model is not at hand; check line 46 given one named exemption; one review, one fix round (100 lines, 204 broken copies); final list unchanged · 2026-12-25 · done
 - T-25 · the softened-energy experiment (hide or cap the Dowser-energy input; hide 80% not confirmed over three runs, final list unchanged) written into the report document as its own section; no count made again · 2026-12-25 · done
+- T-26 · why a last layer can be as exact a mirror image as the stored model's: steps at a rate of 0.0005 are enough, the same steps at 0.00001 are not · 2026-12-25 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -102,5 +103,8 @@
 - T-24 --decided--> D-62 · 2026-12-24
 - T-24 --touched--> C:calibration, C:report · 2026-12-25
 - T-25 --decided--> D-63 · 2026-12-25
+- T-26 --decided--> D-64, D-65 · 2026-12-25
+- T-26 --touched--> C:calibration, C:report · 2026-12-25
+- D-65 --governs--> C:calibration · 2026-12-25
 - T-25 --touched--> C:report · 2026-12-25
 - D-62 --governs--> C:calibration · 2026-12-24
