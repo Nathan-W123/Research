@@ -36,6 +36,7 @@
 - T-21 · bridged breaks of the membrane arm: the list's 2,366 new waters close 35 of the 68 breaks 9SMI closes, like points 34.7 (31-39); a lead of one break at 3.2 A only; precision not settled; 5 of 8 forecasts hold · 2026-12-24 · done
 - T-22 · the networks' p: over-confident in all 75 networks (best factor on the log-odds 0.55-0.82, not one half); a list with a halved p moves none of seven measures by the rule, the 9SMI share falls in 3 of 3 runs and misses its gap by 0.01 points; 8 of 9 forecasts hold; final list unchanged · 2026-12-24 · done
 - T-23 · second independent review of what the fix rounds added to the two newest pages and of their self-checks: no wrong number on either; findings on sentences that said more than their numbers and on check lines that tested less than their text; one fix round per page, no earlier count changed (the networks' p: 81 lines, 124 broken copies; the bridged breaks: 28 lines, 514 broken copies) · 2026-12-24 · done
+- T-24 · Keras 2.10.0, the version the group's stored model records, read and run: binary cross-entropy on a softmax made by Keras's own softmax function puts a sigmoid on each raw output, as the installed version does (0.853675 = 0.853675 by hand against 1.092044 from p; stored model 19.861488 = 19.861487); what decides is which function makes the softmax (6 ways run); the script that trained the stored model is not at hand; check line 46 given one named exemption; one review, one fix round (100 lines, 204 broken copies); final list unchanged · 2026-12-25 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -98,4 +99,5 @@
 - T-23 --touched--> C:calibration, C:bridges, C:report · 2026-12-24
 - T-24 --decided--> D-61 · 2026-12-24
 - T-24 --decided--> D-62 · 2026-12-24
+- T-24 --touched--> C:calibration, C:report · 2026-12-25
 - D-62 --governs--> C:calibration · 2026-12-24
