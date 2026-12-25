@@ -21,13 +21,15 @@ Request: Q-30 auto-picked at its deadline (2026-12-25 01:04 UTC, D-64): test why
 - Success criteria: the record holds every reading of every run; the section's numbers and its verdict sentence are printed by code from the record; the check has lines for the new numbers and sentences, each caught by a broken copy; with the Keras 2.10.0 interpreter the check trains again (at least arm C whole and every other run to epoch 30) and holds every value against the record; the rule above is held against this commit; the check with every option and its broken copies pass on the committed state; one independent review, one fix round.
 - Not in scope: the stored model's own data or schedule (not available); Keras 3; a network trained further from the stored file; any change to earlier numbers of the page.
 ## Graph
-- N1 · plan · D-64, this brief with the rule, committed and pushed before any run of the test · after: none · running · handoff:
-- N2 · build · the runs, the record, the page's section, check lines and broken copies (one builder in a scratch copy of the repository) · after: N1 · pending · handoff:
+- N1 · plan · D-64, this brief with the rule, committed and pushed before any run of the test · after: none · done · handoff: commit bdc73fe (2026-12-25 01:16 UTC); the only run before it is the pilot (seed 999, to 10,020 steps)
+- N2 · build · the runs, the record, the page's section, check lines and broken copies (one builder in a scratch copy of the repository; scratchpad t26/brief_build.md, the committed brief and four lessons in it word for word) · after: N1 · running · handoff:
 - N3 · verify · my checks on the committed state (every run trained again in full and held against the record; check and broken copies; the section read against the record) and one independent review; one fix round · after: N2 · pending · handoff:
 - N4 · build · README, report document, records, push · after: N3 · pending · handoff:
 ## Progress
 - 2026-12-25 01:04 UTC · Q-30 deadline passed with no answer: option 1 taken (D-64)
-- 2026-12-25 01:05-01:40 UTC · the page's present wording, its bound and its check's rules on other scripts read; the stored model's record read (853,000 steps, rate 0.00001, 70-4-2); the group's arrays looked at (shapes and label counts only); pilot run (seed 999)
+- 2026-12-25 01:05-01:16 UTC · the page's present wording, its bound and its check's rules on other scripts read; the stored model's record read (853,000 steps, rate 0.00001, 70-4-2); the group's arrays looked at (shapes and label counts only); pilot run (seed 999)
+- 2026-12-25 01:16 UTC · rule committed and pushed (bdc73fe)
+- 2026-12-25 01:27 UTC · builder started in a scratch copy at bdc73fe
 ## Observations
 - The backlog's estimate (1-2 h) did not count the page's check: a new number on that page needs check lines and broken copies, and the check lets no script but the page's own two change. An estimate for work on a checked page has to include its check.
 - The pilot changed the design before the rule was fixed: with the inputs as the group's script feeds them (unscaled) three of four hidden units went inactive, which would have left pair sums where they started for a reason that has nothing to do with the question.
