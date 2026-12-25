@@ -39,6 +39,21 @@ What it does not do
   here a second time, and calibration.py holds the checksum of the data and the numbers by hand against its own.
 
   <python with Keras 2.10.0> scripts/calibration_keras2.py --ci-dir "$CI_DIR" --dowserpy <folder of the pipeline> [--wheel <the wheel>]
+
+A mode of its own, --mirror (added for T-26, 2026-12-25; the run above and keras2.json are as they were)
+  mirror  fresh 70-4-2 networks trained under this version on the group's four published arrays (a fixed draw of the rows, the
+          inputs scaled), each run in a process of its own with one thread: three arms under the first pairing (the rate held;
+          the rate lowered half way; the rate lowered after few steps) and one arm under the matching loss, three seeds each,
+          and a pilot of three short runs with another seed. At fixed epochs a reading is taken: the optimizer's step count,
+          its rate, the last layer's weights (float32, stored, so every sum can be worked out again), the sums of the pairs
+          of weights that leave one hidden unit, the loss Keras reported, and on how many rows each hidden unit is active.
+          The first layer is stored as each run ends, so that those rows can be counted again without this version.
+          Written to <out>/mirror.json (or --mirror-out). Nothing is judged here: calibration.py holds the bound and the rule.
+          `--mirror short` trains the arm with few steps and the pilot whole and every other run to epoch 30 (for the check);
+          `--mirror full` trains all of it (about 17 minutes with three runs at a time). Under any other Keras version
+          this mode writes nothing, and --any-version does not change that.
+
+  <python with Keras 2.10.0> scripts/calibration_keras2.py --mirror full --ci-dir "$CI_DIR"
 """
 import argparse
 import ast
@@ -47,8 +62,10 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 import numpy as np
@@ -87,6 +104,23 @@ LINES = [("activations.py", "softmax", r"_keras_logits\s*=", "the softmax activa
          ("backend.py", "_get_logits", r"=\s*output\._keras_logits", "and taken where it is found"),
          ("backend.py", "_get_logits", r"from_logits_\s*=\s*True", "and the loss is told that it holds raw outputs"),
          ("backend.py", "binary_crossentropy", r"sigmoid_cross_entropy_with_logits\(", "so each raw output is put through a sigmoid of its own")]
+# the mode --mirror (T-26, 2026-12-25): the plan as it was committed before any run. calibration.py's check holds a record against its own copy of this plan
+MIRROR_FILE = "mirror.json"
+MIRROR = {"sources": ["6YJ4", "7O71", "7R44", "7ZMB"],   # the group's published arrays <name>_CI_X.npy and <name>_CI_y.npy, concatenated in this order
+          "keep_seed": 20261225, "ratio": 0.7,           # all water rows, and round(water rows / ratio) empty rows drawn with this seed
+          "no_spread_below": 1e-8,                       # a column whose spread over the kept rows is below this is divided by 1
+          "inputs": 70, "hidden": 4, "batch": 32, "rate": 0.0005, "rate_low": 0.00001, "seeds": [1029, 1030, 1031],
+          "steps_per_execution": 334, "threads": {"intra_op": 1, "inter_op": 1}, "op_determinism": True,
+          "arms": {"A": {"loss": "binary_crossentropy", "epochs": 2554, "low_after": None,
+                         "readings": [0, 1, 3, 10, 30, 100, 300, 1000, 1277, 1280, 1287, 1307, 1377, 1577, 2000, 2554]},
+                   "B": {"loss": "binary_crossentropy", "epochs": 2554, "low_after": 1277,
+                         "readings": [0, 1, 3, 10, 30, 100, 300, 1000, 1277, 1280, 1287, 1307, 1377, 1577, 2000, 2554]},
+                   "C": {"loss": "binary_crossentropy", "epochs": 90, "low_after": 45, "readings": [0, 1, 3, 10, 30, 45, 48, 55, 75, 90]},
+                   "M": {"loss": "categorical_crossentropy", "epochs": 2554, "low_after": None,
+                         "readings": [0, 1, 3, 10, 30, 100, 300, 1000, 1277, 1280, 1287, 1307, 1377, 1577, 2000, 2554]}},
+          "pilot": {"seed": 999, "epochs": 30, "readings": [0, 1, 3, 10, 30],
+                    "runs": [["binary_crossentropy", "unscaled"], ["binary_crossentropy", "scaled"], ["categorical_crossentropy", "scaled"]]},
+          "short": {"whole": ["C"], "epochs": 30}}       # --mirror short: these arms and the pilot whole, every other run to this epoch
 
 
 def sha(path):
@@ -617,6 +651,153 @@ def saved_names():
     return out
 
 
+# ----------------------------------------------------------------------------- mirror: fresh networks, the sums of the pairs of last-layer weights against steps
+def mirror_data(ci_dir):
+    """the rows the networks of --mirror are trained on: the group's published arrays in the order of MIRROR["sources"], every water row (first label 1) and a fixed
+    draw of the empty rows; the inputs scaled in float64 over the kept rows and then cast to float32; the labels as they are (float32). Returns the arrays and what
+    is recorded of them: the sha256 of each file, of the kept row numbers, of the inputs (scaled, and as they are) and of the labels, and the counts"""
+    files, Xs, Ys = {}, [], []
+    for name in MIRROR["sources"]:
+        for kind, into in (("X", Xs), ("y", Ys)):
+            path = os.path.join(ci_dir, f"{name}_CI_{kind}.npy")
+            files[os.path.basename(path)] = sha(path)
+            into.append(np.load(path))   # numpy's default: no pickled object is read
+    X, Y = np.concatenate(Xs), np.concatenate(Ys)
+    pos, neg = np.flatnonzero(Y[:, 0] == 1), np.flatnonzero(Y[:, 0] == 0)
+    keep = np.sort(np.concatenate([pos, np.random.default_rng(MIRROR["keep_seed"]).choice(neg, int(round(len(pos) / MIRROR["ratio"])), replace=False)]))
+    Xk = np.asarray(X[keep], dtype=np.float64)
+    mu, sd = Xk.mean(0), Xk.std(0)
+    flat = sd < MIRROR["no_spread_below"]
+    sd[flat] = 1.0
+    arrays = {"scaled": ((Xk - mu) / sd).astype(np.float32), "unscaled": Xk.astype(np.float32), "y": np.asarray(Y[keep], dtype=np.float32)}
+    rec = {"files": files, "rows": int(len(X)), "inputs": int(X.shape[1]), "water_rows": int(len(pos)), "empty_rows": int(len(neg)),
+           "empty_rows_kept": int(len(keep) - len(pos)), "kept_rows": int(len(keep)), "steps_per_epoch": int(-(-len(keep) // MIRROR["batch"])),
+           "labels_one_of_two": bool((((Y == 0) | (Y == 1)).all()) and (Y.sum(1) == 1).all()),
+           "columns_without_spread": [int(j) for j in np.flatnonzero(flat)],
+           "keep_sha256": hashlib.sha256(np.ascontiguousarray(keep, dtype="<i8").tobytes()).hexdigest(),
+           "x_scaled_sha256": sha_arrays(arrays["scaled"]), "x_unscaled_sha256": sha_arrays(arrays["unscaled"]), "y_sha256": sha_arrays(arrays["y"])}
+    return arrays, rec
+
+
+def mirror_versions():
+    import keras
+    import tensorflow as tf
+    return {"python": sys.version.split()[0], "tensorflow": tf.__version__, "keras": keras.__version__, "numpy": np.__version__}
+
+
+def mirror_refuse():
+    """this mode writes nothing under another Keras version (the main run can be told to write all the same; this one cannot)"""
+    import keras
+    if keras.__version__ != WANTED:
+        raise SystemExit(f"STOP: this is Keras {keras.__version__}; the networks of --mirror are to be trained under {WANTED}. Nothing is written.")
+
+
+def mirror_plan(kind):
+    """the runs of the plan, in the order they are stored: each arm with each seed, then the pilot. kind "short": the arms of MIRROR["short"]["whole"] and the pilot
+    whole, every other run to epoch MIRROR["short"]["epochs"] with the readings up to there"""
+    runs = []
+    for arm, A in MIRROR["arms"].items():
+        to = A["epochs"] if kind == "full" or arm in MIRROR["short"]["whole"] else min(A["epochs"], MIRROR["short"]["epochs"])
+        runs += [{"arm": arm, "seed": seed, "loss": A["loss"], "inputs": "scaled", "epochs": to, "low_after": A["low_after"], "marks": [e for e in A["readings"] if e <= to]}
+                 for seed in MIRROR["seeds"]]
+    P = MIRROR["pilot"]
+    runs += [{"arm": "pilot", "seed": P["seed"], "loss": loss, "inputs": inputs, "epochs": P["epochs"], "low_after": None, "marks": list(P["readings"])} for loss, inputs in P["runs"]]
+    return runs
+
+
+def mirror_run(spec, ci_dir, part):
+    """one run of the plan, in this process alone: the network built after the seed is set, trained with fit, a reading at each epoch of spec["marks"].
+    A reading holds the last layer's weights as float32 values and what follows from them in plain floats; nothing in it is rounded. Written to the file `part`"""
+    os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+    import keras
+    import tensorflow as tf
+    mirror_refuse()
+    tf.config.threading.set_intra_op_parallelism_threads(MIRROR["threads"]["intra_op"])
+    tf.config.threading.set_inter_op_parallelism_threads(MIRROR["threads"]["inter_op"])
+    arrays, data = mirror_data(ci_dir)
+    x, y = arrays[spec["inputs"]], arrays["y"]
+    keras.utils.set_random_seed(spec["seed"])
+    tf.config.experimental.enable_op_determinism()
+    model = keras.Sequential([keras.Input((MIRROR["inputs"],)),
+                              keras.layers.Dense(MIRROR["hidden"], activation="relu", kernel_initializer="he_normal", bias_initializer="zeros"),
+                              keras.layers.Dense(2, activation="softmax")])
+    model.compile(optimizer=keras.optimizers.Adam(learning_rate=MIRROR["rate"]), loss=spec["loss"], steps_per_execution=MIRROR["steps_per_execution"])
+    tag, marks, readings = f"[{spec['arm']} {spec['seed']} {spec['loss']} {spec['inputs']}]", set(spec["marks"]), []
+
+    def reading(epoch, loss):
+        W1, b1, W2, b2 = (np.asarray(w, dtype=np.float32) for w in model.get_weights())
+        kernel, bias = W2.astype(np.float64).tolist(), b2.astype(np.float64).tolist()   # each the exact value of its float32
+        sums = [k[0] + k[1] for k in kernel]
+        active = ((np.einsum("ij,jk->ik", x, W1) + b1) > 0).sum(0)   # float32; a hidden unit's output is above 0 where this is
+        r = {"epoch": int(epoch), "steps": int(model.optimizer.iterations.numpy()), "rate": float(keras.backend.get_value(model.optimizer.learning_rate)),
+             "kernel": kernel, "bias": bias, "pair_sums": sums, "bias_sum": bias[0] + bias[1], "largest_weight": max(abs(v) for k in kernel for v in k),
+             "pair_sums_in_spacings": [abs(s_) / float(np.spacing(np.float32(max(abs(k[0]), abs(k[1]))))) for s_, k in zip(sums, kernel)],
+             "loss": None if loss is None else float(loss), "active_rows": [int(v) for v in active], "active_share": [int(v) / len(x) for v in active]}
+        readings.append(r)
+        print(f"{tag} epoch {r['epoch']}, step {r['steps']}, rate {r['rate']:.3g}: largest pair sum {max(abs(v) for v in sums):.3g}, bias sum {abs(r['bias_sum']):.3g}, "
+              f"largest weight {r['largest_weight']:.3g}, loss {'-' if loss is None else format(loss, '.5f')}, active on {[round(v, 3) for v in r['active_share']]}", flush=True)
+
+    class Follow(keras.callbacks.Callback):
+        def on_epoch_begin(self, epoch, logs=None):
+            if spec["low_after"] is not None and epoch == spec["low_after"]:   # the first epoch after the switch (epochs count from 0 here)
+                keras.backend.set_value(model.optimizer.learning_rate, MIRROR["rate_low"])
+
+        def on_epoch_end(self, epoch, logs=None):
+            if epoch + 1 in marks:
+                reading(epoch + 1, logs["loss"])
+
+    reading(0, None)
+    model.fit(x, y, batch_size=MIRROR["batch"], epochs=spec["epochs"], shuffle=True, verbose=0, callbacks=[Follow()])
+    if [r["epoch"] for r in readings] != sorted(marks):
+        raise SystemExit(f"STOP: {tag} has readings at {[r['epoch'] for r in readings]}, not at {sorted(marks)}")
+    W1, b1 = as_lists(model.get_weights()[:2])   # the first layer as the run ends, so that the share of rows a hidden unit is active on can be counted again without Keras
+    out = {"versions": mirror_versions(), "data": data,
+           "run": {**{k: spec[k] for k in ("arm", "seed", "loss", "inputs", "epochs", "low_after")}, "readings": readings, "first_layer_at_the_end": {"kernel": W1, "bias": b1}}}
+    json.dump(out, open(part, "w"))
+
+
+def mirror_main(a):
+    """the mode --mirror: every run of the plan in a process of its own, at most a.mirror_jobs at a time; the record is written when all have ended"""
+    os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+    mirror_refuse()
+    if not 1 <= a.mirror_jobs <= 3:
+        raise SystemExit("STOP: --mirror-jobs is 1, 2 or 3 (at most three runs at a time)")
+    _, data = mirror_data(a.ci_dir)
+    plan, versions, t0 = mirror_plan(a.mirror), mirror_versions(), time.time()
+    print(f"mirror ({a.mirror}): {len(plan)} runs, {a.mirror_jobs} at a time; {data['kept_rows']} rows ({data['water_rows']} water, {data['empty_rows_kept']} empty), "
+          f"{data['steps_per_epoch']} steps an epoch, {len(data['columns_without_spread'])} columns without spread", flush=True)
+    with tempfile.TemporaryDirectory() as d:
+        waiting, going, parts = list(enumerate(plan)), [], {}
+        while waiting or going:
+            while waiting and len(going) < a.mirror_jobs:
+                k, spec = waiting.pop(0)
+                part = os.path.join(d, f"{k}.json")
+                going.append((k, part, subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "--ci-dir", a.ci_dir, "--mirror-run", json.dumps(spec), "--mirror-part", part])))
+            time.sleep(0.5)
+            for g in list(going):
+                code = g[2].poll()
+                if code is None:
+                    continue
+                going.remove(g)
+                if code != 0:
+                    for o in going:
+                        o[2].terminate()
+                    raise SystemExit(f"STOP: run {plan[g[0]]} ended with exit code {code}. Nothing is written.")
+                parts[g[0]] = json.load(open(g[1]))
+                print(f"mirror: {len(parts)} of {len(plan)} runs done [{time.time() - t0:.0f} s]", flush=True)
+    for k, p in parts.items():
+        if p["versions"] != versions or p["data"] != data:
+            raise SystemExit(f"STOP: run {plan[k]} had other versions or other data than this process: {p['versions']}, {p['data']}. Nothing is written.")
+    runs = [parts[k]["run"] for k in range(len(plan))]
+    J = {"form": 1, "kind": a.mirror, "versions": versions, "wanted": {"keras": WANTED}, "settings": MIRROR, "data": data,
+         "pilot": [r for r in runs if r["arm"] == "pilot"], "runs": [r for r in runs if r["arm"] != "pilot"]}
+    # no wall-clock time is stored: the file is to be the same from one run to the next
+    path = a.mirror_out or os.path.join(a.out, MIRROR_FILE)
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    json.dump(J, open(path, "w"), indent=1)
+    print(f"wrote {path} [{time.time() - t0:.0f} s]")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default="results_cionly/calibration", help="the folder keras2.json is written to")
@@ -625,7 +806,16 @@ def main():
     ap.add_argument("--dowserpy", default="", help="the pipeline's folder (read only); empty: the stored model is not read and nothing is searched")
     ap.add_argument("--wheel", default="", help="the wheel of this Keras version as a file; empty: the installed files are not held against a wheel")
     ap.add_argument("--any-version", action="store_true", help=f"write even if the running Keras is not {WANTED}, the version the stored model records")
+    ap.add_argument("--mirror", choices=("full", "short"), default="", help=f"the mode of its own: train the fresh networks and write {MIRROR_FILE}; nothing else is run")
+    ap.add_argument("--mirror-out", default="", help=f"the file --mirror writes; empty: {MIRROR_FILE} in the folder of --out")
+    ap.add_argument("--mirror-jobs", type=int, default=3, help="how many runs of --mirror are trained at a time (1 to 3; each has one thread)")
+    ap.add_argument("--mirror-run", default="", help=argparse.SUPPRESS)    # one run of the plan in this process (--mirror starts these)
+    ap.add_argument("--mirror-part", default="", help=argparse.SUPPRESS)   # the file that run writes
     a = ap.parse_args()
+    if a.mirror_run:
+        return mirror_run(json.loads(a.mirror_run), a.ci_dir, a.mirror_part)
+    if a.mirror:
+        return mirror_main(a)
     a.dowsernn = a.dowsernn or os.path.dirname(os.path.abspath(a.ci_dir))
     os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
     import h5py

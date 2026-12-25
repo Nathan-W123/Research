@@ -219,6 +219,14 @@ python scripts/model5.py check --tamper --equiv all --rebuild 7R44 --ci-dir "$CI
 #   python -m pip download keras==2.10.0 --no-deps -d "$K2ENV/wheel"
 #   "$K2ENV/bin/python" -I scripts/calibration_keras2.py --ci-dir "$CI_DIR" --dowserpy "$(dirname "$(dirname "$DOWSER_DIR")")" \
 #     --wheel "$K2ENV/wheel/keras-2.10.0-py2.py3-none-any.whl"
+#      The mirror-image test (added after the third review, T-26, 2026-12-25). With the same environment, fresh 70-4-2 networks are trained
+#      under Keras 2.10.0 on the group's four published arrays in CI_DIR: twelve runs and a pilot of three, each in a process of its own
+#      with one thread, three at a time (about ten minutes on four cores). The line below writes results_cionly/calibration/mirror.json; run reads that
+#      file from the output folder, and the committed page was made with it. With --keras2-python the check trains the short version
+#      again (the arm with few steps and the pilot whole, every other run to epoch 30; under a minute) and holds every value against
+#      the file; with --mirror-full beside it, it trains all of it again (about ten minutes more). Without --keras2-python it tests
+#      mirror.json as stored and prints NOT RUN for that line.
+#   "$K2ENV/bin/python" -I scripts/calibration_keras2.py --mirror full --ci-dir "$CI_DIR"
 #   python scripts/calibration.py run --ci-dir "$CI_DIR" --dowserpy "$(dirname "$(dirname "$DOWSER_DIR")")"
 #   python scripts/calibration.py check --tamper --ci-dir "$CI_DIR" --dowserpy "$(dirname "$(dirname "$DOWSER_DIR")")" \
 #     --keras2-python "$K2ENV/bin/python" --keras2-wheel "$K2ENV/wheel/keras-2.10.0-py2.py3-none-any.whl"

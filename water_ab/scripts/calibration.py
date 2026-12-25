@@ -32,6 +32,11 @@ What this script does
           is: it is the record that calibration_keras2.py wrote with an interpreter that has Keras 2.10.0, the version
           that saved the group's stored model (its lines, its own loss beside the losses by hand, the made-up data
           trained under it, the stored model loaded by it). It is put under one key of calibration.json and on the page.
+          Added after a third review (T-26, 2026-12-25): <out>/mirror.json, when it is there, is read in the same way: it is
+          the record of calibration_keras2.py --mirror, fresh 70-4-2 networks trained under Keras 2.10.0 on the group's
+          published arrays, with the last layer read at fixed epochs. run counts what a rule fixed beforehand (commit
+          bdc73fe of the brief) makes of it: which runs end with a last layer as exact a mirror image as the stored
+          model's, and the one sentence the rule allows. It is put under one key of calibration.json (mirror) and on the page.
           -> <out>/calibration.json, calibration.md
   check   the numbers again from the inputs with other code, every number of the page traced to one of them, in
           numbered lines; with --tamper each broken copy is put in the place the lines read, every line that reads
@@ -39,6 +44,8 @@ What this script does
           set off. The group's repository is taken as the parent folder of --ci-dir unless --dowsernn names it.
           keras2.json is tested as stored; with --keras2-wheel its quoted lines are read in the wheel, and with
           --keras2-python calibration_keras2.py is run again into a temporary folder and held against it.
+          mirror.json is tested as stored too; with --keras2-python its short version is trained again (about a minute),
+          with --mirror-full beside it the full version (about ten minutes), and every value has to be equal.
 
 What it does not do
   It trains no network of the project and fits no second stage: the changed score files and the second-stage lists
@@ -51,8 +58,9 @@ What it does not do
   python scripts/calibration.py scores
   python scripts/calibration.py run   --ci-dir "$CI_DIR" [--dowserpy <folder of the pipeline>]
   <python with Keras 2.10.0> scripts/calibration_keras2.py --ci-dir "$CI_DIR" [--dowserpy <folder of the pipeline>] [--wheel <the wheel>]
+  <python with Keras 2.10.0> scripts/calibration_keras2.py --mirror full --ci-dir "$CI_DIR"
   python scripts/calibration.py check [--tamper] --ci-dir "$CI_DIR" [--dowserpy <folder of the pipeline>]
-                                      [--keras2-python <python with Keras 2.10.0>] [--keras2-wheel <the wheel>]
+                                      [--keras2-python <python with Keras 2.10.0>] [--keras2-wheel <the wheel>] [--mirror-full]
 """
 import argparse
 import ast
@@ -259,6 +267,38 @@ K2_SAVED = (("built, trained for one batch and saved", False), ("that file loade
 K2_HAND, K2_PREDICT = 1e-9, 1e-5          # a number by hand against the same number worked out again from the stored weights; predict against the softmax of the raw outputs
 K2_WHEEL_SHA256 = "26a6e2c2522e7468ddea22710a99b3290493768fc08a39e75d1173a0e3452fdf"   # the wheel's digest in PyPI's record of the release, typed a second time (calibration_keras2.py has it too)
 K2_EPS = 1e-7                             # Keras's constant in its formulas for a loss worked out from probabilities
+# ---- added after the third review (T-26, 2026-12-25): the mirror-image test. calibration_keras2.py --mirror trains fresh networks under Keras 2.10.0 and writes MR_FILE, which run
+#      reads from the output folder. The rule that judges them was committed before any run of the test (MR_COMMIT); mr_passes, mr_verdict, mr_s4 and mr_sentence are that rule
+MR_FILE = "mirror.json"
+T26 = "T-26, 2026-12-25"                  # how the page marks what this round added
+T26_REVIEWED = "This round has not been reviewed independently."   # the one sentence of the page on an independent review of the T-26 round; to be set anew after such a review
+MR_COMMIT = "bdc73fe"                     # the commit that fixed the rule, in BRIEF, before any run of the test
+MR_QUOTES = ("S1,", "S2,", "S3,", "S4,", "The sentence the page may print:")   # the items of that brief that are the rule; the page quotes them word for word
+MR_TESTS = (("S1", "A", "steps with the rate held"), ("S2", "B", "steps with the rate lowered to the stored one"), ("S3", "C", "the lowered rate at few steps"))   # as the brief names them
+MR_CARRY = ("S4", "M", "the matching loss")   # a carry-over from the made-up data, not a test
+MR_WORDS = ("yes", "no", "mixed")         # what S1, S2 and S3 can be
+MR_PASS = ("passes", "does not pass")     # a last layer against the bound
+MR_HOLDS = ("holds", "does not hold")     # S4
+MR_ONLY = "the pilot below is the only run made so far"   # the words of the committed brief on the runs made before the rule was fixed
+MR_FAR = 0.001                            # S4: no pair sum of the arm of the matching loss further than this from its start, at any reading
+MR_SENTENCES = {"steps": "explained by training steps under this pairing",   # the four sentences of the committed item 'The sentence the page may print', by a name of this script
+                "low": "explained by training steps with the rate lowered at the end, not by steps at the held rate",
+                "few": "the lowered rate does it without many steps", "not": "not explained by steps or by the rate"}
+# the plan of the runs, typed a second time (calibration_keras2.py has it as MIRROR): run and the check hold the record's settings against this copy
+_mr_long = [0, 1, 3, 10, 30, 100, 300, 1000, 1277, 1280, 1287, 1307, 1377, 1577, 2000, 2554]
+MR_PLAN = {"sources": ["6YJ4", "7O71", "7R44", "7ZMB"], "keep_seed": 20261225, "ratio": 0.7, "no_spread_below": 1e-8,
+           "inputs": 70, "hidden": 4, "batch": 32, "rate": 0.0005, "rate_low": 0.00001, "seeds": [1029, 1030, 1031],
+           "steps_per_execution": 334, "threads": {"intra_op": 1, "inter_op": 1}, "op_determinism": True,
+           "arms": {"A": {"loss": "binary_crossentropy", "epochs": 2554, "low_after": None, "readings": _mr_long},
+                    "B": {"loss": "binary_crossentropy", "epochs": 2554, "low_after": 1277, "readings": _mr_long},
+                    "C": {"loss": "binary_crossentropy", "epochs": 90, "low_after": 45, "readings": [0, 1, 3, 10, 30, 45, 48, 55, 75, 90]},
+                    "M": {"loss": "categorical_crossentropy", "epochs": 2554, "low_after": None, "readings": _mr_long}},
+           "pilot": {"seed": 999, "epochs": 30, "readings": [0, 1, 3, 10, 30],
+                     "runs": [["binary_crossentropy", "unscaled"], ["binary_crossentropy", "scaled"], ["categorical_crossentropy", "scaled"]]},
+           "short": {"whole": ["C"], "epochs": 30}}
+# the counts of the committed design: the rows of the four arrays, the rows kept, the steps of an epoch
+MR_COUNTS = {"rows": 254510, "inputs": 70, "water_rows": 4389, "empty_rows": 250121, "empty_rows_kept": 6270, "kept_rows": 10659, "steps_per_epoch": 334}
+MR_ACTIVE_FEW, MR_ACTIVE_ALL = 0.01, 0.30   # the pilot in words: a hidden unit 'hardly ever active' is active on under the first share of the rows; 'stays active' is on at least the second
 
 
 def sha(path):
@@ -480,6 +520,140 @@ def own_steps(a):
                 fits += steps[-1] == len(rec["loss"]) * math.ceil(int(rec["n_train"]) / K2_BATCH)
     return {"networks": len(steps), "lowest": min(steps), "highest": max(steps), "batch": K2_BATCH, "epochs_times_batches": int(fits),
             "network_files_in_the_runs_folder": sum(f.endswith(".keras") for _, _, fs in os.walk(a.runs) for f in fs)}
+
+
+# ----------------------------------------------------------------------------- mirror: the mirror-image test (added after the third review, T-26; written by calibration_keras2.py --mirror)
+MR_UNREADABLE = (ValueError, KeyError, TypeError, IndexError, AttributeError)   # what a file that is no record of the test raises when it is read as one (a cut-off file: ValueError)
+
+
+def mirror_record(out):
+    """mirror.json as it is on disk: every reading of the fresh networks that calibration_keras2.py --mirror trained under Keras 2.10.0. None if the folder does not hold it"""
+    path = os.path.join(out, MR_FILE)
+    return json.load(open(path)) if os.path.isfile(path) else None
+
+
+def mr_committed():
+    """the items of the brief that are the rule, as they were committed before any run of the test (git show MR_COMMIT:BRIEF), in the order of MR_QUOTES. None if they cannot be read"""
+    top = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
+    r = subprocess.run(["git", "-C", top or HERE, "show", f"{MR_COMMIT}:{BRIEF}"], capture_output=True, text=True)
+    if r.returncode:
+        return None
+    items = [ln.strip()[2:] for ln in r.stdout.split("\n") if ln.strip().startswith("- ")]
+    got = [[x for x in items if x.startswith(q)] for q in MR_QUOTES]
+    return [g[0] for g in got] if all(len(g) == 1 for g in got) else None
+
+
+def mr_passes(kernel, bias):
+    """the bound of the stored model's test on a last layer (the mirror part of c_model): no sum of a pair of weights, nor the sum of the two biases, above MIRROR_SUM, beside a largest
+    weight of at least MIRROR_WEIGHT. The sums are taken as c_model takes them: in plain floats, from the float32 values"""
+    sums = [abs(w[0] + w[1]) for w in kernel] + [abs(bias[0] + bias[1])]
+    return bool(max(sums) <= MIRROR_SUM and max(abs(v) for w in kernel for v in w) >= MIRROR_WEIGHT)
+
+
+def mr_verdict(passing, seeds):
+    """S1, S2 and S3 of the committed rule: yes if the arm passes in all of its seeds, no if in none, mixed otherwise"""
+    return MR_WORDS[0] if passing == seeds else MR_WORDS[1] if passing == 0 else MR_WORDS[2]
+
+
+def mr_s4(passing, furthest):
+    """S4 of the committed rule: the arm of the matching loss passes in none of its seeds, and no pair sum is further than MR_FAR from its start at any reading"""
+    return bool(passing == 0 and furthest <= MR_FAR)
+
+
+def mr_sentence(s1, s2, s3):
+    """'The sentence the page may print' of the committed rule: the names (in MR_SENTENCES) of what the three verdicts allow; () = the counts are printed and no reason is named.
+    The rule says what the page may print. The item says that the sentence on the lowered rate 'is added if S3 is yes, and then steps are not named as the reason': it takes the place of
+    a sentence that names steps. Where S3 is yes and neither sentence on steps applies (S1 and S2 both no, or a mixed verdict), the item can be read in more than one way, and nothing is
+    allowed here: the counts are printed and no reason is named"""
+    yes, no = MR_WORDS[0], MR_WORDS[1]
+    base = "steps" if s1 == yes else "low" if (s1, s2) == (no, yes) else "not" if (s1, s2) == (no, no) else None
+    if s3 == yes:
+        return ("few",) if base in ("steps", "low") else ()   # 'and then steps are not named as the reason'
+    return (base,) if base else ()
+
+
+def mr_pair_sums(kernel):
+    return [w[0] + w[1] for w in kernel]
+
+
+def mr_layer(kernel, bias):
+    """the figures of one last layer: the pair with the largest size of its sum, that size, the same in float32 spacings of the pair's larger weight, the size of the sum of the two
+    biases, the largest weight, and whether the layer passes the bound (and whether it does with the sums formed in float32 arithmetic)"""
+    sums = [abs(v) for v in mr_pair_sums(kernel)]
+    i = sums.index(max(sums))
+    big = max(abs(v) for w in kernel for v in w)
+    f32 = lambda x, y: abs(float(np.float32(x) + np.float32(y)))  # noqa: E731
+    return {"pair": i, "pair_sum_max_abs": sums[i], "pair_sum_in_spacings": sums[i] / float(np.spacing(np.float32(max(abs(kernel[i][0]), abs(kernel[i][1]))))),
+            "bias_sum_abs": abs(bias[0] + bias[1]), "weight_max_abs": big, "passes": mr_passes(kernel, bias),
+            "passes_in_float32": bool(max([f32(*w) for w in kernel] + [f32(*bias)]) <= MIRROR_SUM and big >= MIRROR_WEIGHT)}
+
+
+def mirror_rule(R, sm):
+    """what the rule makes of a record. For each run: the largest size of a pair sum at every reading; the figures of its last layer at the last reading (mr_layer) with the share of rows
+    on which the hidden unit of the largest pair is active; and the furthest any pair sum is from its start at any reading. The pilot's runs in the same way, and what the page says of
+    them. For each arm the number of its seeds that pass, then S1 to S4 and the sentence the rule allows. The stored model's last layer (sm; None if it was not read) by the same figures"""
+    kept = R["data"]["kept_rows"]
+
+    def one(r):
+        first, last = r["readings"][0], r["readings"][-1]
+        L = mr_layer(last["kernel"], last["bias"])
+        return {"arm": r["arm"], "seed": r["seed"], "loss": r["loss"], "inputs": r["inputs"],
+                "series": [{"epoch": x["epoch"], "steps": x["steps"], "rate": x["rate"], "pair_sum_max_abs": max(abs(v) for v in mr_pair_sums(x["kernel"])), "active_rows": x["active_rows"]}
+                           for x in r["readings"]],
+                "last": {"epoch": last["epoch"], "steps": last["steps"], "rate": last["rate"], **L, "active_share_of_that_pair": last["active_rows"][L["pair"]] / kept},
+                "pair_sum_furthest_from_start": max(abs(v - v0) for x in r["readings"] for v, v0 in zip(mr_pair_sums(x["kernel"]), mr_pair_sums(first["kernel"])))}
+
+    runs, pilot = [one(r) for r in R["runs"]], [one(r) for r in R["pilot"]]
+    arms = {}
+    for arm in dict.fromkeys(r["arm"] for r in runs):
+        mine = [r["last"] for r in runs if r["arm"] == arm]
+        arms[arm] = {"seeds": len(mine), "pass": sum(1 for x in mine if x["passes"]), "pass_in_float32": sum(1 for x in mine if x["passes_in_float32"])}
+    rule = {name: {"arm": arm, "pass": arms[arm]["pass"], "seeds": arms[arm]["seeds"], "verdict": mr_verdict(arms[arm]["pass"], arms[arm]["seeds"])} for name, arm, _ in MR_TESTS}
+    name, arm, _ = MR_CARRY
+    furthest = max(r["pair_sum_furthest_from_start"] for r in runs if r["arm"] == arm)
+    rule[name] = {"arm": arm, "pass": arms[arm]["pass"], "seeds": arms[arm]["seeds"], "furthest_from_start": furthest, "bound": MR_FAR, "holds": mr_s4(arms[arm]["pass"], furthest)}
+    by = {(r["loss"], r["inputs"]): r for r in pilot}
+    pu, ps, pm = (by[k] for k in (("binary_crossentropy", "unscaled"), ("binary_crossentropy", "scaled"), ("categorical_crossentropy", "scaled")))
+    shares = lambda r: [v / kept for x in r["series"] for v in x["active_rows"]]  # noqa: E731
+    ends = lambda r: [r["series"][0]["pair_sum_max_abs"], r["series"][-1]["pair_sum_max_abs"]]  # noqa: E731
+    summary = {"unscaled": {"units": len(pu["series"][0]["active_rows"]), "active_rows_at_the_end": pu["series"][-1]["active_rows"],
+                            "rarely_active": {str(x["epoch"]): sum(1 for v in x["active_rows"] if v < MR_ACTIVE_FEW * kept) for x in pu["series"]}},
+               "scaled": {"active_share": [min(shares(ps)), max(shares(ps))], "pair_sum_max_abs": ends(ps), "steps": ps["series"][-1]["steps"]},
+               "matching": {"active_share": [min(shares(pm)), max(shares(pm))], "pair_sum_max_abs": ends(pm), "furthest_from_start": pm["pair_sum_furthest_from_start"]}}
+    stored = None
+    if sm and sm.get("kernel"):   # the stored model's last layer as this part holds it (a copy of what the page shows in the table of the stored model), and its figures
+        stored = {"kernel": sm["kernel"], "bias": sm["bias"], **mr_layer(sm["kernel"], sm["bias"])}
+        stored["fresh_that_pass_at_or_below_it"] = sum(1 for r in runs if r["last"]["passes"] and r["last"]["pair_sum_max_abs"] <= stored["pair_sum_max_abs"])
+    return {"runs": runs, "pilot": pilot, "pilot_summary": summary, "arms": arms, "rule": rule,
+            "sentence": [MR_SENTENCES[k] for k in mr_sentence(*(rule[n]["verdict"] for n, _, _ in MR_TESTS))], "stored_model": stored}
+
+
+def mirror_part(a, sm):
+    """the one key of calibration.json that holds the mirror-image test (added after the third review, T-26): the record as it is, what the rule makes of it, and the rule's items as they
+    were committed. None without the record"""
+    try:
+        R = mirror_record(a.out)
+        if R is None:
+            return None
+        full = R.get("kind") == "full" and R.get("settings") == json.loads(json.dumps(MR_PLAN))
+        made = mirror_rule(R, sm) if full else None
+    except MR_UNREADABLE as e:
+        raise SystemExit(f"STOP: {MR_FILE} cannot be read as the record that {K2_SCRIPT} --mirror writes ({type(e).__name__}: {str(e)[:120]}); the page is not written")
+    if not full:
+        raise SystemExit(f"STOP: {MR_FILE} is not the full record of the plan typed in this script (its kind is {R.get('kind')!r}); the page is not written")
+    items = mr_committed()
+    if items is None:
+        raise SystemExit(f"STOP: git show {MR_COMMIT}:{BRIEF} does not give the {len(MR_QUOTES)} items of the rule to quote")
+    return {"record": R, **made, "committed": {"commit": MR_COMMIT, "items": items}}
+
+
+def mr_clause(MR):
+    """what the page may say, in any of its places, of why a last layer can be as exact a mirror image as the stored one: the sentence that the rule allows for the outcome, in the rule's
+    own words between quotation marks, and nothing more; where the rule allows none, that it names no reason"""
+    said = [f"'{x}'" for x in MR["sentence"]]
+    if not said:
+        return "The rule fixed before the runs names no reason for these counts"
+    return "By the rule fixed before the runs, " + (said[0] if MR["sentence"] == [MR_SENTENCES["few"]] else "a last layer that exact is " + " and ".join(said))
 
 
 def k2_parts(D):
@@ -1188,6 +1362,9 @@ def compute(a):
     say("rule, overlaps, expectations, the group's lines")
     J["keras2"] = keras2_part(a)   # added after the second review (T-24): the one new key, after all the others
     say(f"the record of Keras 2 ({K2_FILE}): " + ("not in the output folder" if J["keras2"] is None else f"read, written by Keras {J['keras2']['record']['versions']['keras']}; its made-up points are this script's"))
+    J["mirror"] = mirror_part(a, J["group"]["stored_model"])   # added after the third review (T-26): the one new key of that round, after all the others
+    say(f"the record of the mirror-image test ({MR_FILE}): " + ("not in the output folder" if J["mirror"] is None else
+        f"read; seeds that pass the bound, by arm: {', '.join(k + ' ' + str(v['pass']) + ' of ' + str(v['seeds']) for k, v in J['mirror']['arms'].items())}"))
     J = json.loads(json.dumps(J))
     wrong = [what for _, what, ok in word_claims(J) if not ok]
     if wrong:
@@ -1400,6 +1577,13 @@ def page(D):
     # added after the second review (T-24): the record of Keras 2.10.0 (None without keras2.json), its part on the stored model (None if that model is not shown), and the two versions as the page prints them
     R2, m2 = k2_parts(D)
     v3, v2 = code(T["keras"]), code(R2["versions"]["keras"]) if R2 else None
+    MR = D.get("mirror")   # added after the third review (T-26): the mirror-image test (None without mirror.json)
+
+    def mr_said():
+        """the counts of the three questions of the rule and what the rule allows the page to say of them: the same words in every place that speaks of it"""
+        cnt = lambda n: [N(MR["rule"][n]["pass"]), N(MR["rule"][n]["seeds"])]  # noqa: E731
+        return P("Fresh networks were trained under the first pairing. With the learning rate held, {} of {} seeds pass the bound of the stored model's test; with the rate lowered half way, "
+                 "{} of {}; with it lowered after few steps, {} of {}. {} (§mr_rule§).", *cnt("S1"), *cnt("S2"), *cnt("S3"), mr_clause(MR))
     toy2 = {(r["seed"], r["head"]): r for r in R2["toy"]["rows"]} if R2 else {}
     tested = (P("this was tested for a softmax named by the string {} as the layer's {}, with Keras {}, the version installed here, and with Keras {}", code('"softmax"'), code("activation"), v3, v2) +
               ([", the version that saved the group's stored model"] if D["group"]["stored_model"] else [])) if R2 else P("this was tested with Keras {}, the version installed here", v3)
@@ -1449,8 +1633,10 @@ def page(D):
              P(", and one confirmed water fewer or more in one of the {} lists turns the verdict in {} of the {} possible cases (§smi_more§).", N(len(NM["lists"])), N(NM["one_water_turn"]), N(len(NM["one_water"])))]
     if sm0:
         items.append(P("The model stored with the pipeline: its file records the same pair of output layer and loss, and the two columns of its last layer are mirror images to within {} "
-                       "(the largest sum of a pair of weights). That fits the first pairing; it is far more exact than in the {} networks trained here under that pairing ({} to {}), "
-                       "and why is not known from this page (§model§).", N(sm0["sum_max_abs"], ".8f"), N(LLs["networks"]), N(LLs["weight_sum_max_abs"][0], ".6f"), N(LLs["weight_sum_max_abs"][1], ".2f")))
+                       "(the largest sum of a pair of weights). That fits the first pairing; it is far more exact than in the {} networks trained here under that pairing ({} to {}" +
+                       ("), and why is not known from this page (§model§)." if not MR else
+                        "; §model§). A test of this was added after the third review ({}). {} The test shows what is enough for such a last layer, not how the stored model was trained."),
+                       N(sm0["sum_max_abs"], ".8f"), N(LLs["networks"]), N(LLs["weight_sum_max_abs"][0], ".6f"), N(LLs["weight_sum_max_abs"][1], ".2f"), *([T26, mr_said()] if MR else [])))
     if R2:
         cases = k2_cases(R2, m2)
         sl2 = lambda h: [toy2[(s_, h)]["slope"] for s_ in seeds]  # noqa: E731
@@ -1962,11 +2148,104 @@ def page(D):
                 N(sm["sum_max_abs"], ".8f"), N(sm["weight_max_abs"], ".2f"), N(sm["bias"][0], "+.4f"), N(sm["bias"][1], "+.4f")), "model")
         para("What this last layer says, and what it does not (written after the second review). It cannot come from the matching loss with a random start, which keeps every pair sum where it started. "
              "It fits the first pairing in direction: that loss asks the two raw outputs to mirror each other on the training points. "
-             "But it is far more exact than in any network trained here under that pairing: its largest pair sum is {}, against {} to {} in the {} networks of this project, of which {} pass the bound. "
-             "Why it is that exact is not known from this page." + ("" if m2 else " {}"),
-             N(sm["sum_max_abs"], ".8f"), N(LLs["weight_sum_max_abs"][0], ".6f"), N(LLs["weight_sum_max_abs"][1], ".2f"), N(LLs["networks"]), N(LLs["pass"]),
+             "But it is far more exact than in " + ("any network trained here under that pairing" if not MR else "the networks that this project trained under that pairing") +
+             ": its largest pair sum is {}, against {} to {} in the {} networks of this project, of which {} pass the bound. " +
+             ("Why it is that exact is not known from this page." if not MR else
+              "Why a last layer can be that exact was tested after the third review ({}). {} The test, its rule and what it does not show follow.") + ("" if m2 else " {}"),
+             N(sm["sum_max_abs"], ".8f"), N(LLs["weight_sum_max_abs"][0], ".6f"), N(LLs["weight_sum_max_abs"][1], ".2f"), N(LLs["networks"]), N(LLs["pass"]), *([T26, mr_said()] if MR else []),
              *([] if m2 else [P("How Keras {} applies the pair is given above for a network of its own (§k2loss§); the stored model itself was not loaded by that version in this run.", code(sm["keras_version"])) if R2 else
                               P("How Keras {} applies the pair was not read, and the model was not run.", code(sm["keras_version"]))]))
+    if MR:   # added after the third review (T-26): the mirror-image test, read from mirror.json and judged by the rule that was committed before its runs
+        MRr, RL, SMm, PS = MR["record"], MR["rule"], MR["stored_model"], MR["pilot_summary"]
+        MD, MS, vm, dash = MRr["data"], MRr["settings"], code(MRr["versions"]["keras"]), "–"
+        run_of = {(r["arm"], r["seed"]): r for r in MR["runs"]}
+        at = lambda arm, e: N(next(x["steps"] for x in run_of[(arm, MS["seeds"][0])]["series"] if x["epoch"] == e))  # noqa: E731  the optimizer's step count at the end of an epoch
+        A_, B_, C_, M_ = (MS["arms"][k] for k in ("A", "B", "C", "M"))
+        rate, low = N(MS["rate"], ".4f"), N(MS["rate_low"], ".5f")
+        O2_ = m2["optimizer"] if m2 and m2["optimizer"]["steps"] is not None else None
+        para("A test of why a last layer can be that exact (added after the third review, {}). Fresh networks of the stored model's shape ({} inputs, {} hidden units, two outputs) were trained under Keras {}. "
+             "The training rows come from your four published arrays ({}): all {} water rows and {} of the {} empty rows, drawn once. "
+             "Each input was scaled to mean zero and spread one over these {} rows; {} columns have no spread there and were centred only. One epoch is {} steps of {} rows. "
+             "There are four arms, each run with the seeds {}. "
+             "Arm A: the first pairing, the learning rate held at {} for {} epochs ({} steps). "
+             "Arm B: the first pairing, {} for {} epochs ({} steps), then {} to epoch {}. "
+             "Arm C: the first pairing, {} for {} epochs, then {} for {} more ({} steps in all). "
+             "Arm M: the matching loss, the rate held at {} for {} epochs. " +
+             ("The stored file's optimizer record holds a step count of {} and a learning rate of {} (below). Arms A, B and M run for about that many steps, and arm B ends at that rate. " if O2_ else "{}{}") +
+             "Every run had a process of its own, one thread and deterministic operations ({} with {}; its record is {}). "
+             "The bound and the rule were committed before any of these runs (commit {}). The brief of that commit says that a pilot with another seed was the only run made until then.",
+             T26, N(MS["inputs"]), N(MS["hidden"]), vm, ", ".join(MS["sources"]), N(MD["water_rows"]), N(MD["empty_rows_kept"]), N(MD["empty_rows"]), N(MD["kept_rows"]),
+             N(len(MD["columns_without_spread"])), N(MD["steps_per_epoch"]), N(MS["batch"]), glue([N(x, "d") for x in MS["seeds"][:-1]], ", ") + [" and ", N(MS["seeds"][-1], "d")],
+             rate, N(A_["epochs"]), at("A", A_["epochs"]), rate, N(B_["low_after"]), at("B", B_["low_after"]), low, N(B_["epochs"]),
+             rate, N(C_["low_after"]), low, N(C_["epochs"] - C_["low_after"]), at("C", C_["epochs"]), rate, N(M_["epochs"]),
+             *([N(O2_["steps"]), N(O2_["learning_rate"], ".5f")] if O2_ else ["", ""]), code(K2_SCRIPT), code("--mirror full"), code(MR_FILE), code(MR["committed"]["commit"]))
+        epochs_ = sorted({x["epoch"] for r in MR["runs"] for x in r["series"]})
+        exact = lambda v, f=".8f": N(v, f, 0.0)  # noqa: E731  a number that run and the check form in the same way from the stored float32 values: no tolerance beyond the printed rounding
+        cell = lambda r, e: next((exact(x["pair_sum_max_abs"]) for x in r["series"] if x["epoch"] == e), dash)  # noqa: E731
+        ends = lambda arm, k: [r["series"][k]["pair_sum_max_abs"] for r in MR["runs"] if r["arm"] == arm]  # noqa: E731
+        span = lambda v, f=".8f": P("{} to {}", exact(min(v), f), exact(max(v), f))  # noqa: E731
+        table(P("Added after the third review ({}): the largest pair sum of the last layer of each fresh network at the end of the epochs fixed for the readings, by arm and seed "
+                "(a dash where an arm has no reading at that epoch).", T26),
+              ["epoch", "steps"] + [f"arm {r['arm']}, seed {r['seed']}" for r in MR["runs"]],
+              [[N(e), next(N(x["steps"]) for r in MR["runs"] for x in r["series"] if x["epoch"] == e)] + [cell(r, e) for r in MR["runs"]] for e in epochs_],
+              P("at the start the largest pair sums are {}; at the last reading they are {} in arm A, {} in arm B, {} in arm C and {} in arm M.",
+                span(ends("A", 0), ".2f"), span(ends("A", -1)), span(ends("B", -1)), span(ends("C", -1), ".4f"), span(ends("M", -1), ".4f")), "mr_steps")
+        layer = lambda x: [exact(x["pair_sum_max_abs"]), N(x["pair_sum_in_spacings"], ",.1f"), exact(x["bias_sum_abs"]), N(x["weight_max_abs"], ".2f"), MR_PASS[0] if x["passes"] else MR_PASS[1]]  # noqa: E731
+        rows_r = [[f"arm {r['arm']}, seed {r['seed']}", N(r["last"]["steps"]), N(r["last"]["rate"], ".5f")] + layer(r["last"]) +
+                  [P("{} of {}", N(MR["arms"][r["arm"]]["pass"]), N(MR["arms"][r["arm"]]["seeds"])), dash if r["last"]["passes"] else N(100.0 * r["last"]["active_share_of_that_pair"], ".1f")] for r in MR["runs"]]
+        if SMm:
+            rows_r.append(["the stored model", N(O2_["steps"]) if O2_ else dash, N(O2_["learning_rate"], ".5f") if O2_ else dash] + layer(SMm) + [dash, dash])
+        OS_ = D["keras2"]["own_steps"] if D.get("keras2") else None
+        rows_r.append([P("the {} networks of this project, lowest to highest", N(LLs["networks"])), P("{} to {}", N(OS_["lowest"]), N(OS_["highest"])) if OS_ else dash, dash,
+                       P("{} to {}", N(LLs["weight_sum_max_abs"][0], ".6f"), N(LLs["weight_sum_max_abs"][1], ".2f")), dash,
+                       P("{} to {}", N(LLs["bias_sum_abs"][0], ".5f"), N(LLs["bias_sum_abs"][1], ".2f")), P("{} to {}", N(LLs["weight_max_abs"][0], ".2f"), N(LLs["weight_max_abs"][1], ".2f")),
+                       P("{} of {} pass", N(LLs["pass"]), N(LLs["networks"])), dash, dash])
+        table(P("Added after the third review ({}): the last reading of each fresh network against the bound of the stored model's test, which is no sum of a pair of weights and no sum of the two biases "
+                "above {} beside a largest weight of at least {}, with {}the {} networks of this project below them.",
+                T26, N(MIRROR_SUM, ".5f"), N(MIRROR_WEIGHT, ".1f"), ("the stored model (its steps and learning rate as its file holds them) and " if O2_ else "the stored model and ") if SMm else "", N(LLs["networks"])),
+              ["network", "steps", "learning rate at the last reading", "largest pair sum", "that sum in float32 spacings of the pair's larger weight", "sum of the two biases", "largest weight",
+               "against the bound", "seeds of the arm that pass", "rows on which the hidden unit of the largest pair is active, %"], rows_r,
+              P("{} of the {} fresh networks pass the bound at their last reading, {} of {} in arm A, {} of {} in arm B, {} of {} in arm C and {} of {} in arm M" +
+                ("; the stored model's largest pair sum is {}, and {} of the fresh networks that pass end at or below it." if SMm else "{}{}."),
+                N(sum(v["pass"] for v in MR["arms"].values())), N(len(MR["runs"])), *[N(MR["arms"][k_][f_]) for k_ in ("A", "B", "C", "M") for f_ in ("pass", "seeds")],
+                *([exact(SMm["pair_sum_max_abs"]), N(SMm["fresh_that_pass_at_or_below_it"])] if SMm else ["", ""])), "mr_rule")
+        tests = []
+        for n_, arm_, what in MR_TESTS:
+            tests += P("{}, {}: arm {} passes in {} of {} seeds, so {} is {}. ", n_, what, arm_, N(RL[n_]["pass"]), N(RL[n_]["seeds"]), n_, RL[n_]["verdict"])
+        n4, in32 = MR_CARRY[0], [x for k_ in MR["arms"] for x in (N(MR["arms"][k_]["pass_in_float32"]), N(MR["arms"][k_]["seeds"]), k_)]
+        para("How the test came out, by the rule fixed beforehand (added after the third review, {}). {}"
+             "{}, {} (a carry-over from the made-up data, not a test): arm {} passes in {} of {} seeds, and no pair sum is further than {} from its start at any reading (bound {}), so {} {}. "
+             "{}. The sums are formed in plain floats from the float32 weights, as for the stored model; formed in float32 arithmetic they give " +
+             ("the same counts" if all(v["pass"] == v["pass_in_float32"] for v in MR["arms"].values()) else "other counts") + " ({}).",
+             T26, tests, n4, MR_CARRY[2], MR_CARRY[1], N(RL[n4]["pass"]), N(RL[n4]["seeds"]), exact(RL[n4]["furthest_from_start"], ".6f"), N(RL[n4]["bound"], ".3f"), n4,
+             MR_HOLDS[0] if RL[n4]["holds"] else MR_HOLDS[1], mr_clause(MR), glue([P("{} of {} in arm {}", *in32[k_:k_ + 3]) for k_ in range(0, len(in32), 3)], ", "))
+        para("The rule as it was committed before the runs (added after the third review, {}; commit {}): the items S1 to S4 of the brief and its item on the sentence the page may print, "
+             "word for word.", T26, code(MR["committed"]["commit"]))
+        for k_, it in enumerate(MR["committed"]["items"]):
+            add("q", ["> " + it])
+            add("blank", [">"] if k_ < len(MR["committed"]["items"]) - 1 else [""])
+        fails_ = [r["last"]["active_share_of_that_pair"] for r in MR["runs"] if not r["last"]["passes"]]
+        para("What the test shows, and what it does not (added after the third review, {}). These are fresh networks, trained on your published arrays with scaled inputs under Keras {}. "
+             "The stored model's own data and its schedule are not at hand. So the test shows what is enough for a last layer that exact; it does not show how the stored model was trained. "
+             "It is one data set, with {} seeds for each arm. "
+             "For a network that does not pass, the last column of §mr_rule§ gives the share of rows on which the hidden unit of its largest pair is active: "
+             "a hidden unit that is active on no row passes no gradient to its pair of weights. " +
+             ("In the {} networks that do not pass, that share is {} to {} %. " if fails_ else "{}{}{}") + "The column is printed for the reader; it is not part of a verdict.",
+             T26, vm, N(len(MS["seeds"])), *([N(len(fails_)), N(100 * min(fails_), ".1f"), N(100 * max(fails_), ".1f")] if fails_ else ["", "", ""]))
+        PU, PSc, PM = PS["unscaled"], PS["scaled"], PS["matching"]
+        e_mid, e_end = (str(MS["pilot"]["readings"][k_]) for k_ in (-2, -1))
+        para("The pilot (added after the third review, {}; seed {}, {} epochs; not part of any verdict). A pilot was run before the rule was committed, and it is why the test scales its inputs. "
+             "The numbers here are from a run of the same seed made for the record, by the script of the test. "
+             "With the inputs as the arrays hold them, under the first pairing, {} of the {} hidden units were active on under {} % of the {} rows at the end of epoch {}. "
+             "At the end of epoch {} it was {} of them, and the units were active on {} rows. "
+             "With scaled inputs every hidden unit was active on {} to {} % of the rows at every reading under the first pairing; under the matching loss, on {} to {} %. "
+             "With scaled inputs the largest pair sum went from {} to {} in {} steps under the first pairing; under the matching loss it was {} at the start and {} at the end "
+             "(no pair sum moved by more than {}).",
+             T26, N(MS["pilot"]["seed"], "d"), N(MS["pilot"]["epochs"]), N(PU["rarely_active"][e_mid]), N(PU["units"]), N(100 * MR_ACTIVE_FEW, ".0f"), N(MD["kept_rows"]), N(int(e_mid)),
+             N(int(e_end)), N(PU["rarely_active"][e_end]), glue([N(v) for v in PU["active_rows_at_the_end"][:-1]], ", ") + [" and ", N(PU["active_rows_at_the_end"][-1])],
+             N(100 * PSc["active_share"][0], ".1f"), N(100 * PSc["active_share"][1], ".1f"), N(100 * PM["active_share"][0], ".1f"), N(100 * PM["active_share"][1], ".1f"),
+             exact(PSc["pair_sum_max_abs"][0], ".4f"), exact(PSc["pair_sum_max_abs"][1], ".4f"), N(PSc["steps"]), exact(PM["pair_sum_max_abs"][0], ".4f"), exact(PM["pair_sum_max_abs"][1], ".4f"),
+             exact(PM["furthest_from_start"], ".6f"))
     if sm and m2:   # added after the second review (T-24): the stored model loaded and evaluated by its own version
         O2, S2, OS, SN = m2["optimizer"], R2["search"], D["keras2"]["own_steps"], R2["saved_names"]
         para("The stored model loaded and evaluated by its own version (added after the second review, {}). Keras {}, given the file with the loss and the optimizer that the file stores ({}; {}, learning rate {}), "
@@ -1975,7 +2254,8 @@ def page(D):
              "and what the loaded model gives as its output is the softmax of its raw outputs, within {} (§k2loss§). "
              "This shows which loss that version computes for this file when the model is evaluated with what the file stores; for the untrained network of §k2loss§ the calls that train gave the same loss "
              "as the call that evaluates. "
-             "It does not show on which data or for how long the model was trained, it is not a measurement of the model's p on real points, and it does not explain why the last layer is so exact a mirror image.",
+             "It does not show on which data or for how long the model was trained, it is not a measurement of the model's p on real points, and it does not explain why the last layer is so exact a mirror image" +
+             (" (the test above, added after the third review, is about that)." if MR else "."),
              T24, v2, code(str(m2["loss"])), O2["class"], N(O2["learning_rate"], ".6f"), N(m2["evaluate"], ".6f"), N(m2["settings"]["points"]), N(m2["by_hand"]["sigmoid_each"], ".6f"),
              N(m2["by_hand"]["softmax_binary"], ".6f"), N(m2["by_hand"]["cross_entropy_p"], ".6f"), N(round_up(m2["predict_minus_softmax_max_abs"], 6), ".6f"))
         if O2["steps"] is not None and O2["names"]:
@@ -2064,8 +2344,16 @@ def page(D):
 
     # ------------------------------------------------------------------ 7 limits, 8 the check
     h2("7. Limits")
-    for s in LIMITS[:-1] + ((LIMITS[-1],) if sm else (NO_MODEL,)):
+    for s in LIMITS[:-1] + ((LIMITS[-1],) if sm and not MR else () if sm else (NO_MODEL,)):
         add("static", ["- " + s])
+    if sm and MR:   # rewritten after the third review (T-26): the last limit says what the rule's outcome allows, where it had said 'than any network trained here'
+        add("p", ["- "] + P("The stored model's last layer (§model§) fits the first pairing; it does not show how that model was trained. It is a far more exact mirror image than any of the {} networks "
+                            "of this project. A test of this was added after the third review ({}). {} The test used fresh networks on your published arrays, with scaled inputs, under Keras {}. "
+                            "The stored model's own data and schedule are not at hand, so the test shows what is enough for such a layer, not how the stored model was trained. "
+                            "Its p was not measured here: no factor of this page is a factor of the group's model.", N(LLs["networks"]), T26, mr_said(), code(MR["record"]["versions"]["keras"])))
+    elif MR:
+        add("p", ["- "] + P("Added after the third review ({}): a test of why a last layer can be as exact a mirror image as the stored one. {} The test used fresh networks on your published arrays, "
+                            "with scaled inputs, under Keras {}; it shows what is enough for such a last layer, not how the stored model was trained.", T26, mr_said(), code(MR["record"]["versions"]["keras"])))
     if R2:   # added after the second review (T-24): what is still not known now that Keras 2.10.0 was read and run
         gs_ = k2_script(R2)[1]
         add("p", ["- "] + P("Added after the second review ({}). Keras {} was read and run (§keras2§, §k2loss§, §k2toy§), so what that version does with the pair of output layer and loss is shown above, "
@@ -2104,8 +2392,15 @@ def page(D):
     add("blank", [""])
     for s in NOT_COVERED:
         s = s if isinstance(s, str) else s[bool(R2)]   # a pair: without and with the record of Keras 2; an empty one is left out
-        if s:
+        why = next((w for w in NC_WHY if w in s), None) if MR else None
+        if why:   # rewritten after the third review (T-26): with the mirror-image test this item says what the rule's outcome allows, where it had said 'is not known'
+            before, after = s.split(why)
+            add("p", ["- " + before] + P("Rewritten after the third review ({}): why a last layer can be that exact was tested. {} How the stored model itself was trained is not known: "
+                                         "its data and its schedule are not at hand.", T26, mr_said()) + [after])
+        elif s:
             add("static", ["- " + s])
+    for s in NOT_COVERED_T26 if MR else (NO_MIRROR,):
+        add("static", ["- " + s])
     add("blank", [""])
     add("static", [REVIEW + " " + REVIEW_T24 + " " + T24_REVIEWED])
     add("blank", [""])
@@ -2113,6 +2408,8 @@ def page(D):
     add("blank", [""])
     for s in REVIEW_FIX:
         add("static", ["- " + s])
+    add("blank", [""])
+    add("static", [REVIEW_T26 + " " + T26_REVIEWED])
     ref = lambda m: f"Table {tn[m.group(1)]}" if m.group(1) in tn else "a table that this run could not make"  # noqa: E731  the references to tables, written §key§ above, become 'Table N'
     return [(kind, [re.sub(r"§(\w+)§", ref, x) if isinstance(x, str) else x for x in parts]) for kind, parts in L]
 
@@ -2205,6 +2502,8 @@ CLAIMS = ("toy_doubles", "toy_mirror", "toy_loss", "toy_weights", "four_in_ten",
 # the sentences in words about Keras 2.10.0 (added after the second review, T-24); their lines stand at the end of the check, so that the earlier lines keep their numbers
 CLAIMS_K2 = ("k2_path", "k2_same_loss", "k2_control", "k2_toy_doubles", "k2_same_start", "k2_names", "k2_script_other", "k2_prefix", "k2_ways", "k2_spacings")
 NO_K2 = f"NOT tested: {K2_FILE} is not in the output folder"
+CLAIMS_MR = ("mr_pilot", "mr_float32", "mr_stored_steps")   # the sentences in words on the mirror-image test (added after the third review, T-26)
+NO_MR = f"NOT tested: {MR_FILE} is not in the output folder"
 NO_K2_MODEL = f"NOT tested: {K2_FILE} holds no stored model that was loaded"
 
 
@@ -2276,8 +2575,36 @@ def word_claims(D):
            ("model_exact", "'far more exact': the largest sum of a pair of weights in the stored model's last layer is under a tenth of the smallest such value among the last layers of the project's 75 networks"
             + ("" if sm else f" ({NOT_READ})"), not sm or (sm["kernel"] is not None and 10 * sm["sum_max_abs"] < LLs["weight_sum_max_abs"][0]))]
     out += k2_claims(D)
-    assert tuple(c for c, _, _ in out) == CLAIMS + CLAIMS_K2
+    out += mr_claims(D)
+    assert tuple(c for c, _, _ in out) == CLAIMS + CLAIMS_K2 + CLAIMS_MR
     return out
+
+
+def mr_claims(D):
+    """the sentences in words about the mirror-image test (added after the third review, T-26), as word_claims gives its own: (name, the sentence with its bounds, whether it holds for D)"""
+    MR = D.get("mirror")
+    if not MR:
+        return [(c, f"the mirror-image test: {NO_MR}", True) for c in CLAIMS_MR]
+    PS, plan, kept = MR["pilot_summary"], MR["record"]["settings"], MR["record"]["data"]["kept_rows"]
+    PU, PSc, PM = PS["unscaled"], PS["scaled"], PS["matching"]
+    late = [str(e) for e in plan["pilot"]["readings"] if e >= 10]
+    m2 = k2_parts(D)[1]
+    O2_ = m2["optimizer"] if m2 and m2["optimizer"]["steps"] is not None else None
+    last = lambda arm: [r["last"] for r in MR["runs"] if r["arm"] == arm]  # noqa: E731
+    return [("mr_pilot", f"the pilot of the mirror-image test (one seed, not part of any verdict): 'why the test scales its inputs': with the inputs as the arrays hold them, all but one of the hidden "
+             f"units are active on under {100 * MR_ACTIVE_FEW:.0f} % of the rows at the readings from epoch 10 on; with scaled inputs every hidden unit is active on at least {100 * MR_ACTIVE_ALL:.0f} % "
+             "of the rows at every reading, under both losses; and with scaled inputs the largest pair sum falls by more than 0.3 under the first pairing while under the matching loss no pair sum "
+             f"moves by more than {MR_FAR}",
+             all(PU["rarely_active"][e] == PU["units"] - 1 for e in late) and min(PSc["active_share"][0], PM["active_share"][0]) >= MR_ACTIVE_ALL
+             and PSc["pair_sum_max_abs"][0] - PSc["pair_sum_max_abs"][1] > 0.3 and PM["furthest_from_start"] <= MR_FAR),
+            ("mr_float32", "the mirror-image test: 'formed in float32 arithmetic they give the same counts': in every arm as many seeds pass the bound with each sum formed in float32 arithmetic "
+             "as with the sums formed in plain floats from the float32 weights, and each run passes in the one way if and only if it passes in the other",
+             all(v["pass"] == v["pass_in_float32"] for v in MR["arms"].values()) and all(r["last"]["passes"] == r["last"]["passes_in_float32"] for r in MR["runs"])),
+            ("mr_stored_steps", "the mirror-image test: 'arms A, B and M run for about that many steps, and arm B ends at that rate': the last step count of every run of arms A, B and M is within one "
+             f"epoch ({MR_COUNTS['steps_per_epoch']} steps) of the step count in the stored file's optimizer record, and the last learning rate of every run of arm B is the stored learning rate to the last digit"
+             + ("" if O2_ else f" ({NO_K2_MODEL})"),
+             not O2_ or (all(abs(x["steps"] - O2_["steps"]) <= MR_COUNTS["steps_per_epoch"] for arm in ("A", "B", "M") for x in last(arm))
+                         and all(x["rate"] == O2_["learning_rate"] for x in last("B"))))]
 
 
 def k2_claims(D):
@@ -3190,6 +3517,433 @@ def k2_again_faults(R, A, given):
     return bad, st
 
 
+# ---- the mirror-image test (added after the third review, T-26): the check's own side. The bound, the verdicts and the sentence are written here a second time, from the sentences
+#      of the committed brief; the made-up cases below are typed from those sentences too, and are given to the run's functions and to these alike
+K_MR_KEYS = ("form", "kind", "versions", "wanted", "settings", "data", "pilot", "runs")   # what mirror.json holds, in its order
+K_MR_RUN = ("arm", "seed", "loss", "inputs", "epochs", "low_after", "readings", "first_layer_at_the_end")
+K_MR_READING = ("epoch", "steps", "rate", "kernel", "bias", "pair_sums", "bias_sum", "largest_weight", "pair_sums_in_spacings", "loss", "active_rows", "active_share")
+K_MR_KERAS = "2.10.0"
+K_MR_SAY = ("explained by training steps under this pairing", "explained by training steps with the rate lowered at the end, not by steps at the held rate",
+            "the lowered rate does it without many steps", "not explained by steps or by the rate")   # the four sentences of the committed item, typed a second time
+K_MR_NONE = "names no reason for these counts"   # what a place of the page says where the rule allows no sentence
+# a made-up case for each outcome that the committed item names, and two that it leaves to 'every other case':
+# (what it is; how many of the three seeds of arms A, B and C pass; what S1, S2 and S3 then are; what the page may print)
+K_MR_OUTCOMES = (("S1 is yes", (3, 1, 0), ("yes", "mixed", "no"), [K_MR_SAY[0]]),
+                 ("S1 is no and S2 is yes", (0, 3, 0), ("no", "yes", "no"), [K_MR_SAY[1]]),
+                 ("S1 is no and S2 is yes, and S3 is yes", (0, 3, 3), ("no", "yes", "yes"), [K_MR_SAY[2]]),
+                 ("S1 and S2 are both no", (0, 0, 0), ("no", "no", "no"), [K_MR_SAY[3]]),
+                 ("another case: S1 is mixed", (2, 3, 0), ("mixed", "yes", "no"), []),
+                 ("another case: S1 is no and S2 is mixed", (0, 1, 0), ("no", "mixed", "no"), []))
+# a made-up last layer for each clause of the bound: (what it is; the kernel; the two biases; whether it passes)
+_mr_k, _mr_b = [[1.5, -1.5], [-0.75, 0.75], [2.0, -2.0], [0.5, -0.5]], [0.25, -0.25]
+K_MR_LAYERS = (("an exact mirror image with a largest weight of 2.0", _mr_k, _mr_b, True),
+               ("the same with one pair sum of 0.00002", [_mr_k[0], [-0.75, 0.75002]] + _mr_k[2:], _mr_b, False),
+               ("the same with a sum of the two biases of 0.00002", _mr_k, [0.25, -0.24998], False),
+               ("the same with every weight divided by four, so that the largest is 0.5", [[u / 4, v / 4] for u, v in _mr_k], _mr_b, False),
+               ("the same with one pair sum of 0.000005, which is under the bound", [_mr_k[0], [-0.75, 0.750005]] + _mr_k[2:], _mr_b, True),
+               ("the same with every weight halved, so that the largest is 1.0", [[u / 2, v / 2] for u, v in _mr_k], _mr_b, True))
+K_MR_VERDICTS = ((3, 3, "yes"), (0, 3, "no"), (1, 3, "mixed"), (2, 3, "mixed"))   # 'yes if the arm passes in 3 of 3 seeds, no if in 0 of 3, mixed otherwise'
+K_MR_S4 = ((0, 0.0005, True), (0, 0.002, False), (1, 0.0005, False))   # 'passes in 0 of 3 and no pair sum is further than 0.001 from its start at any reading'
+# the places of the page that speak of why the stored last layer is so exact: (what the place is; the words its line starts with, one of them; whether it is there only with the stored model)
+K_MR_PLACES = (("the item on the stored model in the list below the lead", ("- The model stored with the pipeline:",), True),
+               ("the paragraph after the table of the stored model", ("What this last layer says, and what it does not",), True),
+               ("the paragraph on how the test came out", ("How the test came out, by the rule fixed beforehand",), False),
+               ("the limit on the stored model in section 7", ("- The stored model's last layer (", f"- Added after the third review ({T26}): a test of why"), False),
+               ("the item on the stored model in the list of what is not covered", ("- The stored model's p on real points was not measured", "- The stored model was not run"), False))
+K_MR_OLD = ("why is not known", "that exact is not known", "any network trained here")   # the wordings these places had before the test
+K_MR_NOT_HOW = ("what is enough", "how the stored model was trained")
+# where the page has to say what the test does not show, whatever the outcome: (the words its line starts with; whether it is there only with the stored model; the words it has to hold)
+K_MR_ENOUGH = (("- The model stored with the pipeline:", True, K_MR_NOT_HOW),
+               ("What the test shows, and what it does not", False, K_MR_NOT_HOW + ("fresh networks", "your published arrays", "scaled inputs", "under Keras", "are not at hand", "one data set", "seeds for each arm")),
+               ("- The stored model's last layer (", True, K_MR_NOT_HOW + ("fresh networks", "your published arrays", "scaled inputs", "under Keras", "are not at hand")),
+               ("The pilot (added after the third review", False, ("not part of any verdict", "With the inputs as the arrays hold them", "With scaled inputs")))
+
+
+def k_mr_bound(kernel, bias):
+    """the committed sentence 'a last layer passes if no sum of a pair of weights nor the sum of the two biases is above 0.00001, beside a largest weight of at least 1.0'"""
+    if any(abs(u + v) > 0.00001 for u, v in kernel) or abs(bias[0] + bias[1]) > 0.00001:
+        return False
+    return max(max(abs(u), abs(v)) for u, v in kernel) >= 1.0
+
+
+def k_mr_word(passing, seeds):
+    """'yes if the arm passes in 3 of 3 seeds, no if in 0 of 3, mixed otherwise'"""
+    return {seeds: "yes", 0: "no"}.get(passing, "mixed")
+
+
+def k_mr_may_print(s1, s2, s3):
+    """the check's own reading of the committed item 'The sentence the page may print': a sentence that names steps if S1 is yes, or if S1 is no and S2 is yes; if S3 is yes the sentence on
+    the lowered rate in its place, and steps are not named; 'not explained' if S1 and S2 are both no and S3 is not yes; in every other case nothing"""
+    names_steps = K_MR_SAY[0] if s1 == "yes" else K_MR_SAY[1] if (s1 == "no" and s2 == "yes") else None
+    if s3 == "yes":
+        return [K_MR_SAY[2]] if names_steps else []
+    if names_steps:
+        return [names_steps]
+    return [K_MR_SAY[3]] if (s1 == "no" and s2 == "no") else []
+
+
+def k_mr_spacing(v):
+    """the spacing of float32 at a float32 value v that is not zero: two to the power of its exponent, less 23"""
+    return 2.0 ** (math.frexp(abs(v))[1] - 24)
+
+
+def k_mr_layer(kernel, bias):
+    """the figures of one last layer, the check's own way: see mr_layer"""
+    sums = [abs(u + v) for u, v in kernel]
+    top = max(sums)
+    i = next(j for j, v in enumerate(sums) if v == top)
+    big = max(max(abs(u), abs(v)) for u, v in kernel)
+    in32 = [abs(float(np.add(np.float32(u), np.float32(v), dtype=np.float32))) for u, v in list(kernel) + [bias]]
+    return {"pair": i, "pair_sum_max_abs": top, "pair_sum_in_spacings": top / k_mr_spacing(max(abs(kernel[i][0]), abs(kernel[i][1]))), "bias_sum_abs": abs(bias[0] + bias[1]),
+            "weight_max_abs": big, "passes": k_mr_bound(kernel, bias), "passes_in_float32": bool(max(in32) <= 0.00001 and big >= 1.0)}
+
+
+def k_mr_rule(R, sm):
+    """what the rule makes of a record, the check's own way: see mirror_rule. Every sum is formed again from the stored float32 weights; nothing is taken from the sums that the record stores"""
+    kept = R["data"]["kept_rows"]
+
+    def one(r):
+        rd = r["readings"]
+        start = [u + v for u, v in rd[0]["kernel"]]
+        far = 0.0
+        for x in rd:
+            for (u, v), s0 in zip(x["kernel"], start):
+                far = max(far, abs((u + v) - s0))
+        L = k_mr_layer(rd[-1]["kernel"], rd[-1]["bias"])
+        return {"arm": r["arm"], "seed": r["seed"], "loss": r["loss"], "inputs": r["inputs"],
+                "series": [{"epoch": x["epoch"], "steps": x["steps"], "rate": x["rate"], "pair_sum_max_abs": max(abs(u + v) for u, v in x["kernel"]), "active_rows": x["active_rows"]} for x in rd],
+                "last": {"epoch": rd[-1]["epoch"], "steps": rd[-1]["steps"], "rate": rd[-1]["rate"], **L, "active_share_of_that_pair": rd[-1]["active_rows"][L["pair"]] / kept},
+                "pair_sum_furthest_from_start": far}
+
+    runs, pilot, arms = [one(r) for r in R["runs"]], [one(r) for r in R["pilot"]], {}
+    for r in runs:
+        c = arms.setdefault(r["arm"], {"seeds": 0, "pass": 0, "pass_in_float32": 0})
+        c["seeds"], c["pass"], c["pass_in_float32"] = c["seeds"] + 1, c["pass"] + int(r["last"]["passes"]), c["pass_in_float32"] + int(r["last"]["passes_in_float32"])
+    rule = {n: {"arm": arm, "pass": arms[arm]["pass"], "seeds": arms[arm]["seeds"], "verdict": k_mr_word(arms[arm]["pass"], arms[arm]["seeds"])} for n, arm in (("S1", "A"), ("S2", "B"), ("S3", "C"))}
+    far = max(r["pair_sum_furthest_from_start"] for r in runs if r["arm"] == "M")
+    rule["S4"] = {"arm": "M", "pass": arms["M"]["pass"], "seeds": arms["M"]["seeds"], "furthest_from_start": far, "bound": 0.001, "holds": bool(arms["M"]["pass"] == 0 and far <= 0.001)}
+    pu, ps, pm = (next(r for r in pilot if (r["loss"], r["inputs"]) == k) for k in (("binary_crossentropy", "unscaled"), ("binary_crossentropy", "scaled"), ("categorical_crossentropy", "scaled")))
+    share = lambda r: sorted(c / kept for x in r["series"] for c in x["active_rows"])  # noqa: E731
+    summary = {"unscaled": {"units": len(pu["series"][0]["active_rows"]), "active_rows_at_the_end": pu["series"][-1]["active_rows"],
+                            "rarely_active": {str(x["epoch"]): len([c for c in x["active_rows"] if c < 0.01 * kept]) for x in pu["series"]}},
+               "scaled": {"active_share": [share(ps)[0], share(ps)[-1]], "pair_sum_max_abs": [ps["series"][0]["pair_sum_max_abs"], ps["series"][-1]["pair_sum_max_abs"]], "steps": ps["series"][-1]["steps"]},
+               "matching": {"active_share": [share(pm)[0], share(pm)[-1]], "pair_sum_max_abs": [pm["series"][0]["pair_sum_max_abs"], pm["series"][-1]["pair_sum_max_abs"]],
+                            "furthest_from_start": pm["pair_sum_furthest_from_start"]}}
+    stored = None
+    if sm and sm.get("kernel"):
+        stored = {"kernel": sm["kernel"], "bias": sm["bias"], **k_mr_layer(sm["kernel"], sm["bias"])}
+        stored["fresh_that_pass_at_or_below_it"] = len([r for r in runs if r["last"]["passes"] and r["last"]["pair_sum_max_abs"] <= stored["pair_sum_max_abs"]])
+    return {"runs": runs, "pilot": pilot, "pilot_summary": summary, "arms": arms, "rule": rule, "sentence": k_mr_may_print(*(rule[n]["verdict"] for n in ("S1", "S2", "S3"))), "stored_model": stored}
+
+
+def k_mr_committed(top=None):
+    """the brief as git shows it at the commit of the rule: its lines that start with a dash, without the dash. None if git does not show it"""
+    top = top or subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
+    r = subprocess.run(["git", "show", f"{MR_COMMIT}:{BRIEF}"], capture_output=True, text=True, cwd=top or HERE)
+    return [ln[2:].rstrip() for ln in r.stdout.split("\n") if ln.startswith("- ")] if r.returncode == 0 else None
+
+
+def k_mirror(a, sm):
+    """the check's own side of calibration.json's key mirror: the record as it stands in the output folder, what the rule makes of it by the check's own code, and the rule's items
+    as the check reads them from the commit. None without the record. Where the file cannot be read as a record of the test, {"unreadable": why}: the check then goes on
+    without it, and its lines on the record's form and on calibration.json's copy fail and say why"""
+    path = os.path.join(a.out, MR_FILE)
+    if not os.path.isfile(path):
+        return None
+    lines = k_mr_committed() or []
+    try:
+        R = json.load(open(path))
+        made = k_mr_rule(R, sm)
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError) as e:
+        return {"unreadable": f"{type(e).__name__}: {str(e)[:120]}"}
+    return {"record": R, **made, "committed": {"commit": MR_COMMIT, "items": [next((x for x in lines if x.startswith(q)), None) for q in MR_QUOTES]}}
+
+
+def k_mr_added(top, path):
+    """the commits that added the record (path: its place in the repository at top), by git log --full-history --diff-filter=A, oldest last; whether the commit of the rule is an
+    ancestor of each of them (git merge-base --is-ancestor), and of HEAD. None where git does not run; 'added' is empty where the file is in no commit of the repository
+    (an output folder outside the repository among these cases)"""
+    if not top:
+        return None
+    log = subprocess.run(["git", "log", "--full-history", "--diff-filter=A", "--format=%H", "--", path], capture_output=True, text=True, cwd=top) if not path.startswith("..") else None
+    if log is not None and log.returncode != 0:
+        return None
+    before = lambda c: subprocess.run(["git", "merge-base", "--is-ancestor", MR_COMMIT, c], capture_output=True, cwd=top).returncode == 0  # noqa: E731
+    added = log.stdout.split() if log is not None else []
+    return {"added": added, "rule_before_it": all(before(c) for c in added) if added else None, "rule_before_head": before("HEAD")}
+
+
+def k_mr_path(a, top):
+    """the record's place in the repository at top"""
+    return os.path.relpath(os.path.realpath(os.path.join(a.out, MR_FILE)), os.path.realpath(top)) if top else ".."
+
+
+def k_mr_added_elsewhere(a, top):
+    """a real git state for a broken copy: the repository at top is cloned into a temporary folder (the committed state; no remote), there a branch is started at the parent of the commit
+    of the rule, the record is added on it by a commit, and the branch is merged into the branch that was checked out. git is then asked what k_mr_added asks, and the folder is removed"""
+    import shutil
+    path, tmp = k_mr_path(a, top), tempfile.mkdtemp(prefix="calibration_git_")
+    try:
+        git = lambda *a_: subprocess.run(["git", "-C", tmp, "-c", "user.name=check", "-c", "user.email=check@example.invalid", *a_], capture_output=True, text=True, check=True)  # noqa: E731
+        subprocess.run(["git", "clone", "-q", top, tmp], capture_output=True, text=True, check=True)
+        git("remote", "remove", "origin")
+        git("checkout", "-q", "-b", "calibration_side", MR_COMMIT + "~1")
+        os.makedirs(os.path.dirname(os.path.join(tmp, path)), exist_ok=True)
+        shutil.copyfile(os.path.join(a.out, MR_FILE), os.path.join(tmp, path))
+        git("add", "-f", path)
+        git("commit", "-q", "-m", "a broken copy of the check: never pushed, removed with its folder")
+        git("checkout", "-q", "-")
+        git("merge", "-q", "--no-edit", "-X", "ours", "calibration_side")
+        return k_mr_added(tmp, path)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def k_mr_data(a, plan=None):
+    """the rows of the mirror-image test made again from the group's arrays, with this interpreter: the sha256 of the eight files, the counts, the kept rows, the inputs (scaled, and as they
+    are) and the labels, as the record stores them; and the two sets of inputs themselves (the float32 values, held as float64). None if one of the arrays is not in the folder of --ci-dir"""
+    plan = plan or MR_PLAN
+    names = [f"{s_}_CI_{k}.npy" for s_ in plan["sources"] for k in ("X", "y")]
+    paths = [os.path.join(a.ci_dir, n) for n in names]
+    if not all(os.path.isfile(x) for x in paths):
+        return None
+    digest = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
+    files = {n: digest(open(x, "rb").read()) for n, x in zip(names, paths)}
+    inputs_, labels = np.concatenate([np.load(x) for x in paths[0::2]]), np.concatenate([np.load(x) for x in paths[1::2]])   # numpy's default: no pickled object is read
+    water, empty = np.flatnonzero(labels[:, 0] == 1), np.flatnonzero(labels[:, 0] == 0)
+    drawn = np.random.default_rng(plan["keep_seed"]).choice(empty, int(round(len(water) / plan["ratio"])), replace=False)
+    keep = np.sort(np.concatenate([water, drawn]))
+    kept = inputs_[keep].astype(np.float64)
+    mean, spread = kept.mean(axis=0), kept.std(axis=0)
+    flat = spread < plan["no_spread_below"]
+    scaled, as_is, y = ((kept - mean) / np.where(flat, 1.0, spread)).astype("<f4"), kept.astype("<f4"), labels[keep].astype("<f4")
+    data = {"files": files, "rows": int(len(inputs_)), "inputs": int(inputs_.shape[1]), "water_rows": int(len(water)), "empty_rows": int(len(empty)), "empty_rows_kept": int(len(drawn)),
+            "kept_rows": int(len(keep)), "steps_per_epoch": int(math.ceil(len(keep) / plan["batch"])),
+            "labels_one_of_two": bool(np.isin(labels, (0, 1)).all() and (labels.sum(axis=1) == 1).all()), "columns_without_spread": np.flatnonzero(flat).tolist(),
+            "keep_sha256": digest(keep.astype("<i8").tobytes()), "x_scaled_sha256": digest(scaled.tobytes()), "x_unscaled_sha256": digest(as_is.tobytes()), "y_sha256": digest(y.tobytes())}
+    return {"numpy": np.__version__, "data": data, "x": {"scaled": scaled.astype(np.float64), "unscaled": as_is.astype(np.float64)}}
+
+
+def k_mr_active(x, R):
+    """from the first layer that the record stores for the end of each run, on how many of the rows x (as k_mr_data made them again) each hidden unit is active: counted in float64, with the
+    number of rows that lie nearer to zero than the rounding of a float32 sum of these products can reach"""
+    out = []
+    for r in R["runs"] + R["pilot"]:
+        xs = x[r["inputs"]]
+        w, b = np.asarray(r["first_layer_at_the_end"]["kernel"], dtype=np.float64), np.asarray(r["first_layer_at_the_end"]["bias"], dtype=np.float64)
+        h = xs @ w + b
+        reach = 2.0 ** -23 * (xs.shape[1] + 1) * (np.abs(xs) @ np.abs(w) + np.abs(b))   # twice the bound on the rounding of a float32 sum of 70 products and a bias
+        out.append({"rows": (h > 0).sum(axis=0).tolist(), "too_close": (np.abs(h) <= reach).sum(axis=0).tolist()})
+    return out
+
+
+def k_mr_again(a):
+    """calibration_keras2.py --mirror run again by the interpreter of --keras2-python into a temporary folder: the short version (the arm with few steps and the pilot whole, every other
+    run to epoch 30), or with --mirror-full all of it. The record it writes, or {"failed": why}. None without --keras2-python"""
+    if not a.keras2_python:
+        return None
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, MR_FILE)
+        r = subprocess.run([a.keras2_python, "-I", os.path.join(HERE, K2_SCRIPT), "--mirror", "full" if a.mirror_full else "short", "--ci-dir", a.ci_dir, "--mirror-out", path], capture_output=True, text=True)
+        if r.returncode != 0 or not os.path.isfile(path):
+            return {"failed": (r.stderr or r.stdout).strip().split("\n")[-1][:300]}
+        return json.load(open(path))
+
+
+def k_mr_again_faults(R, A):
+    """the stored record R against a run trained again, A: (what differs, {"n": the values compared, "differ": how many differ, "readings": the readings compared, "kind": A's kind}).
+    Every value that A covers has to be equal, to the last digit. The full version covers all of R. The short version covers the versions, the settings, the data, the pilot, every run
+    that it trains whole, and of every other run the readings up to its last epoch (the first layer at the end of such a run is that of another epoch and is left out)"""
+    bad, st = [], {"n": 0, "differ": 0, "readings": 0, "kind": A.get("kind")}
+
+    def walk(x, y, path):
+        if isinstance(x, dict) and isinstance(y, dict):
+            for k in sorted(set(x) | set(y)):
+                walk(x[k], y[k], f"{path}/{k}") if k in x and k in y else bad.append(f"{path}/{k}: only in one of the two")
+        elif isinstance(x, list) and isinstance(y, list):
+            bad.extend([f"{path}: {len(x)} against {len(y)} entries"] if len(x) != len(y) else [])
+            for k, (u, v) in enumerate(zip(x, y)):
+                walk(u, v, f"{path}/{k}")
+        else:
+            st["n"] += 1
+            if x != y or type(x) is not type(y):
+                st["differ"] += 1
+                bad.append(f"{path}: {x!r} against {y!r}")
+
+    if tuple(A) != K_MR_KEYS or A["kind"] not in ("short", "full") or len(A["runs"]) != len(R["runs"]):
+        return [f"the run trained again holds {list(A)[:8]}, kind {A.get('kind')!r}"], st
+    for k in ("form", "versions", "wanted", "settings", "data", "pilot"):
+        walk(R[k], A[k], k)
+    st["readings"] += sum(len(r["readings"]) for r in A["pilot"])
+    for r, q in zip(R["runs"], A["runs"]):
+        tag = f"runs/{q['arm']} {q['seed']}"
+        if q["epochs"] == r["epochs"]:
+            walk(r, q, tag)
+            st["readings"] += len(q["readings"])
+            continue
+        if A["kind"] == "full" or [q[k] for k in ("arm", "seed", "loss", "inputs", "low_after")] != [r[k] for k in ("arm", "seed", "loss", "inputs", "low_after")]:
+            bad.append(f"{tag}: not the run of the record")
+            continue
+        mine = {x["epoch"]: x for x in r["readings"]}
+        for x in q["readings"]:
+            st["readings"] += 1
+            walk(mine.get(x["epoch"]), x, f"{tag}/epoch {x['epoch']}")
+    return bad, st
+
+
+def k_mr_form(R, sm):
+    """the record's form against the plan typed in this script: its parts, the version that wrote it, its settings and counts, the runs in the plan's order, and at every reading the
+    optimizer's step count (the epoch times the steps of an epoch), its rate (the plan's rate at that epoch, as the float32 that the optimizer holds), a loss from the first epoch on,
+    weights that are float32 values, and shares that are the stored row counts over the rows. Returns (faults, how many readings)"""
+    bad, plan, C, n = [], json.loads(json.dumps(MR_PLAN)), MR_COUNTS, 0
+    if tuple(R) != K_MR_KEYS or R["form"] != 1 or R["kind"] != "full":
+        return [f"its parts are {list(R)[:9]}, its kind {R.get('kind')!r}: not the full record"], n
+    v, D_ = R["versions"]["keras"], R["data"]
+    bad += [] if v == R["wanted"]["keras"] == K_MR_KERAS else [f"written by Keras {v}; wanted {R['wanted']}"]
+    bad += [] if not sm or sm["keras_version"] == v else [f"the stored model's file records Keras {sm['keras_version']}, the record was written by {v}"]
+    bad += [] if R["settings"] == plan else ["its settings are not the plan typed in this script"]
+    bad += [] if all(D_.get(k) == c for k, c in C.items()) else [f"its counts are {[D_.get(k) for k in C]}"]
+    hexd = lambda x: isinstance(x, str) and re.fullmatch(r"[0-9a-f]{64}", x) is not None  # noqa: E731
+    bad += [] if (list(D_["files"]) == [f"{s_}_CI_{k}.npy" for s_ in plan["sources"] for k in ("X", "y")] and all(hexd(x) for x in D_["files"].values())
+                  and all(hexd(D_[k]) for k in ("keep_sha256", "x_scaled_sha256", "x_unscaled_sha256", "y_sha256"))) else ["its checksums are not those of the eight files in their order and of the four arrays"]
+    bad += [] if (D_["labels_one_of_two"] is True and C["water_rows"] + C["empty_rows"] == C["rows"] and C["water_rows"] + C["empty_rows_kept"] == C["kept_rows"]
+                  and C["empty_rows_kept"] == int(round(C["water_rows"] / plan["ratio"])) and C["steps_per_epoch"] == -(-C["kept_rows"] // plan["batch"])) else ["its counts do not add up"]
+    want = [(arm, s_, A["loss"], "scaled", A["epochs"], A["low_after"], A["readings"]) for arm, A in plan["arms"].items() for s_ in plan["seeds"]]
+    want_p = [("pilot", plan["pilot"]["seed"], loss, how, plan["pilot"]["epochs"], None, plan["pilot"]["readings"]) for loss, how in plan["pilot"]["runs"]]
+    f32 = lambda x: float(np.float32(x))  # noqa: E731
+    is32 = lambda x: isinstance(x, float) and f32(x) == x  # noqa: E731
+    for got, wanted, what in ((R["runs"], want, "runs"), (R["pilot"], want_p, "runs of the pilot")):
+        if any(tuple(r) != K_MR_RUN for r in got) or [(r["arm"], r["seed"], r["loss"], r["inputs"], r["epochs"], r["low_after"], [x.get("epoch") for x in r["readings"]]) for r in got] != wanted:
+            bad.append(f"the {what} are not those of the plan, in its order and with its readings")
+            continue
+        for r in got:
+            tag = f"{r['arm']} {r['seed']} {r['loss']} {r['inputs']}"
+            for x in r["readings"]:
+                n, e = n + 1, x["epoch"]
+                rate = plan["rate"] if r["low_after"] is None or e <= r["low_after"] else plan["rate_low"]
+                ok = (tuple(x) == K_MR_READING and x["steps"] == e * C["steps_per_epoch"] and x["rate"] == f32(rate) and (isinstance(x["loss"], float) and x["loss"] > 0 if e else x["loss"] is None)
+                      and len(x["kernel"]) == plan["hidden"] and all(len(w) == 2 and all(is32(c) for c in w) for w in x["kernel"]) and len(x["bias"]) == 2 and all(is32(c) for c in x["bias"])
+                      and len(x["active_rows"]) == plan["hidden"] and all(isinstance(c, int) and 0 <= c <= C["kept_rows"] for c in x["active_rows"])
+                      and x["active_share"] == [c / C["kept_rows"] for c in x["active_rows"]])
+                bad += [] if ok else [f"{tag}, epoch {e}: step count {x.get('steps')}, rate {x.get('rate')}, or its weights, loss or shares"]
+            F = r["first_layer_at_the_end"]
+            bad += [] if (len(F["kernel"]) == plan["inputs"] and all(len(w) == plan["hidden"] and all(is32(c) for c in w) for w in F["kernel"]) and len(F["bias"]) == plan["hidden"]
+                          and all(is32(c) for c in F["bias"])) else [f"{tag}: its first layer is not {plan['inputs']} by {plan['hidden']} float32 values and {plan['hidden']} biases"]
+    return bad, n
+
+
+def k_mr_sums(R):
+    """every sum that the record stores beside the weights, formed again from the stored float32 weights in plain floats: the four pair sums, the sum of the two biases, the largest weight,
+    and each pair sum in float32 spacings of its larger weight; and, at every reading, the check's own bound beside the test of the stored model's last layer (c_model). (faults, values)"""
+    bad, n = [], 0
+    rest = {"layers": [{"class": "Dense", "units": 2, "activation": "softmax"}], "loss": "binary_crossentropy"}   # what c_model asks of a stored model beside its two columns
+    for r in R["runs"] + R["pilot"]:
+        for x in r["readings"]:
+            k, b = x["kernel"], x["bias"]
+            sums = [u + v for u, v in k]
+            mine = {"pair_sums": sums, "bias_sum": b[0] + b[1], "largest_weight": max(max(abs(u), abs(v)) for u, v in k),
+                    "pair_sums_in_spacings": [abs(t) / k_mr_spacing(max(abs(u), abs(v))) for t, (u, v) in zip(sums, k)]}
+            n += sum(len(v) if isinstance(v, list) else 1 for v in mine.values())
+            bad += [f"{r['arm']} {r['seed']} {r['inputs']}, epoch {x['epoch']}: {key} is {x[key]!r}, from the weights {v!r}" for key, v in mine.items() if x[key] != v]
+            bad += [] if k_mr_bound(k, b) == (not c_model({**rest, "kernel": k, "bias": b})) else [f"{r['arm']} {r['seed']}, epoch {x['epoch']}: the check's bound and c_model disagree"]
+    return bad, n
+
+
+def k_mr_equal(R):
+    """what has to be equal by construction, reading for reading and value for value: with the same seed, arm B is arm A up to the epoch at which its rate is lowered, arm C is arm A up to
+    the last reading that both have before its rate is lowered, and arm M starts where arm A starts; the three runs of the pilot start from one last layer. (faults, {arm: readings})"""
+    plan, bad, n = MR_PLAN, [], {"B": 0, "C": 0, "M": 0}
+    by = {(r["arm"], r["seed"]): {x["epoch"]: x for x in r["readings"]} for r in R["runs"]}
+    for s_ in plan["seeds"]:
+        for arm in ("B", "C"):
+            for e in [e for e in plan["arms"][arm]["readings"] if e <= plan["arms"][arm]["low_after"] and e in plan["arms"]["A"]["readings"]]:
+                n[arm] += 1
+                bad += [] if by[(arm, s_)].get(e) is not None and by[(arm, s_)].get(e) == by[("A", s_)].get(e) else [f"arm {arm}, seed {s_}, epoch {e}: not arm A's reading"]
+        n["M"] += 1
+        bad += [] if by[("M", s_)][0] == by[("A", s_)][0] else [f"arm M, seed {s_}: its start is not arm A's"]
+    starts = [(r["readings"][0]["kernel"], r["readings"][0]["bias"]) for r in R["pilot"]]
+    bad += [] if all(x == starts[0] for x in starts) else ["the runs of the pilot do not start from one last layer"]
+    return bad, n
+
+
+def k_mr_made(R, passing):
+    """a made-up record for an outcome: the record with the last reading of each run of arms A, B and C given a made-up last layer, an exact mirror image in as many seeds of the arm
+    as `passing` says and a layer with one pair sum of 0.5 in the others"""
+    Q = copy.deepcopy(R)
+    good, poor = (K_MR_LAYERS[0][1], K_MR_LAYERS[0][2]), ([[1.5, -1.0]] + K_MR_LAYERS[0][1][1:], K_MR_LAYERS[0][2])
+    for arm, n in zip(("A", "B", "C"), passing):
+        for k, r in enumerate([r for r in Q["runs"] if r["arm"] == arm]):
+            r["readings"][-1]["kernel"], r["readings"][-1]["bias"] = copy.deepcopy(good if k < n else poor)
+    return Q
+
+
+def k_mr_cases(fns, R, sm):
+    """the made-up cases, each typed from a sentence of the committed brief, given to the functions of the rule that run uses (fns) and to the check's own: a last layer for each clause of
+    the bound; the three words for a count; the two clauses of S4; each outcome that the item on the sentence names, and every combination of three verdicts for the two readings of
+    that item against each other; and a made-up record for each named outcome through the function that makes the counts. Returns (faults, how many cases)"""
+    bad, n = [], 0
+    for what, k, b, want in K_MR_LAYERS:
+        n += 1
+        bad += [] if fns["passes"](k, b) is want and k_mr_bound(k, b) is want else [f"the bound on {what}: run's function says {fns['passes'](k, b)}, the check's {k_mr_bound(k, b)}, the brief {want}"]
+    for c, of, want in K_MR_VERDICTS:
+        n += 1
+        bad += [] if fns["verdict"](c, of) == want == k_mr_word(c, of) else [f"{c} of {of} seeds: run's function says {fns['verdict'](c, of)!r}, the brief {want!r}"]
+    for c, far, want in K_MR_S4:
+        n += 1
+        bad += [] if fns["s4"](c, far) is want else [f"S4 with {c} of 3 seeds passing and a pair sum {far} from its start: run's function says {fns['s4'](c, far)}, the brief {want}"]
+    said = lambda v: [MR_SENTENCES[k] for k in fns["sentence"](*v)]  # noqa: E731
+    for what, _, v, want in K_MR_OUTCOMES:
+        n += 1
+        bad += [] if said(v) == want == k_mr_may_print(*v) else [f"{what}: run's function allows {said(v)}, the check's {k_mr_may_print(*v)}, the brief {want}"]
+    for v in [(x, y, z) for x in MR_WORDS for y in MR_WORDS for z in MR_WORDS]:
+        n += 1
+        bad += [] if said(v) == k_mr_may_print(*v) else [f"S1 {v[0]}, S2 {v[1]}, S3 {v[2]}: run's function allows {said(v)}, the check's {k_mr_may_print(*v)}"]
+        bad += [] if v[2] != "yes" or not set(said(v)) & set(K_MR_SAY[:2]) else [f"S1 {v[0]}, S2 {v[1]}, S3 yes: steps are named as the reason"]
+    for what, passing, v, want in K_MR_OUTCOMES:
+        n += 1
+        Q = k_mr_made(R, passing)
+        got, mine = json.loads(json.dumps(fns["rule"](Q, sm))), json.loads(json.dumps(k_mr_rule(Q, sm)))
+        ok = (tuple(got["arms"][a_]["pass"] for a_ in ("A", "B", "C")) == passing and tuple(got["rule"][s_]["verdict"] for s_ in ("S1", "S2", "S3")) == v and got["sentence"] == want and got == mine)
+        bad += [] if ok else [f"a made-up record in which {what}: run's function counts {[got['arms'][a_]['pass'] for a_ in ('A', 'B', 'C')]} and allows {got['sentence']}; the brief {want}"]
+    # 'no pair sum is further than 0.001 from its start at any reading': a made-up record in which one pair sum of the arm of the matching loss is 0.002 from its start at a middle reading only
+    n, Q = n + 1, copy.deepcopy(R)
+    x = next(r for r in Q["runs"] if r["arm"] == "M")["readings"][len(K_MR_READING) // 2]
+    x["kernel"][0][0] = float(np.float32(x["kernel"][0][0] + 0.002))
+    got, mine = json.loads(json.dumps(fns["rule"](Q, sm))), json.loads(json.dumps(k_mr_rule(Q, sm)))
+    bad += [] if got["rule"]["S4"]["holds"] is False and got == mine else ["a made-up record in which one pair sum of arm M is 0.002 from its start at a middle reading only: run's function says that S4 "
+                                                                         f"{MR_HOLDS[0] if got['rule']['S4']['holds'] else MR_HOLDS[1]}; the brief: it does not hold"]
+    return bad, n
+
+
+def k_mr_places(page_fn, K, text):
+    """the places of the page that speak of why the stored last layer is so exact (K_MR_PLACES), on the page as it is and on the page laid out for a made-up record of each outcome
+    (K_MR_OUTCOMES): each place holds, between quotation marks, the sentence that the committed rule allows for the outcome, or says that the rule names no reason; none of the rule's
+    other sentences stands anywhere outside the quoted rule; none of the wordings from before the test is left in these places; and the places of K_MR_ENOUGH say that the test shows what
+    is enough, not how the stored model was trained. Returns (faults, how many pages, how many places on each)"""
+    MRk, sm, bad = K["mirror"], K["group"]["stored_model"], []
+    sm_own = MRk.get("stored_model")   # the copy of the stored model's last layer that this part holds
+    places = [(what, starts) for what, starts, needs_model in K_MR_PLACES if sm or not needs_model]
+    pages = [("the page as it is", page_lines_of(text), MRk["sentence"])]
+    for what, passing, _, allowed in K_MR_OUTCOMES:
+        Q = k_mr_made(MRk["record"], passing)
+        made = json.loads(json.dumps({**K, "mirror": {"record": Q, **k_mr_rule(Q, sm_own), "committed": MRk["committed"]}}))
+        pages.append((f"the page laid out for a made-up record in which {what}", ["".join(show(x) for x in parts) for _, parts in page_fn(made)], allowed))
+    for name, lines, allowed in pages:
+        body = [ln for ln in lines if not ln.startswith(">")]
+        for what, starts in places:
+            ln = next((x for x in body if x.startswith(starts)), None)
+            if ln is None:
+                bad.append(f"{name}: {what} is not there")
+                continue
+            bad += [f"{name}: {what} does not hold '{x}'" for x in allowed if f"'{x}'" not in ln] + ([] if allowed or K_MR_NONE in ln else [f"{name}: {what} does not say that the rule names no reason"])
+            bad += [f"{name}: {what} still says '{old}'" for old in K_MR_OLD if old in ln]
+        bad += [f"{name}: '{x}' stands on it, which the rule does not allow for this outcome" for x in K_MR_SAY if x not in allowed and any(f"'{x}'" in ln for ln in body)]
+        for start, needs_model, words in K_MR_ENOUGH:
+            ln = next((x for x in body if x.startswith(start)), None) if sm or not needs_model else ""
+            bad += [] if ln == "" or (ln is not None and all(w in ln for w in words)) else [f"{name}: the line that starts '{start[:40]}' does not hold all of {list(words)}"]
+    return bad, len(pages), len(places)
+
+
 def differ(a, b, path="", out=None):
     """every place where two nested values differ: numbers further apart than the tolerance (1e-6; a best factor 2e-5), anything else unless equal"""
     out = [] if out is None else out
@@ -3532,6 +4286,9 @@ LINE_KEYS = (tuple(f"scores:{t}" for t in SCORE_TAGS) + ("identity",) + tuple(f"
 # the lines on Keras 2.10.0, added after the second review (T-24): they stand after all earlier lines, which keep their numbers
 K2_LINES = ("json:keras2", "k2_form", "k2_lines", "k2_fresh", "k2_toy", "k2_model", "k2_search", "k2_script", "k2_again") + tuple(f"claim:{c}" for c in CLAIMS_K2)
 LINE_KEYS += K2_LINES
+# the lines on the mirror-image test, added after the third review (T-26): they stand after all earlier lines, which keep their numbers
+MR_LINES = ("json:mirror", "mr_form", "mr_sums", "mr_equal", "mr_rule", "mr_cases", "mr_places", "mr_committed", "mr_data", "mr_again") + tuple(f"claim:{c}" for c in CLAIMS_MR)
+LINE_KEYS += MR_LINES
 LINE_NO = {k: n for n, k in enumerate(LINE_KEYS, 1)}
 DEPENDENT = ("page_lines",)   # the lines that cannot fail unless another line fails with them; no broken copy is aimed at them
 sec_line = lambda k: "json:" + next(keys[0] for _, keys in SECTIONS if k in keys)  # noqa: E731  the line of the section that holds this part of calibration.json
@@ -3597,10 +4354,15 @@ def copies_text(copies):
     first = (f"Broken copies. With `--tamper` the check makes each of these {len(flat)} broken copies, puts the changed thing in the place that the numbered lines read, runs again every line that reads that place, "
              "and has to see the line that the copy is aimed at fail (the number in brackets after each copy). No copy is run through a helper beside the lines: what fails is a numbered line.")
     kinds = (f"What is changed: in {n('input')} copies an input of the check (a score file, a list, a stored result, toy.json, the commit's text, git's answer, a network's file, {K2_FILE}, the wheel, "
-             f"the stored model's file, a second run of {K2_SCRIPT}, a git state made in a temporary clone), and the check's count from it stands "
+             f"the stored model's file, a second run of {K2_SCRIPT}, a git state made in a temporary clone; and, added after the third review ({T26}), the brief of the commit of the rule "
+             "as git shows it, git's answers on that commit, the rows of the mirror-image test made again, a second run of that test, the record as a file that cannot be read), "
+             "and the check's count from it stands "
              f"where its own number stood; in {n('own')} one of the check's own numbers after counting; in {n('json')} `calibration.json`, with the page made again from it; in {n('page')} the page alone; "
              f"in {n('layout')} the function that lays out the page, for the page and for the check's copy of it alike, which only the lines that read the page by themselves can see; "
              f"and in {n('both')} a number of `calibration.json` and the check's own number alike, as a fault in what both read would leave them, which only the line on that number can see. "
+             f"Added after the third review ({T26}): in {n('rule')} a function of the rule of the mirror-image test is replaced by a wrong version of it, in the place from which line "
+             f"{LINE_NO['mr_cases']} takes the functions for its made-up cases; and a copy that names `{MR_FILE}` as edited changes the file as `run` and the check read it, with every number that "
+             "either makes from it formed again by its own code, unless the copy says that those numbers were left as they were. "
              f"{sum(1 for c in flat if c[3])} of the {len(flat)} are built so that the line they are aimed at is the only one that fails, and `--tamper` fails if another line fails with one of these.")
     groups = [f"- {g} ({len(cs)}): " + "; ".join(f"{c[0]} [{LINE_NO.get(c[2], '?')}]" for c in cs) + "." for g, cs in copies]
     return first, kinds, groups
@@ -3770,9 +4532,9 @@ def check_lines():
         add(f"json:{keys[0]}", section(what, keys))
 
     def json_rest(W):
-        rest = sorted(set(W["J"]) - {k for _, keys in SECTIONS for k in keys} - {"forward_pass_largest_difference", "keras2"})
+        rest = sorted(set(W["J"]) - {k for _, keys in SECTIONS for k in keys} - {"forward_pass_largest_difference", "keras2", "mirror"})
         return not rest, (f"calibration.json holds nothing that the check has not counted again (its forward pass is line {LINE_NO['forward']}, its copy of the record of Keras 2 "
-                          f"line {LINE_NO['json:keras2']})"), ", ".join(rest)
+                          f"line {LINE_NO['json:keras2']}, the mirror-image test line {LINE_NO['json:mirror']})"), ", ".join(rest)
 
     def page_json(W):
         try:
@@ -4098,6 +4860,188 @@ def check_lines():
         add(k, f)
     for c in CLAIMS_K2:
         add(f"claim:{c}", claim(c))
+
+    # ---- the mirror-image test (mirror.json), added after the third review (T-26): tested as stored, and trained again where the check was given the interpreter
+    mrec = lambda W: (W["K"]["mirror"] or {}).get("record")  # noqa: E731
+    mr_bad = lambda W: f"{MR_FILE} of the output folder cannot be read as the record of the test ({W['mr_bad']})"  # noqa: E731
+    no_mr = lambda W: f"NOT tested: {mr_bad(W)}; line {LINE_NO['mr_form']} fails on that" if W["mr_bad"] else NO_MR  # noqa: E731
+
+    def json_mirror(W):
+        k, j = W["K"]["mirror"], W["J"].get("mirror")
+        if W["mr_bad"]:
+            return False, "calibration.json's part on the mirror-image test", mr_bad(W)
+        if k is None and j is None:
+            return True, f"calibration.json's part on the mirror-image test: {NO_MR}, and calibration.json holds none", ""
+        if k is None or j is None:
+            return False, "calibration.json's part on the mirror-image test", f"only {'calibration.json' if k is None else 'the output folder'} holds the record"
+        bad = [] if k == j else (differ(k, j, "mirror") or ["a number differs by less than the other lines allow; this line asks for the same value"])
+        made = sum(leaves(v) for key, v in k.items() if key != "record")
+        return not bad, (f"calibration.json's part on the mirror-image test against the check's own: its copy of {MR_FILE} is the file as it stands in the output folder, value for value "
+                         f"({leaves(k['record']):,} values), and what the rule makes of it is the check's own, formed by code of its own from the stored float32 weights ({made:,} values: for each run "
+                         "the largest pair sum at every reading and the figures of its last layer, the count of each arm, S1 to S4, the sentence, the stored model's figures, the pilot in short, "
+                         "the rule's items from the commit); every value has to be equal, with no tolerance"), more(bad)
+
+    def mr_form(W):
+        R = mrec(W)
+        if W["mr_bad"]:
+            return False, "the record of the mirror-image test, its form", mr_bad(W)
+        if R is None:
+            return True, f"the record of the mirror-image test, its form: {NO_MR}", ""
+        try:
+            bad, n = k_mr_form(R, W["K"]["group"]["stored_model"])
+        except (KeyError, TypeError, IndexError, AttributeError) as e:
+            bad, n = [f"it cannot be read as the plan's record: {e!r}"], 0
+        C, plan = MR_COUNTS, MR_PLAN
+        return not bad, (f"{MR_FILE} has the form of the plan typed in this script: written by Keras {K_MR_KERAS}, the full version; {len(plan['arms'])} arms with the seeds {', '.join(str(x) for x in plan['seeds'])} and a pilot of "
+                         f"{len(plan['pilot']['runs'])} runs, in the plan's order and with its readings; {C['kept_rows']:,} rows kept of {C['rows']:,} ({C['water_rows']:,} water rows and {C['empty_rows_kept']:,} "
+                         f"empty rows); and at each of its {n} readings the optimizer's step count is the epoch times {C['steps_per_epoch']}, the rate read back from the optimizer is the plan's "
+                         f"({plan['rate']:.4f}, and {plan['rate_low']:.5f} from the first epoch after the switch, each as a float32), a loss stands from the first epoch on, the weights are float32 values, "
+                         "and each share of rows is the stored number of rows over the rows kept"), more(bad)
+
+    def mr_sums(W):
+        R = mrec(W)
+        if R is None:
+            return True, f"the sums of {MR_FILE}: {no_mr(W)}", ""
+        bad, n = k_mr_sums(R)
+        rd = sum(len(r["readings"]) for r in R["runs"] + R["pilot"])
+        return not bad, (f"every sum that {MR_FILE} stores beside the weights is the sum of the stored float32 weights, formed again in plain floats: {n:,} values at {rd} readings (four pair sums, "
+                         "the sum of the two biases, the largest weight, and each pair sum in float32 spacings of its larger weight), each equal to the last digit; and at every reading the check's "
+                         "own bound says what the test of the stored model's last layer says (c_model, given the reading's two columns)"), more(bad)
+
+    def mr_equal(W):
+        R = mrec(W)
+        if R is None:
+            return True, f"what has to be equal in {MR_FILE} by construction: {no_mr(W)}", ""
+        bad, n = k_mr_equal(R)
+        return not bad, (f"what has to be equal by construction is equal, value for value: with the same seed arm B is arm A at every reading up to the epoch at which its rate is lowered "
+                         f"({n['B']} readings), arm C is arm A at every reading that both have before its rate is lowered ({n['C']} readings), arm M starts from arm A's weights "
+                         f"({n['M']} readings), and the runs of the pilot start from one last layer"), more(bad)
+
+    def mr_rule(W):
+        MRk = W["K"]["mirror"]
+        if MRk is None:
+            return True, f"the counts, S1 to S4 and the sentence of the mirror-image test: {no_mr(W)}", ""
+        R = MRk["record"]
+        mine = json.loads(json.dumps(k_mr_rule(R, MRk.get("stored_model"))))   # the stored model's figures from the copy of its last layer that this part holds
+        bad = [f"{key}: not what the stored weights give" for key in mine if mine[key] != MRk.get(key)]
+        m_runs = [r for r in R["runs"] if r["arm"] == "M"]
+        far = [abs((u + v) - (u0 + v0)) for r in m_runs for x in r["readings"] for (u, v), (u0, v0) in zip(x["kernel"], r["readings"][0]["kernel"])]
+        s4 = mine["rule"]["S4"]
+        bad += [] if s4["holds"] == (s4["pass"] == 0 and max(far) <= 0.001) and s4["furthest_from_start"] == max(far) else ["S4 is not what the readings of arm M give"]
+        count = ", ".join(f"arm {k} {v['pass']} of {v['seeds']}" for k, v in mine["arms"].items())
+        return not bad, ("the counts, the verdicts and the sentence, formed again in this line from the stored weights and held against the numbers that the page is laid out from: seeds that pass "
+                         f"the bound at their last reading, {count}; S1 {mine['rule']['S1']['verdict']}, S2 {mine['rule']['S2']['verdict']}, S3 {mine['rule']['S3']['verdict']}; S4 "
+                         f"{MR_HOLDS[0] if s4['holds'] else MR_HOLDS[1]}: at each of the {sum(len(r['readings']) for r in m_runs)} readings of arm M no pair sum is further than 0.001 from its start "
+                         f"(the furthest of {len(far)} is {max(far):.6f}); what the page may print: " + (" and ".join(f"'{x}'" for x in mine["sentence"]) or "no sentence (the counts, and no reason)") +
+                         ("; and the stored model's figures in the table of the rule are those of the copy of its last layer that this part of calibration.json holds" if mine["stored_model"] else "")), more(bad)
+
+    def mr_cases(W):
+        R = mrec(W)
+        if R is None:
+            return True, f"the made-up cases of the rule of the mirror-image test: {no_mr(W)}", ""
+        bad, n = k_mr_cases(W["mr_fns"], R, W["K"]["mirror"].get("stored_model"))
+        return not bad, (f"{n} made-up cases, each typed from a sentence of the committed brief, give what the brief says, by the functions that run uses and by the check's own: "
+                         f"{len(K_MR_LAYERS)} last layers for the clauses of the bound (a pair sum above it, the sum of the two biases above it, no weight of 1.0, and three that pass); "
+                         f"{len(K_MR_VERDICTS)} counts for yes, no and mixed; {len(K_MR_S4)} cases for the two clauses of S4; the {len(K_MR_OUTCOMES)} outcomes for the sentence "
+                         f"({'; '.join(w for w, _, _, _ in K_MR_OUTCOMES)}), each also as a made-up record through the function that makes the counts; a made-up record in which one pair sum of arm M "
+                         f"is 0.002 from its start at a middle reading only, for 'at any reading' of S4; and all {len(MR_WORDS) ** 3} combinations "
+                         "of three verdicts, in which run's function and the check's own allow the same and steps are never named as the reason when S3 is yes "
+                         "(where S3 is yes and no sentence on steps applies, both allow nothing: the committed item does not name that case)"), more(bad)
+
+    def mr_places(W):
+        if W["K"]["mirror"] is None:
+            return True, f"what the page says of why the stored last layer is so exact: {no_mr(W)}", ""
+        bad, n, m = k_mr_places(W["page_fn"], W["K"], W["text"])
+        return not bad, (f"what the page says of why a last layer can be as exact as the stored one, on the page as it is and on the page laid out for a made-up record of each of {n - 1} outcomes: "
+                         f"each of the {m} places that speak of it holds, between quotation marks, the sentence that the committed rule allows for the outcome, or says that the rule names no reason; "
+                         "none of the rule's other sentences stands anywhere outside the quoted rule; none of these places keeps a wording from before the test; the item below the lead, the "
+                         "paragraph on what the test shows and the limit say that it shows what is enough, not how the stored model was trained; that paragraph and the limit name fresh networks, "
+                         "your published arrays, scaled inputs, the version of Keras and that the stored model's data and schedule are not at hand, the paragraph also one data set and the seeds "
+                         "of each arm; and the paragraph on the pilot stands on the page with its three statements"
+                         + ("" if W["K"]["group"]["stored_model"] else " (the stored model is not shown in this run, and the places that stand only with it are NOT tested)")), more(bad)
+
+    def mr_committed_(W):
+        MRk, lines_, added = W["K"]["mirror"], W["mr_commit"], W["mr_added"]
+        if MRk is None:
+            return True, f"the rule of the mirror-image test against commit {MR_COMMIT}: {no_mr(W)}", ""
+        if lines_ is None or added is None:
+            return False, f"the rule of the mirror-image test against commit {MR_COMMIT}", "git did not show the commit's brief, or did not run"
+        found = [[x for x in lines_ if x.startswith(q)] for q in MR_QUOTES]
+        bad = [f"{len(g)} items of the commit's brief start with {q!r}" for q, g in zip(MR_QUOTES, found) if len(g) != 1]
+        if not bad:
+            its, page_ = [g[0] for g in found], page_lines_of(W["text"])
+            bad += [] if MRk["committed"] == {"commit": MR_COMMIT, "items": its} else ["the items that the page is laid out from are not the commit's"]
+            bad += [f"not on the page word for word: {x[:50]}" for x in its if "> " + x not in page_]
+            bad += [f"a quoted line that the commit does not hold: {ln[:50]}" for ln in page_ if ln.startswith("> ") and ln[2:].startswith(MR_QUOTES) and ln[2:] not in its]
+            bad += [f"the commit's item on the sentence does not hold '{x}'" for x in dict.fromkeys(tuple(MR_SENTENCES.values()) + K_MR_SAY) if f"'{x}'" not in its[-1]]
+            bad += [] if len(re.findall(r"'[^']+'", its[-1])) == len(K_MR_SAY) == len(MR_SENTENCES) else ["the commit's item on the sentence holds another number of sentences between quotation marks"]
+            bad += [f"the commit's item {n_} does not read 'yes if arm {arm} passes in 3 of 3 ... no if in 0 of 3, mixed otherwise'" for (n_, arm, what), it in zip(MR_TESTS, its)
+                    if not (it.startswith(f"{n_}, {what}: yes if arm {arm} passes in 3 of 3") and it.endswith("no if in 0 of 3, mixed otherwise.") and len(MR_PLAN["seeds"]) == 3)]
+            bad += [] if f"arm {MR_CARRY[1]} passes in 0 of 3 and no pair sum is further than {MR_FAR} from its start at any reading" in its[3] else ["the commit's item S4 does not hold this script's bound on arm M"]
+            bad += [] if sum(f"is above {MIRROR_SUM:.5f}, beside a largest weight of at least {MIRROR_WEIGHT:.1f}" in x for x in lines_) == 1 else ["the commit's brief does not hold the bound of this script (MIRROR_SUM, MIRROR_WEIGHT)"]
+            bad += [] if sum(x.startswith("Fixed before any run of the test") and MR_ONLY in x for x in lines_) == 1 else [f"the commit's brief does not say '{MR_ONLY}' in its item 'Fixed before any run of the test'"]
+            bad += [] if any("The brief of that commit says that a pilot with another seed was the only run made until then." in ln for ln in page_) else ["the page does not give the commit's brief as its source for the runs made before"]
+        bad += [] if added["rule_before_head"] else [f"commit {MR_COMMIT} is no ancestor of HEAD"]
+        bad += [] if not added["added"] or added["rule_before_it"] else [f"commit {MR_COMMIT} is no ancestor of every commit that added {MR_FILE} ({', '.join(c[:7] for c in added['added'])})"]
+        return not bad, (f"the rule on the page is the rule of commit {MR_COMMIT}: git show gives the brief ({BRIEF}), its {len(MR_QUOTES)} items S1 to S4 and 'The sentence the page may print' "
+                         "are each found once by their opening words, the page quotes each word for word and quotes no other line under these openings, the item on the sentence holds the "
+                         f"{len(K_MR_SAY)} sentences of this script between quotation marks and no other, S1 to S4 hold this script's arms, its three seeds and its bound of {MR_FAR}, and the brief holds "
+                         f"the bound on a last layer ({MIRROR_SUM:.5f} and {MIRROR_WEIGHT:.1f}) and, in its item 'Fixed before any run of the test', the words '{MR_ONLY}', which the page gives as the brief's; "
+                         "that commit is an ancestor of HEAD" +
+                         (f" and of {added['added'][-1][:7]}, the commit that first added {MR_FILE}" + (f", and of the {len(added['added']) - 1} later ones that added it" if len(added["added"]) > 1 else "")
+                          if added["added"] else f"; NOT tested: that it is an ancestor of the commit that first adds {MR_FILE}, because the file of the output folder is in no commit of this repository")), more(bad)
+
+    def mr_data(W):
+        R, mine = mrec(W), W["mr_data"]
+        if R is None:
+            return True, f"the rows of the mirror-image test: {no_mr(W)}", ""
+        if mine is None:
+            return True, (f"the rows of the mirror-image test: NOT tested: the group's arrays are not in the folder of --ci-dir; the checksums and counts of {MR_FILE}, and the rows on which "
+                          "the hidden units are active, are then read from the file and not made again"), ""
+        D_, got = R["data"], mine["data"]
+        bad = [f"{key}: the record has {D_.get(key)!r}, the check {got[key]!r}" for key in got if key != "files" and got[key] != D_.get(key)]
+        bad += [f"{name}: another sha256 than the record has" for name in got["files"] if got["files"][name] != D_["files"].get(name)] + ([] if list(got["files"]) == list(D_["files"]) else ["other files"])
+        active = k_mr_active(mine["x"], R)
+        close = same = units = 0
+        for r, q in zip(R["runs"] + R["pilot"], active):
+            close, units, same = close + sum(q["too_close"]), units + len(q["rows"]), same + sum(1 for c, m in zip(r["readings"][-1]["active_rows"], q["rows"]) if c == m)
+            bad += [f"{r['arm']} {r['seed']} {r['inputs']}: hidden unit {k + 1} is active on {c} rows at the last reading, and on {m} by the stored first layer (rows too close to call: {t})"
+                    for k, (c, m, t) in enumerate(zip(r["readings"][-1]["active_rows"], q["rows"], q["too_close"])) if abs(c - m) > t]
+        return not bad, (f"the rows of the mirror-image test made again from the group's arrays with this check's interpreter (numpy {mine['numpy']}; the record was written under numpy "
+                         f"{R['versions']['numpy']}): the sha256 of the {len(got['files'])} files, the counts, the {got['kept_rows']:,} kept rows, the inputs (scaled, and as they are), the labels and "
+                         f"the {len(got['columns_without_spread'])} columns without spread are the record's, by their checksums; and the rows on which each hidden unit is active at the last reading "
+                         f"of each of the {len(active)} runs are those that the stored first layer gives, counted in float64: the count is the record's in {same} of {units} hidden units "
+                         f"({close} rows in all lie too near zero to call, and a count may differ by the number of such rows of its unit; the rows at the earlier readings are read from the file)"), more(bad)
+
+    def mr_again(W):
+        R, A, given = mrec(W), W["mr_again"], W["mr_given"]
+        if R is None:
+            return True, f"the networks of the mirror-image test trained again: {no_mr(W)}", ""
+        if A is None:
+            return True, (f"the networks of the mirror-image test trained again: NOT RUN (--keras2-python was not given): {MR_FILE} is tested as stored by the lines above, "
+                          "and no network is trained in this check"), ""
+        if "failed" in A:
+            return False, f"the networks of the mirror-image test trained again by the interpreter of --keras2-python", f"it did not write {MR_FILE}: {A['failed']}"
+        bad, st = k_mr_again_faults(R, A)
+        bad += [] if st["kind"] == ("full" if given["full"] else "short") else [f"the run trained again is the {st['kind']} version"]
+        return not bad, (f"{K2_SCRIPT} --mirror {st['kind']} run again by the interpreter of --keras2-python into a temporary folder and held against {MR_FILE}: " +
+                         ("every run trained again in full" if st["kind"] == "full" else
+                          f"the arm with few steps and the pilot trained whole, every other run to epoch {MR_PLAN['short']['epochs']} (NOT trained again: the later epochs of those runs, "
+                          "which --mirror-full trains)") +
+                         f"; {st['n']:,} values at {st['readings']} readings and in the versions, the settings and the data are compared, and every one has to be equal to its last digit: " +
+                         ("all are equal" if not bad else f"{st['differ']:,} differ; on another machine or with other builds of the packages the last digits can differ, and this line then fails")), more(bad)
+
+    for k, f in (("json:mirror", json_mirror), ("mr_form", mr_form), ("mr_sums", mr_sums), ("mr_equal", mr_equal), ("mr_rule", mr_rule), ("mr_cases", mr_cases), ("mr_places", mr_places),
+                 ("mr_committed", mr_committed_), ("mr_data", mr_data), ("mr_again", mr_again)):
+        add(k, f)
+    def mr_claim(c):
+        def f(W):
+            ok, what, detail = claim(c)(W)
+            return ok, (f"in words: the mirror-image test: {no_mr(W)}" if W["mr_bad"] else what), detail
+        return f
+
+    for c in CLAIMS_MR:
+        add(f"claim:{c}", mr_claim(c))
     assert tuple(k for k, _ in out) == LINE_KEYS
     return out
 
@@ -4139,6 +5083,7 @@ def world(a, X_, K, J, text):
     G = git_state(top)
     R2 = (K["keras2"] or {}).get("record")   # the record of Keras 2 (added after the second review, T-24), and what the check reads beside it
     names = (R2["search"] or {}).get("names") if R2 else None
+    RM = (K["mirror"] or {}).get("record")   # the record of the mirror-image test (added after the third review, T-26)
     return World(K=K, J=J, text=text, page_fn=page, made={name: [f for pid in CI_IDS for f in k_made(a, P, Z[name], tag, pid)] for name, tag in MADE},
                  soft=json.load(open(a.soft)), missed_row=json.load(open(a.missed))["rows"]["model|new"], committed=X_["committed"], unseen=X_["unseen"], worst=X_["worst"], nets=X_["nets"],
                  status=G["status"], flags=G["flags"], tracked=G["tracked"], since=G["since"], brief_history=k_brief_history(top), top=top,
@@ -4147,10 +5092,14 @@ def world(a, X_, K, J, text):
                  wheel=k_k2_wheel(a.keras2_wheel, [r["file"] for r in R2["lines"]["rows"] if r["file"]]) if R2 else None,
                  k2_found={"dowsernn": k_k2_search(a.dowsernn, names), "dowserpy": k_k2_search(a.dowserpy, names, MODEL_FILE)} if names else None,
                  k2_model_file=k_k2_model_file(a.dowserpy) if R2 else None, k2_script_file=k_k2_script_file(a.dowsernn, a.ci_dir) if R2 else None,
-                 k2_again=k_k2_again(a) if R2 else None, k2_given={"wheel": bool(a.keras2_wheel), "dowserpy": bool(a.dowserpy) and os.path.isdir(a.dowserpy)})
+                 k2_again=k_k2_again(a) if R2 else None, k2_given={"wheel": bool(a.keras2_wheel), "dowserpy": bool(a.dowserpy) and os.path.isdir(a.dowserpy)},
+                 # added after the third review (T-26): the functions of the rule that run uses, the commit's brief, the commit that added the record, the rows made again, the runs trained again
+                 mr_fns={"passes": mr_passes, "verdict": mr_verdict, "s4": mr_s4, "sentence": mr_sentence, "rule": mirror_rule}, mr_commit=k_mr_committed(top), mr_added=k_mr_added(top, k_mr_path(a, top)),
+                 mr_data=k_mr_data(a) if RM else None, mr_again=k_mr_again(a) if RM else None, mr_given={"python": bool(a.keras2_python), "full": bool(a.mirror_full)},
+                 mr_bad=X_.get("mirror_unreadable"))
 
 
-KINDS = ("input", "own", "json", "page", "layout", "both")   # what a broken copy changes: see copies_text()
+KINDS = ("input", "own", "json", "page", "layout", "both", "rule")   # what a broken copy changes: see copies_text()
 _ordn = {k: order_names()[k] for k in (1, 2, 3)}
 # the broken copies that --tamper makes, by what they break: (name, kind of change, the line it is aimed at, whether that line has to be the only one that fails); copy_makers() makes each
 COPIES = (
@@ -4308,12 +5257,85 @@ COPIES = (
         ("an exempt file renamed by a commit (a real git state)", "input", "git_since", True), ("a published list renamed by a commit (a real git state)", "input", "git_since", True),
         ("a file of an earlier results folder moved into this page's folder by a commit (a real git state)", "input", "git_since", True),
         ("a staged rename of an exempt file into this page's folder (a real git state)", "input", "git_status", True),
-        ("a changed exempt file marked skip-worktree (a real git state)", "input", "git_status", True), ("a tracked file marked assume-unchanged (a real git state)", "input", "git_status", True))))
+        ("a changed exempt file marked skip-worktree (a real git state)", "input", "git_status", True), ("a tracked file marked assume-unchanged (a real git state)", "input", "git_status", True))),
+    (f"the record of the mirror-image test, `{MR_FILE}`: its form, its sums and what has to be equal by construction (added after the third review, {T26})", (
+        (f"{MR_FILE} edited: the step count of one reading of arm A one higher", "both", "mr_form", False),
+        (f"{MR_FILE} edited: arm B's rate at its first reading after the switch given as the rate held before", "both", "mr_form", False),
+        (f"{MR_FILE} edited: arm C's rate given as lowered one reading early, at the end of its last epoch at the held rate", "both", "mr_form", False),
+        (f"{MR_FILE} edited: the record said to be the short version", "both", "mr_form", True),
+        (f"{MR_FILE} cut off in the middle, so that it cannot be read, with calibration.json and the page left as they were", "input", "mr_form", False),
+        (f"{MR_FILE} with one reading that lacks its weights, with calibration.json and the page left as they were", "input", "mr_form", False),
+        (f"{MR_FILE} edited: said to be written by Keras 2.11.0", "both", "mr_form", False),
+        (f"{MR_FILE} edited: one weight of a last layer given with more digits than a float32 has, with every sum of its reading worked out again", "both", "mr_form", False),
+        (f"{MR_FILE} edited: one stored pair sum moved by 0.000001 while its weights stay", "both", "mr_sums", False),
+        (f"{MR_FILE} edited: the stored sum of the two biases of one reading given with the other sign", "both", "mr_sums", False),
+        (f"{MR_FILE} edited: one weight of arm B moved by one float32 step at a reading before its rate is lowered, with every sum of its reading worked out again", "both", "mr_equal", False),
+        (f"{MR_FILE} edited: one weight of arm C moved by one float32 step at epoch 10, with every sum of its reading worked out again", "both", "mr_equal", False),
+        (f"{MR_FILE} edited: arm M of one seed given the start of another seed, with every sum of its reading worked out again", "both", "mr_equal", False),
+        (f"calibration.json: one weight of its copy of {MR_FILE} changed in the eighth digit", "json", "json:mirror", True))),
+    (f"the counts, the verdicts and the sentence of the mirror-image test, and its sentences in words (added after the third review, {T26})", (
+        ("calibration.json: arm C of the mirror-image test said to pass in 1 of 3 seeds", "json", "json:mirror", False),
+        ("calibration.json: S1 of the mirror-image test given as mixed", "json", "json:mirror", False),
+        ("calibration.json: the furthest that a pair sum of arm M is from its start given as 0.0005", "json", "json:mirror", False),
+        ("calibration.json: the stored model's largest pair sum given as 6.0 float32 spacings", "json", "json:mirror", False),
+        ("the check's own verdict of the mirror-image test: S2 given as no", "own", "mr_rule", False),
+        (f"{MR_FILE} edited at the last reading of arm A (one pair sum of 0.5), in calibration.json's copy and the check's alike, with the counts and the sentence left as they were", "both", "mr_rule", False),
+        (f"{MR_FILE} edited at a middle reading of arm M (one pair sum 0.002 from its start), in calibration.json's copy and the check's alike, with S4 left as it was", "both", "mr_rule", False),
+        ("the sentence of the mirror-image test given as that of the lowered rate, in calibration.json and the check's numbers alike", "both", "mr_rule", True),
+        ("the count of arm A with float32 sums given as 2 of 3, in calibration.json and the check's numbers alike", "both", "claim:mr_float32", False),
+        (f"{MR_FILE} edited: in the pilot with unscaled inputs a second hidden unit active on 2,000 rows at epoch 10", "both", "claim:mr_pilot", False),
+        (f"{MR_FILE} edited: every run of arm B ends at a learning rate of 0.00002", "both", "claim:mr_stored_steps", False),
+        ("a largest pair sum edited in its table on the page (arm C, the last reading)", "page", "page_json", False),
+        ("the count of arm A edited in the paragraph on how the mirror-image test came out", "page", "page_json", False))),
+    (f"wrong versions of the functions of the rule of the mirror-image test, given to the made-up cases in place of the functions that `run` uses (added after the third review, {T26})", (
+        ("the rule: a bound that leaves out the sum of the two biases", "rule", "mr_cases", True), ("the rule: a bound that allows a pair sum of up to 0.0001", "rule", "mr_cases", True),
+        ("the rule: a bound that asks for no largest weight", "rule", "mr_cases", True),
+        ("the rule: a bound that asks for a largest weight above 1.0, where the brief says at least 1.0", "rule", "mr_cases", True),
+        ("the rule: yes given when two of three seeds pass", "rule", "mr_cases", True), ("the rule: no given when one of three seeds passes", "rule", "mr_cases", True),
+        ("the rule: S4 without its bound on the pair sums", "rule", "mr_cases", True), ("the rule: S4 said to hold although a seed of its arm passes", "rule", "mr_cases", True),
+        ("the rule: a sentence that names steps although S3 is yes", "rule", "mr_cases", True), ("the rule: 'not explained' printed when S1 is mixed and S2 is no", "rule", "mr_cases", True),
+        ("the rule: the sentence of the rate lowered at the end printed when S1 is mixed and S2 is yes", "rule", "mr_cases", True),
+        ("the rule: the sentence of the lowered rate added when S3 is mixed", "rule", "mr_cases", True),
+        ("the rule: counts that take arm C's runs for arm B's", "rule", "mr_cases", True), ("the rule: S4 from the last reading of arm M only", "rule", "mr_cases", True))),
+    (f"what the page says of why a last layer can be as exact as the stored one, place by place (added after the third review, {T26})", (
+        ("the item on the stored model below the lead says again that why is not known", "page", "mr_places", False),
+        ("the layout: the sentence of the rule left out of the limit on the stored model", "layout", "mr_places", True),
+        ("the layout: every place given the sentence of the lowered rate, whatever the outcome", "layout", "mr_places", True),
+        ("the layout: a second sentence of the rule added to the paragraph after the table of the stored model", "layout", "mr_places", True),
+        ("the layout: the paragraph on what the test shows without 'what is enough, not how the stored model was trained'", "layout", "mr_places", True),
+        ("the layout: the limit on the stored model keeps 'than any network trained here'", "layout", "mr_places", True),
+        ("the layout: where the rule names no reason, the sentence of the steps is printed", "layout", "mr_places", True),
+        ("the layout: the item on the stored model in the list of what is not covered says again that why is not known", "layout", "mr_places", True))),
+    (f"the rule of the mirror-image test against its commit (added after the third review, {T26})", (
+        ("one word of the quoted rule changed on the page (S3 asks for 2 of 3 seeds)", "page", "mr_committed", False),
+        ("the item on the sentence given another wording in calibration.json and in the check's numbers alike ('is added if S3 is yes or mixed')", "both", "mr_committed", True),
+        ("the commit's brief (git's answer made up) with S1 asking for 2 of 3 seeds", "input", "mr_committed", True),
+        ("the commit's brief (git's answer made up) with a fifth sentence between quotation marks in its item on the sentence", "input", "mr_committed", True),
+        ("the commit's brief (git's answer made up) with a bound of 0.0001 on a last layer", "input", "mr_committed", True),
+        ("the commit's brief (git's answer made up) without its words that the pilot is the only run made so far", "input", "mr_committed", True),
+        ("git's answer made up: the commit of the rule is no ancestor of HEAD", "input", "mr_committed", True),
+        (f"git's answer made up: the commit of the rule is no ancestor of the commit that first added {MR_FILE}", "input", "mr_committed", True),
+        (f"{MR_FILE} added a second time by a commit on a branch that starts before the commit of the rule and is merged afterwards (a real git state)", "input", "mr_committed", True))),
+    (f"the rows of the mirror-image test, and the networks trained again (added after the third review, {T26})", (
+        (f"{MR_FILE} edited: the sha256 of one of the group's eight files", "both", "mr_data", False), (f"{MR_FILE} edited: the checksum of the scaled inputs", "both", "mr_data", False),
+        ("the rows of the mirror-image test drawn again with another seed of the draw", "input", "mr_data", True),
+        (f"{MR_FILE} edited: one hidden unit said to be active on 200 more rows at the last reading of a run of arm C, with its share", "both", "mr_data", False),
+        (f"{MR_FILE} edited: the first layer at the end of one run given as that of another seed", "both", "mr_data", False),
+        ("a second run of the mirror-image test in which one weight of arm C differs by one float32 step at its last reading", "input", "mr_again", True),
+        ("a second run of the mirror-image test in which the loss of one reading of the pilot differs in its last digit", "input", "mr_again", True),
+        ("a second run of the mirror-image test under another version of TensorFlow", "input", "mr_again", True),
+        ("a second run of the mirror-image test in which one hidden unit of arm A is active on one row more at epoch 30", "input", "mr_again", True),
+        ("a second run of the mirror-image test that trained one run less", "input", "mr_again", True),
+        (f"{MR_FILE} edited: one weight of arm C moved by one float32 step at epoch 75, with every sum of its reading and every number made from it worked out again", "both", "mr_again", True))))
 BROKEN = tuple(c[0] for _, cs in COPIES for c in cs)
 # why a broken copy cannot be made in a run, and the lines that then print that they are not tested or not run: such a line is not set off by any copy in that run
 NOT_MADE = {"pipeline": ("the pipeline was read by neither run nor this check", None), "keras2": (f"{K2_FILE} is not in the output folder", K2_LINES),
             "k2_model": (f"the stored model is not shown: {K2_FILE} holds none, or the pipeline was read by neither run nor this check", ("k2_model", "k2_search", "claim:k2_names", "claim:k2_script_other", "claim:k2_prefix")),
-            "k2_dowserpy": ("this check was not given --dowserpy", ()), "k2_wheel": ("--keras2-wheel was not given", ()), "k2_again": ("--keras2-python was not given", ("k2_again",))}
+            "k2_dowserpy": ("this check was not given --dowserpy", ()), "k2_wheel": ("--keras2-wheel was not given", ()), "k2_again": ("--keras2-python was not given", ("k2_again",)),
+            # added after the third review (T-26)
+            "mirror": (f"{MR_FILE} is not in the output folder", MR_LINES), "mr_again": ("--keras2-python was not given, so no network of the mirror-image test was trained again", ("mr_again",)),
+            "mr_data": ("the group's arrays are not in the folder of --ci-dir", ("mr_data",)), "mr_commit": (f"{MR_FILE} of the output folder is in no commit of this repository", ()),
+            "mr_model": ("the stored model's optimizer record is not shown in this run", ("claim:mr_stored_steps",))}
 NEEDS_PIPELINE = ("one weight of the stored model's last layer with its sign changed", "a line number of the pipeline's script shifted by one", "plot_water_data given a second call, from main.py",
                   "the smallest pair sum among the 75 networks given as twice the stored model's")   # copies that cannot be made when the pipeline was read by neither run nor the check
 PIPELINE_LINES = ("places_pipeline", "claim:acts", "claim:model", "claim:model_exact")   # the lines that then print that they are not tested
@@ -4854,8 +5876,252 @@ def copy_makers(a, X_, W):
             return git_copy(get("top"), ("update-index", flag, SINCE_EXEMPT[0]), touch_(SINCE_EXEMPT[0]))
         return f
 
+    # ---- the mirror-image test (added after the third review, T-26): the record, the functions of the rule, the places, the commit, the rows, the second run
+    MRk = K["mirror"]
+    RM = MRk["record"] if MRk else None
+    sm_k, sm_j = K["group"]["stored_model"], J["group"]["stored_model"]
+    m2_ = k2_parts(K)[1] if can["keras2"] else None
+    can.update(mirror=RM is not None, mr_again=bool(get("mr_again")) and "failed" not in (get("mr_again") or {}), mr_data=get("mr_data") is not None,
+               mr_commit=bool((get("mr_added") or {}).get("added")), mr_model=bool(m2_ and m2_["optimizer"]["steps"] is not None))
+
+    def mr(f, *why):
+        """a copy that needs the record of the mirror-image test (and what `why` names): where that is missing in this run, the copy is not made and says why"""
+        miss = [w for w in ("mirror",) + why if not can[w]]
+        return (lambda: miss[0]) if miss else f
+
+    def mrec_both(change):
+        """mirror.json edited, and `run` made again: calibration.json's part formed by run's functions and the check's own by the check's, each from the changed file; the page from the first"""
+        def f():
+            R = copy.deepcopy(RM)
+            change(R)
+            Bj = {**J, "mirror": norm({"record": R, **mirror_rule(R, sm_j), "committed": J["mirror"]["committed"]})}
+            return {"J": Bj, "K": {**K, "mirror": norm({"record": R, **k_mr_rule(R, sm_k), "committed": MRk["committed"]})}, "text": render(Bj)}
+        return f
+
+    mrec_kept = lambda change: both(lambda B: change(B["mirror"]["record"]))  # noqa: E731  the file edited in both copies of it, with every number made from it left as it was
+    mrun = lambda R, arm, seed: next(r for r in R["runs"] if (r["arm"], r["seed"]) == (arm, seed))  # noqa: E731
+    mread = lambda r, e: next(x for x in r["readings"] if x["epoch"] == e)  # noqa: E731
+    up32 = lambda v: float(np.nextafter(np.float32(v), np.float32(np.inf)))  # noqa: E731
+    ms0, ms1, ms2 = MR_PLAN["seeds"]
+
+    def resum(x):
+        """the sums that the record stores beside the weights of a reading, worked out again from its weights"""
+        k_, b_ = x["kernel"], x["bias"]
+        x.update(pair_sums=[u + v for u, v in k_], bias_sum=b_[0] + b_[1], largest_weight=max(max(abs(u), abs(v)) for u, v in k_),
+                 pair_sums_in_spacings=[abs(u + v) / k_mr_spacing(max(abs(u), abs(v))) for u, v in k_])
+
+    def weight_as(arm, seed, epoch, to, i=0, j=0):
+        def f(R):
+            x = mread(mrun(R, arm, seed), epoch)
+            new_ = to(x["kernel"][i][j])
+            assert new_ != x["kernel"][i][j]
+            x["kernel"][i][j] = new_
+            resum(x)
+        return f
+
+    def start_of_other(R):
+        x, y = mread(mrun(R, "M", ms2), 0), mread(mrun(R, "M", ms1), 0)
+        x.update(kernel=copy.deepcopy(y["kernel"]), bias=copy.deepcopy(y["bias"]))
+        resum(x)
+
+    def pair_of_half(R):
+        x = mrun(R, "A", ms0)["readings"][-1]
+        x["kernel"][0] = [1.5, -1.0]
+        resum(x)
+
+    def second_unit(R):
+        r = next(q for q in R["pilot"] if (q["loss"], q["inputs"]) == ("binary_crossentropy", "unscaled"))
+        x = mread(r, 10)
+        i = min(range(len(x["active_rows"])), key=lambda k_: (x["active_rows"][k_] >= MR_ACTIVE_FEW * MR_COUNTS["kept_rows"], k_))
+        x["active_rows"][i] = 2000
+        x["active_share"] = [c / MR_COUNTS["kept_rows"] for c in x["active_rows"]]
+
+    def rate_of_b(R):
+        for seed in MR_PLAN["seeds"]:
+            mrun(R, "B", seed)["readings"][-1]["rate"] = float(np.float32(2e-5))
+
+    def more_rows(R):
+        x = mrun(R, "C", ms1)["readings"][-1]
+        i = k_mr_layer(x["kernel"], x["bias"])["pair"]
+        x["active_rows"][i] += 200
+        x["active_share"] = [c / MR_COUNTS["kept_rows"] for c in x["active_rows"]]
+
+    def bias_sign(R):
+        x = mread(mrun(R, "M", ms0), 2000)
+        assert x["bias_sum"] != 0
+        x["bias_sum"] = -x["bias_sum"]
+
+    fn_as = lambda **swap: (lambda: {"mr_fns": {**get("mr_fns"), **swap}})  # noqa: E731  a wrong version of a function of the rule, where the made-up cases take it
+    pairs_ = lambda k_: [abs(u + v) for u, v in k_]  # noqa: E731
+    biggest = lambda k_: max(max(abs(u), abs(v)) for u, v in k_)  # noqa: E731
+
+    def arms_exchanged(R, sm_):
+        Q = copy.deepcopy(R)
+        for r in Q["runs"]:
+            r["arm"] = {"B": "C", "C": "B"}.get(r["arm"], r["arm"])
+        return mirror_rule(Q, sm_)
+
+    def s4_last_only(R, sm_):
+        out = mirror_rule(R, sm_)
+        far = max(abs((u + v) - (u0 + v0)) for r in R["runs"] if r["arm"] == MR_CARRY[1] for (u, v), (u0, v0) in zip(r["readings"][-1]["kernel"], r["readings"][0]["kernel"]))
+        out["rule"][MR_CARRY[0]].update(furthest_from_start=far, holds=mr_s4(out["rule"][MR_CARRY[0]]["pass"], far))
+        return out
+
+    def names_steps(s1, s2, s3):   # the rule without 'and then steps are not named as the reason'
+        base = ["steps"] if s1 == "yes" else ["low"] if (s1, s2) == ("no", "yes") else ["not"] if (s1, s2) == ("no", "no") else []
+        return base + (["few"] if s3 == "yes" and base and base != ["not"] else [])
+
+    def in_line(starts, change):
+        """a change of the first line of the page that starts with one of these openings; a page without such a line is left as it is"""
+        def f(t):
+            ls = t.split("\n")
+            k_ = next((k_ for k_, ln in enumerate(ls) if ln.startswith(starts)), None)
+            if k_ is not None:
+                ls[k_] = change(ls[k_])
+            return "\n".join(ls)
+        return f
+
+    quoted = "|".join(re.escape(f"'{x}'") for x in MR_SENTENCES.values())
+    clause = r" (?:By the rule fixed before the runs,|The rule fixed before the runs names)[^.]*\."
+
+    def all_few(t):
+        return "\n".join(ln if ln.startswith(">") else re.sub(quoted, lambda m: "'" + MR_SENTENCES["few"] + "'", ln) for ln in t.split("\n"))
+
+    def lay_any(change):
+        """a fault of the layout that the page as it is need not show: the function that lays out the page with the fault in it, and the page as that function gives it"""
+        return lambda: {"page_fn": edited(change), "text": change(text)}
+
+    a_pass = MRk["arms"]["A"]["pass"] if MRk else 0
+    last_row = "| " + show(N(MR_PLAN["arms"]["C"]["epochs"])) + " | "
+    item_s = lambda x: x.startswith(MR_QUOTES[-1])  # noqa: E731
+
+    def changed(f):
+        def g(v):
+            new_ = f(v)
+            assert new_ != v, "the copy has to change something"
+            return new_
+        return g
+
+    def unreadable(change):
+        """mirror.json changed on disk (in a temporary folder) so that it is no record of the test, and read by the check as it reads the real file; nothing else is made again"""
+        def f():
+            with tempfile.TemporaryDirectory() as d:
+                with open(os.path.join(a.out, MR_FILE)) as h, open(os.path.join(d, MR_FILE), "w") as g:
+                    g.write(change(h.read()))
+                got = k_mirror(argparse.Namespace(out=d), sm_k) or {}
+            return {"K": {**K, "mirror": None}, "mr_bad": got["unreadable"]} if "unreadable" in got else {"mr_bad": None}   # read as a record all the same: nothing changes, and the copy is not caught
+        return f
+
+    def lacking(R):
+        del mread(mrun(R, "A", ms0), 300)["kernel"]
+        return R
+
+    def again_as(change):
+        def f():
+            B = copy.deepcopy(get("mr_again"))
+            change(B)
+            return {"mr_again": B}
+        return f
+
+    def again_weight(A):
+        x = mrun(A, "C", ms0)["readings"][-1]
+        x["kernel"][0][0] = up32(x["kernel"][0][0])
+
     log0 = get("since_log") or {}
     mk = {
+        # ---- the mirror-image test (added after the third review, T-26)
+        f"{MR_FILE} edited: the step count of one reading of arm A one higher": mr(mrec_both(lambda R: leaf(mread(mrun(R, "A", ms1), 2000), "steps", f=lambda v: v + 1))),
+        f"{MR_FILE} edited: arm B's rate at its first reading after the switch given as the rate held before":
+            mr(mrec_both(lambda R: leaf(mread(mrun(R, "B", ms0), 1280), "rate", f=changed(lambda v: mread(mrun(R, "B", ms0), 1277)["rate"])))),
+        f"{MR_FILE} edited: arm C's rate given as lowered one reading early, at the end of its last epoch at the held rate":
+            mr(mrec_both(lambda R: leaf(mread(mrun(R, "C", ms0), 45), "rate", f=changed(lambda v: mread(mrun(R, "C", ms0), 48)["rate"])))),
+        f"{MR_FILE} edited: the record said to be the short version": mr(mrec_both(lambda R: R.update(kind="short"))),
+        f"{MR_FILE} cut off in the middle, so that it cannot be read, with calibration.json and the page left as they were": mr(unreadable(lambda t: t[: len(t) // 2])),
+        f"{MR_FILE} with one reading that lacks its weights, with calibration.json and the page left as they were": mr(unreadable(lambda t: json.dumps(lacking(json.loads(t))))),
+        f"{MR_FILE} edited: said to be written by Keras 2.11.0": mr(mrec_both(lambda R: R["versions"].update(keras="2.11.0"))),
+        f"{MR_FILE} edited: one weight of a last layer given with more digits than a float32 has, with every sum of its reading worked out again": mr(mrec_both(weight_as("A", ms1, 2000, lambda v: v + 1e-12))),
+        f"{MR_FILE} edited: one stored pair sum moved by 0.000001 while its weights stay": mr(mrec_both(lambda R: leaf(mread(mrun(R, "A", ms0), 2000), "pair_sums", 0, f=lambda v: v + 1e-6))),
+        f"{MR_FILE} edited: the stored sum of the two biases of one reading given with the other sign": mr(mrec_both(bias_sign)),
+        f"{MR_FILE} edited: one weight of arm B moved by one float32 step at a reading before its rate is lowered, with every sum of its reading worked out again": mr(mrec_both(weight_as("B", ms0, 300, up32, 1, 0))),
+        f"{MR_FILE} edited: one weight of arm C moved by one float32 step at epoch 10, with every sum of its reading worked out again": mr(mrec_both(weight_as("C", ms0, 10, up32))),
+        f"{MR_FILE} edited: arm M of one seed given the start of another seed, with every sum of its reading worked out again": mr(mrec_both(start_of_other)),
+        f"calibration.json: one weight of its copy of {MR_FILE} changed in the eighth digit": mr(res(lambda B: leaf(mread(mrun(B["mirror"]["record"], "A", ms1), 2000), "kernel", 0, 0, f=lambda v: v + 1e-8))),
+        "calibration.json: arm C of the mirror-image test said to pass in 1 of 3 seeds": mr(res(lambda B: B["mirror"]["arms"]["C"].update({"pass": 1}))),
+        "calibration.json: S1 of the mirror-image test given as mixed": mr(res(lambda B: leaf(B, "mirror", "rule", "S1", "verdict", f=changed(lambda v: "mixed")))),
+        "calibration.json: the furthest that a pair sum of arm M is from its start given as 0.0005": mr(res(lambda B: B["mirror"]["rule"]["S4"].update(furthest_from_start=0.0005))),
+        "calibration.json: the stored model's largest pair sum given as 6.0 float32 spacings": mr(need(res(lambda B: B["mirror"]["stored_model"].update(pair_sum_in_spacings=6.0)))),
+        "the check's own verdict of the mirror-image test: S2 given as no": mr(own(lambda B: leaf(B, "mirror", "rule", "S2", "verdict", f=changed(lambda v: "no")))),
+        f"{MR_FILE} edited at the last reading of arm A (one pair sum of 0.5), in calibration.json's copy and the check's alike, with the counts and the sentence left as they were": mr(mrec_kept(pair_of_half)),
+        f"{MR_FILE} edited at a middle reading of arm M (one pair sum 0.002 from its start), in calibration.json's copy and the check's alike, with S4 left as it was":
+            mr(mrec_kept(weight_as("M", ms0, 300, lambda v: float(np.float32(v + 0.002))))),
+        "the sentence of the mirror-image test given as that of the lowered rate, in calibration.json and the check's numbers alike":
+            mr(both(lambda B: leaf(B, "mirror", "sentence", f=changed(lambda v: [MR_SENTENCES["few"]])))),
+        "the count of arm A with float32 sums given as 2 of 3, in calibration.json and the check's numbers alike": mr(both(lambda B: leaf(B, "mirror", "arms", "A", "pass_in_float32", f=changed(lambda v: 2)))),
+        f"{MR_FILE} edited: in the pilot with unscaled inputs a second hidden unit active on 2,000 rows at epoch 10": mr(mrec_both(second_unit)),
+        f"{MR_FILE} edited: every run of arm B ends at a learning rate of 0.00002": mr(mrec_both(rate_of_b), "mr_model"),
+        "a largest pair sum edited in its table on the page (arm C, the last reading)": mr(pg(into_line(last_row, lambda ln: ln.replace("0.0", "0.1", 1)))),
+        "the count of arm A edited in the paragraph on how the mirror-image test came out":
+            mr(pg(into_line("How the test came out, by the rule fixed beforehand", lambda ln: ln.replace(f"arm A passes in {a_pass} of", f"arm A passes in {a_pass - 1 if a_pass else 1} of", 1)))),
+        "the rule: a bound that leaves out the sum of the two biases": mr(fn_as(passes=lambda k_, b_: max(pairs_(k_)) <= MIRROR_SUM and biggest(k_) >= MIRROR_WEIGHT)),
+        "the rule: a bound that allows a pair sum of up to 0.0001": mr(fn_as(passes=lambda k_, b_: max(pairs_(k_) + [abs(b_[0] + b_[1])]) <= 10 * MIRROR_SUM and biggest(k_) >= MIRROR_WEIGHT)),
+        "the rule: a bound that asks for no largest weight": mr(fn_as(passes=lambda k_, b_: max(pairs_(k_) + [abs(b_[0] + b_[1])]) <= MIRROR_SUM)),
+        "the rule: a bound that asks for a largest weight above 1.0, where the brief says at least 1.0":
+            mr(fn_as(passes=lambda k_, b_: max(pairs_(k_) + [abs(b_[0] + b_[1])]) <= MIRROR_SUM and biggest(k_) > MIRROR_WEIGHT)),
+        "the rule: yes given when two of three seeds pass": mr(fn_as(verdict=lambda c, of: MR_WORDS[0] if c >= of - 1 else MR_WORDS[1] if c == 0 else MR_WORDS[2])),
+        "the rule: no given when one of three seeds passes": mr(fn_as(verdict=lambda c, of: MR_WORDS[0] if c == of else MR_WORDS[1] if c <= 1 else MR_WORDS[2])),
+        "the rule: S4 without its bound on the pair sums": mr(fn_as(s4=lambda c, far: c == 0)),
+        "the rule: S4 said to hold although a seed of its arm passes": mr(fn_as(s4=lambda c, far: far <= MR_FAR)),
+        "the rule: a sentence that names steps although S3 is yes": mr(fn_as(sentence=names_steps)),
+        "the rule: 'not explained' printed when S1 is mixed and S2 is no": mr(fn_as(sentence=lambda s1, s2, s3: ["not"] if (s1, s2, s3) == ("mixed", "no", "no") else mr_sentence(s1, s2, s3))),
+        "the rule: the sentence of the rate lowered at the end printed when S1 is mixed and S2 is yes":
+            mr(fn_as(sentence=lambda s1, s2, s3: ["low"] if (s1, s2) == ("mixed", "yes") and s3 != "yes" else mr_sentence(s1, s2, s3))),
+        "the rule: the sentence of the lowered rate added when S3 is mixed": mr(fn_as(sentence=lambda s1, s2, s3: mr_sentence(s1, s2, "yes" if s3 == "mixed" else s3))),
+        "the rule: counts that take arm C's runs for arm B's": mr(fn_as(rule=arms_exchanged)),
+        "the rule: S4 from the last reading of arm M only": mr(fn_as(rule=s4_last_only)),
+        "the item on the stored model below the lead says again that why is not known":
+            mr(need(pg(into_line("- The model stored with the pipeline:", lambda ln: ln[:ln.index("; Table")] + "), and why is not known from this page.")))),
+        "the layout: the sentence of the rule left out of the limit on the stored model": mr(need(lay(in_line(("- The stored model's last layer (",), lambda ln: re.sub(clause, "", ln, count=1))))),
+        "the layout: every place given the sentence of the lowered rate, whatever the outcome": mr(lay_any(all_few)),
+        "the layout: a second sentence of the rule added to the paragraph after the table of the stored model":
+            mr(need(lay(in_line(("What this last layer says, and what it does not",), lambda ln: ln + f" It is also '{MR_SENTENCES['not']}'.")))),
+        "the layout: the paragraph on what the test shows without 'what is enough, not how the stored model was trained'":
+            mr(lay(in_line(("What the test shows, and what it does not",), lambda ln: re.sub(r" So the test shows what is enough[^.]*\.", "", ln, count=1)))),
+        "the layout: the limit on the stored model keeps 'than any network trained here'":
+            mr(need(lay(in_line(("- The stored model's last layer (",), lambda ln: re.sub(r"any of the [\d,]+ networks of this project", "any network trained here", ln, count=1))))),
+        "the layout: where the rule names no reason, the sentence of the steps is printed":
+            mr(lay_any(lambda t: t.replace("The rule fixed before the runs names no reason for these counts", f"By the rule fixed before the runs, a last layer that exact is '{MR_SENTENCES['steps']}'"))),
+        "the layout: the item on the stored model in the list of what is not covered says again that why is not known":
+            mr(lay(in_line(("- The stored model's p on real points was not measured", "- The stored model was not run"), lambda ln: re.sub(r"Rewritten after the third review.*?are not at hand\.", NC_WHY[1], ln, count=1)))),
+        "one word of the quoted rule changed on the page (S3 asks for 2 of 3 seeds)": mr(pg(lambda t: t.replace("> S3, the lowered rate at few steps: yes if arm C passes in 3 of 3", "> S3, the lowered rate at few steps: yes if arm C passes in 2 of 3", 1))),
+        "the item on the sentence given another wording in calibration.json and in the check's numbers alike ('is added if S3 is yes or mixed')":
+            mr(both(lambda B: leaf(B, "mirror", "committed", "items", len(MR_QUOTES) - 1, f=changed(lambda v: v.replace("is added if S3 is yes", "is added if S3 is yes or mixed"))))),
+        "the commit's brief (git's answer made up) with S1 asking for 2 of 3 seeds":
+            mr(lambda: {"mr_commit": [changed(lambda v: v.replace("passes in 3 of 3 seeds", "passes in 2 of 3 seeds"))(x) if x.startswith(MR_QUOTES[0]) else x for x in get("mr_commit")]}),
+        "the commit's brief (git's answer made up) with a fifth sentence between quotation marks in its item on the sentence":
+            mr(lambda: {"mr_commit": [x + " 'explained by the data' in no case." if item_s(x) else x for x in get("mr_commit")]}),
+        "the commit's brief (git's answer made up) with a bound of 0.0001 on a last layer":
+            mr(lambda: {"mr_commit": [x.replace(f"is above {MIRROR_SUM:.5f}, beside", f"is above {10 * MIRROR_SUM:.4f}, beside") for x in get("mr_commit")]}),
+        "the commit's brief (git's answer made up) without its words that the pilot is the only run made so far":
+            mr(lambda: {"mr_commit": [x.replace(f" ({MR_ONLY})", "") for x in get("mr_commit")]}),
+        "git's answer made up: the commit of the rule is no ancestor of HEAD": mr(place("mr_added", lambda B: B.update(rule_before_head=False))),
+        f"git's answer made up: the commit of the rule is no ancestor of the commit that first added {MR_FILE}": mr(place("mr_added", lambda B: B.update(rule_before_it=False)), "mr_commit"),
+        f"{MR_FILE} added a second time by a commit on a branch that starts before the commit of the rule and is merged afterwards (a real git state)":
+            mr(lambda: {"mr_added": k_mr_added_elsewhere(a, get("top"))}),
+        f"{MR_FILE} edited: the sha256 of one of the group's eight files": mr(mrec_both(lambda R: R["data"]["files"].update({next(iter(R["data"]["files"])): "0" * 64})), "mr_data"),
+        f"{MR_FILE} edited: the checksum of the scaled inputs": mr(mrec_both(lambda R: R["data"].update(x_scaled_sha256="f" * 64)), "mr_data"),
+        "the rows of the mirror-image test drawn again with another seed of the draw": mr(lambda: {"mr_data": k_mr_data(a, plan={**MR_PLAN, "keep_seed": MR_PLAN["keep_seed"] + 1})}, "mr_data"),
+        f"{MR_FILE} edited: one hidden unit said to be active on 200 more rows at the last reading of a run of arm C, with its share": mr(mrec_both(more_rows), "mr_data"),
+        f"{MR_FILE} edited: the first layer at the end of one run given as that of another seed":
+            mr(mrec_both(lambda R: mrun(R, "A", ms0).update(first_layer_at_the_end=copy.deepcopy(mrun(R, "A", ms1)["first_layer_at_the_end"]))), "mr_data"),
+        "a second run of the mirror-image test in which one weight of arm C differs by one float32 step at its last reading": mr(again_as(again_weight), "mr_again"),
+        "a second run of the mirror-image test in which the loss of one reading of the pilot differs in its last digit":
+            mr(again_as(lambda A: leaf(A, "pilot", 1, "readings", 1, "loss", f=lambda v: float(np.nextafter(v, 2 * v)))), "mr_again"),
+        "a second run of the mirror-image test under another version of TensorFlow": mr(again_as(lambda A: A["versions"].update(tensorflow="2.10.1")), "mr_again"),
+        "a second run of the mirror-image test in which one hidden unit of arm A is active on one row more at epoch 30":
+            mr(again_as(lambda A: leaf(mread(mrun(A, "A", ms0), 30), "active_rows", 0, f=lambda v: v + 1)), "mr_again"),
+        "a second run of the mirror-image test that trained one run less": mr(again_as(lambda A: A["runs"].pop()), "mr_again"),
+        f"{MR_FILE} edited: one weight of arm C moved by one float32 step at epoch 75, with every sum of its reading and every number made from it worked out again":
+            mr(mrec_both(weight_as("C", ms0, 75, up32)), "mr_again"),
         "factor 0.6 in one halved score array": arr(HALF_TAG[1], "v2_B_", lambda src, got: src * np.float32(0.6)), "one value of a halved score array moved by one float32 step": arr(HALF_TAG[1], "v2_B_", bump),
         "the 0.65 array made in float32 arithmetic": arr(T65_TAG, "v2_B_", lambda src, got: src * np.float32(T65)),
         "the unchanged copy holding an array of run 2": arr(SAME_TAG, "v2_B_", lambda src, got: k_scores(a, RUN_TAG[2])[k_scores(a, SAME_TAG).files[0]]),
@@ -5049,6 +6315,9 @@ def cmd_check(a):
         K["group"].update(dowserpy=J["group"]["dowserpy"], dowserpy_read=True, shown=[j if j["repo"] != "dowsernn" else k for k, j in zip(K["group"]["shown"], J["group"]["shown"])],
                           stored_model=J["group"]["stored_model"], pipeline_acts=J["group"]["pipeline_acts"])
         X_["pipeline_taken"] = True
+    K["mirror"] = json.loads(json.dumps(k_mirror(a, K["group"]["stored_model"])))   # added after the third review (T-26); after the lines above, because the stored model's figures are part of it
+    X_["mirror_unreadable"] = (K["mirror"] or {}).get("unreadable")                  # a file that is no record of the test: the check goes on without it, and two lines fail on it
+    K["mirror"] = None if X_["mirror_unreadable"] else K["mirror"]
     lines, W = check_lines(), world(a, X_, K, J, text)
     makers = copy_makers(a, X_, W)
     dict.__setitem__(W, "makers", frozenset(makers))
@@ -5165,7 +6434,24 @@ COVERS = ("Every array of the changed score files is the stored array times its 
           f"With `--keras2-python` `{K2_SCRIPT}` is run again into a temporary folder and held against the stored file: every value has to be equal, words, whole numbers, flags and every number to its "
           "last digit, with no tolerance and no option for one. On another machine, or with other builds of the packages, the last digits of the numbers that Keras makes can differ; that line then fails "
           "and prints how many values differ and the largest difference. "
-          "What is not given prints NOT tested or NOT RUN in its line, and the broken copies that need it are not run.")
+          "What is not given prints NOT tested or NOT RUN in its line, and the broken copies that need it are not run.",
+          f"The mirror-image test (added after the third review, {T26}; lines {LINE_NO[MR_LINES[0]]} to {LINE_NO[MR_LINES[-1]]}, which stand after the earlier lines so that those keep their numbers). "
+          f"`{MR_FILE}` is tested as stored, without Keras 2.10.0: `calibration.json`'s copy of it is the file, value for value (line {LINE_NO['json:mirror']}); "
+          f"it has the form of the plan typed in this script, and at every reading the step count is the epoch times the steps of an epoch and the rate is the plan's (line {LINE_NO['mr_form']}; "
+          f"a file that cannot be read as such a record makes lines {LINE_NO['json:mirror']} and {LINE_NO['mr_form']} fail, and the lines after them then say NOT tested); "
+          f"every sum that it stores is formed again from the stored float32 weights (line {LINE_NO['mr_sums']}); what has to be equal by construction is equal, value for value: arm B and arm A up to the epoch "
+          f"at which arm B's rate is lowered, arm C and arm A up to epoch {MR_PLAN['short']['epochs']}, the start of arm M and of arm A (line {LINE_NO['mr_equal']}); "
+          f"the largest pair sums, the counts of seeds that pass, S1 to S4 with S4's bound at every reading of arm M, and the sentence are formed again by code of the check's own (lines {LINE_NO['json:mirror']} "
+          f"and {LINE_NO['mr_rule']}). The functions that give 'passes', the words yes, no and mixed, S4 and the sentence are each one function, used for the page; line {LINE_NO['mr_cases']} gives them "
+          f"made-up cases typed from the sentences of the committed brief: {len(K_MR_LAYERS)} last layers for the clauses of the bound, {len(K_MR_OUTCOMES)} outcomes for the sentence, each also as a made-up "
+          f"record, and every combination of three verdicts. Line {LINE_NO['mr_places']} reads the places of the page that speak of why a last layer can be that exact, on the page as it is and on pages laid out "
+          f"for a made-up record of each outcome: each place has to hold the sentence that the rule allows and none of the others. Line {LINE_NO['mr_committed']} holds the quoted rule, item for item, against "
+          f"`git show {MR_COMMIT}:{BRIEF}`, and asks git whether that commit is an ancestor of the commit that first added `{MR_FILE}`; where the file is in no commit yet the line says NOT tested for that part. "
+          f"Line {LINE_NO['mr_data']} makes the rows again from your arrays with the check's own interpreter, whose numpy is newer than the one that wrote the record: the sha256 of the eight files, the kept rows, "
+          "the scaled inputs and the labels have to be the record's, and the rows on which each hidden unit is active at the last reading of each run are counted again from the first layer that the record "
+          f"stores. With `--keras2-python` line {LINE_NO['mr_again']} trains the short version again (the arm with few steps and the pilot whole, every other run to epoch {MR_PLAN['short']['epochs']}; "
+          "about a minute) and with `--mirror-full` beside it the full version (about ten minutes on the machine that made the record); every value that the second run covers has to be equal to its last digit. "
+          f"Without `--keras2-python` that line prints NOT RUN. Without `{MR_FILE}` in the output folder all of these lines print NOT tested.")
 DEPENDENT_TEXT = (f"Lines that cannot fail on their own. Line {LINE_NO['page_lines']} (every line of the page against the same line laid out from the check's numbers) cannot fail unless line {LINE_NO['page_json']} "
                   f"(the page is the page that `calibration.json` gives) or one of the lines {_json_lines[0]} to {_json_lines[1]} (`calibration.json` against the check's numbers) fails with it: "
                   f"it compares what those lines already tie together, and an edit of the page sets off both it and line {LINE_NO['page_json']}. No broken copy is aimed at it. "
@@ -5178,7 +6464,10 @@ DEPENDENT_TEXT = (f"Lines that cannot fail on their own. Line {LINE_NO['page_lin
                   f"and where a run was not given the pipeline's folder, the wheel or the interpreter of Keras 2, the lines that then print NOT tested or NOT RUN "
                   f"(line {LINE_NO['k2_again']} without `--keras2-python`; without the stored model, lines {LINE_NO['k2_model']} and {LINE_NO['k2_search']} and "
                   f"lines {LINE_NO['claim:k2_names']} to {LINE_NO['claim:k2_prefix']}) are allowed in the first list, "
-                  "and `--tamper` prints which and why.")
+                  "and `--tamper` prints which and why. "
+                  f"Added after the third review ({T26}): line {LINE_NO['json:mirror']} (`calibration.json`'s part on the mirror-image test against the check's own) is a further line that line "
+                  f"{LINE_NO['page_lines']} can fail with. Line {LINE_NO['mr_again']} without `--keras2-python`, and lines {LINE_NO[MR_LINES[0]]} to {LINE_NO[MR_LINES[-1]]} without `{MR_FILE}`, "
+                  "print NOT RUN or NOT tested and are then allowed in the first list.")
 NOT_COVERED = ("The made-up-data numbers (§toy§ and §mirror§, and the pair sums of the last layer) are read from `toy.json`. Only `toy` can make them again (one to two minutes of training); the check holds them against bands and does not train. "
                "Training again on another machine can change their last digits.",
                "The yardstick's own counting (`energy_soft.measure`), the building blocks of the 9SMI test (`xstruct.py`) and the greedy placing (`followup.greedy`) are used by `run` and by the check alike. "
@@ -5221,6 +6510,26 @@ NOT_COVERED = ("The made-up-data numbers (§toy§ and §mirror§, and the pair s
                "The standard errors of §smi_only§ are binomial and take the two sides as independent samples. They are a description; no test is built on them.",
                "The other ways of counting the 9SMI result were chosen after the lists had been seen. The check counts them again; it cannot make them a test.",
                "The limits of section 7 are statements, not tests.")
+NC_WHY = ("Why it is a far more exact mirror image than any network trained here is not known.", "Why its last layer is a far more exact mirror image than any network trained here is not known.")
+# the sentence of the item on the stored model above that the mirror-image test replaces (one for each of its two forms): see page()
+assert sum(w in s_ for x in NOT_COVERED if not isinstance(x, str) for s_ in x for w in NC_WHY) == 2
+NOT_COVERED_T26 = (
+    f"Added after the third review ({T26}): the weights of `{MR_FILE}` are read from that file. Only `{K2_SCRIPT} --mirror`, run with an interpreter that has Keras 2.10.0, can make them again. "
+    f"The check does so only with `--keras2-python`: the short version, which trains the arm with few steps and the pilot whole and every other run to epoch {MR_PLAN['short']['epochs']}; with `--mirror-full` "
+    "all of it. Without these the check holds the record against what it can form without training: the sums, the counts, the rule, and what has to be equal by construction. "
+    "An edit of stored weights after that epoch which keeps these in step is then seen only with `--mirror-full`.",
+    f"Added after the third review ({T26}): the rows on which the hidden units are active are counted again only at the last reading of each run, from the first layer that the record stores for it; "
+    "at the earlier readings they are read from the file, and the losses of the readings are read from the file at every reading. Without your arrays in the folder of `--ci-dir` neither the rows nor "
+    "the checksums of the data are made again.",
+    f"Added after the third review ({T26}): the pilot in `{MR_FILE}` was run again by the script that wrote the record, after the rule was committed. The pilot run that was made before the commit is not read; "
+    "the committed brief quotes its numbers.",
+    f"Added after the third review ({T26}): the test has one data set, three seeds for each arm and one schedule for each arm, all fixed in the commit of the rule; other data, seeds or schedules were not run. "
+    "The tables of the test (§mr_steps§, §mr_rule§) are not among those read a second time by their row and column labels.",
+    f"Added after the third review ({T26}): the committed item on the sentence does not say what to print when S3 is yes and neither of its sentences on steps applies (S1 and S2 both no, or a mixed "
+    "verdict). The script then prints the counts and names no reason. The outcome of this run is not such a case. "
+    "The committed brief asks for the sums 'as float32 values'; the page forms them in plain floats from the float32 weights, as it does for the stored model, and gives the counts both ways.")
+NO_MIRROR = (f"Added after the third review ({T26}): the record of the mirror-image test (`{MR_FILE}`, which `{K2_SCRIPT} --mirror` writes with an interpreter that has Keras 2.10.0) was not in the output "
+             "folder in this run. The page then shows nothing of that test, and the lines of the check on it print that they are not tested.")
 REVIEW = ("Review. A first independent review was made of the first version of this page and its script; its findings were confirmed and fixed in one round. "
           "A second independent review then covered what that round had added (what a training set holds, the share of the gain reached by halving, the two tables of the 9SMI result counted in other ways, "
           "the rows with only the order changed, the versions and the stored model's last layer, the further places in the scripts) and the self-check with its broken copies. "
@@ -5262,7 +6571,18 @@ REVIEW_FIX = (
     f"Wordings. The heading of §k2loss§ says that the statements of the test network are those of `build_NN` and that its sizes are the test's own; the test of saved names has a fourth case and gives the step "
     "count of each; the sentence on the step counts says which 75 networks are meant.",
     f"The check got lines {LINE_NO['claim:k2_ways']} and {LINE_NO['claim:k2_spacings']} and {sum(len(cs) for cs in _fix_groups)} broken copies in the {len(_fix_groups)} groups that name the fix round; "
-    f"it has {len(LINE_KEYS)} lines and {len(BROKEN)} broken copies.")
+    f"with them it had {LINE_NO[K2_LINES[-1]]} lines and {sum(len(cs) for g, cs in COPIES if T26 not in g)} broken copies.")
+_t26_groups = [cs for g, cs in COPIES if T26 in g]
+# the round of T-26: its entry in the list of what changed after the reviews. What was reviewed independently is said by one constant, T26_REVIEWED
+REVIEW_T26 = (f"After the third review one further round was made ({T26}); what it added is marked with that date where it stands. It added a test of why a last layer can be as exact a mirror image as the "
+              f"stored one: fresh networks trained under Keras 2.10.0 by `{K2_SCRIPT} --mirror`, whose record `{MR_FILE}` is read by `run`, judged by a rule that was committed before the runs "
+              f"(commit `{MR_COMMIT}`). On the page it added the paragraphs on the test after §model§ with §mr_steps§ and §mr_rule§, the quoted rule, and the paragraph on the pilot. "
+              "Four places that had said that the reason is not known now say what the rule allows: the item on the stored model below the lead, the paragraph after §model§, the limit on the stored "
+              "model in section 7 and the item on the stored model in the list of what is not covered. "
+              f"The check got its lines {LINE_NO[MR_LINES[0]]} to {LINE_NO[MR_LINES[-1]]} and {sum(len(cs) for cs in _t26_groups)} broken copies in the {len(_t26_groups)} groups that carry that date; "
+              f"it has {len(LINE_KEYS)} lines and {len(BROKEN)} broken copies. "
+              f"The last item of the list above gave these two totals as they were at its round; it now gives that round's own. The new tables stand before the last two tables of the page, "
+              "whose numbers moved up by two.")
 
 
 def cmd_scores(a):
@@ -5300,6 +6620,7 @@ def main():
     ap.add_argument("--tamper", action="store_true")
     ap.add_argument("--keras2-python", default="", help=f"check: an interpreter that has Keras 2.10.0; {K2_SCRIPT} is run again with it into a temporary folder and held against the stored {K2_FILE}")
     ap.add_argument("--keras2-wheel", default="", help=f"check: the wheel of Keras 2.10.0 as a file; the quoted lines of {K2_FILE} are read in it")
+    ap.add_argument("--mirror-full", action="store_true", help=f"check, with --keras2-python: train the full version of {MR_FILE} again (about ten minutes), where the check otherwise trains the short version")
     a = ap.parse_args()
     a.dowsernn = a.dowsernn or os.path.dirname(os.path.abspath(a.ci_dir))
     {"toy": cmd_toy, "scores": cmd_scores, "run": cmd_run, "check": cmd_check}[a.cmd](a)
