@@ -13,8 +13,10 @@ What it records
   fresh   a network built and compiled as build_NN of the group's train_model.py does (lines 201-225), not trained: Keras's own
           loss from evaluate, train_on_batch (learning rate 0, weights unchanged) and fit (one batch), in graph and in eager
           mode, beside three losses worked out by hand from the same weights; the weights are stored, so that the losses by
-          hand can be worked out again without this version. And a control that comes out the other way: the same weights
-          in a network whose softmax is a layer of its own after Dense(2) and not the activation of that layer
+          hand can be worked out again without this version. A control that comes out the other way: the same weights
+          in a network whose last layer is Dense(2) followed by Softmax(). And six ways of writing the last layer, each with
+          the same weights, Keras's own loss from evaluate in both modes: what decides is whether Keras's own softmax
+          activation function made the output, which is asked of each built network
   toy     the made-up data of calibration.py's `toy` (the same points: a checksum of them is stored) trained under this version
           with the first pairing (softmax of two outputs, binary cross-entropy) and with the matching loss (categorical
           cross-entropy), same settings and seeds, the same measures as the rows of toy.json; the trained weights are stored
@@ -26,8 +28,9 @@ What it records
   script  the group's present train_model.py, read as text and not run: the lines that set its hidden layer, its learning rate,
           its epochs and its metrics, the line that loads a model with `saving.load_model` and the try statement around it,
           each found by a search; and whether this version's `keras.saving` has a `load_model` (an attribute test)
-  names   the names this version gives the optimizer's record in a saved file: for a network built, trained for one batch and
-          saved; for that file loaded and saved again; and for it loaded, trained for one batch and saved (in a temporary folder)
+  names   the names and the step count this version gives the optimizer's record in a saved file: for a network built, trained
+          for one batch and saved; for that file loaded and saved again; for it loaded, trained for one batch and saved; and
+          for it loaded without its training record, compiled afresh, trained for one batch and saved (in a temporary folder)
 
 What it does not do
   It does not train the group's model and has none of the group's training data. It says what the code of this version does
@@ -71,7 +74,9 @@ SCRIPT_ROWS = [("saving", r"^from keras import saving\b", "the script takes savi
                ("hidden_dim", r"^\s*hidden_dim\s*=\s*([\d.]+)\s*$", "the size of the first hidden layer"),
                ("learning_rate", r"\blearning_rate\s*=\s*([\d.]+)", "the learning rate given to build_NN"),
                ("epochs", r"^\s*epochs\s*=\s*(\d+)\s*$", "the number of epochs"),
-               ("metrics", r"\bmetrics\s*=\s*\[(.*?)\]", "the metrics given to compile")]
+               ("metrics", r"\bmetrics\s*=\s*\[(.*?)\]", "the metrics given to compile"),
+               ("x_file", r"^\s*X_file\s*=\s*training_pdb\s*\+\s*\"([^\"]+)\"", "the file its inputs are read from"),
+               ("input_dim", r"^\s*input_dim\s*=\s*X_data\.shape\[1\]", "the number of inputs is the number of columns of that file")]
 PLAIN_LAYERS = ("InputLayer", "Dense")
 PLAIN_ACTIVATIONS = ("relu", "softmax", "sigmoid", "tanh", "linear")
 # where the lines are searched: (file below the package, function, what the line has to hold, what it does)
@@ -140,12 +145,21 @@ def softmax(z):
 
 def by_hand(z, y):
     """three losses from the raw outputs z of a two-output layer and the one-hot labels y (float64): a sigmoid on each raw output;
-    Keras's formula for binary cross-entropy from probabilities, given the two softmax outputs; categorical cross-entropy of the softmax output"""
+    Keras's formula for binary cross-entropy from probabilities, given the two softmax outputs (the formula clips each p to [EPS, 1 - EPS] and adds
+    EPS inside the logarithms); and the cross-entropy of the softmax output p, without a clip (from the log-softmax)"""
     z, y = np.asarray(z, dtype=np.float64), np.asarray(y, dtype=np.float64)
     p = np.clip(softmax(z), EPS, 1 - EPS)
+    top = z.max(1, keepdims=True)
+    logp = z - top - np.log(np.exp(z - top).sum(1, keepdims=True))
     return {"sigmoid_each": float(np.mean(np.maximum(z, 0) - z * y + np.log1p(np.exp(-np.abs(z))))),
             "softmax_binary": float(-np.mean(y * np.log(p + EPS) + (1 - y) * np.log(1 - p + EPS))),
-            "softmax_categorical": float(-np.mean(np.sum(y * np.log(p), 1)))}
+            "cross_entropy_p": float(-np.mean(np.sum(y * logp, 1)))}
+
+
+def clipped_points(z):
+    """at how many points Keras's clip changes a softmax output: a p below EPS or above 1 - EPS"""
+    p = softmax(np.asarray(z, dtype=np.float64))
+    return int(((p < EPS) | (p > 1 - EPS)).any(1).sum())
 
 
 def pairs_of(weights):
@@ -159,7 +173,8 @@ def as_lists(weights):
 
 # ----------------------------------------------------------------------------- lines: the source of the installed package
 def source_lines(root):
-    """the rows of LINES in the installed package: file below the package, sha256 of the file, function, line number, the line"""
+    """the rows of LINES in the installed package: file below the package, sha256 of the file, function, line number, the line. Each is the first line
+    of its function that holds the searched words; that no line above it in the function has the same text is recorded (first_in_function)"""
     parsed, rows = {}, []
     for sub, fn, pat, what in LINES:
         hit, top = None, os.path.join(root, sub)
@@ -172,8 +187,9 @@ def source_lines(root):
             for node in defs:
                 k = next((k for k in range(node.lineno, node.end_lineno + 1) if re.search(pat, lines[k - 1])), None) if node.name == fn else None
                 if k and hit is None:
-                    hit = {"what": what, "file": "keras/" + os.path.relpath(path, root), "sha256": digest, "function": fn, "line": k, "text": lines[k - 1].strip()}
-        rows.append(hit or {"what": what, "file": None, "sha256": None, "function": fn, "line": None, "text": None})
+                    hit = {"what": what, "file": "keras/" + os.path.relpath(path, root), "sha256": digest, "function": fn, "line": k, "text": lines[k - 1].strip(),
+                           "first_in_function": not any(lines[j - 1].strip() == lines[k - 1].strip() for j in range(node.lineno, k))}
+        rows.append(hit or {"what": what, "file": None, "sha256": None, "function": fn, "line": None, "text": None, "first_in_function": None})
     return rows
 
 
@@ -230,6 +246,48 @@ def build_control(num_of_layers, N, input_dim, hidden_dim, learning_rate):
     return model
 
 
+# the six ways of writing the last layer that were run: (name, as it is written)
+WAYS = [("activation_string", 'Dense(2, activation="softmax")'), ("activation_function", "Dense(2, activation=keras.activations.softmax)"),
+        ("layer_activation_string", 'Dense(2), Activation("softmax")'), ("layer_softmax", "Dense(2), Softmax()"),
+        ("activation_tf", "Dense(2, activation=tf.nn.softmax)"), ("layer_activation_tf", "Dense(2), Activation(tf.nn.softmax)")]
+
+
+def build_way(way, num_of_layers, N, input_dim, hidden_dim, learning_rate):
+    """build_NN with its last layer written in one of the six ways of WAYS; every other statement as in build_NN"""
+    import keras
+    import tensorflow as tf
+    from keras.layers import Activation, Dense, Softmax
+    from keras.models import Sequential
+    from keras.optimizers import Adam
+    model = Sequential()
+    model.add(Dense(hidden_dim, activation="relu", kernel_initializer="he_normal", bias_initializer='zeros'))
+    i = 1
+    while (i < num_of_layers - 1):
+        model.add(Dense(int(hidden_dim / (2 ** i)), activation="relu", kernel_initializer="he_normal", bias_initializer='zeros'))
+        i += 1
+    if way == "activation_string":
+        model.add(Dense(2, activation="softmax"))
+    elif way == "activation_function":
+        model.add(Dense(2, activation=keras.activations.softmax))
+    elif way == "layer_activation_string":
+        model.add(Dense(2))
+        model.add(Activation("softmax"))
+    elif way == "layer_softmax":
+        model.add(Dense(2))
+        model.add(Softmax())
+    elif way == "activation_tf":
+        model.add(Dense(2, activation=tf.nn.softmax))
+    elif way == "layer_activation_tf":
+        model.add(Dense(2))
+        model.add(Activation(tf.nn.softmax))
+    else:
+        raise ValueError(way)
+    model.compile(optimizer=Adam(learning_rate=learning_rate),
+                  loss="binary_crossentropy", metrics=['accuracy'])
+    model.build((N, input_dim))
+    return model
+
+
 def fresh_batch(S):
     rng = np.random.default_rng(S["data_seed"])
     x = (S["sd_x"] * rng.normal(size=(S["points"], S["input_dim"]))).astype(np.float32)
@@ -277,8 +335,26 @@ def fresh_test():
                          "weights_of_the_first_network": bool(len(w) == len(kept[0]) and all(np.array_equal(u, v) for u, v in zip(kept[0], w)))}
         shape = shape or [{"class": type(l).__name__, "units": l.get_config().get("units"), "activation": l.get_config().get("activation")} for l in c.layers]
         print(f"control (softmax as a layer of its own), {name}: evaluate {ev:.6f}  train_on_batch {tb:.6f}  fit {ft:.6f}  weights unchanged {control[name]['weights_unchanged']}", flush=True)
+    # six ways of writing the last layer, each with the weights of the first network: Keras's own loss from evaluate, in graph and in eager mode.
+    # Whether Keras's own softmax activation function made the output is asked of the built network, not written here
+    ways = []
+    for way, written in WAYS:
+        ev, same_w = {}, True
+        for name, eager in (("graph", False), ("eager", True)):
+            c = build_way(way, S["num_of_layers"], S["points"], S["input_dim"], S["hidden_dim"], S["learning_rate"])
+            c.set_weights(kept[0])
+            c.run_eagerly = eager
+            ev[name] = float(c.evaluate(x, y, batch_size=len(x), verbose=0)[0])
+            w = c.get_weights()
+            same_w = same_w and len(w) == len(kept[0]) and all(np.array_equal(u, v) for u, v in zip(kept[0], w))
+        last = c.layers[-1]
+        ways.append({"way": way, "written": written, "last_layer": type(last).__name__, "softmax_is_a_layer_of_its_own": type(last).__name__ != "Dense",
+                     "made_by_keras_softmax_function": bool(getattr(last, "activation", None) is keras.activations.softmax),
+                     "evaluate": ev, "weights_of_the_first_network": bool(same_w)})
+        print(f"way {written}: evaluate {ev['graph']:.6f} (graph) {ev['eager']:.6f} (eager); Keras's own softmax function made the output: {ways[-1]['made_by_keras_softmax_function']}", flush=True)
+    z = raw_outputs(pairs_of(kept[0]), x)
     return {"settings": S, "inputs_sha256": sha_arrays(x, y), "layers": kept[1], "compile": kept[2], "weights": as_lists(kept[0]), "same_weights_in_both_modes": bool(same),
-            "by_hand": hand, "keras": modes, "control": {"layers": shape, "keras": control}}
+            "by_hand": hand, "clipped_points": clipped_points(z), "keras": modes, "control": {"layers": shape, "keras": control}, "ways": ways}
 
 
 # ----------------------------------------------------------------------------- toy: calibration.py's made-up data under this version
@@ -418,13 +494,20 @@ def stored_model(folder):
     acts = [l["activation"] for l in rec["layers"] if l["class"] == "Dense"]
     assert acts[:-1] == ["relu"] * (len(acts) - 1) and acts[-1] == "softmax", acts   # what raw_outputs and by_hand take for granted
     ev = g.evaluate(x, y, batch_size=len(x), verbose=0)
+    pred = g.predict(x, batch_size=len(x), verbose=0)
+    c = keras.models.load_model(path, compile=False)   # the same file without its training record, compiled with the matching loss: Keras's own cross-entropy of p
+    c.compile(loss="categorical_crossentropy")
+    evc = float(np.ravel(c.evaluate(x, y, batch_size=len(x), verbose=0))[0])
     out = dict(rec, loaded=True, stand_ins=stand_ins, loss_after_loading=g.loss if isinstance(g.loss, str) else getattr(g.loss, "__name__", str(g.loss)),
                optimizer_after_loading={"class": type(g.optimizer).__name__, "learning_rate": float(keras.backend.get_value(g.optimizer.learning_rate))},
                weights_as_in_file=bool(len(w) == len(file_weights) and all(np.array_equal(u, v) for u, v in zip(w, file_weights))),
-               settings=S, inputs_sha256=sha_arrays(x, y), evaluate=float(ev[0]), evaluate_names=list(g.metrics_names), by_hand=by_hand(z, y),
-               predict_minus_softmax_max_abs=float(np.abs(g.predict(x, batch_size=len(x), verbose=0).astype(np.float64) - softmax(z)).max()))
+               settings=S, inputs_sha256=sha_arrays(x, y), evaluate=float(ev[0]), evaluate_names=list(g.metrics_names), by_hand=by_hand(z, y), clipped_points=clipped_points(z),
+               evaluate_categorical=evc, predictions=pred.astype(np.float64).tolist(),
+               last_layer_made_by_keras_softmax_function=bool(getattr(g.layers[-1], "activation", None) is keras.activations.softmax),
+               predict_minus_softmax_max_abs=float(np.abs(pred.astype(np.float64) - softmax(z)).max()))
     print(f"stored model (Keras {rec['keras_version']}, loss {rec['loss']}, stand-ins for {stand_ins}): evaluate {out['evaluate']:.6f}  by hand: "
-          + "  ".join(f"{k} {v:.6f}" for k, v in out["by_hand"].items()) + f"  predict against softmax of the raw outputs: {out['predict_minus_softmax_max_abs']:.1e}", flush=True)
+          + "  ".join(f"{k} {v:.6f}" for k, v in out["by_hand"].items()) + f"  predict against softmax of the raw outputs: {out['predict_minus_softmax_max_abs']:.1e}"
+          + f"  Keras's own categorical cross-entropy: {evc:.6f}  points at which the clip changes p: {out['clipped_points']} of {len(x)}", flush=True)
     return out
 
 
@@ -448,9 +531,11 @@ def search(folder, names, model_path):
 
 
 # ----------------------------------------------------------------------------- script: the group's present train_model.py, read as text
-def group_script(folder):
+def group_script(folder, data_folder):
     """the rows of SCRIPT_ROWS in the group's script (every line where each is found, the first one quoted), the try statement around the call
-    that loads a model, and what this Keras does when `load_model` is asked of its `saving`. The script is read; it is not run. None without the file"""
+    that loads a model, what this Keras does when `load_model` is asked of its `saving`, and how many columns the input files of the script have
+    in the group's data folder (the files whose names end as the script's X_file does; only their shape is read). The script is read; it is not run.
+    None without the file"""
     path = os.path.join(folder, SCRIPT) if folder else ""
     if not path or not os.path.isfile(path):
         return None
@@ -481,23 +566,33 @@ def group_script(folder):
     print(f"{SCRIPT}: " + "; ".join(f"line {r['line']}: {r['text']}" for r in rows), flush=True)
     print(f"{SCRIPT}: the call that loads a model stands in a try statement (line {tried and tried['line']}) that catches {tried and [h['catches'] for h in tried['handlers']]}; "
           f"this Keras: saving can be imported {saving is not None}, has load_model {bool(saving is not None and hasattr(saving, 'load_model'))}, asking for it raises {raised} (caught by that try: {caught})", flush=True)
-    return {"file": SCRIPT, "sha256": sha(path), "rows": rows, "try": tried,
+    end = next((r["value"] for r in rows if r["key"] == "x_file"), None)
+    found = sorted(f for f in os.listdir(data_folder) if end and f.endswith(end)) if data_folder and os.path.isdir(data_folder) else []
+    data = {"folder": os.path.basename(os.path.normpath(data_folder)) if data_folder else None, "ends_with": end, "files": len(found),
+            "columns": sorted({int(np.load(os.path.join(data_folder, f), mmap_mode="r").shape[1]) for f in found})}
+    print(f"{SCRIPT}: its input files ({data['files']} files that end with {end} in {data['folder']}) have {data['columns']} columns", flush=True)
+    return {"file": SCRIPT, "sha256": sha(path), "rows": rows, "try": tried, "data": data,
             "keras_saving": {"imported": saving is not None, "has_load_model": bool(saving is not None and hasattr(saving, "load_model")), "raises": raised, "caught_by_the_try": caught}}
 
 
 # ----------------------------------------------------------------------------- names: what this version calls the optimizer's record in a saved file
 def saved_names():
-    """the names of the optimizer's record in files that this version saves (read back with h5py), for the untrained network of the direct test:
-    built, trained for one batch (learning rate 0) and saved; that file loaded and saved again; and loaded, trained for one batch and saved.
-    The files are written to a temporary folder and removed"""
+    """the names and the step count of the optimizer's record in files that this version saves (read back with h5py), for the untrained network of the
+    direct test (one call of train_on_batch stands for a batch of training; the learning rate is 0, so the weights stay and the record is made):
+    built, trained for one batch and saved; that file loaded and saved again; loaded, trained for one batch and saved; and loaded without its training
+    record (compile=False), compiled afresh as build_NN compiles, trained for one batch and saved. The files are written to a temporary folder and removed"""
     import h5py
     import keras
     S = FRESH
     x, y = fresh_batch(S)
 
-    def names(path):
+    def record(path):
         with h5py.File(path, "r") as h:
-            return [text_of(n) for n in h["optimizer_weights"].attrs["weight_names"]] if "optimizer_weights" in h else None
+            if "optimizer_weights" not in h:
+                return None, None
+            names = [text_of(n) for n in h["optimizer_weights"].attrs["weight_names"]]
+            it = [n for n in names if n.split("/")[-1].startswith("iter")]
+            return names, int(h["optimizer_weights"][it[0]][()]) if len(it) == 1 else None
 
     with tempfile.TemporaryDirectory() as d:
         keras.utils.set_random_seed(S["seed"])
@@ -509,11 +604,16 @@ def saved_names():
         g.save(os.path.join(d, "b.h5"))
         g.train_on_batch(x, y)
         g.save(os.path.join(d, "c.h5"))
-        got = {"built, trained for one batch and saved": names(os.path.join(d, "a.h5")), "that file loaded and saved again": names(os.path.join(d, "b.h5")),
-               "loaded, trained for one batch and saved": names(os.path.join(d, "c.h5"))}
-    out = {"prefix": prefix, "cases": [{"case": k, "names": v, "with_prefix": None if v is None else sum(n.startswith(prefix) for n in v)} for k, v in got.items()]}
+        f = keras.models.load_model(os.path.join(d, "a.h5"), compile=False)
+        f.compile(optimizer=keras.optimizers.Adam(learning_rate=S["learning_rate"]), loss="binary_crossentropy", metrics=['accuracy'])
+        f.train_on_batch(x, y)
+        f.save(os.path.join(d, "d.h5"))
+        got = {"built, trained for one batch and saved": record(os.path.join(d, "a.h5")), "that file loaded and saved again": record(os.path.join(d, "b.h5")),
+               "loaded, trained for one batch and saved": record(os.path.join(d, "c.h5")),
+               "loaded without its training record, compiled afresh, trained for one batch and saved": record(os.path.join(d, "d.h5"))}
+    out = {"prefix": prefix, "cases": [{"case": k, "names": v, "with_prefix": None if v is None else sum(n.startswith(prefix) for n in v), "steps": st} for k, (v, st) in got.items()]}
     for c in out["cases"]:
-        print(f"names of the optimizer's record, {c['case']}: {c['with_prefix']} of {len(c['names'] or [])} start with {prefix}", flush=True)
+        print(f"names of the optimizer's record, {c['case']}: {c['with_prefix']} of {len(c['names'] or [])} start with {prefix}; step count {c['steps']}", flush=True)
     return out
 
 
@@ -562,7 +662,7 @@ def main():
         for k in ("dowsernn", "dowserpy"):
             s = J["search"][k]
             print(f"search for {names} in {k}: " + ("the folder was not read" if s is None else f"{s['files']} files, found in {len(s['found_in'])}: {[x['file'] for x in s['found_in']]}"), flush=True)
-    J["group_script"] = group_script(a.dowsernn)
+    J["group_script"] = group_script(a.dowsernn, a.ci_dir)
     J["saved_names"] = saved_names()
     # no wall-clock time is stored: the file is to be the same from one run to the next
     os.makedirs(a.out, exist_ok=True)

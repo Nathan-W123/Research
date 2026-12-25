@@ -235,15 +235,28 @@ BANDS = {"slope ratio of head 1 to head 3": (1.9, 2.1), "best factor of head 1":
 K2_FILE, K2_SCRIPT = "keras2.json", "calibration_keras2.py"   # the record of that version in the output folder, and the script that writes it (with an interpreter that has that version)
 OWN_SCRIPTS = ("water_ab/scripts/calibration.py", "water_ab/scripts/" + K2_SCRIPT)   # the two scripts of this page
 T24 = "T-24, 2026-12-24"                  # how the page marks what this round added
-T24_REVIEWED = "The additions of that round have not been reviewed independently."   # the ONE sentence on the independent review of the T-24 round: set it here after a review
+# the sentences on the independent review of the T-24 round (set after that review, in the fix round that followed it)
+T24_REVIEWED = ("An independent review of that round was made by the reader who had first read and run Keras 2.10.0 on its own. It counted the new numbers again with code of its own and found none wrong, "
+                "and it reproduced the step of `run_all.sh`. It found broken copies that the check passed (numbers of the record changed at the digits printed, a second run that differed, a quoted line "
+                "moved to a second line with the same text, a renamed file) and sentences that said more than the numbers show (which ways of writing the softmax keep the raw outputs; a clipped "
+                "cross-entropy called the cross-entropy of p; the sizes of the test network). These were fixed in one further round on the same day, which has not been reviewed.")
 K2_HEADS = ("1", "2")                     # the pairings trained under Keras 2.10.0: the first pairing and the same layer with the matching loss
 K2_BANDS = {"slope ratio of head 1 to head 2": (1.9, 2.1)}   # that version has no row of head 3; the other bands are those of BANDS
-K2_TOL, K2_APART = 1e-5, 0.05             # Keras 2's own loss of one batch against the loss by hand (float32 against float64), and how far it has to lie from the losses of the other kind
-K2_TOL_P = 2e-5                           # the same where Keras works the loss out from probabilities (the control): float32, and its constant 1e-7 inside the logarithms
+K2_APART = 0.05                           # how far Keras 2's own loss has to lie from the losses of the other kind
+# Keras 2's own loss (float32) against the loss by hand (float64): how many spacings of float32 at the value it may lie away. For a loss that Keras works out from the raw
+# outputs, and for one it works out from probabilities (its clip and its constant come in): each is the smallest whole number of spacings that is at least K2_MARGIN
+# times the largest difference in the committed record (the line of the sentence k2_spacings tests that and prints the two largest differences)
+K2_SPACINGS, K2_MARGIN = {"raw": 2, "probabilities": 4}, 1.9
+K2_OUT = 1e-6                             # the output of a network trained on the made-up data against the sigmoid of its log-odds (a number of the record that only Keras 2 can make)
+# the six ways of writing the last layer that calibration_keras2.py runs, typed a second time: (as it is written, the softmax is a layer of its own, Keras's own softmax
+# activation function made the output). The third value is what decides which loss Keras 2 computes; the check holds the record's own answers to these
+K2_WAYS = (('Dense(2, activation="softmax")', False, True), ("Dense(2, activation=keras.activations.softmax)", False, True), ('Dense(2), Activation("softmax")', True, True),
+           ("Dense(2), Softmax()", True, False), ("Dense(2, activation=tf.nn.softmax)", False, False), ("Dense(2), Activation(tf.nn.softmax)", True, False))
 K2_BATCH = 32                             # the batch size of the project's own training (train.py), for the step counts of its networks
-K2_SAVED = ("built, trained for one batch and saved", "that file loaded and saved again", "loaded, trained for one batch and saved")   # the cases of the test of saved names, as calibration_keras2.py names them
+# the cases of the test of saved names, as calibration_keras2.py names them, each with whether the optimizer's record was restored from a file before the file was saved
+K2_SAVED = (("built, trained for one batch and saved", False), ("that file loaded and saved again", True), ("loaded, trained for one batch and saved", True),
+            ("loaded without its training record, compiled afresh, trained for one batch and saved", False))
 K2_HAND, K2_PREDICT = 1e-9, 1e-5          # a number by hand against the same number worked out again from the stored weights; predict against the softmax of the raw outputs
-K2_AGAIN = {"untrained": 1e-5, "trained": 1e-2}   # a second run of calibration_keras2.py against the stored record: numbers of networks that were not trained; of the networks trained on the made-up data
 K2_WHEEL_SHA256 = "26a6e2c2522e7468ddea22710a99b3290493768fc08a39e75d1173a0e3452fdf"   # the wheel's digest in PyPI's record of the release, typed a second time (calibration_keras2.py has it too)
 K2_EPS = 1e-7                             # Keras's constant in its formulas for a loss worked out from probabilities
 
@@ -465,7 +478,8 @@ def own_steps(a):
                     steps.append(int(h["optimizer"]["vars"]["0"][()]))
                 rec = np.load(base + ".npz")
                 fits += steps[-1] == len(rec["loss"]) * math.ceil(int(rec["n_train"]) / K2_BATCH)
-    return {"networks": len(steps), "lowest": min(steps), "highest": max(steps), "batch": K2_BATCH, "epochs_times_batches": int(fits)}
+    return {"networks": len(steps), "lowest": min(steps), "highest": max(steps), "batch": K2_BATCH, "epochs_times_batches": int(fits),
+            "network_files_in_the_runs_folder": sum(f.endswith(".keras") for _, _, fs in os.walk(a.runs) for f in fs)}
 
 
 def k2_parts(D):
@@ -477,15 +491,35 @@ def k2_parts(D):
     return R2, (m2 if m2 and m2.get("loaded") else None)
 
 
+def k2_tol(value, kind):
+    """how far Keras 2's own float32 loss may lie from the loss by hand `value`: K2_SPACINGS[kind] spacings of float32 at that value"""
+    return K2_SPACINGS[kind] * float(np.spacing(np.float32(abs(value))))
+
+
+def k2_spacings(keras, hand):
+    """the difference of Keras's own loss from the loss by hand, in spacings of float32 at the value"""
+    return abs(keras - hand) / float(np.spacing(np.float32(abs(hand))))
+
+
+def k2_ways(R2):
+    """the six ways of writing the last layer, each with the weights of the first network: (as written, the softmax is a layer of its own, Keras's own softmax
+    function made the output, mode, Keras's own loss, the loss by hand it has to be, the loss by hand it must not be, how far it may lie from the first)"""
+    F = R2["fresh"]
+    sig, prob = F["by_hand"]["sigmoid_each"], F["by_hand"]["softmax_binary"]
+    return [(w["written"], w["softmax_is_a_layer_of_its_own"], w["made_by_keras_softmax_function"], mode, v, sig if w["made_by_keras_softmax_function"] else prob,
+             prob if w["made_by_keras_softmax_function"] else sig, k2_tol(sig, "raw") if w["made_by_keras_softmax_function"] else k2_tol(prob, "probabilities"))
+            for w in F["ways"] for mode, v in w["evaluate"].items()]
+
+
 def k2_cases(R2, m2):
     """every case in which the record gives Keras 2's own loss for the first pairing beside the losses by hand: (what, Keras's own loss, the loss with a sigmoid on
     each raw output, the losses worked out from p, how far Keras's own loss may lie from the first)"""
     F, out = R2["fresh"], []
     for mode, r in F["keras"].items():
-        out += [(f"untrained network, {mode} mode, {call}", r[call], F["by_hand"]["sigmoid_each"], [F["by_hand"]["softmax_binary"], F["by_hand"]["softmax_categorical"]], K2_TOL) for call in ("evaluate", "train_on_batch", "fit")]
-    out += [(f"made-up data, seed {r['seed']}", r["keras_loss"], r["two_sigmoid_ce"], [r["ce_output"]], BANDS["Keras's loss against the two-sigmoid loss"]) for r in R2["toy"]["rows"] if r["head"] == "1"]
+        out += [(f"untrained network, {mode} mode, {call}", r[call], F["by_hand"]["sigmoid_each"], [F["by_hand"]["softmax_binary"], F["by_hand"]["cross_entropy_p"]], k2_tol(F["by_hand"]["sigmoid_each"], "raw")) for call in ("evaluate", "train_on_batch", "fit")]
+    out += [(f"made-up data, seed {r['seed']}", r["keras_loss"], r["two_sigmoid_ce"], [r["ce_output"]], k2_tol(r["two_sigmoid_ce"], "raw")) for r in R2["toy"]["rows"] if r["head"] == "1"]
     if m2:
-        out.append(("the stored model", m2["evaluate"], m2["by_hand"]["sigmoid_each"], [m2["by_hand"]["softmax_binary"], m2["by_hand"]["softmax_categorical"]], K2_TOL))
+        out.append(("the stored model", m2["evaluate"], m2["by_hand"]["sigmoid_each"], [m2["by_hand"]["softmax_binary"], m2["by_hand"]["cross_entropy_p"]], k2_tol(m2["by_hand"]["sigmoid_each"], "raw")))
     return out
 
 
@@ -493,8 +527,16 @@ def k2_control(R2):
     """the control, in which the softmax is a layer of its own: (what, Keras's own loss, the loss by Keras's formula from the two softmax probabilities, the loss with a
     sigmoid on each raw output, how far Keras's own loss may lie from the first)"""
     F = R2["fresh"]
-    return [(f"control, {mode} mode, {call}", r[call], F["by_hand"]["softmax_binary"], [F["by_hand"]["sigmoid_each"]], K2_TOL_P) for mode, r in F["control"]["keras"].items()
+    return [(f"control, {mode} mode, {call}", r[call], F["by_hand"]["softmax_binary"], [F["by_hand"]["sigmoid_each"]], k2_tol(F["by_hand"]["softmax_binary"], "probabilities")) for mode, r in F["control"]["keras"].items()
             for call in ("evaluate", "train_on_batch", "fit")]
+
+
+def k2_largest(R2, m2):
+    """the largest difference of Keras 2's own float32 loss from the loss by hand in the record, in spacings of float32 at the value:
+    {"raw": where the raw outputs enter the loss, "probabilities": where the two softmax probabilities do}"""
+    raw = [k2_spacings(k, h) for _, k, h, _, _ in k2_cases(R2, m2)] + [k2_spacings(r["keras_loss"], r["ce_output"]) for r in R2["toy"]["rows"] if r["head"] == "2"] + \
+          [k2_spacings(c[4], c[5]) for c in k2_ways(R2) if c[2]] + ([k2_spacings(m2["evaluate_categorical"], m2["by_hand"]["cross_entropy_p"])] if m2 else [])
+    return {"raw": max(raw), "probabilities": max([k2_spacings(k, h) for _, k, h, _, _ in k2_control(R2)] + [k2_spacings(c[4], c[5]) for c in k2_ways(R2) if not c[2]])}
 
 
 def k2_script(R2):
@@ -1359,7 +1401,7 @@ def page(D):
     R2, m2 = k2_parts(D)
     v3, v2 = code(T["keras"]), code(R2["versions"]["keras"]) if R2 else None
     toy2 = {(r["seed"], r["head"]): r for r in R2["toy"]["rows"]} if R2 else {}
-    tested = (P("this was tested for a softmax given as the layer's {}, with Keras {}, the version installed here, and with Keras {}", code("activation"), v3, v2) +
+    tested = (P("this was tested for a softmax named by the string {} as the layer's {}, with Keras {}, the version installed here, and with Keras {}", code('"softmax"'), code("activation"), v3, v2) +
               ([", the version that saved the group's stored model"] if D["group"]["stored_model"] else [])) if R2 else P("this was tested with Keras {}, the version installed here", v3)
     # the lead: at most six sentences, no part between two full stops or semicolons above 40 words (the check counts both); the numbers that do not fit stand in the list below it
     lead = P("Each first-stage network gives a point a number p: its estimate of the probability that a point of its training set is labelled a water, not the chance that a grid point or a listed water is real. "
@@ -1412,15 +1454,19 @@ def page(D):
     if R2:
         cases = k2_cases(R2, m2)
         sl2 = lambda h: [toy2[(s_, h)]["slope"] for s_ in seeds]  # noqa: E731
-        ctl = k2_control(R2)
+        ctl, wys = k2_control(R2), k2_ways(R2)
+        w_yes, w_no = ([w for w in R2["fresh"]["ways"] if w["made_by_keras_softmax_function"] is f_] for f_ in (True, False))
         items.append(P("Keras {}{}, read and run after the second review ({}): its source takes the same path as that of Keras {} (§keras2§); run, its own loss for this pair of output layer and loss is the loss "
                        "with a sigmoid on each raw output in all {} cases tried, within {} of that loss worked out by hand and more than {} from every loss worked out from p (§k2loss§ and §k2toy§); "
                        "on the made-up data it gives log-odds {} to {} times the true ones under the first pairing and {} to {} times under the matching loss (§k2toy§); "
-                       "and this holds for a softmax given as the layer's {}, as your script and this project's script write it (§pairing§): with the softmax as a layer of its own after {}, "
-                       "the same weights give the loss worked out from the two softmax probabilities, within {} in all {} cases of this control (§k2loss§).",
+                       "and this holds where Keras's own softmax activation function made the output, which is what the string {} names in your script and in this project's script (§pairing§): "
+                       "of {} ways of writing the last layer that were run with the same weights, the {} in which that function made the output give this loss, whether the softmax is the layer's {} or "
+                       "a layer of its own, and the {} others give the loss worked out from the two softmax probabilities, each within {} of that loss by hand in all {} rows, graph and eager mode "
+                       "(§k2loss§; rewritten in the fix round after the review of {}).",
                        v2, ", the version that saved the stored model" if sm0 else "", T24, v3, N(len(cases)), N(round_up(max(abs(k - h) for _, k, h, _, _ in cases), 6), ".6f"),
                        N(round_down(min(abs(k - o) for _, k, _, others_, _ in cases for o in others_), 2), ".2f"), N(min(sl2("1")), ".2f"), N(max(sl2("1")), ".2f"), N(min(sl2("2")), ".2f"), N(max(sl2("2")), ".2f"),
-                       code("activation"), code("Dense(2)"), N(round_up(max(abs(k - h) for _, k, h, _, _ in ctl), 6), ".6f"), N(len(ctl))))
+                       code('"softmax"'), N(len(R2["fresh"]["ways"])), N(len(w_yes)), code("activation"), N(len(w_no)),
+                       N(round_up(max(abs(c[4] - c[5]) for c in wys), 6), ".6f"), N(len(wys)), T24))
     add("p", ["The results behind these sentences, with their numbers (a number counted after the second review is marked as such where its table or paragraph stands):"])
     add("blank", [""])
     for it in items:
@@ -1769,11 +1815,15 @@ def page(D):
              "Keras {} was installed in a separate environment (Python {}, TensorFlow {}, numpy {}; {}, step 13c, says how it is made) and was read and run there by {}: "
              "§keras2§ gives its lines, §k2loss§ its own loss beside the losses by hand, and §k2toy§ the made-up data trained with it beside those trained with Keras {}. "
              "The two versions do the same with this pair of output layer and loss: binary cross-entropy takes back the raw outputs behind the softmax and puts each through a sigmoid of its own. "
-             "This holds where the softmax is given as the layer's {}, which is how your script and this project's script write it (§pairing§): the softmax activation is what keeps the raw outputs. "
-             "Where the softmax is a layer of its own after {}, Keras {} works the loss out from the two softmax probabilities (the control in §k2loss§; that control was run with Keras {} only). "
+             "This holds where Keras's own softmax activation function made the output ({}, which the string {} names): that function is what keeps the raw outputs, and your script and this "
+             "project's script name it by that string, as the layer's {} (§pairing§). Whether the softmax is the layer's activation or a layer of its own does not decide it: of {} ways of writing "
+             "the last layer, run with the same weights (§k2loss§), {} give the loss with a sigmoid on each raw output ({}) and {} the loss worked out from the two softmax probabilities ({}); "
+             "these were run with Keras {} only. "
              "This is what the code of each version does and what it gives when it is run; that your networks were trained with this pair rests on your script (§pairing§)"
              + (" and on the stored model's own record (§model§)" if sm else "") + ", not on a run of your training.{}",
-             T24, v2, v3, asks, v2, code(V2["python"]), code(V2["tensorflow"]), code(V2["numpy"]), code("run_all.sh"), code(K2_SCRIPT), v3, code("activation"), code("Dense(2)"), v2, v2,
+             T24, v2, v3, asks, v2, code(V2["python"]), code(V2["tensorflow"]), code(V2["numpy"]), code("run_all.sh"), code(K2_SCRIPT), v3,
+             code("keras.activations.softmax"), code('"softmax"'), code("activation"), N(len(R2["fresh"]["ways"])), N(len(w_yes)), glue([code(w["written"]) for w in w_yes], "; "),
+             N(len(w_no)), glue([code(w["written"]) for w in w_no], "; "), v2,
              P(" Your present {}, as it stands, is not what produced the stored model, and it is not written for Keras {}: it sets {} (line {}) where the stored model's first layer has {} units, and its line {} asks {} "
                "for {}, which Keras {} does not have (the paragraph on the script, after §model§, gives the lines; the script was read, not run).",
                code(gs0["file"]), v2, code(gsr0["hidden_dim"]["text"]), N(gsr0["hidden_dim"]["line"], "d"), N(next(x["units"] for x in sm["layers"] if x["class"] == "Dense")), N(gsr0["load"]["line"], "d"),
@@ -1798,28 +1848,63 @@ def page(D):
               [[code(r["file"]), N(r["line"], "d"), code(r["function"]), code(r["text"]), r["what"], as_wheel(r)] for r in R2["lines"]["rows"]],
               P("in Keras {} too the softmax keeps its raw input, and binary cross-entropy takes it back and uses it, one sigmoid per output, in place of p: the same path as in §keras§, "
                 "in other files and at other lines.", v2), "keras2")
-        hand = lambda b: [N(b[k], ".6f") for k in ("sigmoid_each", "softmax_binary", "softmax_categorical")]  # noqa: E731
+        hand = lambda b: [N(b[k], ".6f") for k in ("sigmoid_each", "softmax_binary", "cross_entropy_p")]  # noqa: E731
+        WY = F2["ways"]
+        yn = lambda v: "–" if v is None else "yes" if v else "no"  # noqa: E731
+        fl = lambda w: [yn(w["softmax_is_a_layer_of_its_own"]), yn(w["made_by_keras_softmax_function"])]  # noqa: E731
         modes = {"graph": "graph (the default)", "eager": "eager"}
         own3 = lambda r: [N(r[c], ".6f") for c in ("evaluate", "train_on_batch", "fit")]  # noqa: E731
         layers_ = lambda ls: ", ".join(" ".join(str(x[k]) for k in ("class", "units", "activation") if x[k] is not None) for x in ls)  # noqa: E731
-        rows_l = [[P("built as {} builds it (softmax as the layer's {}), not trained", code(GR["head"][0]["file"]), code("activation")), modes.get(mode, mode)] + own3(r) + hand(F2["by_hand"])
-                  for mode, r in F2["keras"].items()]
-        rows_l += [[P("control: the same weights, softmax as a layer of its own after {}", code("Dense(2)")), modes.get(mode, mode)] + own3(r) + hand(F2["by_hand"]) for mode, r in F2["control"]["keras"].items()]
-        rows_l += [[P("the stored model, loaded by Keras {} (softmax as the layer's {})", v2, code("activation")), modes["graph"], N(m2["evaluate"], ".6f"), "–", "–"] + hand(m2["by_hand"])] if m2 else []
+        w_main, w_ctl = WY[0], next(w for w in WY if w["last_layer"] == F2["control"]["layers"][-1]["class"])   # the first network and the control among the six ways
+        rows_l = [[P("the statements of {} in {}, not trained: last layer {}", code("build_NN"), code(GR["head"][0]["file"]), code(w_main["written"]))] + fl(w_main) + [modes.get(mode, mode)] + own3(r)
+                  + hand(F2["by_hand"]) for mode, r in F2["keras"].items()]
+        rows_l += [[P("control, the same weights: last layer {}", code(w_ctl["written"]))] + fl(w_ctl) + [modes.get(mode, mode)] + own3(r) + hand(F2["by_hand"]) for mode, r in F2["control"]["keras"].items()]
+        rows_l += [[P("the same weights: last layer {}", code(w["written"]))] + fl(w) + [modes.get(mode, mode), N(v, ".6f"), "–", "–"] + hand(F2["by_hand"])
+                   for w in WY if w is not w_main and w is not w_ctl for mode, v in w["evaluate"].items()]
+        rows_l += [[P("the stored model, loaded by Keras {}: last layer {}, as its file records", v2, " ".join(str(sm_l[k]) for k in ("class", "units", "activation")))] +
+                   [yn(m2["layers"][-1]["class"] != "Dense"), yn(m2["last_layer_made_by_keras_softmax_function"]), modes["graph"], N(m2["evaluate"], ".6f"), "–", "–"] + hand(m2["by_hand"])
+                   for sm_l in [[x for x in m2["layers"] if x["class"] == "Dense"][-1]]] if m2 else []
+        c_w = k2_ways(R2)
         c_l, c_c = [c for c in cases if not c[0].startswith("made-up data")], k2_control(R2)
-        table(P("Added after the second review ({}): what Keras {} itself reports as the loss, beside three losses worked out by hand from the same weights, for a network built and compiled as your {} "
-                "builds it (layers {}, loss {}; §pairing§ quotes the two lines), not trained and given a learning rate of {} so that no call changes its weights, on {} made-up points; "
-                "as a control, for the same weights in a network that differs in one statement, the softmax being a layer of its own (layers {}){}.",
-                T24, v2, code(GR["head"][0]["file"]), layers_(F2["layers"]), code(F2["compile"]["loss"]), N(F2["compile"]["learning_rate"], ".1f"),
-                N(F2["settings"]["points"]), layers_(F2["control"]["layers"]),
+        table(P("Added after the second review ({}), rewritten in the fix round after its review: what Keras {} itself reports as the loss, beside three losses worked out by hand from the same weights, "
+                "for a network built and compiled with the statements of {} in your {} at sizes of this test's own (layers {}, loss {}; §pairing§ quotes the two lines), not trained and given "
+                "a learning rate of {} so that no call changes its weights, on {} made-up points; as a control, for the same weights in a network that differs in one statement (layers {}); "
+                "for the same weights with the last layer written in {} further ways{}.",
+                T24, v2, code("build_NN"), code(GR["head"][0]["file"]), layers_(F2["layers"]), code(F2["compile"]["loss"]), N(F2["compile"]["learning_rate"], ".1f"),
+                N(F2["settings"]["points"]), layers_(F2["control"]["layers"]), N(len(WY) - 2),
                 P("; and for the model stored with the pipeline, loaded by that version with the loss and the optimizer its file stores, on {} made-up inputs", N(m2["settings"]["points"])) if m2 else ""),
-              ["network", "mode", "Keras's own loss: `evaluate`", "`train_on_batch`", "`fit`, one batch", "by hand: a sigmoid on each raw output",
-               "by hand: Keras's formula for binary cross-entropy from probabilities, given the two softmax outputs", "by hand: cross-entropy of the softmax output p"], rows_l,
-              P("with the softmax given as the layer's {}, Keras {}'s own loss is in all {} cases the loss with a sigmoid on each raw output, within {} of that loss worked out by hand and more than {} away "
-                "from both losses worked out from p; in the control it comes out the other way, in all {} cases within {} of the loss by Keras's formula from the two softmax probabilities and more than {} "
-                "away from the loss with a sigmoid on each raw output; the untrained weights were the same in every row of theirs, and no call changed them.",
-                code("activation"), v2, N(len(c_l)), N(round_up(max(abs(k - h) for _, k, h, _, _ in c_l), 6), ".6f"), N(round_down(min(abs(k - o) for _, k, _, others_, _ in c_l for o in others_), 2), ".2f"),
-                N(len(c_c)), N(round_up(max(abs(k - h) for _, k, h, _, _ in c_c), 6), ".6f"), N(round_down(min(abs(k - o) for _, k, _, others_, _ in c_c for o in others_), 2), ".2f")), "k2loss")
+              ["network", "the softmax is a layer of its own", "Keras's own softmax activation function made the output", "mode", "Keras's own loss: `evaluate`", "`train_on_batch`", "`fit`, one batch",
+               "by hand: a sigmoid on each raw output", "by hand: Keras's formula for binary cross-entropy from probabilities, with its clip and its constant, given the two softmax outputs",
+               "by hand: cross-entropy of the softmax output p, without a clip"], rows_l,
+              P("where Keras's own softmax activation function made the output, Keras {}'s own loss is the loss with a sigmoid on each raw output, in all {} cases of the first network{} "
+                "within {} of that loss worked out by hand and more than {} away from both losses worked out from p, and in the {} rows of the {} ways of writing that keep that function within {}, "
+                "one of them with the softmax as a layer of its own; where another softmax made the output it is the loss by Keras's formula from the two softmax probabilities, "
+                "within {} in all {} cases of the control and in the {} rows of the {} such ways, and more than {} away from the loss with a sigmoid on each raw output; "
+                "the untrained weights were the same in every row of theirs, and no call changed them.",
+                v2, N(len(c_l)), " and the stored model" if m2 else "", N(round_up(max(abs(k - h) for _, k, h, _, _ in c_l), 6), ".6f"),
+                N(round_down(min(abs(k - o) for _, k, _, others_, _ in c_l for o in others_), 2), ".2f"), N(sum(1 for c in c_w if c[2])), N(len({c[0] for c in c_w if c[2]})), N(round_up(max(abs(c[4] - c[5]) for c in c_w if c[2]), 6), ".6f"),
+                N(round_up(max([abs(k - h) for _, k, h, _, _ in c_c] + [abs(c[4] - c[5]) for c in c_w if not c[2]]), 6), ".6f"), N(len(c_c)),
+                N(sum(1 for c in c_w if not c[2])), N(len({c[0] for c in c_w if not c[2]})),
+                N(round_down(min([abs(k - o) for _, k, _, others_, _ in c_c for o in others_] + [abs(c[4] - c[6]) for c in c_w if not c[2]]), 2), ".2f")), "k2loss")
+        # how to read the table (fix round after the review of T-24): the sizes of the test network, the two columns worked out from p, which calls were made
+        sizes = [x["units"] for x in F2["layers"]]
+        gd = gs0["data"] if gs0 else None
+        para("How to read §k2loss§ (added in the fix round after the review of {}). The statements of the test network are those of {} in your {}; its sizes are this test's own: {} inputs and layers of {} units"
+             + (", where your script sets {} (line {}) and takes the number of inputs from its data ({}, line {}): the {} files of your {} whose names end with {} have {} columns. " if gd else "{}{}{}{}{}{}{}{}. ") +
+             "Each of the {} ways of writing the last layer was run by {} in graph and in eager mode; the first network and the control were also run by {} and {}. "
+             "Keras gives each loss as a float32 number, and the check holds it to the loss by hand, worked out in float64, within {} spacings of float32 at the value where the raw outputs enter the loss "
+             "and within {} where the two softmax probabilities do: the smallest whole numbers of spacings that are at least {} times the largest differences in this record ({} and {} spacings). "
+             "The second column by hand is Keras's formula for binary cross-entropy from probabilities as that version works it out: each p is clipped to the range from {} to one minus {}, and the same "
+             "constant is added inside the logarithms. The third is the cross-entropy of p without a clip, from the logarithm of the softmax. For the untrained network the clip changes p at {} of the {} points"
+             + (", and for the stored model at {} of the {} made-up inputs ({} %), which is why its second column ({}) lies far below its third ({}); Keras {} itself, given the same file compiled with the loss {}, "
+                "reports {}." if m2 else "{}{}{}{}{}{}{}{}."),
+             T24, code("build_NN"), code(GR["head"][0]["file"]), N(F2["settings"]["input_dim"]), glue([N(u) for u in sizes[:-1]], ", ") + [" and ", N(sizes[-1])],
+             *([code(gsr0["hidden_dim"]["text"]), N(gsr0["hidden_dim"]["line"], "d"), code(gsr0["input_dim"]["text"]), N(gsr0["input_dim"]["line"], "d"), N(gd["files"]), code(gd["folder"]), code(gd["ends_with"]),
+                glue([N(c_) for c_ in gd["columns"]], " or ")] if gd else [""] * 8),
+             N(len(WY)), code("evaluate"), code("train_on_batch"), code("fit"), N(K2_SPACINGS["raw"]), N(K2_SPACINGS["probabilities"]), N(K2_MARGIN, ".1f"),
+             N(k2_largest(R2, m2)["raw"], ".2f"), N(k2_largest(R2, m2)["probabilities"], ".2f"), N(K2_EPS, ".7f"), N(K2_EPS, ".7f"), N(F2["clipped_points"]), N(F2["settings"]["points"]),
+             *([N(m2["clipped_points"]), N(m2["settings"]["points"]), pc(m2["clipped_points"], m2["settings"]["points"]), N(m2["by_hand"]["softmax_binary"], ".6f"), N(m2["by_hand"]["cross_entropy_p"], ".6f"),
+                v2, code("categorical_crossentropy"), N(m2["evaluate_categorical"], ".6f")] if m2 else [""] * 8))
         vrow = lambda ver, r: [T["heads"][r["head"]], N(r["seed"], "d"), ver, N(r["slope"], ".4f"), N(r["ce_output"], ".4f"), N(r["ce_halved"], ".4f"), N(r["ce_true"], ".4f"), NT(r["t"]),  # noqa: E731
                                N(r["keras_loss"], ".4f"), N(r["two_sigmoid_ce"], ".4f"), N(r["mirror"]["corr"], "+.4f"), N(r["pairs"]["start"]["weight_sum_max_abs"], ".4f"),
                                N(r["pairs"]["end"]["weight_sum_max_abs"], ".4f")]
@@ -1885,32 +1970,38 @@ def page(D):
     if sm and m2:   # added after the second review (T-24): the stored model loaded and evaluated by its own version
         O2, S2, OS, SN = m2["optimizer"], R2["search"], D["keras2"]["own_steps"], R2["saved_names"]
         para("The stored model loaded and evaluated by its own version (added after the second review, {}). Keras {}, given the file with the loss and the optimizer that the file stores ({}; {}, learning rate {}), "
-             "reports a loss of {} on {} made-up inputs. That is the loss with a sigmoid on each raw output ({} by hand, from the weights as the file holds them) and not a loss worked out from p ({} and {}); "
+             "reports a loss of {} on {} made-up inputs. That is the loss with a sigmoid on each raw output ({} by hand, from the weights as the file holds them) and not a loss worked out from p ({} by Keras's formula with its clip, "
+             "{} without a clip); "
              "and what the loaded model gives as its output is the softmax of its raw outputs, within {} (§k2loss§). "
              "This shows which loss that version computes for this file when the model is evaluated with what the file stores; for the untrained network of §k2loss§ the calls that train gave the same loss "
              "as the call that evaluates. "
              "It does not show on which data or for how long the model was trained, it is not a measurement of the model's p on real points, and it does not explain why the last layer is so exact a mirror image.",
              T24, v2, code(str(m2["loss"])), O2["class"], N(O2["learning_rate"], ".6f"), N(m2["evaluate"], ".6f"), N(m2["settings"]["points"]), N(m2["by_hand"]["sigmoid_each"], ".6f"),
-             N(m2["by_hand"]["softmax_binary"], ".6f"), N(m2["by_hand"]["softmax_categorical"], ".6f"), N(round_up(m2["predict_minus_softmax_max_abs"], 6), ".6f"))
+             N(m2["by_hand"]["softmax_binary"], ".6f"), N(m2["by_hand"]["cross_entropy_p"], ".6f"), N(round_up(m2["predict_minus_softmax_max_abs"], 6), ".6f"))
         if O2["steps"] is not None and O2["names"]:
             names, pre = O2["names"], SN["prefix"]
             ends = lambda t: sum(1 for n in names if n.endswith(t))  # noqa: E731
             arrays = 2 * sum(1 for x in sm["layers"] if x["class"] == "Dense")
             case = {c["case"]: c for c in SN["cases"]}
-            c1, c2, c3 = (case[k] for k in K2_SAVED)
+            c1, c2, c3, c4 = (case[k] for k, _ in K2_SAVED)
             para("The stored file's optimizer record (added after the second review, {}). Read with h5py, it holds a step count of {} ({}) and {} further arrays, {} with names that end in {} and {} in {}" +
                  (", one of each for each of the model's {} weight arrays. " if ends("/m:0") == ends("/v:0") == arrays else "{}. ") +
                  "The file does not say over which data or with which learning rates these steps were taken. "
-                 "Beside it, the {} networks of this project record {} to {} steps in their own files (in {} of them the count is the number of epochs in the network's training record times the batches of {} "
-                 "in an epoch). Of the stored file's {} names, {} start with {}. In a test under Keras {}, made with the first network of §k2loss§ (one call of `train_on_batch` stands for the batch "
-                 "of training: at that network's learning rate it makes the optimizer's record and leaves the weights as they are), a network {} has {} in front of {} of its {} names; "
-                 "{} has it in front of {} of {}, and {} in front of {} of {}. "
-                 "The stored names have the form that this test gives for a model that was loaded from a file before it was saved; other ways to such names were not looked for, "
-                 "and the test says nothing about what was done with the stored model.",
+                 "Beside it, the {} networks that this page judges (the first-stage networks of its three runs, files named {}; the runs folder holds {} network files of all comparisons) record {} to {} "
+                 "steps in their own files (in {} of them the count is the number of epochs in the network's training record times the batches of {} in an epoch). "
+                 "Of the stored file's {} names, {} start with {}. In a test under Keras {}, made with the first network of §k2loss§ (one call of `train_on_batch` stands for the batch "
+                 "of training: at that network's learning rate it makes the optimizer's record and leaves the weights as they are), a network {} has {} in front of {} of its {} names and a step count of {}; "
+                 "{} has it in front of {} of {}, with a step count of {}; {}, in front of {} of {}, with a step count of {}; and {}, in front of {} of {}, with a step count of {}. "
+                 "What the test shows: in the {} cases in which the optimizer's record was restored from a file before saving, no name has the prefix and the step count goes on from the file's; "
+                 "in the {} others every name has it, and after a load without the training record the count starts again. "
+                 "The stored file's names are without the prefix, as in the first kind (sentence rewritten in the fix round after the review of {}); "
+                 "other ways to such names were not looked for, and the test says nothing about what was done with the stored model.",
                  T24, N(O2["steps"]), code(next(n for n in names if "/" not in n)), N(len(names) - 1), N(ends("/m:0")), code("m:0"), N(ends("/v:0")), code("v:0"),
-                 N(arrays) if ends("/m:0") == ends("/v:0") == arrays else "", N(OS["networks"]), N(OS["lowest"]), N(OS["highest"]), N(OS["epochs_times_batches"]), N(OS["batch"]),
-                 N(len(names)), N(sum(1 for n in names if n.startswith(pre))), code(pre), v2, c1["case"], code(pre), N(c1["with_prefix"]), N(len(c1["names"])),
-                 c2["case"], N(c2["with_prefix"]), N(len(c2["names"])), c3["case"], N(c3["with_prefix"]), N(len(c3["names"])))
+                 N(arrays) if ends("/m:0") == ends("/v:0") == arrays else "", N(OS["networks"]), code("B_h4_s<seed>.keras"), N(OS["network_files_in_the_runs_folder"]),
+                 N(OS["lowest"]), N(OS["highest"]), N(OS["epochs_times_batches"]), N(OS["batch"]),
+                 N(len(names)), N(sum(1 for n in names if n.startswith(pre))), code(pre), v2, c1["case"], code(pre), N(c1["with_prefix"]), N(len(c1["names"])), N(c1["steps"]),
+                 c2["case"], N(c2["with_prefix"]), N(len(c2["names"])), N(c2["steps"]), c3["case"], N(c3["with_prefix"]), N(len(c3["names"])), N(c3["steps"]),
+                 c4["case"], N(c4["with_prefix"]), N(len(c4["names"])), N(c4["steps"]), N(sum(1 for _, r_ in K2_SAVED if r_)), N(sum(1 for _, r_ in K2_SAVED if not r_)), T24)
         both_read = bool(S2 and S2["dowsernn"] and S2["dowserpy"])
         hits = lambda k: S2[k]["found_in"]  # noqa: E731
         found = [f for k in ("dowsernn", "dowserpy") for f in hits(k)] if both_read else []
@@ -1978,7 +2069,8 @@ def page(D):
     if R2:   # added after the second review (T-24): what is still not known now that Keras 2.10.0 was read and run
         gs_ = k2_script(R2)[1]
         add("p", ["- "] + P("Added after the second review ({}). Keras {} was read and run (§keras2§, §k2loss§, §k2toy§), so what that version does with the pair of output layer and loss is shown above, "
-                            "for a softmax given as the layer's {}. Still not known: ", T24, v2, code("activation")) +
+                            "for a softmax that Keras's own softmax activation function made, which is what the string {} names in your script and in this project's script. Still not known: ",
+                            T24, v2, code('"softmax"')) +
             (P("the stored model's p on real points was not measured; the script that trained it is not at hand, since the file's training record names metric classes that are in neither repository" +
                (" and your present script builds other layers and compiles other metrics; that a line of your present script would stop under Keras {} is inferred from an attribute test, "
                 "the script was not run; " if gs_ else "{}; ") +
@@ -2016,6 +2108,11 @@ def page(D):
             add("static", ["- " + s])
     add("blank", [""])
     add("static", [REVIEW + " " + REVIEW_T24 + " " + T24_REVIEWED])
+    add("blank", [""])
+    add("static", [f"What that further round changed (the fix round of {T24}; not reviewed):"])
+    add("blank", [""])
+    for s in REVIEW_FIX:
+        add("static", ["- " + s])
     ref = lambda m: f"Table {tn[m.group(1)]}" if m.group(1) in tn else "a table that this run could not make"  # noqa: E731  the references to tables, written §key§ above, become 'Table N'
     return [(kind, [re.sub(r"§(\w+)§", ref, x) if isinstance(x, str) else x for x in parts]) for kind, parts in L]
 
@@ -2106,7 +2203,7 @@ NOT_READ = "NOT tested: the pipeline's folder was given neither to run nor to th
 CLAIMS = ("toy_doubles", "toy_mirror", "toy_loss", "toy_weights", "four_in_ten", "below_one", "pooled_half", "reliability", "average_factor", "gain_part", "mix", "grid", "pool",
           "training_set", "training_split", "shares", "order_between", "order_back", "only_subset", "acts", "model", "model_exact")   # the sentences in words, in the order of the check's lines
 # the sentences in words about Keras 2.10.0 (added after the second review, T-24); their lines stand at the end of the check, so that the earlier lines keep their numbers
-CLAIMS_K2 = ("k2_path", "k2_same_loss", "k2_control", "k2_toy_doubles", "k2_same_start", "k2_names", "k2_script_other", "k2_prefix")
+CLAIMS_K2 = ("k2_path", "k2_same_loss", "k2_control", "k2_toy_doubles", "k2_same_start", "k2_names", "k2_script_other", "k2_prefix", "k2_ways", "k2_spacings")
 NO_K2 = f"NOT tested: {K2_FILE} is not in the output folder"
 NO_K2_MODEL = f"NOT tested: {K2_FILE} holds no stored model that was loaded"
 
@@ -2201,35 +2298,49 @@ def k2_claims(D):
     holds = lambda cs: all(abs(k - h) <= tol and all(abs(k - o) > K2_APART for o in others) for _, k, h, others, tol in cs)  # noqa: E731
     kept = lambda rs, *flags: all(r[f] is True for r in rs.values() for f in flags)  # noqa: E731
     lo12, hi12 = K2_BANDS["slope ratio of head 1 to head 2"]
-    band = BANDS["Keras's loss against the two-sigmoid loss"]
     in_band = lambda x, name: BANDS[name][0] <= x <= BANDS[name][1]  # noqa: E731
+    sp_raw, sp_p = (f"{K2_SPACINGS[k]} spacings of float32 at the value" for k in ("raw", "probabilities"))
     doubles = all(lo12 <= toy2[(s, "1")]["slope"] / toy2[(s, "2")]["slope"] <= hi12 and in_band(toy2[(s, "1")]["t"], "best factor of head 1") and in_band(toy2[(s, "2")]["t"], "best factor of heads 2 and 3")
-                  and abs(toy2[(s, "1")]["ce_halved"] - toy2[(s, "1")]["ce_true"]) < 1e-3 and abs(toy2[(s, "2")]["keras_loss"] - toy2[(s, "2")]["two_sigmoid_ce"]) > K2_APART for s in seeds)
+                  and abs(toy2[(s, "1")]["ce_halved"] - toy2[(s, "1")]["ce_true"]) < 1e-3 and abs(toy2[(s, "2")]["keras_loss"] - toy2[(s, "2")]["two_sigmoid_ce"]) > K2_APART
+                  and abs(toy2[(s, "2")]["keras_loss"] - toy2[(s, "2")]["ce_output"]) <= k2_tol(toy2[(s, "2")]["ce_output"], "raw") for s in seeds)
+    wys = k2_ways(R2)
+    w_form = tuple((w["written"], w["softmax_is_a_layer_of_its_own"], w["made_by_keras_softmax_function"]) for w in F["ways"]) == K2_WAYS
+    n_yes, n_no = (len({c[0] for c in wys if c[2] is f_}) for f_ in (True, False))
+    ways_claim = ("k2_ways", f"which way of writing the softmax keeps the raw outputs under Keras {v}: of the {len(F['ways'])} ways run with the weights of the first network, by evaluate in graph and in eager "
+                  f"mode, the {n_yes} in which Keras's own softmax activation function made the output give the loss with a sigmoid on each raw output (within {sp_raw} of that loss by hand) and the {n_no} "
+                  f"others the loss by Keras's formula from the two softmax probabilities (within {sp_p}), each more than {K2_APART} from the other loss; a softmax that is a layer of its own "
+                  "stands on both sides, and so does a softmax given as the layer's activation, so that is not what decides",
+                  w_form and all(abs(c[4] - c[5]) <= c[7] and abs(c[4] - c[6]) > K2_APART for c in wys) and all(w["weights_of_the_first_network"] is True and list(w["evaluate"]) == ["graph", "eager"] for w in F["ways"])
+                  and all({c[1] for c in wys if c[2] is f_} == {True, False} for f_ in (True, False)))
     cl = F["control"]["layers"]
     out = [("k2_path", f"Keras {v} takes the same path as the installed Keras: every searched line was found in both ({len(rows)} and {len(T['keras_lines'])} lines); in Keras {v} the softmax activation stores "
             "its raw input, the loss named binary_crossentropy hands the output to the backend's function, and inside that function the line that asks for the raw input stands above the line that puts "
             "each raw output through a sigmoid, in the file that also tells the loss that it holds raw outputs", path),
-           ("k2_same_loss", f"Keras {v}'s own loss for the first pairing, softmax given as the layer's activation, is the loss with a sigmoid on each raw output in every case tried ({len(cases)}: the untrained network "
-            "by evaluate, train_on_batch and fit in graph and in eager mode, the made-up data of each seed" + (", the stored model" if m2 else "") + f"): within {K2_TOL:.5f} of that loss by hand "
-            f"({band:.4f} on the made-up data) and more than {K2_APART} from every loss worked out from p; the untrained network had the same weights "
+           ("k2_same_loss", f"Keras {v}'s own loss for the first pairing, softmax named by its string as the layer's activation, is the loss with a sigmoid on each raw output in every case tried ({len(cases)}: "
+            "the untrained network by evaluate, train_on_batch and fit in graph and in eager mode, the made-up data of each seed" + (", the stored model" if m2 else "") + f"): within {sp_raw} of that loss "
+            f"by hand and more than {K2_APART} from every loss worked out from p; the untrained network had the same weights "
             "in both modes, a learning rate of zero, and no call changed its weights",
             holds(cases) and F["same_weights_in_both_modes"] is True and kept(F["keras"], "weights_unchanged") and F["compile"]["learning_rate"] == 0 and
             [r["run_eagerly"] for r in F["keras"].values()] == [False, True]),
-           ("k2_control", f"the control comes out the other way: with the softmax as a layer of its own after Dense(2) and the weights of the first network, Keras {v}'s own loss is in every case ({len(ctl)}) "
-            f"within {K2_TOL_P:.5f} of the loss by Keras's formula from the two softmax probabilities and more than {K2_APART} from the loss with a sigmoid on each raw output; no call changed the weights",
+           ("k2_control", f"the control comes out the other way: with Softmax() as a layer of its own after Dense(2) and the weights of the first network, Keras {v}'s own loss is in every case ({len(ctl)}) "
+            f"within {sp_p} of the loss by Keras's formula from the two softmax probabilities and more than {K2_APART} from the loss with a sigmoid on each raw output; no call changed the weights",
             holds(ctl) and kept(F["control"]["keras"], "weights_unchanged", "weights_of_the_first_network") and [r["run_eagerly"] for r in F["control"]["keras"].values()] == [False, True] and
             (cl[-1]["class"], cl[-2]["class"], cl[-2]["units"], cl[-2]["activation"]) == ("Softmax", "Dense", 2, "linear") and
             [(x["class"], x["units"]) for x in cl[:-1]] == [(x["class"], x["units"]) for x in F["layers"]] and F["layers"][-1]["activation"] == "softmax"),
            ("k2_toy_doubles", f"made-up data under Keras {v}: only the first pairing doubles the log-odds (slope of head 1 over head 2 in {lo12} to {hi12}; best factor of head 1 in 0.45 to 0.55, of head 2 in "
             "0.9 to 1.1), and halved it has the cross-entropy of the true probability (within 0.001); the two raw outputs are mirror images under the first pairing and not under the matching loss "
-            f"(the bounds of the line on the installed Keras), where Keras's own loss is the cross-entropy of p (within 0.0001) and not the mean of the two per-output sigmoid losses (more than {K2_APART} away)",
+            f"(the bounds of the line on the installed Keras), where Keras's own loss is the cross-entropy of p (within {sp_raw}) and not the mean of the two per-output sigmoid losses (more than {K2_APART} away)",
             doubles and not toy_mirror(TY)),
            ("k2_same_start", f"made-up data: with the same seed the last layer starts with the same three figures (largest pair sum of the weights, sum of the biases, largest weight) under Keras {v} and "
             "under the installed Keras, for both pairings and both seeds, and the trained networks are not the same (every slope differs by more than 0.0001)",
             all(toy2[k]["pairs"]["start"] == toy[k]["pairs"]["start"] and abs(toy2[k]["slope"] - toy[k]["slope"]) > 1e-4 for k in toy2))]
     S, gs = R2.get("search"), R2.get("group_script")
+    big = k2_largest(R2, m2)
+    last = [ways_claim, ("k2_spacings", f"the tolerances for Keras {v}'s own float32 losses, {K2_SPACINGS['raw']} spacings of float32 at the value where the raw outputs enter the loss and "
+                         f"{K2_SPACINGS['probabilities']} where the two softmax probabilities do, are the smallest whole numbers of spacings that are at least {K2_MARGIN} times the largest difference "
+                         f"in the record ({big['raw']:.2f} and {big['probabilities']:.2f} spacings)", all(K2_SPACINGS[k_] == math.ceil(K2_MARGIN * big[k_]) for k_ in K2_SPACINGS))]
     if not m2:
-        return out + [(c, f"Keras {v}: {NO_K2_MODEL}", True) for c in CLAIMS_K2[len(out):]]
+        return out + [(c, f"Keras {v}: {NO_K2_MODEL}", True) for c in CLAIMS_K2[len(out):-len(last)]] + last
     hits = [f for k in ("dowsernn", "dowserpy") for f in (S[k]["found_in"] if S and S[k] else [{"the_stored_model": False}])]
     out.append(("k2_names", f"the {len(m2['stand_ins'])} metric classes that the stored model's training record names and Keras {v} does not have ({', '.join(m2['stand_ins'])}) stand, as text, in no file of the "
                 "group's repository and in no file of the pipeline's folder but the stored model itself (both folders were searched)",
@@ -2246,10 +2357,13 @@ def k2_claims(D):
                 + ("" if gs else " (NOT tested: the record holds no reading of the group's script)"), not gs or other))
     names, SN = m2["optimizer"]["names"] or [], R2["saved_names"]
     pre, cs = SN["prefix"], SN["cases"]
-    out.append(("k2_prefix", f"the names of the stored file's optimizer record: none of them starts with {pre}; in the test under Keras {v} every name of the network that was built, trained for one batch "
-                "and saved starts with it, and no name of that file loaded and saved again, with or without a batch of training in between",
-                bool(names) and not any(n.startswith(pre) for n in names) and tuple(c["case"] for c in cs) == K2_SAVED and all(c["names"] and c["with_prefix"] == sum(n.startswith(pre) for n in c["names"]) for c in cs)
-                and cs[0]["with_prefix"] == len(cs[0]["names"]) and cs[1]["with_prefix"] == cs[2]["with_prefix"] == 0))
+    out.append(("k2_prefix", f"the names of the stored file's optimizer record: none of them starts with {pre}; in the test under Keras {v}, in the cases in which the optimizer's record was restored from "
+                "a file before saving (that file loaded and saved again, with or without a batch of training in between) no name starts with it and the step count goes on from the file's; in the others "
+                "(built, trained for one batch and saved; loaded without its training record, compiled afresh, trained for one batch and saved) every name starts with it and the step count is that of one batch",
+                bool(names) and not any(n.startswith(pre) for n in names) and tuple(c["case"] for c in cs) == tuple(k for k, _ in K2_SAVED)
+                and all(c["names"] and c["with_prefix"] == sum(n.startswith(pre) for n in c["names"]) and c["with_prefix"] == (0 if restored else len(c["names"])) for c, (_, restored) in zip(cs, K2_SAVED))
+                and [c["steps"] for c in cs] == [1, 1, 2, 1]))
+    out += last
     assert tuple(c for c, _, _ in out) == CLAIMS_K2
     return out
 
@@ -2842,11 +2956,16 @@ def k_pilot(K):
 
 # ---- the record of Keras 2.10.0 (keras2.json) once more: added after the second review (T-24)
 K2_KEYS = ("versions", "backend", "wanted", "lines", "fresh", "toy", "stored_model", "search", "group_script", "saved_names")   # what keras2.json holds, in its order
-# the lines of Keras 2 that the record has to hold, in their order: (function, words of the line), typed a second time (calibration_keras2.py searches by patterns of its own)
-K2_LINE_WORDS = (("softmax", "._keras_logits = x"), ("binary_crossentropy", "backend.binary_crossentropy("), ("binary_crossentropy", "_get_logits("), ("_get_logits", 'hasattr(output, "_keras_logits")'),
-                 ("_get_logits", "= output._keras_logits"), ("_get_logits", "from_logits_ = True"), ("binary_crossentropy", "sigmoid_cross_entropy_with_logits("))
+# the lines of Keras 2 that the record has to hold, in their order: (function, words of the line, what the page says the line does), typed a second time
+# (calibration_keras2.py searches by patterns of its own; the third entry is the fixed text of the page's column 'what it does', which the record has to give word for word)
+K2_LINE_WORDS = (("softmax", "._keras_logits = x", "the softmax activation stores its raw input on its output"),
+                 ("binary_crossentropy", "backend.binary_crossentropy(", "the loss named binary_crossentropy hands the output to the backend's function"),
+                 ("binary_crossentropy", "_get_logits(", "which asks for the raw input"), ("_get_logits", 'hasattr(output, "_keras_logits")', "the raw input is looked for on the output"),
+                 ("_get_logits", "= output._keras_logits", "and taken where it is found"), ("_get_logits", "from_logits_ = True", "and the loss is told that it holds raw outputs"),
+                 ("binary_crossentropy", "sigmoid_cross_entropy_with_logits(", "so each raw output is put through a sigmoid of its own"))
 # the lines of the group's present script that the record has to hold: (name, words by which the check finds the line), typed a second time
-K2_SCRIPT_WORDS = (("saving", "import saving"), ("load", "saving.load_model("), ("hidden_dim", "hidden_dim ="), ("learning_rate", "learning_rate=0"), ("epochs", "epochs ="), ("metrics", "metrics="))
+K2_SCRIPT_WORDS = (("saving", "import saving"), ("load", "saving.load_model("), ("hidden_dim", "hidden_dim ="), ("learning_rate", "learning_rate=0"), ("epochs", "epochs ="), ("metrics", "metrics="),
+                   ("x_file", "X_file = training_pdb +"), ("input_dim", "input_dim = X_data.shape[1]"))
 
 
 def k_k2_sha(*arrays):
@@ -2883,15 +3002,23 @@ def k_k2_raw(weights, x):
 
 def k_k2_hand(z, y):
     """the three losses by hand from the raw outputs z and the one-hot labels y, by formulas of the check's own: a sigmoid on each raw output (from the logarithm of
-    the sigmoid); Keras's formula for binary cross-entropy from probabilities, given the two softmax outputs; the cross-entropy of the softmax output p.
-    The softmax comes from the logarithm of the sum of the exponentials; Keras's constant is K2_EPS"""
+    the sigmoid); Keras's formula for binary cross-entropy from probabilities, given the two softmax outputs, with its clip and its constant K2_EPS; the cross-entropy of
+    the softmax output p without a clip, from the logarithm of the softmax (the raw output minus the logarithm of the sum of the exponentials)"""
     z, y = np.asarray(z, np.float64), np.asarray(y, np.float64)
     ls = lambda v: np.minimum(v, 0) - np.log1p(np.exp(-np.abs(v)))  # noqa: E731  log of sigmoid(v)
     top = z.max(axis=1, keepdims=True)
-    p = np.exp(z - top - np.log(np.exp(z - top).sum(axis=1, keepdims=True)))
-    p = np.minimum(np.maximum(p, K2_EPS), 1 - K2_EPS)
+    logp = z - top - np.log(np.exp(z - top).sum(axis=1, keepdims=True))
+    p = np.minimum(np.maximum(np.exp(logp), K2_EPS), 1 - K2_EPS)
     return {"sigmoid_each": float(-(y * ls(z) + (1 - y) * ls(-z)).sum() / z.size), "softmax_binary": float(-(y * np.log(p + K2_EPS) + (1 - y) * np.log(1 - p + K2_EPS)).sum() / z.size),
-            "softmax_categorical": float(-(y * np.log(p)).sum() / len(z))}
+            "cross_entropy_p": float(-(y * logp).sum() / len(z))}
+
+
+def k_k2_clipped(z):
+    """at how many points Keras's clip changes a softmax output, counted the check's own way: the smaller of the two outputs lies below K2_EPS or the larger above 1 - K2_EPS"""
+    z = np.asarray(z, np.float64)
+    p1 = 1.0 / (1.0 + np.exp(-(z[:, 0] - z[:, 1])))   # the softmax of two raw outputs is the sigmoid of their difference
+    lo, hi = np.minimum(p1, 1 - p1), np.maximum(p1, 1 - p1)
+    return int(np.count_nonzero((lo < K2_EPS) | (hi > 1 - K2_EPS)))
 
 
 def k_k2_toy_row(r, xte, yte):
@@ -2930,7 +3057,9 @@ def k_own_steps(a):
                     epochs, batches = int(rec["loss"].shape[0]), -(-int(rec["n_train"]) // K2_BATCH)
                 steps.append(found[0])
                 fits += found[0] == epochs * batches
-    return {"networks": len(steps), "lowest": min(steps), "highest": max(steps), "batch": K2_BATCH, "epochs_times_batches": int(fits)}
+    import pathlib
+    return {"networks": len(steps), "lowest": min(steps), "highest": max(steps), "batch": K2_BATCH, "epochs_times_batches": int(fits),
+            "network_files_in_the_runs_folder": len([x for x in pathlib.Path(a.runs).rglob("*.keras") if x.is_file()])}
 
 
 def k_keras2(a):
@@ -2989,16 +3118,30 @@ def k_k2_model_file(folder):
     weights = [v for n in order for part in ("kernel:0", "bias:0") for k, v in got.items() if k.split("/")[0] == n and k.endswith(part)]
     whole = [int(v) for v in opt.values() if v.shape == () and v.dtype.kind in "iu"]
     classes = sorted(set(re.findall(r'"class_name": "(\w+)"', json.dumps(tc.get("metrics")))))
-    return {"weights": [w.astype(np.float64).tolist() for w in weights], "names": sorted(opt), "steps": whole[0] if len(whole) == 1 else None, "metric_classes": classes}
+    rates = re.findall(r'"learning_rate": ([-+0-9.eE]+)', json.dumps(tc.get("optimizer_config")))   # the learning rate of the training record, found in its text
+    return {"weights": [w.astype(np.float64).tolist() for w in weights], "names": sorted(opt), "steps": whole[0] if len(whole) == 1 else None, "metric_classes": classes,
+            "learning_rate": float(rates[0]) if len(rates) == 1 else None}
 
 
-def k_k2_script_file(folder):
-    """the group's present script as the check reads it: its sha256 and its lines. None without the file"""
+def k_k2_script_file(folder, data_folder=""):
+    """the group's present script as the check reads it: its sha256 and its lines; and the columns of its input files in the group's data folder, read from the
+    header of each file whose name ends as the script's X_file line says (the check's own reading: the header alone, by numpy's format module). None without the file"""
     path = os.path.join(folder, "train_model.py") if folder else ""
     if not path or not os.path.isfile(path):
         return None
     data = open(path, "rb").read()
-    return {"sha256": hashlib.sha256(data).hexdigest(), "lines": data.decode().split("\n")}
+    lines = data.decode().split("\n")
+    ends = [ln.split('"')[1] for ln in lines if ln.strip().startswith("X_file =") and ln.count('"') == 2]
+    cols, files = set(), 0
+    if len(ends) == 1 and data_folder and os.path.isdir(data_folder):
+        for f in sorted(os.listdir(data_folder)):
+            if f.endswith(ends[0]):
+                with open(os.path.join(data_folder, f), "rb") as h:
+                    major, _ = np.lib.format.read_magic(h)
+                    shape = (np.lib.format.read_array_header_1_0 if major == 1 else np.lib.format.read_array_header_2_0)(h)[0]
+                files, cols = files + 1, cols | {int(shape[1])}
+    return {"sha256": hashlib.sha256(data).hexdigest(), "lines": lines,
+            "data": {"folder": os.path.basename(os.path.normpath(data_folder)) if data_folder else None, "ends_with": ends[0] if len(ends) == 1 else None, "files": files, "columns": sorted(cols)}}
 
 
 def k_k2_again(a):
@@ -3017,17 +3160,16 @@ def k_k2_again(a):
 
 
 def k2_again_faults(R, A, given):
-    """the stored record R against a second run A: (what differs, the count of values compared, how many numbers with a decimal point were the same to the last digit,
-    the largest difference among numbers of networks that were not trained, the same among those of the networks trained on the made-up data).
-    Words, whole numbers, checksums, flags and the form have to be equal; a number with a decimal point within K2_AGAIN (trained: the rows of the made-up data but for
-    where their last layer starts). A part that the second run could not make (the wheel or the pipeline's folder was not given to this check) is left out"""
+    """the stored record R against a second run A: (what differs, {"n": the values compared, "differ": how many of them differ, "largest": the largest difference between
+    two numbers that differ}). Every value has to be equal: words, whole numbers, flags, the form, and every number with a decimal point to its last digit.
+    A part that the second run could not make (the wheel or the pipeline's folder was not given to this check) is left out"""
     R, A = copy.deepcopy(R), copy.deepcopy(A)
     for X_ in (R, A):
         if not given["wheel"]:
             X_["lines"]["wheel"] = None
         if not given["dowserpy"]:
             X_["wanted"]["stored_model_records"] = X_["stored_model"] = X_["search"] = None
-    bad, st = [], {"n": 0, "same": 0, "floats": 0, "untrained": 0.0, "trained": 0.0}
+    bad, st = [], {"n": 0, "differ": 0, "largest": 0.0}
 
     def walk(x, y, path):
         if isinstance(x, dict) and isinstance(y, dict):
@@ -3037,14 +3179,13 @@ def k2_again_faults(R, A, given):
             bad.extend([f"{path}: {len(x)} against {len(y)} entries"] if len(x) != len(y) else [])
             for k, (u, v) in enumerate(zip(x, y)):
                 walk(u, v, f"{path}/{k}")
-        elif isinstance(x, float) and isinstance(y, float):
-            kind = "trained" if "/toy/rows/" in path and "/last_layer_start/" not in path else "untrained"
-            st["n"], st["floats"], st["same"] = st["n"] + 1, st["floats"] + 1, st["same"] + (x == y)
-            st[kind] = max(st[kind], abs(x - y))
-            bad.extend([f"{path}: {x!r} against {y!r}"] if not abs(x - y) <= K2_AGAIN[kind] else [])
         else:
             st["n"] += 1
-            bad.extend([f"{path}: {x!r} against {y!r}"] if x != y or type(x) is not type(y) else [])
+            if x != y or type(x) is not type(y):
+                st["differ"] += 1
+                bad.append(f"{path}: {x!r} against {y!r}")
+                if all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (x, y)):
+                    st["largest"] = max(st["largest"], abs(x - y))
     walk(R, A, "")
     return bad, st
 
@@ -3206,17 +3347,55 @@ def key_cells(text, K):
 
 
 def git_outside(status):
-    """the lines of git status --porcelain that are neither the script nor its results folder"""
+    """the lines of git status --porcelain that name a path that is neither the script nor its results folder. Of a line for a renamed or copied file
+    (old path -> new path) both paths count (since the fix round after the review of T-24: a staged rename into this page's folder named an outside file only as the old path)"""
     out = []
     for ln in status.split("\n"):
-        path = ln[3:].strip().strip('"').split(" -> ")[-1]
-        if ln.strip() and not (path == "water_ab/scripts/calibration.py" or path.startswith("water_ab/results_cionly/calibration/")):
+        paths = [x.strip().strip('"') for x in ln[3:].split(" -> ")]
+        if ln.strip() and not all(path == "water_ab/scripts/calibration.py" or path.startswith("water_ab/results_cionly/calibration/") for path in paths):
             out.append(ln)
     return out
 
 
+def git_ask(top, *args):
+    """git's answer to one question about the repository at top; None if git does not run or fails"""
+    r = subprocess.run(["git", "-C", top, *args], capture_output=True, text=True) if top else None
+    return r.stdout if r is not None and r.returncode == 0 else None
+
+
+def git_state(top):
+    """what lines 45 and 46 ask git about the repository at top (since the fix round after the review of T-24 in one place, so that a broken copy asks the same questions):
+    status      the lines of git status --porcelain
+    flags       the tracked files that git ls-files -v marks as skip-worktree (S) or assume-unchanged (a small letter): git status says nothing about a change of a file so marked
+    tracked     how many files git ls-files -v lists
+    since       the files changed between the commit of the expectations and HEAD, by git diff --name-only --no-renames: without --no-renames git names only the
+                new path of a file that it takes for renamed, and the old path, which may be a watched one, is not among the names
+    since_log   per exempt path, the commits after the commit of the expectations that touched it"""
+    ls = git_ask(top, "ls-files", "-v")
+    return {"status": git_ask(top, "status", "--porcelain"), "flags": None if ls is None else [ln for ln in ls.split("\n") if ln[:1] == "S" or ln[:1].islower()],
+            "tracked": None if ls is None else sum(1 for ln in ls.split("\n") if ln.strip()), "since": git_ask(top, "diff", "--name-only", "--no-renames", COMMIT, "HEAD"), "since_log": k_since_log(top)}
+
+
+def git_copy(top, *steps):
+    """a real git state for a broken copy: the repository at top is cloned into a temporary folder (the committed state; the clone is given no remote), each step is run
+    there (a list of arguments for git, or a function of the folder), git is asked what git_state asks, and the folder is removed. Nothing is changed in the repository itself"""
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="calibration_git_")
+    try:
+        git = lambda *a_: subprocess.run(["git", "-C", tmp, "-c", "user.name=check", "-c", "user.email=check@example.invalid", *a_], capture_output=True, text=True, check=True)  # noqa: E731
+        subprocess.run(["git", "clone", "-q", top, tmp], capture_output=True, text=True, check=True)
+        git("remote", "remove", "origin")
+        for step in steps:
+            step(tmp) if callable(step) else git(*step)
+        return git_state(tmp)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def git_since(names, log=None, reads=("the page's reading was not tested",)):
-    """of the files changed between the commit that fixed the expectations and HEAD (git diff --name-only): those this work must not have touched, that is
+    """of the files changed between the commit that fixed the expectations and HEAD (git diff --name-only --no-renames, so that both paths of a renamed file are
+    among them): those this work must not have touched, that is
     a file of an earlier results folder (any results folder of water_ab but this page's own; the published lists are among them), a file of the stored model,
     or a script that the measures are made with (any file under water_ab/scripts/ but this page's own two, OWN_SCRIPTS).
     One named exemption (added after the second review, T-24): a path of SINCE_EXEMPT is let through if git names SINCE_EXEMPT_COMMIT, and no other commit, as
@@ -3418,7 +3597,7 @@ def copies_text(copies):
     first = (f"Broken copies. With `--tamper` the check makes each of these {len(flat)} broken copies, puts the changed thing in the place that the numbered lines read, runs again every line that reads that place, "
              "and has to see the line that the copy is aimed at fail (the number in brackets after each copy). No copy is run through a helper beside the lines: what fails is a numbered line.")
     kinds = (f"What is changed: in {n('input')} copies an input of the check (a score file, a list, a stored result, toy.json, the commit's text, git's answer, a network's file, {K2_FILE}, the wheel, "
-             f"the stored model's file, a second run of {K2_SCRIPT}), and the check's count from it stands "
+             f"the stored model's file, a second run of {K2_SCRIPT}, a git state made in a temporary clone), and the check's count from it stands "
              f"where its own number stood; in {n('own')} one of the check's own numbers after counting; in {n('json')} `calibration.json`, with the page made again from it; in {n('page')} the page alone; "
              f"in {n('layout')} the function that lays out the page, for the page and for the check's copy of it alike, which only the lines that read the page by themselves can see; "
              f"and in {n('both')} a number of `calibration.json` and the check's own number alike, as a fault in what both read would leave them, which only the line on that number can see. "
@@ -3537,15 +3716,19 @@ def check_lines():
         add(f"claim:{c}", claim(c))
 
     def git_status(W):
-        st = W["status"]
+        st, fl = W["status"], W["flags"]
         bad = git_outside(st) if st is not None else ["git status did not run"]
-        return not bad, "git status shows no uncommitted change outside scripts/calibration.py and results_cionly/calibration/ (it says nothing about what is committed: see the next two lines)", "; ".join(bad[:4])
+        bad += ["git ls-files -v did not run"] if fl is None else [f"git ls-files -v marks as skip-worktree or assume-unchanged: {ln}" for ln in fl]
+        return not bad, ("git status shows no uncommitted change outside scripts/calibration.py and results_cionly/calibration/ (of a line for a renamed or copied file both paths count), and "
+                         f"git ls-files -v marks none of the {W['tracked'] or 0:,} tracked files as skip-worktree or assume-unchanged, the marks under which git status says nothing about a changed file "
+                         "(this line says nothing about what is committed: see the next two lines)"), "; ".join(bad[:4])
 
     def git_since_(W):
         df, log, reads = W["since"], W["since_log"], W["reads"]
         bad = git_since(df, log, reads["faults"]) if df is not None else ["git diff did not run"]
         let = [x for x in SINCE_EXEMPT if x in (df or "").split("\n") and x not in bad]
-        return not bad, (f"git diff --name-only {COMMIT} HEAD: of the {len([x for x in (df or '').split(chr(10)) if x.strip()])} files changed since the expectations were committed, none is in an earlier results folder "
+        return not bad, (f"git diff --name-only --no-renames {COMMIT} HEAD (both paths of a renamed file are among the names): of the {len([x for x in (df or '').split(chr(10)) if x.strip()])} files changed "
+                         "since the expectations were committed, none is in an earlier results folder "
                          "(any water_ab/results* path outside results_cionly/calibration/; the published lists are under results_cionly/waters/), none under water_ab/model/, and none is a script "
                          f"that the measures are made with (any file under water_ab/scripts/ but this page's own two, calibration.py and {K2_SCRIPT}), with one named exemption: {len(let)} of the "
                          f"{len(SINCE_EXEMPT)} files {', '.join(x[len('water_ab/'):] for x in SINCE_EXEMPT)} are among the changed files and are let through, because git log names commit {SINCE_EXEMPT_COMMIT[:7]} "
@@ -3703,20 +3886,26 @@ def check_lines():
         bad += [] if [(x["class"], x["units"], x["activation"]) for x in F["layers"]] == [("Dense", u, "relu") for u in units[:-1]] + [("Dense", 2, "softmax")] else ["the untrained network's layers are not build_NN's"]
         bad += [] if (F["compile"]["loss"], F["compile"]["optimizer"], F["compile"]["metrics"], F["compile"]["learning_rate"], S["learning_rate"]) == ("binary_crossentropy", "Adam", ["accuracy"], 0, 0) else ["its compile call is not build_NN's"]
         bad += [] if list(F["keras"]) == list(F["control"]["keras"]) == ["graph", "eager"] else ["the modes are not graph and eager"]
+        bad += [] if [w["written"] for w in F["ways"]] == [w[0] for w in K2_WAYS] and all(list(w["evaluate"]) == ["graph", "eager"] and isinstance(w["softmax_is_a_layer_of_its_own"], bool)
+                                                                                 and isinstance(w["made_by_keras_softmax_function"], bool) for w in F["ways"]) else ["the ways of writing the last layer are not the six in their order"]
         SN = R["saved_names"]
-        bad += [] if tuple(c["case"] for c in SN["cases"]) == K2_SAVED and all(c["with_prefix"] == sum(n.startswith(SN["prefix"]) for n in c["names"]) for c in SN["cases"]) else ["the test of saved names does not read as three cases with their counts"]
+        bad += [] if tuple(c["case"] for c in SN["cases"]) == tuple(k for k, _ in K2_SAVED) and all(c["with_prefix"] == sum(n.startswith(SN["prefix"]) for n in c["names"]) and type(c["steps"]) is int
+                                                                                           for c in SN["cases"]) else [f"the test of saved names does not read as {len(K2_SAVED)} cases with their counts"]
         return not bad, (f"{K2_FILE} as stored, its form and its version: it holds {len(K2_KEYS)} parts in their order; it was written by Keras {v}, the version it was written for and "
                          + (f"the version the stored model's file records ({sm['keras_version']})" if sm else "(the stored model's file was not read in this run)") + ", without --any-version; its made-up data have the "
                          f"settings, seeds and first two pairings of this script and of toy.json, and {TY['steps_per_execution']} steps in one call as train.py; the untrained network has the layers and the compile "
-                         "call that build_NN gives for its recorded arguments, in graph and in eager mode"), more(bad)
+                         f"call that build_NN gives for its recorded arguments, in graph and in eager mode; the {len(K2_WAYS)} ways of writing the last layer and the {len(K2_SAVED)} cases of the test of saved names are those "
+                         "this check names, in their order"), more(bad)
 
     def k2_lines(W):
         R, wh = rec(W), W["wheel"]
         if R is None:
             return True, f"the quoted lines of Keras 2: {NO_K2}", ""
         rows, WR = R["lines"]["rows"], R["lines"]["wheel"]
-        bad = [] if len(rows) == len(K2_LINE_WORDS) and all(r["function"] == fn and r["text"] and word in r["text"] and r["file"] and r["line"] and r["sha256"] for r, (fn, word) in zip(rows, K2_LINE_WORDS)) \
+        bad = [] if len(rows) == len(K2_LINE_WORDS) and all(r["function"] == fn and r["text"] and word in r["text"] and r["file"] and r["line"] and r["sha256"] for r, (fn, word, _) in zip(rows, K2_LINE_WORDS)) \
             else ["the rows are not the lines this check expects, each found"]
+        bad += [f"line {r['line']}: the record says it does {r['what']!r}; this check's table has {what!r}" for r, (_, _, what) in zip(rows, K2_LINE_WORDS) if r["what"] != what]
+        bad += [f"line {r['line']}: the record does not say that it is the first line of its function with that text" for r in rows if r.get("first_in_function") is not True]
         bad += [] if WR is None or (WR["sha256"] == WR["sha256_typed"] == K2_WHEEL_SHA256 and WR["is_typed"] is True and all(f and f["as_installed"] is True for f in WR["files"].values())
                                     and set(WR["files"]) == {r["file"] for r in rows}) else ["the record's own comparison with the wheel does not say: the typed digest, every file as installed"]
         if wh is not None:
@@ -3728,11 +3917,14 @@ def check_lines():
                     bad.append(f"{r['file']}: the file inside the wheel has not the recorded sha256")
                     continue
                 src, k = f["lines"], r["line"] or 0
-                heads = [m.group(1) for ln in src[:max(k - 1, 0)] for m in [re.match(r"def (\w+)\(", ln)] if m]
-                bad += [] if 0 < k <= len(src) and src[k - 1].strip() == r["text"] and heads and heads[-1] == r["function"] else [f"{r['file']}:{k} is not {r['text']!r} inside def {r['function']}"]
+                heads = [(j, m.group(1)) for j, ln in enumerate(src[:max(k - 1, 0)], 1) for m in [re.match(r"def (\w+)\(", ln)] if m]
+                bad += [] if 0 < k <= len(src) and src[k - 1].strip() == r["text"] and heads and heads[-1][1] == r["function"] else [f"{r['file']}:{k} is not {r['text']!r} inside def {r['function']}"]
+                twin = [j for j in range(heads[-1][0], k) if src[j - 1].strip() == r["text"]] if heads and 0 < k <= len(src) else []
+                bad += [f"{r['file']}:{k} is not the first line with that text in def {r['function']}: line {twin[0]} has it too"] if twin else []
         return not bad, (f"the {len(rows)} quoted lines of Keras {R['versions']['keras']} as {K2_FILE} stores them: each is the line this check expects (its function and its words, typed a second time), with its "
-                         "file, its number and the sha256 of its file" + (f"; held against the wheel {wh['name']} ({wh['bytes']:,} bytes), whose sha256 is the digest typed in this script and the one the record "
-                         f"names: each of the {len(wh['files'])} files inside it has the recorded sha256, each line stands at its number, and the nearest def above it is its function" if wh is not None else
+                         "file, its number and the sha256 of its file, and what the record says each line does is, word for word, the text of this check's own table" + (f"; held against the wheel {wh['name']} ({wh['bytes']:,} bytes), whose sha256 is the digest typed in this script and the one the record "
+                         f"names: each of the {len(wh['files'])} files inside it has the recorded sha256, each line stands at its number, the nearest def above it is its function, and no line between that def and it has "
+                         "the same text" if wh is not None else
                          "; NOT tested against the wheel (--keras2-wheel was not given): what the record says of its own comparison with the wheel is only held against the typed digest")), more(bad)
 
     def k2_fresh(W):
@@ -3743,26 +3935,34 @@ def check_lines():
         x, y = k_k2_batch(F["settings"])
         mine = k_k2_hand(k_k2_raw(F["weights"], x), y)
         bad = [] if k_k2_sha(x, y) == F["inputs_sha256"] else ["the batch made again has another checksum"]
-        bad += [f"{k}: by hand {F['by_hand'][k]!r}, the check has {mine[k]!r}" for k in mine if not near(F["by_hand"][k], mine[k], K2_HAND)] + ([] if set(mine) == set(F["by_hand"]) else ["other losses by hand than three"])
-        own = [(f"{mode} {c}", r[c]) for mode, r in F["keras"].items() for c in ("evaluate", "train_on_batch", "fit")]
-        ctl = [(f"control, {mode} {c}", r[c]) for mode, r in F["control"]["keras"].items() for c in ("evaluate", "train_on_batch", "fit")]
-        bad += [f"{n}: {v!r} is not the loss with a sigmoid on each raw output ({mine['sigmoid_each']!r})" for n, v in own if not near(v, mine["sigmoid_each"], K2_TOL)]
-        bad += [f"{n}: {v!r} is within {K2_APART} of a loss worked out from p" for n, v in own if min(abs(v - mine["softmax_binary"]), abs(v - mine["softmax_categorical"])) <= K2_APART]
-        bad += [f"{n}: {v!r} is not the loss from the two softmax probabilities ({mine['softmax_binary']!r})" for n, v in ctl if not near(v, mine["softmax_binary"], K2_TOL_P)]
+        bad += [f"{k}: by hand {F['by_hand'].get(k)!r}, the check has {mine[k]!r}" for k in mine if not (k in F["by_hand"] and near(F["by_hand"][k], mine[k], K2_HAND))] + ([] if set(mine) == set(F["by_hand"]) else ["other losses by hand than three"])
+        bad += [] if F["clipped_points"] == k_k2_clipped(k_k2_raw(F["weights"], x)) else [f"the clip changes p at {F['clipped_points']} points; the check counts {k_k2_clipped(k_k2_raw(F['weights'], x))}"]
+        own = [(f"{mode} {c}", r[c]) for mode, r in F["keras"].items() for c in ("evaluate", "train_on_batch", "fit")] + \
+              [(f"written {w['written']}, {mode}", v) for w in F["ways"] if w["made_by_keras_softmax_function"] is True for mode, v in w["evaluate"].items()]
+        ctl = [(f"control, {mode} {c}", r[c]) for mode, r in F["control"]["keras"].items() for c in ("evaluate", "train_on_batch", "fit")] + \
+              [(f"written {w['written']}, {mode}", v) for w in F["ways"] if w["made_by_keras_softmax_function"] is not True for mode, v in w["evaluate"].items()]
+        t_raw, t_p = k2_tol(mine["sigmoid_each"], "raw"), k2_tol(mine["softmax_binary"], "probabilities")
+        bad += [f"{n}: {v!r} is not the loss with a sigmoid on each raw output ({mine['sigmoid_each']!r})" for n, v in own if not near(v, mine["sigmoid_each"], t_raw)]
+        bad += [f"{n}: {v!r} is within {K2_APART} of a loss worked out from p" for n, v in own if min(abs(v - mine["softmax_binary"]), abs(v - mine["cross_entropy_p"])) <= K2_APART]
+        bad += [f"{n}: {v!r} is not the loss from the two softmax probabilities ({mine['softmax_binary']!r})" for n, v in ctl if not near(v, mine["softmax_binary"], t_p)]
         bad += [f"{n}: {v!r} is within {K2_APART} of the loss with a sigmoid on each raw output" for n, v in ctl if abs(v - mine["sigmoid_each"]) <= K2_APART]
+        bad += [] if all(w["weights_of_the_first_network"] is True for w in F["ways"]) else ["a way of writing the last layer did not have the weights of the first network"]
         flags = [F["same_weights_in_both_modes"]] + [r[f] for r in F["keras"].values() for f in ("weights_unchanged",)] + [r[f] for r in F["control"]["keras"].values() for f in ("weights_unchanged", "weights_of_the_first_network")]
         bad += [] if all(f is True for f in flags) else ["a flag on the weights is not true"]
         return not bad, (f"the direct test of {K2_FILE}, worked out again from its stored weights and its batch made again ({F['settings']['points']} points; the checksum is the recorded one): the three losses by hand are the "
-                         f"check's own within {K2_HAND:.0e}; Keras's own {len(own)} losses lie within {K2_TOL:.0e} of the check's loss with a sigmoid on each raw output (largest difference "
-                         f"{largest([abs(v - mine['sigmoid_each']) for _, v in own]):.1e}) and more than {K2_APART} from both losses worked out from p; the control's {len(ctl)} losses lie within {K2_TOL_P:.0e} of the "
-                         f"check's loss by Keras's formula from the two softmax probabilities (largest difference {largest([abs(v - mine['softmax_binary']) for _, v in ctl]):.1e}; the tolerance allows for float32 and for "
-                         f"Keras's constant {K2_EPS:.0e} inside the logarithms) and more than {K2_APART} from the loss with a sigmoid on each raw output; all {len(flags)} flags on the weights are true"), more(bad)
+                         f"check's own within {K2_HAND:.0e}, and the clip changes p at the recorded number of points; Keras's own {len(own)} losses where its own softmax function made the output (the first network's "
+                         f"and those of {sum(1 for w in F['ways'] if w['made_by_keras_softmax_function'] is True)} ways of writing the last layer) lie within {K2_SPACINGS['raw']} spacings of float32 "
+                         f"({t_raw:.1e}) of the check's loss with a sigmoid on each raw output (largest difference {largest([k2_spacings(v, mine['sigmoid_each']) for _, v in own]):.2f} spacings) and more than "
+                         f"{K2_APART} from both losses worked out from p; the {len(ctl)} losses where another softmax made it (the control's and those of the other ways) lie within {K2_SPACINGS['probabilities']} "
+                         f"spacings ({t_p:.1e}) of the check's loss by Keras's formula from the two softmax probabilities (largest difference {largest([k2_spacings(v, mine['softmax_binary']) for _, v in ctl]):.2f} "
+                         f"spacings; float32, the clip and Keras's constant {K2_EPS:.0e} come in) and more than {K2_APART} from the loss with a sigmoid on each raw output; "
+                         f"all {len(flags) + len(F['ways'])} flags on the weights are true"), more(bad)
 
     def k2_toy(W):
         R = rec(W)
         if R is None:
             return True, f"the made-up data under Keras 2, worked out again: {NO_K2}", ""
-        TY, bad, n, band = R["toy"], [], 0, BANDS["Keras's loss against the two-sigmoid loss"]
+        TY, bad, n, sp = R["toy"], [], 0, []
         for s_ in TOY["seeds"]:
             xtr, ytr, xte, yte = k_k2_points(s_)
             bad += [] if TY["data_sha256"].get(str(s_)) == k_k2_sha(xtr, ytr, xte, yte) else [f"seed {s_}: the record's points are not the check's"]
@@ -3772,13 +3972,16 @@ def check_lines():
                 mine = k_k2_toy_row(r, xte, yte)
                 bad += differ(mine, {k: r[k] for k in mine}, f"seed {s_} head {r['head']}")
                 n += leaves(mine)
-                bad += [] if near(r["keras_loss"], mine["two_sigmoid_ce"] if r["head"] == "1" else mine["ce_output"], band) else [f"seed {s_} head {r['head']}: Keras's own loss {r['keras_loss']!r} is not the loss by hand"]
+                hand_ = mine["two_sigmoid_ce"] if r["head"] == "1" else mine["ce_output"]
+                sp.append(k2_spacings(r["keras_loss"], hand_))
+                bad += [] if near(r["keras_loss"], hand_, k2_tol(hand_, "raw")) else [f"seed {s_} head {r['head']}: Keras's own loss {r['keras_loss']!r} is not the loss by hand {hand_!r}"]
                 bad += [] if r["head"] != "1" or abs(r["keras_loss"] - mine["ce_output"]) > K2_APART else [f"seed {s_} head 1: Keras's own loss is within {K2_APART} of the cross-entropy of p"]
-                bad += [] if r["max_abs_output_minus_sigmoid_of_log_odds"] <= K2_PREDICT else [f"seed {s_} head {r['head']}: the network's output is not the sigmoid of its log-odds"]
+                bad += [] if r["max_abs_output_minus_sigmoid_of_log_odds"] <= K2_OUT else [f"seed {s_} head {r['head']}: the network's output is not the sigmoid of its log-odds"]
         return not bad, (f"the made-up data of {K2_FILE}, worked out again from the stored trained weights and the check's own points (their checksums are the recorded ones): {n} measures of the {len(TY['rows'])} rows "
                          "(slope, cross-entropies, best factor, the two raw outputs, the pair sums of the last layer at the start and at the end) are the check's own within 1e-06 (a best factor "
-                         f"{TOL_T}); Keras's own loss is within {band} of the check's mean of the two per-output sigmoid losses under the first pairing, and more than {K2_APART} from the cross-entropy of p; under the "
-                         f"matching loss it is within {band} of the cross-entropy of p"), more(bad)
+                         f"{TOL_T}); Keras's own loss is within {K2_SPACINGS['raw']} spacings of float32 at the value of the check's mean of the two per-output sigmoid losses under the first pairing, and more than "
+                         f"{K2_APART} from the cross-entropy of p; under the matching loss it is within as many spacings of the cross-entropy of p (largest difference {largest(sp):.2f} spacings); and the "
+                         f"output that the record gives for each trained network is the sigmoid of its log-odds within {K2_OUT:.0e}"), more(bad)
 
     def k2_model(W):
         R, sm, mf = rec(W), W["K"]["group"]["stored_model"], W["k2_model_file"]
@@ -3791,6 +3994,8 @@ def check_lines():
             (M["optimizer_after_loading"]["class"], M["optimizer_after_loading"]["learning_rate"]) == (M["optimizer"]["class"], M["optimizer"]["learning_rate"]) else \
             ["not: loaded, nothing but plain layers, the weights of the file, the loss and the optimizer of the file"]
         bad += [] if M["predict_minus_softmax_max_abs"] <= K2_PREDICT else [f"predict is {M['predict_minus_softmax_max_abs']:.1e} from the softmax of the raw outputs"]
+        bad += [] if len(M["predictions"]) == M["settings"]["points"] and all(len(q) == 2 for q in M["predictions"]) else ["the stored predictions are not one pair for each made-up input"]
+        bad += [] if M["last_layer_made_by_keras_softmax_function"] is True else ["the loaded model's last layer is not said to be made by Keras's own softmax function"]
         bad += [] if M["stand_ins"] and set(M["stand_ins"]) <= {m["class"] for m in M["metrics"]} else ["the stand-ins are not metric classes of the record"]
         hand, again = M["by_hand"], ""
         if mf is not None:
@@ -3798,17 +4003,31 @@ def check_lines():
             x, y = k_k2_batch(S)
             mine = k_k2_hand(k_k2_raw(mf["weights"], x), y)
             bad += [] if k_k2_sha(x, y) == M["inputs_sha256"] and S["input_dim"] == len(mf["weights"][0]) else ["the inputs made again are not the recorded ones"]
-            bad += [f"{k}: by hand {hand[k]!r}, the check has {mine[k]!r}" for k in mine if not near(hand[k], mine[k], K2_HAND)]
+            z = k_k2_raw(mf["weights"], x)
+            bad += [f"{k}: by hand {hand.get(k)!r}, the check has {mine[k]!r}" for k in mine if not (k in hand and near(hand[k], mine[k], K2_HAND))]
+            bad += [] if M["clipped_points"] == k_k2_clipped(z) else [f"the clip changes p at {M['clipped_points']} points; the check counts {k_k2_clipped(z)}"]
+            p1 = 1.0 / (1.0 + np.exp(-(z[:, 0] - z[:, 1])))   # the check's own softmax of two raw outputs
+            far = float(np.abs(np.asarray(M["predictions"], np.float64) - np.stack([p1, 1.0 - p1], 1)).max()) if len(M["predictions"]) == len(z) else float("nan")
+            bad += [] if near(M["predict_minus_softmax_max_abs"], far, K2_HAND) else [f"predict against the softmax: the record says {M['predict_minus_softmax_max_abs']!r}, the stored predictions give {far!r}"]
             bad += [] if (M["optimizer"]["steps"], sorted(M["optimizer"]["names"] or [])) == (mf["steps"], mf["names"]) else [f"the file's optimizer record: {mf['steps']} steps and {len(mf['names'])} names, not as recorded"]
+            bad += [] if mf["learning_rate"] is not None and M["optimizer"]["learning_rate"] == mf["learning_rate"] else [f"the file's training record has the learning rate {mf['learning_rate']!r}, the record {M['optimizer']['learning_rate']!r}"]
             bad += [] if sorted({m["class"] for m in M["metrics"]}) == mf["metric_classes"] else [f"the file's metric classes are {mf['metric_classes']}"]
-            hand, again = mine, (f"; worked out again from the file (its weights, its optimizer record of {mf['steps']:,} steps and {len(mf['names'])} names, its metric classes, all read by walking the file with h5py): "
-                                 f"the three losses by hand are the check's own within {K2_HAND:.0e}")
-        bad += [] if near(M["evaluate"], hand["sigmoid_each"], K2_TOL) else [f"Keras's own loss {M['evaluate']!r} is not the loss with a sigmoid on each raw output ({hand['sigmoid_each']!r})"]
-        bad += [] if min(abs(M["evaluate"] - hand["softmax_binary"]), abs(M["evaluate"] - hand["softmax_categorical"])) > K2_APART else ["Keras's own loss is near a loss worked out from p"]
+            hand, again = mine, (f"; worked out again from the file (its weights, its optimizer record of {mf['steps']:,} steps and {len(mf['names'])} names, the learning rate of its training record "
+                                 f"({mf['learning_rate']!r}, which the record has to give to the last digit), its metric classes, all read by walking the file with h5py): the three losses by hand are the check's "
+                                 f"own within {K2_HAND:.0e}, the clip changes p at {k_k2_clipped(z)} of the {len(z)} inputs as recorded, and the largest difference of the stored predictions from the check's own "
+                                 f"softmax of the raw outputs is the recorded one ({far:.2e})")
+        t_raw = k2_tol(hand["sigmoid_each"], "raw")
+        bad += [] if near(M["evaluate"], hand["sigmoid_each"], t_raw) else [f"Keras's own loss {M['evaluate']!r} is not the loss with a sigmoid on each raw output ({hand['sigmoid_each']!r})"]
+        bad += [] if min(abs(M["evaluate"] - hand["softmax_binary"]), abs(M["evaluate"] - hand["cross_entropy_p"])) > K2_APART else ["Keras's own loss is near a loss worked out from p"]
+        bad += [] if near(M["evaluate_categorical"], hand["cross_entropy_p"], k2_tol(hand["cross_entropy_p"], "raw")) else \
+            [f"Keras's own categorical cross-entropy {M['evaluate_categorical']!r} is not the cross-entropy of p without a clip ({hand['cross_entropy_p']!r})"]
         return not bad, (f"the stored model in {K2_FILE}: " + ("its file is the one this page reads (sha256, version, loss, layers); " if sm else "") + "it was loaded after its record showed nothing but plain layers, with the "
-                         f"weights, the loss and the optimizer of the file; Keras's own loss lies within {K2_TOL:.0e} of the loss with a sigmoid on each raw output (difference {abs(M['evaluate'] - hand['sigmoid_each']):.1e}) "
-                         f"and more than {K2_APART} from both losses worked out from p; predict is the softmax of the raw outputs within {K2_PREDICT:.0e}" +
-                         (again or "; NOT worked out again from the file: this check was not given --dowserpy, and the losses by hand are those of the record")), more(bad)
+                         f"weights, the loss and the optimizer of the file; Keras's own loss lies within {K2_SPACINGS['raw']} spacings of float32 ({t_raw:.1e}) of the loss with a sigmoid on each raw output "
+                         f"(difference {k2_spacings(M['evaluate'], hand['sigmoid_each']):.2f} spacings) and more than {K2_APART} from both losses worked out from p; its own loss with categorical cross-entropy "
+                         f"lies within as many spacings of the cross-entropy of p without a clip ({k2_spacings(M['evaluate_categorical'], hand['cross_entropy_p']):.2f}); predict is the softmax of the raw outputs "
+                         f"within {K2_PREDICT:.0e}" +
+                         (again or "; NOT worked out again from the file: this check was not given --dowserpy, so the losses by hand, the number of points the clip changes, the difference of the stored "
+                          "predictions from the softmax and the stored learning rate are those of the record")), more(bad)
 
     def k2_search(W):
         R, mine = rec(W), W["k2_found"]
@@ -3851,9 +4070,11 @@ def check_lines():
             below = [j for j in below if j > k and ind(src[j - 1]) <= ind(src[above - 1])]
         bad += [] if tr and above and (tr["line"], tr["text"]) == (above, src[above - 1].strip()) == (above, "try:") and tr["handlers"] == handlers[:1] == handlers else \
             [f"the try statement around line {call}: the check finds it at {above} with handlers {handlers}"]
+        bad += [] if G["data"] == sf["data"] and sf["data"]["files"] > 0 else [f"the script's input files: the record has {G['data']}, the check reads {sf['data']}"]
         return not bad, (f"the group's present train_model.py as {K2_FILE} quotes it, read again by the check (the same sha256): each of the {len(G['rows'])} quoted lines stands once in the file, at its number "
                          f"({', '.join(str(r['line']) for r in G['rows'])}), found by words typed a second time; the line that loads a model (line {call}) stands under the try of line {above}, whose only "
-                         f"handler is line {handlers[0]['line'] if handlers else '?'} ({handlers[0]['text'] if handlers else '?'}). What Keras 2 does when load_model is asked of its saving is in the record and is "
+                         f"handler is line {handlers[0]['line'] if handlers else '?'} ({handlers[0]['text'] if handlers else '?'}); the {sf['data']['files']} files of the group's data folder whose names end as the script's "
+                         f"X_file line says have {' or '.join(str(c) for c in sf['data']['columns'])} columns, read from their headers. What Keras 2 does when load_model is asked of its saving is in the record and is "
                          f"made again only by line {LINE_NO['k2_again']}"), more(bad)
 
     def k2_again(W):
@@ -3868,10 +4089,9 @@ def check_lines():
         bad, st = k2_again_faults(R, A, given)
         left = [w for w, ok in (("the wheel", given["wheel"]), ("the stored model and the search", given["dowserpy"])) if not ok]
         return not bad, (f"{K2_SCRIPT} run again by the interpreter of --keras2-python into a temporary folder and held against {K2_FILE}: {st['n']:,} values compared" +
-                         (f" (NOT made again: {' and '.join(left)}, which this check was not given)" if left else "") + f"; words, whole numbers, checksums, flags and the form have to be equal and are; of {st['floats']:,} "
-                         f"numbers with a decimal point {st['same']:,} are the same to the last digit; those of networks that were not trained may differ by {K2_AGAIN['untrained']:.0e} (largest difference "
-                         f"{st['untrained']:.1e}), those of the networks trained on the made-up data by {K2_AGAIN['trained']:.0e} (largest {st['trained']:.1e}); in the two runs made when this line was written, "
-                         "every value was the same"), more(bad)
+                         (f" (NOT made again: {' and '.join(left)}, which this check was not given)" if left else "") + "; every value has to be equal, words, whole numbers, flags and every number to its "
+                         "last digit, with no tolerance: " + ("all are equal" if not bad else f"{st['differ']:,} of them differ, and the largest difference between two numbers is {st['largest']:.1e}; "
+                         "on another machine or with other builds of the packages the last digits of the numbers that Keras makes can differ, and this line then fails with small differences")), more(bad)
 
     for k, f in (("json:keras2", json_keras2), ("k2_form", k2_form), ("k2_lines", k2_lines), ("k2_fresh", k2_fresh), ("k2_toy", k2_toy), ("k2_model", k2_model), ("k2_search", k2_search),
                  ("k2_script", k2_script), ("k2_again", k2_again)):
@@ -3916,18 +4136,17 @@ def world(a, X_, K, J, text):
     """the places the lines read, filled from the real files"""
     P, Z = X_["P"], X_["Z"]
     top = subprocess.run(["git", "-C", HERE, "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
-    st = subprocess.run(["git", "-C", top, "status", "--porcelain"], capture_output=True, text=True) if top else None
-    df = subprocess.run(["git", "-C", top, "diff", "--name-only", COMMIT, "HEAD"], capture_output=True, text=True) if top else None
+    G = git_state(top)
     R2 = (K["keras2"] or {}).get("record")   # the record of Keras 2 (added after the second review, T-24), and what the check reads beside it
     names = (R2["search"] or {}).get("names") if R2 else None
     return World(K=K, J=J, text=text, page_fn=page, made={name: [f for pid in CI_IDS for f in k_made(a, P, Z[name], tag, pid)] for name, tag in MADE},
                  soft=json.load(open(a.soft)), missed_row=json.load(open(a.missed))["rows"]["model|new"], committed=X_["committed"], unseen=X_["unseen"], worst=X_["worst"], nets=X_["nets"],
-                 status=st.stdout if st is not None and st.returncode == 0 else None, since=df.stdout if df is not None and df.returncode == 0 else None, brief_history=k_brief_history(top),
+                 status=G["status"], flags=G["flags"], tracked=G["tracked"], since=G["since"], brief_history=k_brief_history(top), top=top,
                  pipeline_taken=bool(X_.get("pipeline_taken")), dowsernn=a.dowsernn, copies=COPIES, makers=frozenset(),
-                 since_log=k_since_log(top), reads=page_reads(),
+                 since_log=G["since_log"], reads=page_reads(),
                  wheel=k_k2_wheel(a.keras2_wheel, [r["file"] for r in R2["lines"]["rows"] if r["file"]]) if R2 else None,
                  k2_found={"dowsernn": k_k2_search(a.dowsernn, names), "dowserpy": k_k2_search(a.dowserpy, names, MODEL_FILE)} if names else None,
-                 k2_model_file=k_k2_model_file(a.dowserpy) if R2 else None, k2_script_file=k_k2_script_file(a.dowsernn) if R2 else None,
+                 k2_model_file=k_k2_model_file(a.dowserpy) if R2 else None, k2_script_file=k_k2_script_file(a.dowsernn, a.ci_dir) if R2 else None,
                  k2_again=k_k2_again(a) if R2 else None, k2_given={"wheel": bool(a.keras2_wheel), "dowserpy": bool(a.dowserpy) and os.path.isdir(a.dowserpy)})
 
 
@@ -4049,7 +4268,47 @@ COPIES = (
         ("one of the three exempt files touched by a second commit (git's answer made up)", "input", "git_since", True),
         ("the exempt commit replaced by another hash (git's answer made up)", "input", "git_since", True),
         ("this page found to read a file of the page whose files are exempt (the test's answer made up)", "input", "git_since", True),
-        ("a script whose name begins like the page's second script among the files changed since the commit", "input", "git_since", True))))
+        ("a script whose name begins like the page's second script among the files changed since the commit", "input", "git_since", True))),
+    (f"numbers of {K2_FILE} changed at the digits the page prints, each as the file edited and `run` made again would leave it; these are the edits that the review of {T24} "
+     "found to pass (added in the fix round after that review)", (
+        (f"{K2_FILE} edited: the stored learning rate given as 0.000019 in both of its places", "both", "k2_model", False),
+        (f"{K2_FILE} edited: the untrained network's loss by evaluate in graph mode given as 0.853683", "both", "k2_fresh", False),
+        (f"{K2_FILE} edited: the stored model's loss given as 19.861495", "both", "k2_model", False),
+        (f"{K2_FILE} edited: the largest difference of predict from the softmax given as 0.0000001", "both", "k2_model", False),
+        (f"{K2_FILE} edited: Keras's loss of the first pairing on the made-up data of the second seed given as 0.46492", "both", "k2_toy", False),
+        (f"{K2_FILE} edited: the control's loss by fit in eager mode given as 1.092053", "both", "k2_fresh", False),
+        (f"{K2_FILE} edited: the trained last layer of one network of the made-up data times 1.002, with every measure of its row worked out again from the changed weights", "both", "k2_again", True))),
+    (f"a second run of {K2_SCRIPT} that differs from the record by less than the round before allowed (added in the fix round after the review of {T24})", (
+        ("a second run whose slope on the made-up data differs by 0.009", "input", "k2_again", True), ("a second run whose best factor on the made-up data of the second seed differs by 0.009", "input", "k2_again", True),
+        ("a second run that reads the stored learning rate as zero", "input", "k2_again", True), ("a second run with another loss of the untrained network by fit in eager mode (by 0.000009)", "input", "k2_again", True),
+        ("a second run with another loss of the stored model (by 0.000009)", "input", "k2_again", True), ("a second run in which one loss by hand differs in its last digit", "input", "k2_again", True))),
+    (f"the quoted lines of Keras 2 and the words beside them (added in the fix round after the review of {T24})", (
+        (f"{K2_FILE} edited: a quoted line of Keras 2 given at the second line of its function with the same text", "both", "k2_lines", False),
+        (f"{K2_FILE} edited: what two quoted lines of Keras 2 do, exchanged", "both", "k2_lines", False),
+        (f"{K2_FILE}: a quoted line of Keras 2 not said to be the first line of its function with its text", "input", "k2_lines", False))),
+    (f"the ways of writing the softmax, the cross-entropy of p without a clip, the stored predictions and learning rate, the test of saved names, the script's input files "
+     f"(added in the fix round after the review of {T24})", (
+        ("Keras 2: the loss of a softmax layer of its own that names Keras's function given as the loss from the two softmax probabilities", "both", "claim:k2_ways", False),
+        ("Keras 2: a softmax by tf.nn.softmax said to be made by Keras's own softmax function", "both", "claim:k2_ways", False),
+        (f"{K2_FILE} edited: one loss of another way of writing the last layer moved by 0.000009", "both", "k2_fresh", False),
+        ("Keras 2: one loss of the control moved by two spacings of float32, inside its tolerance", "both", "claim:k2_spacings", False),
+        (f"{K2_FILE}: two ways of writing the last layer exchanged", "input", "k2_form", False),
+        ("a loss of another way of writing the last layer edited in its table on the page", "page", "page_json", False),
+        (f"{K2_FILE} edited: the stored model's cross-entropy of p without a clip given as the loss by Keras's formula with its clip", "both", "k2_model", False),
+        (f"{K2_FILE} edited: Keras's own categorical cross-entropy of the stored model moved by 0.000009", "both", "k2_model", False),
+        (f"{K2_FILE} edited: one point more at which the clip changes p, untrained network", "both", "k2_fresh", False),
+        (f"{K2_FILE} edited: one point more at which the clip changes p, stored model", "both", "k2_model", False),
+        (f"{K2_FILE} edited: one stored prediction of the stored model moved by 0.0001", "both", "k2_model", False),
+        ("the learning rate of the stored model's training record changed in the file as the check reads it", "input", "k2_model", True),
+        ("Keras 2: the names of the model loaded without its training record given without their prefix", "both", "claim:k2_prefix", False),
+        ("Keras 2: the step count of the model loaded and trained for one batch given as that of one batch", "both", "claim:k2_prefix", False),
+        ("the number of network files in the runs folder one higher in calibration.json", "json", "json:keras2", False),
+        (f"{K2_FILE}: the columns of the group's input files given as its hidden_dim", "input", "k2_script", False))),
+    (f"renamed files and files that git status is told not to look at, each a real git state made in a temporary clone of this repository (added in the fix round after the review of {T24})", (
+        ("an exempt file renamed by a commit (a real git state)", "input", "git_since", True), ("a published list renamed by a commit (a real git state)", "input", "git_since", True),
+        ("a file of an earlier results folder moved into this page's folder by a commit (a real git state)", "input", "git_since", True),
+        ("a staged rename of an exempt file into this page's folder (a real git state)", "input", "git_status", True),
+        ("a changed exempt file marked skip-worktree (a real git state)", "input", "git_status", True), ("a tracked file marked assume-unchanged (a real git state)", "input", "git_status", True))))
 BROKEN = tuple(c[0] for _, cs in COPIES for c in cs)
 # why a broken copy cannot be made in a run, and the lines that then print that they are not tested or not run: such a line is not set off by any copy in that run
 NOT_MADE = {"pipeline": ("the pipeline was read by neither run nor this check", None), "keras2": (f"{K2_FILE} is not in the output folder", K2_LINES),
@@ -4520,10 +4779,80 @@ def copy_makers(a, X_, W):
     def k2_cell(t):
         """the first number of the first row of the table of Keras 2's own losses, edited"""
         ls = t.split("\n")
-        k = next(k for k, ln in enumerate(ls) if ln.startswith("| built as "))
+        k = next(k for k, ln in enumerate(ls) if ln.startswith("| the statements of "))
         m = re.search(r"\d\.\d{6}", ls[k])
         ls[k] = ls[k][:m.end() - 1] + ("1" if ls[k][m.end() - 1] != "1" else "2") + ls[k][m.end():]
         return "\n".join(ls)
+
+    def k2_way_cell(t):
+        """the first number of the first row of another way of writing the last layer, in the table of Keras 2's own losses, edited"""
+        ls = t.split("\n")
+        k = next(k for k, ln in enumerate(ls) if ln.startswith("| the same weights: last layer "))
+        m = re.search(r"\d\.\d{6}", ls[k])
+        ls[k] = ls[k][:m.end() - 1] + ("1" if ls[k][m.end() - 1] != "1" else "2") + ls[k][m.end():]
+        return "\n".join(ls)
+
+    # ---- the fix round after the review of T-24
+    seed1 = TOY["seeds"][1]
+    away = lambda v, ref, d: v + d if v >= ref else v - d  # noqa: E731  v moved by d, away from ref
+
+    def lr_edited(R):
+        M_ = R["stored_model"]
+        M_["optimizer"]["learning_rate"] = M_["optimizer_after_loading"]["learning_rate"] = 1.9e-05
+
+    def row_scaled(R):
+        """the trained last layer of the first row times 1.002, and every measure of the row worked out again from the changed weights by the check's own formulas"""
+        r = k2row(R, seed0, "1")
+        _, _, xte, yte = k_k2_points(seed0)
+        r["weights"] = r["weights"][:-2] + [(np.asarray(w, np.float64) * 1.002).tolist() for w in r["weights"][-2:]]
+        mine = norm(k_k2_toy_row(r, xte, yte))
+
+        def put(dst, src):
+            for k_, v in src.items():
+                put(dst[k_], v) if isinstance(v, dict) else dst.__setitem__(k_, v)
+        put(r, mine)
+        r["keras_loss"] = mine["two_sigmoid_ce"]
+
+    def twin_line(R):
+        """the first quoted line that has a second line with the same text further down in its function is given at that second line"""
+        wh = get("wheel")
+        for r in R["lines"]["rows"]:
+            src = wh["files"][r["file"]]["lines"]
+            end = next((j for j in range(r["line"] + 1, len(src) + 1) if re.match(r"def \w+\(", src[j - 1])), len(src) + 1)
+            twins = [j for j in range(r["line"] + 1, end) if src[j - 1].strip() == r["text"]]
+            if twins:
+                r["line"] = twins[0]
+                return
+        raise AssertionError("no quoted line of Keras 2 has a second line with its text in its function")
+
+    def what_exchanged(R):
+        a_, b_ = R["lines"]["rows"][-3], R["lines"]["rows"][-2]
+        a_["what"], b_["what"] = b_["what"], a_["what"]
+
+    way = lambda R, word, made: next(w for w in R["fresh"]["ways"] if word in w["written"] and w["made_by_keras_softmax_function"] is made)  # noqa: E731
+
+    def no_prefix4(R):
+        c, pre = R["saved_names"]["cases"][-1], R["saved_names"]["prefix"]
+        c["names"], c["with_prefix"] = [n[len(pre):] if n.startswith(pre) else n for n in c["names"]], 0
+
+    own_folder, lists_folder = "water_ab/results_cionly/calibration", "water_ab/results_cionly/waters"
+    # the first tracked file under a path that is in none of the folders left out
+    tracked = lambda under, *but: next(f for f in (git_ask(get("top"), "ls-files", under) or "").split("\n") if f.strip() and not f.startswith(tuple(b + "/" for b in but)))  # noqa: E731
+    folder_ = lambda name: (lambda tmp: os.makedirs(os.path.join(tmp, name), exist_ok=True))  # noqa: E731
+    touch_ = lambda name: (lambda tmp: open(os.path.join(tmp, name), "a").write(" \n"))  # noqa: E731
+    msg = ("commit", "-q", "-m", "a broken copy of the check: never pushed, removed with its folder")
+
+    def moved(src_of, dst_dir, commit=True):
+        def f():
+            src = src_of()
+            dst = dst_dir + "/" + os.path.basename(src)
+            return git_copy(get("top"), folder_(dst_dir), ("mv", src, dst), *([msg] if commit else []))
+        return f
+
+    def marked(flag):
+        def f():
+            return git_copy(get("top"), ("update-index", flag, SINCE_EXEMPT[0]), touch_(SINCE_EXEMPT[0]))
+        return f
 
     log0 = get("since_log") or {}
     mk = {
@@ -4644,6 +4973,52 @@ def copy_makers(a, X_, W):
         "a second run with another loss of the untrained network (by 0.0001)": k2(place("k2_again", lambda B: leaf(B, "fresh", "keras", "graph", "evaluate", f=lambda v: v + 1e-4)), "k2_again"),
         "a second run made by another version of Keras": k2(place("k2_again", lambda B: B["versions"].update(keras="2.11.0")), "k2_again"),
         "a second run whose slope on the made-up data differs by 0.02": k2(place("k2_again", lambda B: leaf(B, "toy", "rows", 0, "slope", f=lambda v: v + 0.02)), "k2_again"),
+        # ---- the fix round after the review of T-24: the reviewer's edits, at the reviewer's sizes
+        f"{K2_FILE} edited: the stored learning rate given as 0.000019 in both of its places": k2(rec_both(lr_edited), "k2_model", "k2_dowserpy"),
+        f"{K2_FILE} edited: the untrained network's loss by evaluate in graph mode given as 0.853683": k2(rec_both(lambda R: R["fresh"]["keras"]["graph"].update(evaluate=0.853683))),
+        f"{K2_FILE} edited: the stored model's loss given as 19.861495": k2(rec_both(lambda R: R["stored_model"].update(evaluate=19.861495)), "k2_model"),
+        f"{K2_FILE} edited: the largest difference of predict from the softmax given as 0.0000001": k2(rec_both(lambda R: R["stored_model"].update(predict_minus_softmax_max_abs=1e-07)), "k2_model", "k2_dowserpy"),
+        f"{K2_FILE} edited: Keras's loss of the first pairing on the made-up data of the second seed given as 0.46492": k2(rec_both(lambda R: k2row(R, seed1, "1").update(keras_loss=0.46492))),
+        f"{K2_FILE} edited: the control's loss by fit in eager mode given as 1.092053": k2(rec_both(lambda R: R["fresh"]["control"]["keras"]["eager"].update(fit=1.092053))),
+        f"{K2_FILE} edited: the trained last layer of one network of the made-up data times 1.002, with every measure of its row worked out again from the changed weights": k2(rec_both(row_scaled), "k2_again"),
+        "a second run whose slope on the made-up data differs by 0.009": k2(place("k2_again", lambda B: leaf(B, "toy", "rows", 0, "slope", f=lambda v: v + 0.009)), "k2_again"),
+        "a second run whose best factor on the made-up data of the second seed differs by 0.009": k2(place("k2_again", lambda B: leaf(B, "toy", "rows", 2, "t", f=lambda v: v + 0.009)), "k2_again"),
+        "a second run that reads the stored learning rate as zero": k2(place("k2_again", lambda B: [B["stored_model"][k_].update(learning_rate=0.0) for k_ in ("optimizer", "optimizer_after_loading")]),
+                                                                       "k2_again", "k2_model", "k2_dowserpy"),
+        "a second run with another loss of the untrained network by fit in eager mode (by 0.000009)": k2(place("k2_again", lambda B: leaf(B, "fresh", "keras", "eager", "fit", f=lambda v: v + 9e-6)), "k2_again"),
+        "a second run with another loss of the stored model (by 0.000009)": k2(place("k2_again", lambda B: leaf(B, "stored_model", "evaluate", f=lambda v: v - 9e-6)), "k2_again", "k2_model", "k2_dowserpy"),
+        "a second run in which one loss by hand differs in its last digit": k2(place("k2_again", lambda B: leaf(B, "fresh", "by_hand", "sigmoid_each", f=lambda v: float(np.nextafter(v, 2.0)))), "k2_again"),
+        f"{K2_FILE} edited: a quoted line of Keras 2 given at the second line of its function with the same text": k2(rec_both(twin_line), "k2_wheel"),
+        f"{K2_FILE} edited: what two quoted lines of Keras 2 do, exchanged": k2(rec_both(what_exchanged)),
+        f"{K2_FILE}: a quoted line of Keras 2 not said to be the first line of its function with its text": k2(rec_as(lambda R: R["lines"]["rows"][-2].update(first_in_function=False))),
+        "Keras 2: the loss of a softmax layer of its own that names Keras's function given as the loss from the two softmax probabilities":
+            k2(rec_both(lambda R: way(R, "Activation(", True)["evaluate"].update(graph=R["fresh"]["by_hand"]["softmax_binary"]))),
+        "Keras 2: a softmax by tf.nn.softmax said to be made by Keras's own softmax function": k2(rec_both(lambda R: way(R, "Dense(2, activation=tf.nn.softmax)", False).update(made_by_keras_softmax_function=True))),
+        f"{K2_FILE} edited: one loss of another way of writing the last layer moved by 0.000009":
+            k2(rec_both(lambda R: leaf(way(R, "Activation(", False), "evaluate", "eager", f=lambda v: away(v, R["fresh"]["by_hand"]["softmax_binary"], 9e-6)))),
+        "Keras 2: one loss of the control moved by two spacings of float32, inside its tolerance":
+            k2(rec_both(lambda R: leaf(R, "fresh", "control", "keras", "graph", "evaluate", f=lambda v: away(v, R["fresh"]["by_hand"]["softmax_binary"], 2 * float(np.spacing(np.float32(v))))))),
+        f"{K2_FILE}: two ways of writing the last layer exchanged": k2(rec_as(lambda R: R["fresh"]["ways"].insert(0, R["fresh"]["ways"].pop(1)))),
+        "a loss of another way of writing the last layer edited in its table on the page": k2(pg(k2_way_cell)),
+        f"{K2_FILE} edited: the stored model's cross-entropy of p without a clip given as the loss by Keras's formula with its clip":
+            k2(rec_both(lambda R: R["stored_model"]["by_hand"].update(cross_entropy_p=R["stored_model"]["by_hand"]["softmax_binary"])), "k2_model"),
+        f"{K2_FILE} edited: Keras's own categorical cross-entropy of the stored model moved by 0.000009":
+            k2(rec_both(lambda R: leaf(R, "stored_model", "evaluate_categorical", f=lambda v: away(v, R["stored_model"]["by_hand"]["cross_entropy_p"], 9e-6))), "k2_model"),
+        f"{K2_FILE} edited: one point more at which the clip changes p, untrained network": k2(rec_both(lambda R: leaf(R, "fresh", "clipped_points", f=lambda v: v + 1))),
+        f"{K2_FILE} edited: one point more at which the clip changes p, stored model": k2(rec_both(lambda R: leaf(R, "stored_model", "clipped_points", f=lambda v: v + 1)), "k2_model", "k2_dowserpy"),
+        f"{K2_FILE} edited: one stored prediction of the stored model moved by 0.0001": k2(rec_both(lambda R: leaf(R, "stored_model", "predictions", 0, 0, f=lambda v: v + 1e-4)), "k2_model", "k2_dowserpy"),
+        "the learning rate of the stored model's training record changed in the file as the check reads it": k2(place("k2_model_file", lambda B: B.update(learning_rate=1.9e-05)), "k2_model", "k2_dowserpy"),
+        "Keras 2: the names of the model loaded without its training record given without their prefix": k2(rec_both(no_prefix4), "k2_model"),
+        "Keras 2: the step count of the model loaded and trained for one batch given as that of one batch": k2(rec_both(lambda R: R["saved_names"]["cases"][2].update(steps=1)), "k2_model"),
+        "the number of network files in the runs folder one higher in calibration.json": k2(rec_json(lambda B: leaf(B, "own_steps", "network_files_in_the_runs_folder", f=lambda v: v + 1))),
+        f"{K2_FILE}: the columns of the group's input files given as its hidden_dim":
+            k2(rec_as(lambda R: R["group_script"]["data"].update(columns=[int(next(r["value"] for r in R["group_script"]["rows"] if r["key"] == "hidden_dim"))]))),
+        # ---- renamed files and files that git status is told not to look at: real git states, each made in a temporary clone
+        "an exempt file renamed by a commit (a real git state)": moved(lambda: SINCE_EXEMPT[2], "water_ab/tools"),
+        "a published list renamed by a commit (a real git state)": moved(lambda: tracked(lists_folder), "water_ab/old"),
+        "a file of an earlier results folder moved into this page's folder by a commit (a real git state)": moved(lambda: tracked("water_ab/results*", own_folder, lists_folder, os.path.dirname(SINCE_EXEMPT[0])), own_folder),
+        "a staged rename of an exempt file into this page's folder (a real git state)": moved(lambda: SINCE_EXEMPT[1], own_folder, commit=False),
+        "a changed exempt file marked skip-worktree (a real git state)": marked("--skip-worktree"), "a tracked file marked assume-unchanged (a real git state)": marked("--assume-unchanged"),
         "a second run in which keras.saving has a load_model": k2(place("k2_again", has_load), "k2_again"),
         "a loss of Keras 2 edited in its table on the page": k2(pg(k2_cell)),
         "a quoted line of Keras 2 edited on the page": k2(pg(lambda t: into_line("| " + code(R2["lines"]["rows"][0]["file"]) + " | ", lambda ln: ln.replace("_keras_logits = x", "_keras_logits = y", 1))(t))),
@@ -4751,28 +5126,46 @@ COVERS = ("Every array of the changed score files is the stored array times its 
           f"the lead has at most six sentences, and no part of it between two full stops or semicolons has more than {LEAD_WORDS} words; the word that the halved p must not be called is nowhere on it; "
           f"none of {len(PHRASINGS)} phrasings that would claim a better list stands on it unless a measure moved up, which is a test of those phrasings and not of the claim; "
           "and the sentences that say something in words about the numbers (a fixed list of them in the script, `word_claims`) hold for the check's numbers, each within the bound that its line of the check prints.",
-          "`git status` shows no uncommitted change outside the script and this folder, and `git diff --name-only` from the commit of the expectations to the present one names no file of an earlier results folder, "
+          f"`git status --porcelain` shows no uncommitted change outside the script and this folder (line {LINE_NO['git_status']}); of a line for a renamed or copied file both paths count, and the line fails "
+          "if `git ls-files -v` marks a tracked file as skip-worktree or assume-unchanged, because `git status` says nothing about a change of a file so marked "
+          f"(both added in the fix round after the review of {T24}; before it a staged rename into this folder, or a file so marked, passed). "
+          "`git diff --name-only --no-renames` from the commit of the expectations to the present one names no file of an earlier results folder, "
           f"of the published lists or of the stored model, and no script that the measures are made with (any script of `water_ab/scripts` but this page's own two, `calibration.py` and `{K2_SCRIPT}`; "
-          f"the second was added after the second review, {T24}). One named exemption was made in that round (line {LINE_NO['git_since']}): the three files "
+          f"the second was added after the second review, {T24}). With `--no-renames` a file that a commit moved is among the names under its old path and under its new one "
+          "(added in that fix round; before it git named only the new path, and a watched file moved elsewhere passed). "
+          f"One named exemption was made in the round of {T24} (line {LINE_NO['git_since']}): the three files "
           + ", ".join(f"`{x}`" for x in SINCE_EXEMPT) + f" are let through if `git log` names commit `{SINCE_EXEMPT_COMMIT[:7]}` and no other as what touched them since the expectations were committed. "
           "That commit is another page's own fix round, made after this page's expectations were committed, and this page reads none of the three files. The line tests that reason in three ways: the project "
-          "modules that this page's two scripts import, followed through their imports, do not include that page's script; no string in them holds its name, but for the three paths in this script; "
-          "and no file that the checking process opened with Python's own `open`, and no module it imported, belongs to that page (`run` stops if it opened one). "
-          "Files that h5py opens and files opened by another process are not in that note. A fourth file of that folder, another commit on one of the three, another commit in place of the named one, "
+          "modules that this page's two scripts import, followed through their imports (import statements, and calls of `importlib.import_module` or `__import__` whose name is a plain string; another such "
+          "call fails the line), do not include that page's script; no string written out in full in them holds its name, but for the three paths in this script; "
+          "and no file that the checking process opened through Python's own `open`, and no module it imported, belongs to that page (`run` stops if it opened one). "
+          "What these three tests do not see: a file that h5py opens; a file that another process opens; a file of that page reached through a hard link made elsewhere under another name; "
+          "and a name put together at run time, which the string test cannot see and which is noted only if the file is then opened through Python's own `open` in this process. "
+          "A fourth file of that folder, another commit on one of the three (a commit that renames or deletes one among them), another commit in place of the named one, "
           "or any other path under an earlier results folder or under `water_ab/scripts` fails the line as before.",
           "The broken copies listed below are the ones that `--tamper` makes: each has a maker, each is aimed at a numbered line, and their number on this page is the number made.",
-          f"Keras 2.10.0 (added after the second review, {T24}; lines {LINE_NO[K2_LINES[0]]} to {LINE_NO[K2_LINES[-1]]}, which stand after the earlier lines so that those keep their numbers). "
+          f"Keras 2.10.0 (added after the second review, {T24}; lines {LINE_NO[K2_LINES[0]]} to {LINE_NO[K2_LINES[-1]]}, which stand after the earlier lines so that those keep their numbers; "
+          f"the tolerances, the test of the second run and lines {LINE_NO['claim:k2_ways']} and {LINE_NO['claim:k2_spacings']} are those of the fix round after the review of that round). "
           f"`{K2_FILE}` is tested as stored, without that version: `calibration.json`'s copy of it is the file, value for value; it was written by the version that the stored model's file records, without the option "
           "that lets another version write; its settings, seeds and pairings are those of `toy.json`; the checksums of its made-up points are those of the check's own generator; every loss by hand of the "
-          "direct test and of its control is worked out again from the stored weights by formulas of the check's own, and Keras's own losses are held to them "
-          f"(within {K2_TOL:.5f} for the loss with a sigmoid on each raw output, {K2_TOL_P:.5f} for the loss from the two softmax probabilities, which allows for float32 and for Keras's constant inside the "
-          f"logarithms, and more than {K2_APART} from the losses of the other kind); every measure of the made-up data is worked out again from the stored "
-          "trained weights; the group's present script is read again and its quoted lines stand at their numbers; the search for the metric names in the group's repository is made again; "
-          "and the step counts of the project's networks are read a second way. With `--dowserpy` the stored model's weights, its optimizer record and its metric classes are read from the file by walking it "
-          "with h5py, its losses by hand are worked out again, and the pipeline's folder is searched again. With `--keras2-wheel` the quoted lines of Keras 2 are read in the wheel, whose sha256 has to be the "
-          f"digest typed in the script. With `--keras2-python` `{K2_SCRIPT}` is run again into a temporary folder and held against the stored file: words, whole numbers, checksums, flags and the form have to "
-          f"be equal, numbers of networks that were not trained within {K2_AGAIN['untrained']:.5f}, and those of the networks trained on the made-up data within {K2_AGAIN['trained']}; "
-          "in the two runs made when this was written every value was the same. What is not given prints NOT tested or NOT RUN in its line, and the broken copies that need it are not run.")
+          f"direct test, of its control and of the {len(K2_WAYS)} ways of writing the last layer is worked out again from the stored weights by formulas of the check's own, and Keras's own losses, "
+          f"which are float32 numbers, are held to them within a small whole number of spacings of float32 at the value: {K2_SPACINGS['raw']} where the raw outputs enter the loss and "
+          f"{K2_SPACINGS['probabilities']} where the two softmax probabilities do (there the clip and Keras's constant inside the logarithms come in), the smallest whole numbers that are at least "
+          f"{K2_MARGIN} times the largest difference in the record as stored (line {LINE_NO['claim:k2_spacings']} tests that this is so), and more than {K2_APART} from the losses of the other kind; "
+          "what the record says each quoted line of Keras 2 does is held, word for word, against a table in this script, and each has to be said to be the first line of its function with its text; "
+          "every measure of the made-up data is worked out again from the stored trained weights, and Keras's own loss on them is held to the loss by hand within the " + f"{K2_SPACINGS['raw']} spacings named above; "
+          "the group's present script is read again, its quoted lines stand at their numbers, and the columns of its input files are read from their headers; "
+          "the search for the metric names in the group's repository is made again; "
+          "and the step counts of the project's networks are read a second way. With `--dowserpy` the stored model's weights, its optimizer record, the learning rate of its training record and its metric "
+          "classes are read from the file by walking it with h5py; its losses by hand and the number of points that the clip changes are worked out again; the record's learning rate has to be the file's "
+          "to the last digit; the largest difference of what Keras predicted, which the record stores pair by pair, from the check's own softmax of the raw outputs has to be the recorded one; "
+          "and the pipeline's folder is searched again. Without `--dowserpy` these are NOT tested, the stored learning rate among them. "
+          "With `--keras2-wheel` the quoted lines of Keras 2 are read in the wheel, whose sha256 has to be the "
+          "digest typed in the script: each stands at its number, inside its function, and no line between the function's first line and it has the same text. "
+          f"With `--keras2-python` `{K2_SCRIPT}` is run again into a temporary folder and held against the stored file: every value has to be equal, words, whole numbers, flags and every number to its "
+          "last digit, with no tolerance and no option for one. On another machine, or with other builds of the packages, the last digits of the numbers that Keras makes can differ; that line then fails "
+          "and prints how many values differ and the largest difference. "
+          "What is not given prints NOT tested or NOT RUN in its line, and the broken copies that need it are not run.")
 DEPENDENT_TEXT = (f"Lines that cannot fail on their own. Line {LINE_NO['page_lines']} (every line of the page against the same line laid out from the check's numbers) cannot fail unless line {LINE_NO['page_json']} "
                   f"(the page is the page that `calibration.json` gives) or one of the lines {_json_lines[0]} to {_json_lines[1]} (`calibration.json` against the check's numbers) fails with it: "
                   f"it compares what those lines already tie together, and an edit of the page sets off both it and line {LINE_NO['page_json']}. No broken copy is aimed at it. "
@@ -4783,7 +5176,8 @@ DEPENDENT_TEXT = (f"Lines that cannot fail on their own. Line {LINE_NO['page_lin
                   f"and the second holds line {LINE_NO['page_lines']} alone. "
                   f"Added after the second review ({T24}): line {LINE_NO['json:keras2']} (`calibration.json`'s copy of `{K2_FILE}` against the file) is a further line that line {LINE_NO['page_lines']} can fail with; "
                   f"and where a run was not given the pipeline's folder, the wheel or the interpreter of Keras 2, the lines that then print NOT tested or NOT RUN "
-                  f"(line {LINE_NO['k2_again']} without `--keras2-python`; without the stored model, lines {LINE_NO['k2_model']} and {LINE_NO['k2_search']} and the last three) are allowed in the first list, "
+                  f"(line {LINE_NO['k2_again']} without `--keras2-python`; without the stored model, lines {LINE_NO['k2_model']} and {LINE_NO['k2_search']} and "
+                  f"lines {LINE_NO['claim:k2_names']} to {LINE_NO['claim:k2_prefix']}) are allowed in the first list, "
                   "and `--tamper` prints which and why.")
 NOT_COVERED = ("The made-up-data numbers (§toy§ and §mirror§, and the pair sums of the last layer) are read from `toy.json`. Only `toy` can make them again (one to two minutes of training); the check holds them against bands and does not train. "
                "Training again on another machine can change their last digits.",
@@ -4817,7 +5211,11 @@ NOT_COVERED = ("The made-up-data numbers (§toy§ and §mirror§, and the pair s
                ("",
                 f"Added after the second review ({T24}): the wheel's sha256 is held against a digest typed into `{K2_SCRIPT}` and into this script from PyPI's record of the release; PyPI is not asked by either. "
                 "The quoted lines of Keras 2 show the path that the loss takes; that no other line of that version changes the result is shown by running it, in the cases that were run, not by reading. "
-                "The control (softmax as a layer of its own) was run with Keras 2.10.0 only, on one untrained network. "
+                "The control and the other ways of writing the last layer were run with Keras 2.10.0 only, with the weights of one untrained network; the installed Keras was not given them. "
+                f"Added in the fix round after the review of {T24}: the words of `{K2_FILE}` that only that environment can give (the versions of Python, TensorFlow, numpy and h5py, and the class path "
+                "of the optimizer) are read from the file and are tested only with `--keras2-python`, by the second run. An edit of the stored trained weights of the made-up data that carries "
+                "every measure of its row with it is seen only by that second run too: without it the check can work out the measures from the weights, not the weights. "
+                "The stored learning rate and what Keras predicted for the stored model are held against the file only with `--dowserpy`. "
                 "The group's present script was read as text and not run under either version; that its line would stop under Keras 2.10.0 is inferred from an attribute test. "
                 "The tables on Keras 2 (§keras2§, §k2loss§, §k2toy§) are not among those read a second time by their row and column labels."),
                "The standard errors of §smi_only§ are binomial and take the two sides as independent samples. They are a description; no test is built on them.",
@@ -4837,10 +5235,34 @@ REVIEW_T24 = (f"After the second review one further round was made ({T24}); what
               "the stored model loaded and evaluated by its own version, the stored file's optimizer record beside the step counts of the project's networks, the names in the files that version saves, "
               "and the group's present script read as text. The second sentence of the lead, the paragraph 'Which versions are which', the heading of §model§ and the paragraph after it were rewritten "
               "to say this, and the last item of the list below the lead was added; the limits and the list of what is not covered got their entries; "
-              f"and the check got its lines {LINE_NO[K2_LINES[0]]} to {LINE_NO[K2_LINES[-1]]} and the groups of broken copies that carry that date. "
+              f"and the check got its lines {LINE_NO[K2_LINES[0]]} to {LINE_NO['claim:k2_prefix']} and the groups of broken copies that carry that date. "
               f"In the same round the line on the files changed since the commit of the expectations (line {LINE_NO['git_since']}) was changed: the page's own script became two named files, "
               f"and the line got the one named exemption described above. Since commit `{SINCE_EXEMPT_COMMIT[:7]}` that line had failed, so from then until this round the check did not pass at the head "
               "of the branch; the exemption is the change made for it.")
+
+
+_fix_groups = [cs for g, cs in COPIES if "fix round" in g]
+# what the fix round after the review of the T-24 round changed: listed below the paragraph on the reviews
+REVIEW_FIX = (
+    f"Tolerances. Keras 2's own losses are held to the losses by hand within {K2_SPACINGS['raw']} and {K2_SPACINGS['probabilities']} spacings of float32 at the value "
+    f"(lines {LINE_NO['k2_fresh']} to {LINE_NO['k2_model']}; line {LINE_NO['claim:k2_spacings']} holds the two numbers to the record), in place of fixed bounds under which a number changed at the digits "
+    f"this page prints had passed. The second run has to be equal to the record in every value (line {LINE_NO['k2_again']}), where numbers had been allowed to differ. With `--dowserpy` the stored learning rate "
+    f"is read from the file's training record, and what Keras predicted for the stored model is stored in `{K2_FILE}` and held against the check's own softmax (line {LINE_NO['k2_model']}).",
+    f"Renamed files. Line {LINE_NO['git_since']} asks git with `--no-renames`; line {LINE_NO['git_status']} counts both paths of a renamed or copied file and fails on a file marked skip-worktree or "
+    "assume-unchanged. What the three tests of this page's reading do not see is listed in the item on git above.",
+    f"Quoted lines of Keras 2. With the wheel, a quoted line has to be the first line of its function with its text; without any option, what the record says each line does is held, word for word, against a table "
+    f"of this script (line {LINE_NO['k2_lines']}). `{K2_SCRIPT}` finds each line as the first of its function with the searched words and records that it did.",
+    f"Which ways of writing the softmax keep the raw outputs. {len(K2_WAYS)} ways of writing the last layer were run with the weights of the first network (§k2loss§; lines {LINE_NO['k2_fresh']} and "
+    f"{LINE_NO['claim:k2_ways']}): what decides is whether Keras's own softmax activation function made the output, not whether the softmax is a layer of its own. The last item of the list below the lead, "
+    "the paragraph 'Which versions are which', §k2loss§ with its heading and its take-away, and the limit on that version in section 7 were rewritten to say this; the round before had said it of the layer's activation.",
+    "The cross-entropy of p. The third column by hand of §k2loss§ is worked out without a clip, from the logarithm of the softmax; the round before had worked it out with Keras's clip, which changes the stored "
+    "model's number and not the untrained network's. The paragraph after §k2loss§ says what the clip changes, Keras's own categorical cross-entropy of the stored model stands beside it, and the sentence on the "
+    "stored model gives both numbers. The conclusion is the same.",
+    f"The step of `run_all.sh` that makes `{K2_FILE}` names the patch version of Python and the version of h5py beside the versions of the other packages; an environment made with its lines as they stand gave the same file.",
+    f"Wordings. The heading of §k2loss§ says that the statements of the test network are those of `build_NN` and that its sizes are the test's own; the test of saved names has a fourth case and gives the step "
+    "count of each; the sentence on the step counts says which 75 networks are meant.",
+    f"The check got lines {LINE_NO['claim:k2_ways']} and {LINE_NO['claim:k2_spacings']} and {sum(len(cs) for cs in _fix_groups)} broken copies in the {len(_fix_groups)} groups that name the fix round; "
+    f"it has {len(LINE_KEYS)} lines and {len(BROKEN)} broken copies.")
 
 
 def cmd_scores(a):

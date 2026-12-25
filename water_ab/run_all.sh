@@ -206,14 +206,16 @@ python scripts/model5.py check --tamper --equiv all --rebuild 7R44 --ci-dir "$CI
 #   python scripts/ci_only.py stage2 --name v2 --arch h4half.s3 --targets rest --seed0 10
 #   python scripts/ci_only.py stage2 --name v2 --arch h4t65 --targets rest
 #      Keras 2.10.0 (added after the second review, T-24, 2026-12-24). The group's stored model was saved by Keras 2.10.0, which the
-#      interpreter of this file does not have. A separate environment is made once, in a folder K2ENV outside the repository (Python 3.10,
-#      tensorflow-cpu 2.10.0, keras 2.10.0, numpy 1.23.5, h5py), and the wheel of that Keras is fetched into it, so that the quoted lines can
+#      interpreter of this file does not have. A separate environment is made once, in a folder K2ENV outside the repository (Python 3.10.20,
+#      tensorflow-cpu 2.10.0, keras 2.10.0, numpy 1.23.5, h5py 3.16.0: the versions that keras2.json records. With another patch version of
+#      Python or another h5py the file's words on its versions differ, and the check's second run, which has to give every value of the
+#      stored file again, then fails), and the wheel of that Keras is fetched into it, so that the quoted lines can
 #      be held against the release (its sha256 is typed in both scripts). calibration_keras2.py is run with that environment's interpreter
 #      (-I: it imports nothing of this project) and writes results_cionly/calibration/keras2.json (half a minute); run reads that file from
 #      the output folder, and the committed page was made with it. Without --keras2-python the check tests keras2.json as stored and prints
 #      NOT RUN for the second run; without --keras2-wheel it prints that the quoted lines were not read in the wheel.
-#   uv venv --python 3.10 "$K2ENV"
-#   uv pip install --python "$K2ENV/bin/python" tensorflow-cpu==2.10.0 keras==2.10.0 numpy==1.23.5 h5py
+#   uv venv --python 3.10.20 "$K2ENV"
+#   uv pip install --python "$K2ENV/bin/python" tensorflow-cpu==2.10.0 keras==2.10.0 numpy==1.23.5 h5py==3.16.0
 #   python -m pip download keras==2.10.0 --no-deps -d "$K2ENV/wheel"
 #   "$K2ENV/bin/python" -I scripts/calibration_keras2.py --ci-dir "$CI_DIR" --dowserpy "$(dirname "$(dirname "$DOWSER_DIR")")" \
 #     --wheel "$K2ENV/wheel/keras-2.10.0-py2.py3-none-any.whl"
