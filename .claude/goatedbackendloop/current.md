@@ -29,7 +29,7 @@ Request: Q-30 auto-picked at its deadline (2026-12-25 01:04 UTC, D-64): test why
 - 2026-12-25 01:04 UTC · Q-30 deadline passed with no answer: option 1 taken (D-64)
 - 2026-12-25 01:05-01:16 UTC · the page's present wording, its bound and its check's rules on other scripts read; the stored model's record read (853,000 steps, rate 0.00001, 70-4-2); the group's arrays looked at (shapes and label counts only); pilot run (seed 999)
 - 2026-12-25 01:16 UTC · rule committed and pushed (bdc73fe)
-- 2026-12-25 01:27 UTC · builder started in a scratch copy at bdc73fe
+- 2026-12-25 01:19 UTC · builder started in a scratch copy at bdc73fe
 ## Observations
 - The backlog's estimate (1-2 h) did not count the page's check: a new number on that page needs check lines and broken copies, and the check lets no script but the page's own two change. An estimate for work on a checked page has to include its check.
 - The pilot changed the design before the rule was fixed: with the inputs as the group's script feeds them (unscaled) three of four hidden units went inactive, which would have left pair sums where they started for a reason that has nothing to do with the question.
