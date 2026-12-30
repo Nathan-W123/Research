@@ -16,12 +16,15 @@ Request: (user, 2026-12-30) "let's do the five hour test ... check in on the run
 - N3 · explore · rows and fit, set S (other species only) · after: N2 · pending · handoff:
 - N4 · build · grids of the 21 bovine extras · after: N2 · pending · handoff:
 - N5 · explore · rows and fit, set F (all) · after: N4 · pending · handoff:
-- N6 · verify · `fit --set 0` gives the stored list back (the directly affected check) · after: N1 · pending · handoff:
+- N6 · verify · `fit --set 0` gives the stored list back (the directly affected check) · after: N1 · done · handoff: 7R44: 100.0% the same points as the stored list, 373,020 rows, 136 s
 
 ## Progress
 - 2026-12-30 · script written; grid run started; a check-in is scheduled every 30 minutes.
+- 2026-12-30 18:15 · the machine restarted when the turn ended (17:48) and stopped the run after 28NI; the files on disk survived; run started again and the turn is now kept open with foreground waits.
+- 2026-12-30 18:19 · `rows` works on 28NI and 7Z7V (about 31,000 to 35,000 points of p >= 0.5 each, 4 s a structure); `fit --set 0 --only 7R44` gives the stored list back: 100.0% the same points (N6 done).
 
 ## Observations
+- 2026-12-30 · a background job dies when the turn ends: the machine was restarted about a minute after the last message (uptime 0 min at the next check-in). Files written before that survived. A long run needs the turn kept open, and a script that goes on where it stopped.
 
 ## Pending question
 
