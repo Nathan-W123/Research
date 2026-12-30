@@ -1,0 +1,22 @@
+# Quick pilots
+
+One quick run per idea, reported run's seeds and refits, counted like every list of this repository: deposited internal waters and map waters with a placed water within 1 Å, at the final list's number of waters per structure (13,323 in all), against the final list (2,883 deposited, 1,605 map). The bar is +88 for both sets together (1 point). These are single runs with no repeat, no self-check and no outside recount. Nothing here changes the final list or the stored model.
+
+Run from `water_ab/` with `python3 -I pilots/<script>`; working files go to `data/pilots/` (not in the repository). `p2` to `p4` need the extra structures of `scripts/more_structures.py`.
+
+## 2026-12-30
+
+| Pilot | Script | Result (both sets, change) | Passes the bar |
+|---|---|---|---|
+| Second stage, target within 0.5 Å of a water (rest left out / rest negative) | `p1_target.py` | 0, −8 as placed against the same one-refit baseline; within 0.5 Å +98, +127 deposited | no |
+| Second stage, target within 0.75 Å (rest left out / rest negative) | `p1_target.py` | +55, +21 as placed; +19, −18 after the step | no |
+| Second stage, distance to the nearest water as a regression | `p1_target.py` | −61 as placed, −121 after the step | no |
+| Second stage, larger model (1,000 trees, 63 leaves) | `p1_target.py` | −3 as placed, +7 after the step | no |
+| First stage by gradient boosting, trained with the 29 extra structures: first pass | `p2_boost.py` | +232 (deposited 2,818, map 1,521); networks with extras +154; boosting on the four +41 | first pass only |
+| The same, whole pipeline | `p3_boost_list.py` | +92 as placed (2,940 and 1,640), +68 after the step; the stored boosted list (four structures) is +109 and +71 | as placed |
+| One list from several pipelines: waters placed on the mean of their q × p | `p4_fuse.py` | all four pipelines +133 (2,968 and 1,653; 5 of 5 structures up; new waters on a density peak 25.8% against 25.1%); every mix with two or more pipelines +71 to +179 | yes, as placed |
+
+Notes
+- The four pipelines: the final one (networks), the stored boosted one, and each of the two with the 29 extra Complex I structures in the first stage's training.
+- The mix of all four was the one named before the count. The best mix (+179: both boosted pipelines and the networks with extras) was picked after the count, among 11 mixes.
+- A better first pass has not meant a better list three times now (networks with extras, boosting with extras, a larger second stage): the second stage evens it out.

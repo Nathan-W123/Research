@@ -556,6 +556,6 @@
 - Decision: from T-31's close on, each idea gets one quick run on the reported run's stored data or seeds, counted by the same rule. Repeat runs, the self-check with broken copies, the independent review and the write-up (page, README, report document) are done only for an idea whose pilot passes. A pilot that fails gets one line in the records and the README is left alone. No 15-minute question between pilots: the user's standing request ("whatever improves the net the most") picks the next one; the user is told which in one line.
 - Why: the user, 2026-12-30: "It's been 9 hours and only two tests have been done?". T-30 and T-31 each had their answer within one to two hours; the rest went to three repeat runs, a review, a fix round and a full write-up of results that were not kept, and to waiting on question deadlines.
 - Alternatives considered: the full process on every test (what was done); asking the user to choose between the two (they were told the change and that they can ask for the full process back).
-- Source: assumption, unconfirmed (my reading of the user's message; stated to the user)
-- Revisit if: the user asks for the full process on everything, or a pilot passes (then the full process applies to it, the independent review included, before anything is claimed).
+- Source: stated by user (2026-12-30: "Yes drop full process", after being told the change)
+- Revisit if: the user asks for the full process back. What is done when a pilot passes is not settled by that answer: the result is reported as one run, and the user is asked before any long confirmation.
 

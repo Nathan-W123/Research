@@ -5,6 +5,7 @@ Sessions: 1 · Last consolidated: 2026-12-30 (T-30)
 - Use tables and graphs when applicable; avoid flowcharts, seating charts and org charts · scope: all projects · stated 2026-12-15
 - When coding, run only the tests the change affects, not the entire suite · scope: all projects · stated 2026-12-15
 - During the loop, report every architecture change and every test in the /simple style: the shortest correct answer, plain words, no headers, bold or tables · scope: all projects · stated 2026-12-30
+- No full process (repeat runs, independent review, full write-up) around each test of the net: quick pilots, reported briefly · scope: this project's net-improvement loop · stated 2026-12-30 ("Yes drop full process")
 ## Workflow lessons
 
 ### L-01 · Measure where the failures come from before building the fix, and count that failure first when reporting it
@@ -114,11 +115,11 @@ Sessions: 1 · Last consolidated: 2026-12-30 (T-30)
 - Outcomes: - T-29: not applied to the baseline (a nested baseline 36 waters below the fixed-setting one made a variant look +44, like for like +8); a fourth step was added: show the variant against every baseline a reader could mean · +2026-12-30 T-30: each run against its own stored list, as placed and after the step with its one fixed setting
 ### L-30 · Size the process to the result: a quick pilot first, the full process only for what passes
 - Observation: two tests took about nine hours. Each had its answer in one to two hours; the rest went to repeat runs, an independent review, a fix round and a full write-up of results that were not kept, and to question deadlines.
-- Evidence: 2026-12-30 · user: "It's been 9 hours and only two tests have been done?" (T-30, T-31). The adjustment is my reading of it.
+- Evidence: 2026-12-30 · user: "It's been 9 hours and only two tests have been done?" (T-30, T-31); told the change, the user answered "Yes drop full process".
 - Adjustment: run one quick pilot per idea and report it; do repeat runs, review and write-up only when the pilot passes; say how long a full confirmation will take before starting it.
 - Scope: workflow
-- Status: provisional
-- Outcomes:
+- Status: validated (confirmed by the user 2026-12-30)
+- Outcomes: +2026-12-30 helped: nine quick pilots in about an hour after the change
 ## Retired
 - L-28 (review reads a still tree) · merged into L-10 at T-30
 - L-29 (count the named failure before and after) · merged into L-01 at T-30

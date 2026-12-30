@@ -1,44 +1,27 @@
 # Current task
-Task: T-31
-Status: done
-Request: (auto-picked next step, D-77) more Complex I structures in training, as a side test
+Task: T-32
+Status: building
+Request: (user, 2026-12-30) "Keep going ... whatever improves the net the most"; "Yes drop full process" -> quick pilots, one run each (D-79)
+
 ## Brief
-- Outcome: more waters found on the five structures at the same number of placed waters, from networks that also train on further Complex I structures. A side test: nothing stored is replaced, and whether such networks become the final model is the owner's decision.
-- Scope check (L-21): Complex I only, as the group's training is. The extra structures are public PDB entries of Complex I (cryo-EM, 2.6 A or better, 500 or more waters, 4,000 or more residues; an RCSB search of 2026-12-30). 9SMI stays out of training: it is the outside check.
-- The extra structures (29; this line first said 28, the list always named 29): Bos taurus 21 (7QSM, 7R41, 7R42, 7R43, 7R45, 7R46, 7R47, 7R48, 7R4C, 7R4D, 7R4F, 7R4G, 8Q48, 8Q49, 8Q4A, 9R12, 9R13, 9R14, 9R15, 9SMF, 9SMG); Ovis aries 1 (6ZKA, membrane domain); Escherichia coli 5 (7Z7V, 7Z7S, 7P7C, 7P64, 28NI); Paracoccus denitrificans 1 (8QBY); Chlamydomonas reinhardtii 1 (9F5Y).
-- Leak rule, fixed now: no extra structure of the held-out structure's taxonomic family is in its training. 7R44 (Bos taurus, Bovidae): no bovine and no ovine extra, so 7 extras. 8OM1 (mouse), 7O71 and 6YJ4 (Yarrowia), 7ZMB (Chaetomium): all extras of the arm. For the nested networks of the second stage (two structures held out) the rule holds for both. The stored design is no stricter: it trains on mouse when bovine is tested and on one Yarrowia structure when the other is tested.
-- Training points of an extra structure: built as the five's base points were (v0): its deposited internal waters, empty cavity points at 0.7 waters to 1 (3 A or more from every water), a third of them replaced by points 1.2 to 2.4 A beside a water. No cleaning by a map or by other structures (the five keep their v2 sets). On the five, v0 against v2 labels costs 1.8 points of deposited waters; that is the known price of this shortcut.
-- Arms, named now: S = the 8 extras of other species than the five's (E. coli, Paracoccus, Chlamydomonas, ovine; 7 for 7R44). F = all 29 (7 for 7R44, so F and S are the same networks there).
-- Code check before any count (C1): the new training path with no extra structure gives a stored network back exactly; the new feature path gives the stored inputs of one of the five back at its stored points.
-- Pilot and gate: the networks of the reported run's seeds, first pass (p alone, 2.4 A apart) at the stored number of waters per structure, against the stored first pass of the same seeds (2,594 deposited and 1,513 map waters found). The whole pipeline (nested networks, second stage, the list; then the other two runs) is run for each arm whose first pass finds 88 or more deposited plus map waters more. The three stored first passes differ by up to 44 on that count.
-- Rule for the lists, as in T-28 to T-30, written before any count: at the same number of placed waters per structure (2,706 / 2,730 / 2,516 / 2,638 / 2,733), against the stored list of the same run: deposited plus map waters found rise by at least 88; at least four of five structures rise; deposited waters found do not fall by more than 1 point; map waters found do not fall; the share of new waters on a density peak does not fall by more than 1 point. Applied as placed and after the position step with its one fixed setting. "Kept" means: a result to put before the owner, not a change of the final model.
-- Control (run for each arm that passes the gate; one-sided): the same extra points with their labels shuffled within each extra structure must not gain 44 or more in the first pass. If it does, the gain is not from what the extra structures' waters say.
-- Also reported, outside the rule and named now: each structure's change; waters gained and lost at 1 A; the counts at match radii 0.5 to 1.5 A for both sets in every run counted; 7R44's new waters against 9SMI; arm S against arm F on the four structures where they differ (what the 21 bovine structures add).
-- By chance: the rule asks for twice the largest difference between two stored runs (44 for the first pass; 44 for the list). Two arms are tried, so a pass of one arm alone is weaker evidence than a pass of both.
-- Tradeoff: the 21 bovine structures are states of one enzyme and repeat each other; they weigh the training towards one species. The extras' empty points are not cleaned, so some lie on waters the models lack.
-- Success criteria: C1 exact; the gate and the rule applied as written; the control; a self-check with broken copies (a same-family extra let into a fold must be caught by the leak rule); one independent review on a tree not edited meanwhile; sentences written from the numbers.
+- Outcome: find changes that raise what the list finds, fast. One quick run per idea on the reported run's seeds, counted by the rule of T-28 to T-31 against the final list (2,883 deposited, 1,605 map; bar +88). No repeat runs, self-check, independent review or page unless the user asks.
+- Record: `water_ab/pilots/LOG.md` (one row per pilot) and the pilot scripts beside it; working files in `data/pilots/` (ignored).
+- Limits to say with every result: one run; a mix or setting picked after the count is said to be so; nothing changes the final list or the stored model (owner's decisions: G1, the position step, any new list).
+
 ## Graph
-- N1 · plan · arms, leak rule, gate, rule, control · after: none · done · handoff: this brief
-- N2 · build · scripts/more_structures.py: fetch, points of the extras, training sets per fold, training through train.run_job, C1 · after: N1 · done · handoff: scripts/more_structures.py (fetch, points, sets, train, score, pilot, stage2, run); C1 exact twice
-- N3 · explore · pilot: arms S and F, reported run's seeds, first pass counted · after: N2 · done · handoff: S +61 (deposited +74, map -13); F +154 (deposited +123, map +31)
-- N4 · gate (own rule) · whole pipeline only for an arm whose first pass gains 88 or more · after: N3 · done · handoff: F passes, S does not
-- N5 · build · the whole pipeline for the arms that pass, three runs; the control; or the negative result · after: N4 · done · handoff: not kept in any run; control -1,725
-- N6 · verify · self-check with broken copies; one independent review on a still tree · after: N5 · done in part · handoff: self-check run; the independent review dropped (D-79), said on the page
-- N7 · build · write-up: page, README, report document, records · after: N6 · done in part · handoff: page, a short README entry, records; no report-document entry (D-79)
+- N1 · explore · second-stage target and size (p1) · after: none · done · handoff: none passes (best +55)
+- N2 · explore · boosted first stage with the 29 extras (p2, p3) · after: none · done · handoff: first pass +232; list +92 as placed, below the stored boosted list's +109
+- N3 · explore · one list from several pipelines (p4) · after: N2 · done · handoff: all four +133 as placed, 5 of 5 structures up; mixes +71 to +179
+- N4 · explore · one second stage fed by both first stages (stacking) · after: N3 · pending · handoff:
+- N5 · explore · further members for the mix (a larger network with the extras) · after: N3 · pending · handoff:
+
 ## Progress
-- 2026-12-30 10:30 UTC · Q-36 not answered by its deadline; option 1 taken (D-77).
-- 2026-12-30 10:30-10:50 UTC · N1: train.py, ci_only.py (build, score), build_features.py, predict.py read; the 33 entries of the search tabulated by species, resolution and waters; brief and rule written before any structure is downloaded.
-- 2026-12-30 10:50-11:20 UTC · N2: scripts/more_structures.py (fetch, points, sets, train, score, pilot). The 29 structure files downloaded (43 MB). C1, features: 7R44's base points made again through the new path equal the stored ones (positions, labels, all 75 inputs of 1,299 points). C1, training: with no extra structure the new path gives the stored networks of 7R44's fold back exactly (seeds 1029 and 1033: p, loss curves, scaling). The extras' points are being built (about 1 to 1.5 minutes a structure).
-- 2026-12-30 11:20-11:34 UTC · N2 done, N3 pilot: the extras' points built (29 structures, 52,206 points, 21,497 waters; 2,497 atoms with names outside the vocabulary, mostly lipids and quinones of 8QBY and 9F5Y). Networks of both arms trained on the reported run's seeds (25 each) and scored. First pass at the stored numbers against the stored first pass (2,594 deposited, 1,513 map): arm S 2,668 (+74) and 1,500 (-13), both +61: gate not passed. Arm F 2,717 (+123) and 1,544 (+31), both +154: gate passed; every structure up in deposited (8OM1 +60, 7O71 +15, 7R44 +18, 7ZMB +23, 6YJ4 +7); 7R44 is the same in both arms, as the leak rule makes it. N4: the whole pipeline is run for arm F only.
-- 2026-12-30 11:36 UTC · N5 started in the background (data/more/full.log): arm F's nested networks, second stage and list on the reported run; then the shuffled-label control Fx (first pass); then the second and third run.
-- 2026-12-30 ~12:00 UTC · N5, reported run: arm F's nested networks (50), second stage and list done. Against the stored list at the same numbers: as placed deposited 2,903 (+20), map 1,621 (+16), both +36; after the step 3,030 (-3) and 1,750 (+3), both 0. Rule: not kept on this run (gain below 88; 3 and 3 of 5 structures up). Waters gained and lost at 1 Å: deposited 300 / 280 as placed. By radius the new list finds fewer within 0.5 Å (1,255 against 1,282 deposited) and more within 1.5 Å (3,626 against 3,605; map 2,685 against 2,646). 9SMI: 671 of 1,632 new waters on a 9SMI water, stored 683 of 1,626. The control and the other two runs go on as the brief says.
-- 2026-12-30 · N5 done: the control (arm F with shuffled labels) places 7,648 of 13,323 waters and finds 1,725 fewer (counted with those it places; an assert first stopped the chain there, and the two repeat runs were started again by hand). Second and third run: first pass +210 and +171; full list +55 and +8 as placed, +64 and +17 after the step. Not kept in any run.
-- 2026-12-30 · user, mid-task: "It's been 9 hours and only two tests have been done?" -> D-79. T-31 is closed without the independent review the brief named (the result is not kept; the page says so); self-check run once; a short README entry; no report-document entry.
-- 2026-12-30 · self-check `more_structures.py check`: 14 of 14 ok. Its first run failed one line: 9 of 52,206 empty training points of the extras lie within 2.4 Å of an atom of a second conformation (9R12, 9R14), which the pipeline does not read (first conformation only, as for the five). The line now requires the distance to the conformation the pipeline reads and reports the 9; the page's Limits say so. README entry added; pushed.
+- 2026-12-30 · T-31 closed (not kept, D-78). User: "It's been 9 hours and only two tests have been done?" then "Yes drop full process" (D-79).
+- 2026-12-30 · p1: seven second-stage variants, none passes. p2/p3: boosting with extras, first pass +232, list +92. p4: the mean of four pipelines' q x p gives +133 as placed (2,968 deposited, 1,653 map). Logged in water_ab/pilots/LOG.md.
+
 ## Observations
-- A count that could not be made (the control places too few waters) stopped a three-step chain at step two and an hour's run did not start until it was seen. A chain's steps that do not depend on each other are started so that one failing does not hold the others.
-- Two tests in about nine hours: the answers took one to two hours each, the rest was process (D-79).
-- The first pass gained 154 and the full list 36 or 0: the second stage already recovers most of what a better first stage adds. A first-pass gain is not a list gain; the gate on the first pass was a cheap filter, not a forecast (the brief said so by asking for the whole pipeline before any claim).
-- The brief said 28 extra structures and listed 29: again a count written without counting (the same slip as T-30's "twelve inputs"). An assert in the script caught it at the first run. A count in a brief is taken from the list by code, or left out.
+- Three times a better first pass did not give a better list; averaging whole pipelines did. The gain sits in combining different models' rankings, not in any one model's first stage.
+
 ## Pending question
+
 ## Handoff
