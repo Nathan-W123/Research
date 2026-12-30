@@ -1,0 +1,177 @@
+{
+ "set": "F",
+ "refits": 5,
+ "structures": {
+  "8OM1": {
+   "extras": [
+    "28NI",
+    "6ZKA",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y",
+    "7QSM",
+    "7R41",
+    "7R42",
+    "7R43"
+   ],
+   "rows": [
+    334062,
+    1022997
+   ],
+   "same as the stored list": 0.4878048780487805
+  },
+  "7O71": {
+   "extras": [
+    "28NI",
+    "6ZKA",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y",
+    "7QSM",
+    "7R41",
+    "7R42",
+    "7R43"
+   ],
+   "rows": [
+    355175,
+    1057203
+   ],
+   "same as the stored list": 0.5073260073260073
+  },
+  "7R44": {
+   "extras": [
+    "28NI",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y"
+   ],
+   "rows": [
+    373020,
+    694801
+   ],
+   "same as the stored list": 0.537758346581876
+  },
+  "7ZMB": {
+   "extras": [
+    "28NI",
+    "6ZKA",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y",
+    "7QSM",
+    "7R41",
+    "7R42",
+    "7R43"
+   ],
+   "rows": [
+    358895,
+    1082921
+   ],
+   "same as the stored list": 0.5163002274450341
+  },
+  "6YJ4": {
+   "extras": [
+    "28NI",
+    "6ZKA",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y",
+    "7QSM",
+    "7R41",
+    "7R42",
+    "7R43"
+   ],
+   "rows": [
+    351089,
+    1058826
+   ],
+   "same as the stored list": 0.5418953530918404
+  }
+ },
+ "as placed": {
+  "deposited": 2937,
+  "map": 1617,
+  "stored deposited": 2883,
+  "stored map": 1605,
+  "gain": 66,
+  "kept": false,
+  "failed": [
+   "both sets together rise by at least 1 point"
+  ],
+  "new on density %": 25.9,
+  "stored new on density %": 25.1,
+  "per structure": {
+   "8OM1": [
+    31,
+    1
+   ],
+   "7O71": [
+    8,
+    -7
+   ],
+   "7R44": [
+    5,
+    13
+   ],
+   "7ZMB": [
+    4,
+    -2
+   ],
+   "6YJ4": [
+    6,
+    7
+   ]
+  }
+ },
+ "after the step": {
+  "deposited": 3065,
+  "map": 1747,
+  "stored deposited": 3033,
+  "stored map": 1747,
+  "gain": 32,
+  "kept": false,
+  "failed": [
+   "both sets together rise by at least 1 point",
+   "at least four of five structures rise"
+  ],
+  "new on density %": 27.5,
+  "stored new on density %": 27.1,
+  "per structure": {
+   "8OM1": [
+    24,
+    -2
+   ],
+   "7O71": [
+    2,
+    -17
+   ],
+   "7R44": [
+    8,
+    8
+   ],
+   "7ZMB": [
+    -8,
+    -6
+   ],
+   "6YJ4": [
+    6,
+    17
+   ]
+  }
+ }
+}
