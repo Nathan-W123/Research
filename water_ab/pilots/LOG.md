@@ -2,7 +2,7 @@
 
 One quick run per idea, reported run's seeds and refits, counted like every list of this repository: deposited internal waters and map waters with a placed water within 1 Å, at the final list's number of waters per structure (13,323 in all), against the final list (2,883 deposited, 1,605 map). The bar is +88 for both sets together (1 point). These are single runs with no repeat, no self-check and no outside recount. Nothing here changes the final list or the stored model.
 
-Run from `water_ab/` with `python3 -I pilots/<script>`; working files go to `data/pilots/` (not in the repository). `p2` to `p9` need the extra structures (all but the networks + boosting mix) of `scripts/more_structures.py`.
+Run from `water_ab/` with `python3 -I pilots/<script>`; working files go to `data/pilots/` (not in the repository). `p2` to `p11` need the extra structures (all but the mixes trained on the five only) of `scripts/more_structures.py`.
 
 ## 2026-12-30
 
@@ -25,6 +25,9 @@ Run from `water_ab/` with `python3 -I pilots/<script>`; working files go to `dat
 | A first stage of randomised trees with the 29 extras, whole pipeline | `p8_forest_list.py` | +117 as placed (2,960 and 1,645), +22 after the step | as placed |
 | The mean with that pipeline as a fifth member | `p9_fuse5.py` | +183 as placed (3,002 and 1,669; 5 of 5 structures up), +125 after the step (3,113 and 1,792; 4 of 5). Networks + boosting only, no outside structure: +101 as placed, +68 after the step | yes, both ways (one run) |
 | The mean of five on the second run's seeds | `p8_forest_list.py F 1`, `p9_fuse5.py 1` | +167 as placed (3,012 and 1,666 against 2,877 and 1,634), +149 after the step (3,121 and 1,798); 4 of 5 structures up. Networks + boosting only: +66 and +68, not passed | yes, both ways, both runs |
+| A mix with no outside structure: the networks, boosting and randomised trees, each trained on the other four | `p8_forest_list.py 0`, `p10_fuse_five_only.py` | +127 as placed (2,962 and 1,653; 5 of 5 up), +73 after the step. The trees alone: +12 | as placed only (one run) |
+| The mean over every distinctly built pipeline stored (run 1: 15; run 2: 7) | `p11_fuse_all.py` | +160 and +156 as placed; +67 and +121 after the step. Below the five in both runs (+183, +167; +125, +149) | more members do not add |
+| The same, only pipelines trained on the five (run 1: 12; run 2: 4) | `p11_fuse_all.py` | +147 and +122 as placed; +37 and +113 after the step | as placed, both runs |
 
 Notes
 - Noise: the same pipeline with other refit seeds moves by about ±40 (one refit 4,453, three 4,537, five 4,488 deposited plus map waters). The stacking pilot's own baseline (networks alone, same code and refits) is +49 and +20, so stacking's like-for-like gain is about +82 and +83.
@@ -34,4 +37,5 @@ Notes
 - The mix of all four was the one named before the count. The best mix (+179: both boosted pipelines and the networks with extras) was picked after the count, among 11 mixes.
 - A better first pass has not meant a better list three times now (networks with extras, boosting with extras, a larger second stage): the second stage evens it out.
 - The mix of five, runs 1 and 2: 74.1% and 74.4% of deposited internal waters, 35.3% and 35.2% of map waters as placed; 76.9% and 77.1%, 37.9% and 38.0% with the position step (final list: 71.2% and 71.0%, 33.9% and 34.6%; with the step 74.9% and 74.5%, 36.9% and 37.1%). 7R44's new waters with a 9SMI water within 1 Å: 713 of 1,647 (43.3%) against 683 of 1,626 (42.0%).
-- Four of the five members were trained with Complex I structures outside the five, and one is the boosted first stage: using any mix as the final list is the owner's decision. Without outside structures the mix (networks + boosting) passed as placed in run 1 only (+101, then +66).
+- Four of the five members were trained with Complex I structures outside the five, and one is the boosted first stage: using any mix as the final list is the owner's decision. Without outside structures a mix of three or more model types passes as placed (+127; +147 and +122) but not reliably with the position step (+73; +37 and +113); networks + boosting alone passed in run 1 only (+101, then +66).
+- Where the pilots stand: the mean of five pipelines is the best list found and holds on two runs. More members of the same kinds add nothing. The untried levers are long ones (a second stage trained with the extra structures, about 5 hours).
