@@ -2,7 +2,7 @@
 
 One quick run per idea, reported run's seeds and refits, counted like every list of this repository: deposited internal waters and map waters with a placed water within 1 Å, at the final list's number of waters per structure (13,323 in all), against the final list (2,883 deposited, 1,605 map). The bar is +88 for both sets together (1 point). These are single runs with no repeat, no self-check and no outside recount. Nothing here changes the final list or the stored model.
 
-Run from `water_ab/` with `python3 -I pilots/<script>`; working files go to `data/pilots/` (not in the repository). `p2` to `p7` need the extra structures of `scripts/more_structures.py`.
+Run from `water_ab/` with `python3 -I pilots/<script>`; working files go to `data/pilots/` (not in the repository). `p2` to `p9` need the extra structures (all but the networks + boosting mix) of `scripts/more_structures.py`.
 
 ## 2026-12-30
 
@@ -21,6 +21,9 @@ Run from `water_ab/` with `python3 -I pilots/<script>`; working files go to `dat
 | One second stage fed by all four first stages (stacking; three refits) | `p5_stack.py` | +131 as placed (2,971 and 1,648), +103 after the step (3,097 and 1,786); both pass the rule, 5 of 5 up. Networks + boosting only: +80, +50 | yes, both ways |
 | The mean of the four pipelines on the second run's seeds (every member trained and refitted again) | `p3_boost_list.py F 1`, `p4_fuse.py 1` | +140 against that run's list (2,997 and 1,654 against 2,877 and 1,634); mix chosen on the other four +131. Boosting with extras alone: +74 | yes, as placed |
 | The mean of the four pipelines, then the position step (the mean score as the weight) | `p7_fuse_step.py` | run 1: 3,084 and 1,786 (+90 against the stored list after the step); run 2: 3,112 and 1,785 (+127) | yes, both runs |
+| Stacking on the second run's seeds | `p5_stack.py 1` | +130 as placed (2,982 and 1,659), +107 after the step (3,094 and 1,783); run 1 was +131 and +103 | yes, both runs |
+| A first stage of randomised trees with the 29 extras, whole pipeline | `p8_forest_list.py` | +117 as placed (2,960 and 1,645), +22 after the step | as placed |
+| The mean with that pipeline as a fifth member | `p9_fuse5.py` | +183 as placed (3,002 and 1,669; 5 of 5 structures up), +125 after the step (3,113 and 1,792; 4 of 5). Networks + boosting only, no outside structure: +101 as placed, +68 after the step | yes, both ways (one run) |
 
 Notes
 - Noise: the same pipeline with other refit seeds moves by about ±40 (one refit 4,453, three 4,537, five 4,488 deposited plus map waters). The stacking pilot's own baseline (networks alone, same code and refits) is +49 and +20, so stacking's like-for-like gain is about +82 and +83.
@@ -29,3 +32,5 @@ Notes
 - The four pipelines: the final one (networks), the stored boosted one, and each of the two with the 29 extra Complex I structures in the first stage's training.
 - The mix of all four was the one named before the count. The best mix (+179: both boosted pipelines and the networks with extras) was picked after the count, among 11 mixes.
 - A better first pass has not meant a better list three times now (networks with extras, boosting with extras, a larger second stage): the second stage evens it out.
+- The mix of five (run 1 only): 74.1% of deposited internal waters and 35.3% of map waters as placed; 76.9% and 37.9% with the position step. 7R44's new waters with a 9SMI water within 1 Å: 713 of 1,647 (43.3%) against 683 of 1,626 (42.0%).
+- Four of the five members were trained with Complex I structures outside the five, and one is the boosted first stage: using any mix as the final list is the owner's decision. Without outside structures the mix (networks + boosting) passes as placed only.
