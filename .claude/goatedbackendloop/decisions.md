@@ -559,3 +559,10 @@
 - Source: stated by user (2026-12-30: "Yes drop full process", after being told the change)
 - Revisit if: the user asks for the full process back. What is done when a pilot passes is not settled by that answer: the result is reported as one run, and the user is asked before any long confirmation.
 
+### D-80 · Keep piloting; the mix of pipelines is not built out or adopted (2026-12-30)
+- Decision: After the mix of pipelines passed the rule (+133 and +140 on two runs for four members; +183 on one run for five), keep running quick pilots. No candidate list files, page or confirmation run are built, and the final list and stored model stay as they are.
+- Why: The user asked for quick pilots and no full process (D-79); using a mix as the final list brings in the boosted first stage (G1) and structures outside the five, both the owner's decisions.
+- Alternatives considered: build the mix of five as a full candidate list (about 1.5 hours); stop.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user answers Q-32a, or asks for a list to hand to the group.
+

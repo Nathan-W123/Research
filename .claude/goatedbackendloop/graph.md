@@ -48,6 +48,7 @@
 - T-29 · crowded sites: a placement that centres while it places (not kept); the misses sorted by placed waters, cause and bonding partner · 2026-12-30 · done
 - T-30 · water next to water: eleven inputs about the first-pass waters around a point given to the second stage; -30, -23, -56 where +88 was needed, shuffled control +43, -29, -38: not kept · 2026-12-30 · done
 - T-31 · more Complex I structures in the networks' training: first pass +154, +210, +171; full list +36, +55, +8 as placed and 0, +64, +17 after the step where +88 was needed: not kept · 2026-12-30 · done
+- T-32 · quick pilots (water_ab/pilots/LOG.md): second-stage variants fail; the mean of several pipelines' scores passes (+133, +140 for four on two runs; +183 for five on one) · 2026-12-30 · building
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -149,3 +150,4 @@
 - C:more_structures --depends-on--> C:cionly, C:recentre, C:misses · 2026-12-30
 - T-31 --taught--> L-30 · 2026-12-30
 - L-01, L-16, L-22 --applies-to--> C:more_structures · 2026-12-30
+- T-32 --decided--> D-80 · 2026-12-30
