@@ -2,7 +2,7 @@
 
 One quick run per idea, reported run's seeds and refits, counted like every list of this repository: deposited internal waters and map waters with a placed water within 1 Å, at the final list's number of waters per structure (13,323 in all), against the final list (2,883 deposited, 1,605 map). The bar is +88 for both sets together (1 point). These are single runs with no repeat, no self-check and no outside recount. Nothing here changes the final list or the stored model.
 
-Run from `water_ab/` with `python3 -I pilots/<script>`; working files go to `data/pilots/` (not in the repository). `p2` to `p4` need the extra structures of `scripts/more_structures.py`.
+Run from `water_ab/` with `python3 -I pilots/<script>`; working files go to `data/pilots/` (not in the repository). `p2` to `p6` need the extra structures of `scripts/more_structures.py`.
 
 ## 2026-12-30
 
@@ -15,6 +15,10 @@ Run from `water_ab/` with `python3 -I pilots/<script>`; working files go to `dat
 | First stage by gradient boosting, trained with the 29 extra structures: first pass | `p2_boost.py` | +232 (deposited 2,818, map 1,521); networks with extras +154; boosting on the four +41 | first pass only |
 | The same, whole pipeline | `p3_boost_list.py` | +92 as placed (2,940 and 1,640), +68 after the step; the stored boosted list (four structures) is +109 and +71 | as placed |
 | One list from several pipelines: waters placed on the mean of their q × p | `p4_fuse.py` | all four pipelines +133 (2,968 and 1,653; 5 of 5 structures up; new waters on a density peak 25.8% against 25.1%); every mix with two or more pipelines +71 to +179 | yes, as placed |
+| The same mean from one pipeline run again (seed control) | `p6_fuse_more.py` | networks, three runs +4; networks with extras, three runs +44; boosted, two runs +120 (its two runs alone: +109, +51) | no gain from more runs of the same networks |
+| More stored pipelines in the mix | `p6_fuse_more.py` | the four plus three stored variants (no energy, name coding) +179; all 12 pipelines and runs +155 | yes, as placed |
+| The mix chosen for each structure on the other four (15 mixes of the four pipelines) | `p6_fuse_more.py` | +164 (3,002 deposited, 1,650 map; 5 of 5 structures up) | yes, as placed |
+| One second stage fed by all four first stages (stacking; three refits) | `p5_stack.py` | +131 as placed (2,971 and 1,648), +103 after the step (3,097 and 1,786); both pass the rule, 5 of 5 up. Networks + boosting only: +80, +50 | yes, both ways |
 
 Notes
 - The four pipelines: the final one (networks), the stored boosted one, and each of the two with the 29 extra Complex I structures in the first stage's training.

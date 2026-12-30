@@ -8,7 +8,9 @@ from followup import ens_p
 from train import SEEDS
 
 ARM = sys.argv[1] if len(sys.argv) > 1 else "F"
-OUT = f"data/pilots/p3_boost_{ARM}"
+RUN = int(sys.argv[2]) if len(sys.argv) > 2 else 0  # 0 = the reported run's seeds and refits; 1, 2 = the second and third run's
+SEEDS = [s + 5 * RUN for s in SEEDS]
+OUT = f"data/pilots/p3_boost_{ARM}" + (f"_run{RUN + 1}" if RUN else "")
 a = SimpleNamespace(work="data/cionly", labels="v2", features="data/features", ci_dir="/home/user/wang-py/dowsernn/test_data", target="7R44", ref_name="9SMI", ref_dir="data/outside")
 E = CO.Evidence(a.work, a.features)
 FIVE, N = CO.CI_IDS, CO.N_REF
@@ -44,13 +46,14 @@ def lists(name, D):
     res[name] = {w: RC.tallied(E, pos[w]) for w in pos}
     return pos
 
-P0 = lists("stored list", RC.load_lists(a, E, RC.RUNS[0][1], RC.RUNS[0][2]))
-if os.path.exists("data/cionly/stage2_v2.hgb_rest.npz"):
-    lists("stored boosted list (four structures)", RC.load_lists(a, E, "stage2_v2.hgb_rest.npz", "v2_B_hgb.npz"))
+P0 = lists("stored list", RC.load_lists(a, E, RC.RUNS[RUN][1], RC.RUNS[RUN][2]))
+HG = [("stage2_v2.hgb_rest.npz", "v2_B_hgb.npz"), ("stage2_v2.hgb.s2_rest_s5.npz", "v2_B_hgb.s2.npz")]
+if RUN < len(HG):
+    lists("stored boosted list (four structures)", RC.load_lists(a, E, *HG[RUN]))
 D, S2 = {}, {}
 for T in FIVE:
     X, lab, pool, XT, p = CO.stage2_data(a, PO, E, outer, nested, T)
-    q, acc = CO.stage2_fit(E.cand[T]["xyz"], X, lab, pool, XT, p, "rest", range(5))[:2]
+    q, acc = CO.stage2_fit(E.cand[T]["xyz"], X, lab, pool, XT, p, "rest", range(5 * RUN, 5 * RUN + 5))[:2]
     D[T] = RC.site_inputs(E.cand[T]["xyz"], acc, pool, q, p, E.S[T]["heavy_tree"])
     S2.update({f"{T}|i": acc, f"{T}|pool": pool, f"{T}|q": q.astype(np.float32)})
     print(T, "second stage: rows", len(X), "placed", len(acc), f"{time.time() - t0:.0f} s", flush=True)
