@@ -1,35 +1,35 @@
 # Current task
-Task: T-33
-Status: done
-Request: (user, 2026-12-30) "Build the five model list properly for now then report back once done"
+Task: T-34
+Status: building
+Request: (user, 2026-12-30) "let's do the five hour test ... check in on the run and actively cache anything important incase something drops"
 
 ## Brief
-- Outcome: the mix of five pipelines (T-32's best pilot) as a proper candidate list: a script in the repository that makes it, list files, a page, a self-check with broken copies, one independent recount, a README entry. The final list, the stored model and predict.py stay as they are (owner's decisions).
-- Approach: `water_ab/scripts/mix.py` (members, run, check). The two members stored nowhere else are made by `members`, whose code is the pilots' moved; their outputs are the pilots' files, and the check fits one fold of each again.
-- Success: the page's numbers are the pilots' (+183 and +167 as placed, +125 and +149 after the step); the check passes; the recount agrees; every limit the recount names is on the page.
-- Not in scope: a third run, a runnable mix for a new structure, the report document.
+- Outcome: does a second stage trained with the extra Complex I structures too improve the final list's pipeline? One long pilot, one run (reported run's networks and refit seeds), counted by the usual rule against the final list (2,883 deposited, 1,605 map; bar +88), as placed and after the position step.
+- Approach: `water_ab/pilots/p12_stage2_extras.py`. For held-out T, every cavity point of an extra is scored by T's own networks (trained on the other four of the five), its p >= 0.5 points become second-stage rows labelled against the extra's deposited waters; extras of T's family are left out (7R44: 7 extras; the others: 29). The first stage is not changed.
+- Steps and cost: `grid` (cavity grids with Dowser energies: about 6 min for an E. coli structure, 13 min for a bovine one; 29 structures, about 5.5 hours), `rows`, `fit`. The eight other-species structures go first, so a first result (set S) comes after about an hour.
+- What is kept where: every grid, every rows file and each structure's fitted second stage is written as soon as it is made (data/more/cand, data/pilots: on this machine only, too large for the repository); the script, this record, the progress lines and every result file (pilots/p12_results/*.json) are pushed at each check-in.
+- Limits to say with the result: one run; extras' labels are waters as deposited; nothing changes the final list.
 
 ## Graph
-- N1 · build · mix.py, the list files and the page · after: none · done · handoff: results_cionly/mix (mix.md, mix.json, mix_waters.csv, waters/<ID>_waters_mix.pdb); numbers equal the pilots'
-- N2 · verify · self-check · after: N1 · done · handoff: 17 of 18, the failing line was the check's own (it divided by the compared length where a member's list is shorter); made exact; 18 of 18
-- N3 · verify · one independent recount (fresh subagent, own code) · after: N1 · done · handoff: no error found; 13,323 of 13,323 waters rebuilt point for point; five cautions, all confirmed and put on the page or in the log
-- N4 · build · the fix round, the README entry, the records, the push · after: N2, N3 · done · handoff: page and README carry the recount's cautions; final check 18 of 18 after the page changed; pushed
+- N1 · build · the script and the start of the grid run · after: none · done · handoff: running since 17:42 (machine clock), 28NI first; 7Z7V's grid reused from the outside run (same file)
+- N2 · build · grids of the eight other-species extras · after: N1 · running · handoff:
+- N3 · explore · rows and fit, set S (other species only) · after: N2 · pending · handoff:
+- N4 · build · grids of the 21 bovine extras · after: N2 · pending · handoff:
+- N5 · explore · rows and fit, set F (all) · after: N4 · pending · handoff:
+- N6 · verify · `fit --set 0` gives the stored list back (the directly affected check) · after: N1 · pending · handoff:
 
 ## Progress
-- 2026-12-30 · mix.py written; the pilots' member files copied to data/cionly/mix; `run` gives the pilots' numbers.
-- 2026-12-30 · check 17 of 18; the one failure confirmed as the line's own mistake by listing all 25 member lists (all identical point for point); line made exact.
-- 2026-12-30 · recount back: numbers, list, order and leak rule hold. Confirmed and added to the page: the gain by match radius (at 1.5 Å +62 to +85, below the gate), thin margins, 8OM1's gain with bovine and ovine structures in training, 7Z7V no longer an outside structure. Corrected: three members saw extra structures, not four (pilots/LOG.md and the message to the user said four).
-- 2026-12-30 · README entry made by the generator; final check run after the page changed.
+- 2026-12-30 · script written; grid run started; a check-in is scheduled every 30 minutes.
 
 ## Observations
-- The count "four of the five members" in the log and in a message to the user was wrong (three). Second count slip in two tasks (T-31: 28 for 29). L-31.
-- A new check line with a guessed pass mark (99.5%) failed for the wrong reason; the exact comparison is both stricter and right. An outcome of L-16.
-- The reviewer's most useful line was not an error but a reading: the gain is mostly waters placed closer, not new sites. A recount that is asked "what could make this an artefact" earns more than one asked only to recount.
 
 ## Pending question
 
 ## Handoff
-- Done. The candidate list is `water_ab/results_cionly/mix/`; nothing is adopted.
-- Not run (notest, and D-70): the other pages' checks; line 46 of `calibration.py check` will now also name `mix.py` and its results.
-- Open with the owner: the mix as the final list; structures outside the five in training (three members); backlog 34 for what would make it usable on a new structure.
-- Records: learnings.md and graph.md are past their consolidation marks.
+- If the run has dropped (no `p12_stage2_extras.py grid` process and grids missing), start it again; it skips what is there:
+  `cd /home/user/Research/water_ab && export DOWSER_DIR=/tmp/claude-0/s/182523823106/scratchpad/dowser_src/DowserPy-main/bin/dowser && (nohup python3 -I -u pilots/p12_stage2_extras.py grid --dowser-dir "$DOWSER_DIR" >> data/more/cand/grid.log 2>&1 &)`
+  (if the scratchpad was cleared, DowserPy has to be unpacked again from the user's upload before the grid can go on)
+- What is there: `python3 -I pilots/p12_stage2_extras.py status`; lines of progress: `data/more/cand/progress.log`.
+- After the eight other-species grids: `nice -n 10 python3 -I -u pilots/p12_stage2_extras.py rows` then `... fit --set 0 --only 7R44` (must print 100.0% same points) and `... fit --set S`.
+- After all 29: `rows` then `fit --set F`. Results: `pilots/p12_results/<set>_n<count>.json`.
+- One heavy job at a time, except rows/fit of set S niced beside the grid run.
