@@ -1,0 +1,2638 @@
+{
+ "members": [
+  "networks",
+  "boosting",
+  "networks, more structures",
+  "boosting, more structures",
+  "trees, more structures"
+ ],
+ "five only": [
+  "networks",
+  "boosting"
+ ],
+ "n": {
+  "deposited": 4050,
+  "map": 4729,
+  "placed": 13323
+ },
+ "gate": 88,
+ "target": "7R44",
+ "reference": "9SMI",
+ "extras": {
+  "8OM1": 29,
+  "7O71": 29,
+  "7R44": 7,
+  "7ZMB": 29,
+  "6YJ4": 29
+ },
+ "trees": {
+  "n_estimators": 200,
+  "min_samples_leaf": 3,
+  "max_features": 0.33
+ },
+ "runs": {
+  "reported run": {
+   "final list": {
+    "as placed": {
+     "deposited": 2883,
+     "map": 1605,
+     "new": 7862,
+     "new on density": 1970,
+     "per structure": {
+      "8OM1": [
+       1066,
+       104
+      ],
+      "7O71": [
+       678,
+       356
+      ],
+      "7R44": [
+       441,
+       421
+      ],
+      "7ZMB": [
+       588,
+       164
+      ],
+      "6YJ4": [
+       110,
+       560
+      ]
+     },
+     "by radius": {
+      "0.5": [
+       1282,
+       440
+      ],
+      "0.75": [
+       2236,
+       989
+      ],
+      "1.0": [
+       2883,
+       1605
+      ],
+      "1.25": [
+       3311,
+       2169
+      ],
+      "1.5": [
+       3605,
+       2646
+      ]
+     },
+     "9SMI": [
+      683,
+      1626
+     ]
+    },
+    "after the step": {
+     "deposited": 3033,
+     "map": 1747,
+     "new": 7786,
+     "new on density": 2109,
+     "per structure": {
+      "8OM1": [
+       1107,
+       114
+      ],
+      "7O71": [
+       706,
+       388
+      ],
+      "7R44": [
+       458,
+       455
+      ],
+      "7ZMB": [
+       640,
+       175
+      ],
+      "6YJ4": [
+       122,
+       615
+      ]
+     },
+     "by radius": {
+      "0.5": [
+       1492,
+       524
+      ],
+      "0.75": [
+       2444,
+       1126
+      ],
+      "1.0": [
+       3033,
+       1747
+      ],
+      "1.25": [
+       3400,
+       2286
+      ],
+      "1.5": [
+       3659,
+       2742
+      ]
+     },
+     "9SMI": [
+      708,
+      1612
+     ]
+    }
+   },
+   "mix": {
+    "as placed": {
+     "placed": 13323,
+     "deposited": 3002,
+     "map": 1669,
+     "new": 7918,
+     "new on density": 2061,
+     "gain": 183,
+     "kept": true,
+     "failed": [],
+     "structures up": 5,
+     "per structure": {
+      "8OM1": [
+       1126,
+       101,
+       60,
+       -3
+      ],
+      "7O71": [
+       700,
+       368,
+       22,
+       12
+      ],
+      "7R44": [
+       458,
+       456,
+       17,
+       35
+      ],
+      "7ZMB": [
+       600,
+       165,
+       12,
+       1
+      ],
+      "6YJ4": [
+       118,
+       579,
+       8,
+       19
+      ]
+     },
+     "by radius": {
+      "0.5": [
+       1431,
+       463
+      ],
+      "0.75": [
+       2385,
+       1028
+      ],
+      "1.0": [
+       3002,
+       1669
+      ],
+      "1.25": [
+       3385,
+       2243
+      ],
+      "1.5": [
+       3630,
+       2686
+      ]
+     },
+     "waters of the final list within 1 A": 0.8797568115289349,
+     "9SMI": [
+      713,
+      1647
+     ]
+    },
+    "after the step": {
+     "placed": 13323,
+     "deposited": 3113,
+     "map": 1792,
+     "new": 7834,
+     "new on density": 2176,
+     "gain": 125,
+     "kept": true,
+     "failed": [],
+     "structures up": 4,
+     "per structure": {
+      "8OM1": [
+       1157,
+       111,
+       50,
+       -3
+      ],
+      "7O71": [
+       723,
+       391,
+       17,
+       3
+      ],
+      "7R44": [
+       472,
+       487,
+       14,
+       32
+      ],
+      "7ZMB": [
+       632,
+       172,
+       -8,
+       -3
+      ],
+      "6YJ4": [
+       129,
+       631,
+       7,
+       16
+      ]
+     },
+     "by radius": {
+      "0.5": [
+       1588,
+       528
+      ],
+      "0.75": [
+       2546,
+       1152
+      ],
+      "1.0": [
+       3113,
+       1792
+      ],
+      "1.25": [
+       3453,
+       2334
+      ],
+      "1.5": [
+       3689,
+       2774
+      ]
+     },
+     "waters of the final list within 1 A": 0.8957442017563612,
+     "9SMI": [
+      730,
+      1640
+     ]
+    }
+   },
+   "members alone": {
+    "networks": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2883,
+      "map": 1605,
+      "new": 7862,
+      "new on density": 1970,
+      "gain": 0,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise"
+      ],
+      "structures up": 0,
+      "per structure": {
+       "8OM1": [
+        1066,
+        104,
+        0,
+        0
+       ],
+       "7O71": [
+        678,
+        356,
+        0,
+        0
+       ],
+       "7R44": [
+        441,
+        421,
+        0,
+        0
+       ],
+       "7ZMB": [
+        588,
+        164,
+        0,
+        0
+       ],
+       "6YJ4": [
+        110,
+        560,
+        0,
+        0
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3033,
+      "map": 1747,
+      "new": 7786,
+      "new on density": 2109,
+      "gain": 0,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise"
+      ],
+      "structures up": 0,
+      "per structure": {
+       "8OM1": [
+        1107,
+        114,
+        0,
+        0
+       ],
+       "7O71": [
+        706,
+        388,
+        0,
+        0
+       ],
+       "7R44": [
+        458,
+        455,
+        0,
+        0
+       ],
+       "7ZMB": [
+        640,
+        175,
+        0,
+        0
+       ],
+       "6YJ4": [
+        122,
+        615,
+        0,
+        0
+       ]
+      }
+     }
+    },
+    "boosting": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2947,
+      "map": 1650,
+      "new": 7870,
+      "new on density": 2023,
+      "gain": 109,
+      "kept": true,
+      "failed": [],
+      "structures up": 5,
+      "per structure": {
+       "8OM1": [
+        1091,
+        102,
+        25,
+        -2
+       ],
+       "7O71": [
+        692,
+        354,
+        14,
+        -2
+       ],
+       "7R44": [
+        448,
+        468,
+        7,
+        47
+       ],
+       "7ZMB": [
+        606,
+        160,
+        18,
+        -4
+       ],
+       "6YJ4": [
+        110,
+        566,
+        0,
+        6
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3081,
+      "map": 1770,
+      "new": 7783,
+      "new on density": 2140,
+      "gain": 71,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise"
+      ],
+      "structures up": 3,
+      "per structure": {
+       "8OM1": [
+        1137,
+        112,
+        30,
+        -2
+       ],
+       "7O71": [
+        715,
+        372,
+        9,
+        -16
+       ],
+       "7R44": [
+        468,
+        497,
+        10,
+        42
+       ],
+       "7ZMB": [
+        638,
+        165,
+        -2,
+        -10
+       ],
+       "6YJ4": [
+        123,
+        624,
+        1,
+        9
+       ]
+      }
+     }
+    },
+    "networks, more structures": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2903,
+      "map": 1621,
+      "new": 7918,
+      "new on density": 1982,
+      "gain": 36,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise"
+      ],
+      "structures up": 3,
+      "per structure": {
+       "8OM1": [
+        1089,
+        99,
+        23,
+        -5
+       ],
+       "7O71": [
+        673,
+        359,
+        -5,
+        3
+       ],
+       "7R44": [
+        440,
+        435,
+        -1,
+        14
+       ],
+       "7ZMB": [
+        591,
+        158,
+        3,
+        -6
+       ],
+       "6YJ4": [
+        110,
+        570,
+        0,
+        10
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3030,
+      "map": 1750,
+      "new": 7824,
+      "new on density": 2113,
+      "gain": 0,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise"
+      ],
+      "structures up": 3,
+      "per structure": {
+       "8OM1": [
+        1131,
+        100,
+        24,
+        -14
+       ],
+       "7O71": [
+        688,
+        392,
+        -18,
+        4
+       ],
+       "7R44": [
+        456,
+        464,
+        -2,
+        9
+       ],
+       "7ZMB": [
+        633,
+        167,
+        -7,
+        -8
+       ],
+       "6YJ4": [
+        122,
+        627,
+        0,
+        12
+       ]
+      }
+     }
+    },
+    "boosting, more structures": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2940,
+      "map": 1640,
+      "new": 7902,
+      "new on density": 2023,
+      "gain": 92,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1106,
+        100,
+        40,
+        -4
+       ],
+       "7O71": [
+        678,
+        363,
+        0,
+        7
+       ],
+       "7R44": [
+        446,
+        449,
+        5,
+        28
+       ],
+       "7ZMB": [
+        597,
+        155,
+        9,
+        -9
+       ],
+       "6YJ4": [
+        113,
+        573,
+        3,
+        13
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3073,
+      "map": 1775,
+      "new": 7821,
+      "new on density": 2171,
+      "gain": 68,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise"
+      ],
+      "structures up": 3,
+      "per structure": {
+       "8OM1": [
+        1146,
+        105,
+        39,
+        -9
+       ],
+       "7O71": [
+        701,
+        376,
+        -5,
+        -12
+       ],
+       "7R44": [
+        459,
+        483,
+        1,
+        28
+       ],
+       "7ZMB": [
+        641,
+        167,
+        1,
+        -8
+       ],
+       "6YJ4": [
+        126,
+        644,
+        4,
+        29
+       ]
+      }
+     }
+    },
+    "trees, more structures": {
+     "as placed": {
+      "placed": 13230,
+      "deposited": 2960,
+      "map": 1645,
+      "new": 7787,
+      "new on density": 2013,
+      "gain": 117,
+      "kept": true,
+      "failed": [],
+      "structures up": 5,
+      "per structure": {
+       "8OM1": [
+        1114,
+        105,
+        48,
+        1
+       ],
+       "7O71": [
+        688,
+        357,
+        10,
+        1
+       ],
+       "7R44": [
+        447,
+        445,
+        6,
+        24
+       ],
+       "7ZMB": [
+        596,
+        163,
+        8,
+        -1
+       ],
+       "6YJ4": [
+        115,
+        575,
+        5,
+        15
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13230,
+      "deposited": 3062,
+      "map": 1740,
+      "new": 7717,
+      "new on density": 2125,
+      "gain": 22,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise",
+       "map waters found do not fall"
+      ],
+      "structures up": 3,
+      "per structure": {
+       "8OM1": [
+        1160,
+        109,
+        53,
+        -5
+       ],
+       "7O71": [
+        703,
+        368,
+        -3,
+        -20
+       ],
+       "7R44": [
+        459,
+        473,
+        1,
+        18
+       ],
+       "7ZMB": [
+        617,
+        166,
+        -23,
+        -9
+       ],
+       "6YJ4": [
+        123,
+        624,
+        1,
+        9
+       ]
+      }
+     }
+    }
+   },
+   "without": {
+    "networks": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 3009,
+      "map": 1673,
+      "new": 7910,
+      "new on density": 2056,
+      "gain": 194,
+      "kept": true,
+      "failed": [],
+      "structures up": 5,
+      "per structure": {
+       "8OM1": [
+        1118,
+        100,
+        52,
+        -4
+       ],
+       "7O71": [
+        706,
+        368,
+        28,
+        12
+       ],
+       "7R44": [
+        460,
+        461,
+        19,
+        40
+       ],
+       "7ZMB": [
+        611,
+        163,
+        23,
+        -1
+       ],
+       "6YJ4": [
+        114,
+        581,
+        4,
+        21
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3117,
+      "map": 1792,
+      "new": 7819,
+      "new on density": 2179,
+      "gain": 129,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1153,
+        106,
+        46,
+        -8
+       ],
+       "7O71": [
+        727,
+        389,
+        21,
+        1
+       ],
+       "7R44": [
+        472,
+        492,
+        14,
+        37
+       ],
+       "7ZMB": [
+        640,
+        168,
+        0,
+        -7
+       ],
+       "6YJ4": [
+        125,
+        637,
+        3,
+        22
+       ]
+      }
+     }
+    },
+    "boosting": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2988,
+      "map": 1662,
+      "new": 7899,
+      "new on density": 2043,
+      "gain": 162,
+      "kept": true,
+      "failed": [],
+      "structures up": 5,
+      "per structure": {
+       "8OM1": [
+        1120,
+        105,
+        54,
+        1
+       ],
+       "7O71": [
+        696,
+        366,
+        18,
+        10
+       ],
+       "7R44": [
+        453,
+        451,
+        12,
+        30
+       ],
+       "7ZMB": [
+        596,
+        162,
+        8,
+        -2
+       ],
+       "6YJ4": [
+        123,
+        578,
+        13,
+        18
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3104,
+      "map": 1767,
+      "new": 7822,
+      "new on density": 2144,
+      "gain": 91,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1153,
+        108,
+        46,
+        -6
+       ],
+       "7O71": [
+        713,
+        393,
+        7,
+        5
+       ],
+       "7R44": [
+        466,
+        476,
+        8,
+        21
+       ],
+       "7ZMB": [
+        637,
+        165,
+        -3,
+        -10
+       ],
+       "6YJ4": [
+        135,
+        625,
+        13,
+        10
+       ]
+      }
+     }
+    },
+    "networks, more structures": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 3006,
+      "map": 1659,
+      "new": 7893,
+      "new on density": 2033,
+      "gain": 177,
+      "kept": true,
+      "failed": [],
+      "structures up": 5,
+      "per structure": {
+       "8OM1": [
+        1122,
+        97,
+        56,
+        -7
+       ],
+       "7O71": [
+        700,
+        371,
+        22,
+        15
+       ],
+       "7R44": [
+        455,
+        456,
+        14,
+        35
+       ],
+       "7ZMB": [
+        614,
+        164,
+        26,
+        0
+       ],
+       "6YJ4": [
+        115,
+        571,
+        5,
+        11
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3106,
+      "map": 1794,
+      "new": 7815,
+      "new on density": 2182,
+      "gain": 120,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1154,
+        111,
+        47,
+        -3
+       ],
+       "7O71": [
+        723,
+        389,
+        17,
+        1
+       ],
+       "7R44": [
+        466,
+        492,
+        8,
+        37
+       ],
+       "7ZMB": [
+        637,
+        173,
+        -3,
+        -2
+       ],
+       "6YJ4": [
+        126,
+        629,
+        4,
+        14
+       ]
+      }
+     }
+    },
+    "boosting, more structures": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2980,
+      "map": 1664,
+      "new": 7899,
+      "new on density": 2038,
+      "gain": 156,
+      "kept": true,
+      "failed": [],
+      "structures up": 5,
+      "per structure": {
+       "8OM1": [
+        1110,
+        102,
+        44,
+        -2
+       ],
+       "7O71": [
+        699,
+        358,
+        21,
+        2
+       ],
+       "7R44": [
+        451,
+        455,
+        10,
+        34
+       ],
+       "7ZMB": [
+        602,
+        165,
+        14,
+        1
+       ],
+       "6YJ4": [
+        118,
+        584,
+        8,
+        24
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3104,
+      "map": 1792,
+      "new": 7824,
+      "new on density": 2152,
+      "gain": 116,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1145,
+        112,
+        38,
+        -2
+       ],
+       "7O71": [
+        726,
+        392,
+        20,
+        4
+       ],
+       "7R44": [
+        467,
+        478,
+        9,
+        23
+       ],
+       "7ZMB": [
+        637,
+        174,
+        -3,
+        -1
+       ],
+       "6YJ4": [
+        129,
+        636,
+        7,
+        21
+       ]
+      }
+     }
+    },
+    "trees, more structures": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2968,
+      "map": 1653,
+      "new": 7921,
+      "new on density": 2047,
+      "gain": 133,
+      "kept": true,
+      "failed": [],
+      "structures up": 5,
+      "per structure": {
+       "8OM1": [
+        1102,
+        96,
+        36,
+        -8
+       ],
+       "7O71": [
+        700,
+        362,
+        22,
+        6
+       ],
+       "7R44": [
+        450,
+        454,
+        9,
+        33
+       ],
+       "7ZMB": [
+        603,
+        167,
+        15,
+        3
+       ],
+       "6YJ4": [
+        113,
+        574,
+        3,
+        14
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3084,
+      "map": 1786,
+      "new": 7832,
+      "new on density": 2159,
+      "gain": 90,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1140,
+        111,
+        33,
+        -3
+       ],
+       "7O71": [
+        722,
+        393,
+        16,
+        5
+       ],
+       "7R44": [
+        464,
+        482,
+        6,
+        27
+       ],
+       "7ZMB": [
+        635,
+        171,
+        -5,
+        -4
+       ],
+       "6YJ4": [
+        123,
+        629,
+        1,
+        14
+       ]
+      }
+     }
+    }
+   },
+   "five only": {
+    "as placed": {
+     "placed": 13323,
+     "deposited": 2957,
+     "map": 1632,
+     "new": 7884,
+     "new on density": 2006,
+     "gain": 101,
+     "kept": true,
+     "failed": [],
+     "structures up": 5,
+     "per structure": {
+      "8OM1": [
+       1100,
+       103,
+       34,
+       -1
+      ],
+      "7O71": [
+       693,
+       346,
+       15,
+       -10
+      ],
+      "7R44": [
+       448,
+       447,
+       7,
+       26
+      ],
+      "7ZMB": [
+       599,
+       170,
+       11,
+       6
+      ],
+      "6YJ4": [
+       117,
+       566,
+       7,
+       6
+      ]
+     }
+    },
+    "after the step": {
+     "placed": 13323,
+     "deposited": 3070,
+     "map": 1778,
+     "new": 7807,
+     "new on density": 2139,
+     "gain": 68,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise"
+     ],
+     "structures up": 3,
+     "per structure": {
+      "8OM1": [
+       1134,
+       115,
+       27,
+       1
+      ],
+      "7O71": [
+       714,
+       379,
+       8,
+       -9
+      ],
+      "7R44": [
+       463,
+       487,
+       5,
+       32
+      ],
+      "7ZMB": [
+       636,
+       176,
+       -4,
+       1
+      ],
+      "6YJ4": [
+       123,
+       621,
+       1,
+       6
+      ]
+     }
+    }
+   }
+  },
+  "second run": {
+   "final list": {
+    "as placed": {
+     "deposited": 2877,
+     "map": 1634,
+     "new": 7867,
+     "new on density": 1982,
+     "per structure": {
+      "8OM1": [
+       1076,
+       95
+      ],
+      "7O71": [
+       659,
+       360
+      ],
+      "7R44": [
+       439,
+       433
+      ],
+      "7ZMB": [
+       590,
+       167
+      ],
+      "6YJ4": [
+       113,
+       579
+      ]
+     },
+     "by radius": {
+      "0.5": [
+       1228,
+       423
+      ],
+      "0.75": [
+       2213,
+       997
+      ],
+      "1.0": [
+       2877,
+       1634
+      ],
+      "1.25": [
+       3326,
+       2186
+      ],
+      "1.5": [
+       3616,
+       2658
+      ]
+     },
+     "9SMI": [
+      678,
+      1628
+     ]
+    },
+    "after the step": {
+     "deposited": 3017,
+     "map": 1753,
+     "new": 7788,
+     "new on density": 2082,
+     "per structure": {
+      "8OM1": [
+       1111,
+       113
+      ],
+      "7O71": [
+       692,
+       371
+      ],
+      "7R44": [
+       461,
+       461
+      ],
+      "7ZMB": [
+       630,
+       174
+      ],
+      "6YJ4": [
+       123,
+       634
+      ]
+     },
+     "by radius": {
+      "0.5": [
+       1474,
+       503
+      ],
+      "0.75": [
+       2411,
+       1137
+      ],
+      "1.0": [
+       3017,
+       1753
+      ],
+      "1.25": [
+       3417,
+       2286
+      ],
+      "1.5": [
+       3666,
+       2745
+      ]
+     },
+     "9SMI": [
+      692,
+      1618
+     ]
+    }
+   },
+   "mix": {
+    "as placed": {
+     "placed": 13323,
+     "deposited": 3012,
+     "map": 1666,
+     "new": 7898,
+     "new on density": 2046,
+     "gain": 167,
+     "kept": true,
+     "failed": [],
+     "structures up": 4,
+     "per structure": {
+      "8OM1": [
+       1125,
+       104,
+       49,
+       9
+      ],
+      "7O71": [
+       700,
+       361,
+       41,
+       1
+      ],
+      "7R44": [
+       448,
+       467,
+       9,
+       34
+      ],
+      "7ZMB": [
+       621,
+       166,
+       31,
+       -1
+      ],
+      "6YJ4": [
+       118,
+       568,
+       5,
+       -11
+      ]
+     },
+     "by radius": {
+      "0.5": [
+       1395,
+       486
+      ],
+      "0.75": [
+       2379,
+       1053
+      ],
+      "1.0": [
+       3012,
+       1666
+      ],
+      "1.25": [
+       3418,
+       2238
+      ],
+      "1.5": [
+       3651,
+       2696
+      ]
+     },
+     "waters of the final list within 1 A": 0.881333033100653,
+     "9SMI": [
+      712,
+      1646
+     ]
+    },
+    "after the step": {
+     "placed": 13323,
+     "deposited": 3121,
+     "map": 1798,
+     "new": 7809,
+     "new on density": 2190,
+     "gain": 149,
+     "kept": true,
+     "failed": [],
+     "structures up": 4,
+     "per structure": {
+      "8OM1": [
+       1158,
+       116,
+       47,
+       3
+      ],
+      "7O71": [
+       723,
+       387,
+       31,
+       16
+      ],
+      "7R44": [
+       465,
+       492,
+       4,
+       31
+      ],
+      "7ZMB": [
+       649,
+       177,
+       19,
+       3
+      ],
+      "6YJ4": [
+       126,
+       626,
+       3,
+       -8
+      ]
+     },
+     "by radius": {
+      "0.5": [
+       1582,
+       559
+      ],
+      "0.75": [
+       2558,
+       1172
+      ],
+      "1.0": [
+       3121,
+       1798
+      ],
+      "1.25": [
+       3479,
+       2335
+      ],
+      "1.5": [
+       3702,
+       2794
+      ]
+     },
+     "waters of the final list within 1 A": 0.8981460631989792,
+     "9SMI": [
+      733,
+      1634
+     ]
+    }
+   },
+   "members alone": {
+    "networks": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2877,
+      "map": 1634,
+      "new": 7867,
+      "new on density": 1982,
+      "gain": 0,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise"
+      ],
+      "structures up": 0,
+      "per structure": {
+       "8OM1": [
+        1076,
+        95,
+        0,
+        0
+       ],
+       "7O71": [
+        659,
+        360,
+        0,
+        0
+       ],
+       "7R44": [
+        439,
+        433,
+        0,
+        0
+       ],
+       "7ZMB": [
+        590,
+        167,
+        0,
+        0
+       ],
+       "6YJ4": [
+        113,
+        579,
+        0,
+        0
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3017,
+      "map": 1753,
+      "new": 7788,
+      "new on density": 2082,
+      "gain": 0,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise"
+      ],
+      "structures up": 0,
+      "per structure": {
+       "8OM1": [
+        1111,
+        113,
+        0,
+        0
+       ],
+       "7O71": [
+        692,
+        371,
+        0,
+        0
+       ],
+       "7R44": [
+        461,
+        461,
+        0,
+        0
+       ],
+       "7ZMB": [
+        630,
+        174,
+        0,
+        0
+       ],
+       "6YJ4": [
+        123,
+        634,
+        0,
+        0
+       ]
+      }
+     }
+    },
+    "boosting": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2909,
+      "map": 1630,
+      "new": 7846,
+      "new on density": 1993,
+      "gain": 28,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise",
+       "map waters found do not fall"
+      ],
+      "structures up": 3,
+      "per structure": {
+       "8OM1": [
+        1066,
+        100,
+        -10,
+        5
+       ],
+       "7O71": [
+        688,
+        348,
+        29,
+        -12
+       ],
+       "7R44": [
+        456,
+        444,
+        17,
+        11
+       ],
+       "7ZMB": [
+        596,
+        168,
+        6,
+        1
+       ],
+       "6YJ4": [
+        103,
+        570,
+        -10,
+        -9
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3059,
+      "map": 1761,
+      "new": 7759,
+      "new on density": 2127,
+      "gain": 50,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point"
+      ],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1119,
+        112,
+        8,
+        -1
+       ],
+       "7O71": [
+        708,
+        372,
+        16,
+        1
+       ],
+       "7R44": [
+        476,
+        477,
+        15,
+        16
+       ],
+       "7ZMB": [
+        631,
+        175,
+        1,
+        1
+       ],
+       "6YJ4": [
+        125,
+        625,
+        2,
+        -9
+       ]
+      }
+     }
+    },
+    "networks, more structures": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2898,
+      "map": 1668,
+      "new": 7940,
+      "new on density": 2027,
+      "gain": 55,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point"
+      ],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1097,
+        110,
+        21,
+        15
+       ],
+       "7O71": [
+        659,
+        374,
+        0,
+        14
+       ],
+       "7R44": [
+        444,
+        444,
+        5,
+        11
+       ],
+       "7ZMB": [
+        589,
+        173,
+        -1,
+        6
+       ],
+       "6YJ4": [
+        109,
+        567,
+        -4,
+        -12
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3054,
+      "map": 1780,
+      "new": 7850,
+      "new on density": 2139,
+      "gain": 64,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point"
+      ],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1150,
+        110,
+        39,
+        -3
+       ],
+       "7O71": [
+        677,
+        393,
+        -15,
+        22
+       ],
+       "7R44": [
+        466,
+        473,
+        5,
+        12
+       ],
+       "7ZMB": [
+        632,
+        182,
+        2,
+        8
+       ],
+       "6YJ4": [
+        129,
+        622,
+        6,
+        -12
+       ]
+      }
+     }
+    },
+    "boosting, more structures": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2973,
+      "map": 1612,
+      "new": 7880,
+      "new on density": 1980,
+      "gain": 74,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise",
+       "map waters found do not fall"
+      ],
+      "structures up": 3,
+      "per structure": {
+       "8OM1": [
+        1122,
+        99,
+        46,
+        4
+       ],
+       "7O71": [
+        683,
+        358,
+        24,
+        -2
+       ],
+       "7R44": [
+        454,
+        450,
+        15,
+        17
+       ],
+       "7ZMB": [
+        606,
+        149,
+        16,
+        -18
+       ],
+       "6YJ4": [
+        108,
+        556,
+        -5,
+        -23
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3106,
+      "map": 1774,
+      "new": 7784,
+      "new on density": 2160,
+      "gain": 110,
+      "kept": false,
+      "failed": [
+       "at least four of five structures rise"
+      ],
+      "structures up": 3,
+      "per structure": {
+       "8OM1": [
+        1160,
+        110,
+        49,
+        -3
+       ],
+       "7O71": [
+        707,
+        390,
+        15,
+        19
+       ],
+       "7R44": [
+        472,
+        490,
+        11,
+        29
+       ],
+       "7ZMB": [
+        641,
+        162,
+        11,
+        -12
+       ],
+       "6YJ4": [
+        126,
+        622,
+        3,
+        -12
+       ]
+      }
+     }
+    },
+    "trees, more structures": {
+     "as placed": {
+      "placed": 13177,
+      "deposited": 2989,
+      "map": 1630,
+      "new": 7719,
+      "new on density": 1993,
+      "gain": 108,
+      "kept": false,
+      "failed": [
+       "map waters found do not fall"
+      ],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1119,
+        99,
+        43,
+        4
+       ],
+       "7O71": [
+        693,
+        352,
+        34,
+        -8
+       ],
+       "7R44": [
+        448,
+        448,
+        9,
+        15
+       ],
+       "7ZMB": [
+        611,
+        157,
+        21,
+        -10
+       ],
+       "6YJ4": [
+        118,
+        574,
+        5,
+        -5
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13177,
+      "deposited": 3092,
+      "map": 1752,
+      "new": 7649,
+      "new on density": 2124,
+      "gain": 74,
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "map waters found do not fall"
+      ],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1156,
+        108,
+        45,
+        -5
+       ],
+       "7O71": [
+        706,
+        367,
+        14,
+        -4
+       ],
+       "7R44": [
+        464,
+        482,
+        3,
+        21
+       ],
+       "7ZMB": [
+        640,
+        163,
+        10,
+        -11
+       ],
+       "6YJ4": [
+        126,
+        632,
+        3,
+        -2
+       ]
+      }
+     }
+    }
+   },
+   "without": {
+    "networks": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 3003,
+      "map": 1662,
+      "new": 7890,
+      "new on density": 2042,
+      "gain": 154,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1129,
+        106,
+        53,
+        11
+       ],
+       "7O71": [
+        692,
+        360,
+        33,
+        0
+       ],
+       "7R44": [
+        448,
+        462,
+        9,
+        29
+       ],
+       "7ZMB": [
+        615,
+        162,
+        25,
+        -5
+       ],
+       "6YJ4": [
+        119,
+        572,
+        6,
+        -7
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3114,
+      "map": 1784,
+      "new": 7794,
+      "new on density": 2181,
+      "gain": 128,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1156,
+        113,
+        45,
+        0
+       ],
+       "7O71": [
+        718,
+        382,
+        26,
+        11
+       ],
+       "7R44": [
+        467,
+        489,
+        6,
+        28
+       ],
+       "7ZMB": [
+        644,
+        172,
+        14,
+        -2
+       ],
+       "6YJ4": [
+        129,
+        628,
+        6,
+        -6
+       ]
+      }
+     }
+    },
+    "boosting": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2983,
+      "map": 1682,
+      "new": 7884,
+      "new on density": 2052,
+      "gain": 154,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1118,
+        105,
+        42,
+        10
+       ],
+       "7O71": [
+        689,
+        370,
+        30,
+        10
+       ],
+       "7R44": [
+        447,
+        462,
+        8,
+        29
+       ],
+       "7ZMB": [
+        614,
+        169,
+        24,
+        2
+       ],
+       "6YJ4": [
+        115,
+        576,
+        2,
+        -3
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3115,
+      "map": 1803,
+      "new": 7796,
+      "new on density": 2175,
+      "gain": 148,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1162,
+        113,
+        51,
+        0
+       ],
+       "7O71": [
+        717,
+        394,
+        25,
+        23
+       ],
+       "7R44": [
+        462,
+        491,
+        1,
+        30
+       ],
+       "7ZMB": [
+        646,
+        178,
+        16,
+        4
+       ],
+       "6YJ4": [
+        128,
+        627,
+        5,
+        -7
+       ]
+      }
+     }
+    },
+    "networks, more structures": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 3016,
+      "map": 1670,
+      "new": 7889,
+      "new on density": 2048,
+      "gain": 175,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1128,
+        104,
+        52,
+        9
+       ],
+       "7O71": [
+        695,
+        360,
+        36,
+        0
+       ],
+       "7R44": [
+        450,
+        472,
+        11,
+        39
+       ],
+       "7ZMB": [
+        627,
+        168,
+        37,
+        1
+       ],
+       "6YJ4": [
+        116,
+        566,
+        3,
+        -13
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3114,
+      "map": 1795,
+      "new": 7796,
+      "new on density": 2189,
+      "gain": 139,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1160,
+        119,
+        49,
+        6
+       ],
+       "7O71": [
+        718,
+        382,
+        26,
+        11
+       ],
+       "7R44": [
+        465,
+        495,
+        4,
+        34
+       ],
+       "7ZMB": [
+        648,
+        175,
+        18,
+        1
+       ],
+       "6YJ4": [
+        123,
+        624,
+        0,
+        -10
+       ]
+      }
+     }
+    },
+    "boosting, more structures": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2971,
+      "map": 1691,
+      "new": 7899,
+      "new on density": 2055,
+      "gain": 151,
+      "kept": true,
+      "failed": [],
+      "structures up": 5,
+      "per structure": {
+       "8OM1": [
+        1100,
+        103,
+        24,
+        8
+       ],
+       "7O71": [
+        687,
+        376,
+        28,
+        16
+       ],
+       "7R44": [
+        450,
+        457,
+        11,
+        24
+       ],
+       "7ZMB": [
+        617,
+        173,
+        27,
+        6
+       ],
+       "6YJ4": [
+        117,
+        582,
+        4,
+        3
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3104,
+      "map": 1793,
+      "new": 7817,
+      "new on density": 2162,
+      "gain": 127,
+      "kept": true,
+      "failed": [],
+      "structures up": 5,
+      "per structure": {
+       "8OM1": [
+        1141,
+        112,
+        30,
+        -1
+       ],
+       "7O71": [
+        711,
+        395,
+        19,
+        24
+       ],
+       "7R44": [
+        470,
+        477,
+        9,
+        16
+       ],
+       "7ZMB": [
+        653,
+        178,
+        23,
+        4
+       ],
+       "6YJ4": [
+        129,
+        631,
+        6,
+        -3
+       ]
+      }
+     }
+    },
+    "trees, more structures": {
+     "as placed": {
+      "placed": 13323,
+      "deposited": 2997,
+      "map": 1654,
+      "new": 7908,
+      "new on density": 2024,
+      "gain": 140,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1121,
+        100,
+        45,
+        5
+       ],
+       "7O71": [
+        687,
+        359,
+        28,
+        -1
+       ],
+       "7R44": [
+        450,
+        464,
+        11,
+        31
+       ],
+       "7ZMB": [
+        621,
+        167,
+        31,
+        0
+       ],
+       "6YJ4": [
+        118,
+        564,
+        5,
+        -15
+       ]
+      }
+     },
+     "after the step": {
+      "placed": 13323,
+      "deposited": 3112,
+      "map": 1785,
+      "new": 7808,
+      "new on density": 2147,
+      "gain": 127,
+      "kept": true,
+      "failed": [],
+      "structures up": 4,
+      "per structure": {
+       "8OM1": [
+        1155,
+        116,
+        44,
+        3
+       ],
+       "7O71": [
+        714,
+        386,
+        22,
+        15
+       ],
+       "7R44": [
+        469,
+        489,
+        8,
+        28
+       ],
+       "7ZMB": [
+        646,
+        176,
+        16,
+        2
+       ],
+       "6YJ4": [
+        128,
+        618,
+        5,
+        -16
+       ]
+      }
+     }
+    }
+   },
+   "five only": {
+    "as placed": {
+     "placed": 13323,
+     "deposited": 2939,
+     "map": 1638,
+     "new": 7874,
+     "new on density": 1998,
+     "gain": 66,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point"
+     ],
+     "structures up": 4,
+     "per structure": {
+      "8OM1": [
+       1091,
+       94,
+       15,
+       -1
+      ],
+      "7O71": [
+       676,
+       353,
+       17,
+       -7
+      ],
+      "7R44": [
+       452,
+       454,
+       13,
+       21
+      ],
+      "7ZMB": [
+       611,
+       166,
+       21,
+       -1
+      ],
+      "6YJ4": [
+       109,
+       571,
+       -4,
+       -8
+      ]
+     }
+    },
+    "after the step": {
+     "placed": 13323,
+     "deposited": 3068,
+     "map": 1770,
+     "new": 7791,
+     "new on density": 2109,
+     "gain": 68,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point"
+     ],
+     "structures up": 4,
+     "per structure": {
+      "8OM1": [
+       1131,
+       106,
+       20,
+       -7
+      ],
+      "7O71": [
+       706,
+       379,
+       14,
+       8
+      ],
+      "7R44": [
+       470,
+       489,
+       9,
+       28
+      ],
+      "7ZMB": [
+       642,
+       173,
+       12,
+       -1
+      ],
+      "6YJ4": [
+       119,
+       623,
+       -4,
+       -11
+      ]
+     }
+    }
+   }
+  }
+ },
+ "same pipeline, three runs": {
+  "as placed": {
+   "placed": 13323,
+   "deposited": 2879,
+   "map": 1613,
+   "new": 7866,
+   "new on density": 1957,
+   "gain": 4,
+   "kept": false,
+   "failed": [
+    "both sets together rise by at least 1 point",
+    "at least four of five structures rise"
+   ],
+   "structures up": 3,
+   "per structure": {
+    "8OM1": [
+     1074,
+     103,
+     8,
+     -1
+    ],
+    "7O71": [
+     663,
+     359,
+     -15,
+     3
+    ],
+    "7R44": [
+     435,
+     428,
+     -6,
+     7
+    ],
+    "7ZMB": [
+     599,
+     165,
+     11,
+     1
+    ],
+    "6YJ4": [
+     108,
+     558,
+     -2,
+     -2
+    ]
+   }
+  },
+  "after the step": {
+   "placed": 13323,
+   "deposited": 3015,
+   "map": 1737,
+   "new": 7798,
+   "new on density": 2085,
+   "gain": -28,
+   "kept": false,
+   "failed": [
+    "both sets together rise by at least 1 point",
+    "at least four of five structures rise",
+    "map waters found do not fall"
+   ],
+   "structures up": 2,
+   "per structure": {
+    "8OM1": [
+     1112,
+     114,
+     5,
+     0
+    ],
+    "7O71": [
+     693,
+     380,
+     -13,
+     -8
+    ],
+    "7R44": [
+     452,
+     463,
+     -6,
+     8
+    ],
+    "7ZMB": [
+     638,
+     170,
+     -2,
+     -5
+    ],
+    "6YJ4": [
+     120,
+     610,
+     -2,
+     -5
+    ]
+   }
+  }
+ }
+}

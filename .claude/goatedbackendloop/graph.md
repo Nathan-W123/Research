@@ -26,6 +26,7 @@
 - C:misses · what the list still misses after the position step; the placement that centres while it places (not kept) · water_ab/scripts/misses.py, water_ab/results_cionly/misses/
 - C:neighbours · neighbouring waters as inputs of the second stage (a bundle of eleven; not kept) · water_ab/scripts/neighbours.py, water_ab/results_cionly/neighbours/
 - C:more_structures · a side test: the networks trained on 29 more Complex I structures of the PDB (first pass up, list not kept) · water_ab/scripts/more_structures.py, water_ab/results_cionly/more_structures/
+- C:mix · one list from five pipelines, a candidate for the final list · water_ab/scripts/mix.py, water_ab/results_cionly/mix, water_ab/pilots
 ## Tasks
 - T-01 to T-10 · the earlier work with networks trained on X-ray proteins (neighbour-water inputs, cross-structure and map checks, mined negatives, second stage, water lists, site table, viewer files, water wires); numbers in EARLIER.md · 2026-12-16 · done · decided: D-01 to D-24 · taught: L-01 to L-17
 - T-12 · benchmark a published deep water predictor (HydraProt) on Complex I; gate passed on 30 of its test structures; 2 of 5 Complex I structures run; set aside by the user 2026-12-17 19:00 UTC (backlog 16) · 2026-12-17 · blocked · taught: L-19, L-20
@@ -48,7 +49,8 @@
 - T-29 · crowded sites: a placement that centres while it places (not kept); the misses sorted by placed waters, cause and bonding partner · 2026-12-30 · done
 - T-30 · water next to water: eleven inputs about the first-pass waters around a point given to the second stage; -30, -23, -56 where +88 was needed, shuffled control +43, -29, -38: not kept · 2026-12-30 · done
 - T-31 · more Complex I structures in the networks' training: first pass +154, +210, +171; full list +36, +55, +8 as placed and 0, +64, +17 after the step where +88 was needed: not kept · 2026-12-30 · done
-- T-32 · quick pilots (water_ab/pilots/LOG.md): second-stage variants fail; the mean of several pipelines' scores passes (+133, +140 for four on two runs; +183 for five on one) · 2026-12-30 · building
+- T-32 · quick pilots (water_ab/pilots/LOG.md): second-stage variants fail; the mean of several pipelines' scores passes (+133, +140 for four on two runs; +183, +167 for five) · 2026-12-30 · done
+- T-33 · the mix of five built as a candidate list (scripts/mix.py): +183, +167 as placed, +125, +149 after the step; check 18 of 18; one independent recount agrees · 2026-12-30 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -151,3 +153,10 @@
 - T-31 --taught--> L-30 · 2026-12-30
 - L-01, L-16, L-22 --applies-to--> C:more_structures · 2026-12-30
 - T-32 --decided--> D-80 · 2026-12-30
+- T-32, T-33 --touched--> C:mix · 2026-12-30
+- T-33 --decided--> D-81 · 2026-12-30
+- D-81 --governs--> C:mix · 2026-12-30
+- D-81 --supersedes--> D-80 · 2026-12-30
+- C:mix --depends-on--> C:cionly, C:recentre, C:misses, C:more_structures · 2026-12-30
+- T-33 --taught--> L-31 · 2026-12-30
+- L-16, L-30, L-31 --applies-to--> C:mix · 2026-12-30

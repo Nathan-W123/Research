@@ -559,10 +559,16 @@
 - Source: stated by user (2026-12-30: "Yes drop full process", after being told the change)
 - Revisit if: the user asks for the full process back. What is done when a pilot passes is not settled by that answer: the result is reported as one run, and the user is asked before any long confirmation.
 
-### D-80 · Keep piloting; the mix of pipelines is not built out or adopted (2026-12-30)
+### D-80 · Keep piloting; the mix of pipelines is not built out or adopted (2026-12-30) · superseded by D-81
 - Decision: After the mix of pipelines passed the rule (+133 and +140 on two runs for four members; +183 on one run for five), keep running quick pilots. No candidate list files, page or confirmation run are built, and the final list and stored model stay as they are.
 - Why: The user asked for quick pilots and no full process (D-79); using a mix as the final list brings in the boosted first stage (G1) and structures outside the five, both the owner's decisions.
 - Alternatives considered: build the mix of five as a full candidate list (about 1.5 hours); stop.
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user answers Q-32a, or asks for a list to hand to the group.
 
+### D-81 · The mix of five is built as a candidate list; it is not the final list (2026-12-30)
+- Decision: `scripts/mix.py` makes one list from five pipelines with list files, a page, a self-check and one independent recount. The final list, the stored model and `predict.py` are unchanged. Two runs, no third; no runnable mix for a new structure; no report-document entry.
+- Why: The user asked for it ("Build the five model list properly for now then report back once done"). Using it as the final list brings in structures outside the five (three members) and the boosted first stage, which are the owner's decisions.
+- Alternatives considered: the 5-hour pilot of a second stage trained with the extras (offered, not chosen for now); keep piloting (D-80).
+- Source: stated by user
+- Revisit if: the owner decides on structures outside the five, or wants the mix run on a new structure.

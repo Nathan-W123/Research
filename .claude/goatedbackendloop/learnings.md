@@ -119,7 +119,14 @@ Sessions: 1 · Last consolidated: 2026-12-30 (T-30)
 - Adjustment: run one quick pilot per idea and report it; do repeat runs, review and write-up only when the pilot passes; say how long a full confirmation will take before starting it.
 - Scope: workflow
 - Status: validated (confirmed by the user 2026-12-30)
-- Outcomes: +2026-12-30 helped: nine quick pilots in about an hour after the change
+- Outcomes: +2026-12-30 helped: nine quick pilots in about an hour after the change; +2026-12-30 helped: eleven pilots found the mix of pipelines, and only that one was built out (T-33)
+### L-31 · A count in a message or a record is read from the code's table or the result file when it is written
+- Observation: a brief said 28 extra structures where its own list had 29; a log and a message to the user said four of five members used extra structures where the table has three.
+- Evidence: 2026-12-30 · T-31 (an assert on the list's length caught it); T-33 (the independent recount caught it after the user had been told four)
+- Adjustment: before a count goes into a message, a log or a brief, print it from the table or file it describes; do not carry it from memory across steps.
+- Scope: workflow
+- Status: provisional
+- Outcomes:
 ## Retired
 - L-28 (review reads a still tree) · merged into L-10 at T-30
 - L-29 (count the named failure before and after) · merged into L-01 at T-30
@@ -128,3 +135,4 @@ Sessions: 1 · Last consolidated: 2026-12-30 (T-30)
 - 2026-12-23 to 2026-12-25 · T-20 to T-27: no new lesson; L-16, L-18, L-22, L-26 extended
 - 2026-12-30 · T-28, T-29: L-27 added; stated preference added (simple-style reports); L-28, L-29 added
 - 2026-12-30 · T-30: consolidated. L-28 merged into L-10 and L-29 into L-01; outcome histories reduced to counts with the telling cases; no new lesson (the guessed pass mark is an outcome of L-16)
+- 2026-12-30 · T-31 to T-33: L-30 added and validated by the user; L-31 added; stated preference added (no full process around each test). Consolidation is due (file past 120 lines).
