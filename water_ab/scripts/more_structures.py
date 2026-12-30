@@ -21,7 +21,8 @@ and the result is counted on the same five structures, by the rule of recentre.p
   score    the held-out structures' candidate points scored (ci_only.cmd_score) -> <work>/scores/more<arm>[pair]_B_<tag>.npz
   pilot    the first pass (p alone, 2.4 A apart) at the stored number of waters, against the stored first pass
   stage2   the second stage on an arm's scores (ci_only.cmd_stage2; needs the arm's ci_pair networks scored) -> <work>/stage2_more<arm>..._rest.npz
-  run      every number of the page -> <out>/more_structures.json
+  run      every number of the page -> <out>/more_structures.json, more_structures.md
+  check    self-check, with broken copies
 
 `data/more` holds downloaded files: run this script with `python3 -I`.
 """
@@ -217,12 +218,13 @@ def first_pass(xyz, p):
     return greedy(xyz, pool[np.argsort(-p[pool], kind="stable")], MIN_SEP)
 
 
-def pass_tally(E, scores):
+def pass_tally(E, scores, short_ok=False):
+    """the first pass counted at the stored numbers. short_ok: a pass that places fewer waters at p >= 0.5 is counted with those it places (the control)"""
     pos = {}
     for T in FIVE:
         xyz = E.cand[T]["xyz"]
         fp = first_pass(xyz, ens_p(scores[T]))
-        assert len(fp) >= N_REF[T], (T, len(fp))
+        assert short_ok or len(fp) >= N_REF[T], (T, len(fp))
         pos[T] = xyz[fp]
     return RC.tallied(E, pos)
 
@@ -238,11 +240,11 @@ def cmd_pilot(a):
             f = os.path.join(a.work, "scores", f"more{arm}_B_{tag}.npz")
             if not os.path.exists(f):
                 continue
-            by = pass_tally(E, np.load(f))
+            by = pass_tally(E, np.load(f), arm.endswith("x"))
             t, v = RC.total(by), RC.verdict(by, base)
             per = {T: [by[T]["found"] - base[T]["found"], by[T]["map_found"] - base[T]["map_found"]] for T in FIVE}
             out[f"{tag}|{arm}"] = {"deposited": t["found"], "map": t["map_found"], "gain": v["gain"], "kept by the rule": v["kept"], "failed": v["failed"], "per structure": per}
-            print(f"{tag} arm {arm}: deposited {t['found']} ({t['found'] - b['found']:+d}) map {t['map_found']} ({t['map_found'] - b['map_found']:+d}) both {v['gain']:+d} "
+            print(f"{tag} arm {arm}: placed {t['placed']} of {sum(N_REF.values())}; deposited {t['found']} ({t['found'] - b['found']:+d}) map {t['map_found']} ({t['map_found'] - b['map_found']:+d}) both {v['gain']:+d} "
                   f"gate {'passed' if v['gain'] >= GATE else 'not passed'}; per structure {per}", flush=True)
     return out
 
@@ -302,8 +304,9 @@ def compute(a):
         r = {"first pass": {"stored": RC.total(base_fp)}, "lists": {}}
         for arm in ("S", "F", "Sx", "Fx"):
             if os.path.exists(sc(files_of(arm, k)[1])):
-                by = pass_tally(E, np.load(sc(files_of(arm, k)[1])))
-                r["first pass"][arm] = {"total": RC.total(by), "verdict": RC.verdict(by, base_fp), "per structure": per_structure(by, base_fp)}
+                by = pass_tally(E, np.load(sc(files_of(arm, k)[1])), arm.endswith("x"))
+                r["first pass"][arm] = {"total": RC.total(by), "gain": RC.both(by) - RC.both(base_fp), "per structure": per_structure(by, base_fp),
+                                        "placed": {T: by[T]["placed"] for T in FIVE}}
         have = [arm for arm in ("S", "F") if os.path.exists(os.path.join(a.work, files_of(arm, k)[0]))]
         if have:
             D0 = RC.load_lists(a, E, s2, scf)
@@ -327,14 +330,172 @@ def cmd_run(a):
     os.makedirs(a.out, exist_ok=True)
     json.dump(J, open(os.path.join(a.out, "more_structures.json"), "w"), indent=1)
     for n, r in J["runs"].items():
-        print(n, "first pass:", {arm: v["verdict"]["gain"] for arm, v in r["first pass"].items() if arm != "stored"},
+        print(n, "first pass:", {arm: v["gain"] for arm, v in r["first pass"].items() if arm != "stored"},
               "lists:", {arm: {w: [v[w]["verdict"]["gain"], v[w]["verdict"]["kept"]] for w in WAYS} for arm, v in r["lists"].items()}, flush=True)
     print("wrote", a.out)
 
 
+# ----------------------------------------------------------------------------- self-check
+def leaks(train_ids, held):
+    """the structures in a fold's training that must not be there: a held-out structure, the outside check, an extra of a held-out structure's family, a structure not in the lists"""
+    fam = {FAMILY[h][1] for h in held}
+    return sorted(t for t in train_ids if t in held or t in OUTSIDE or (t in EXTRAS and EXTRAS[t][1] in fam) or (t not in EXTRAS and t not in FIVE))
+
+
+def file_species(path):
+    """the source organisms the structure file itself names"""
+    import gemmi
+    b = gemmi.cif.read(path).sole_block()
+    return sorted({gemmi.cif.as_string(v) for tag in ("_entity_src_nat.pdbx_organism_scientific", "_entity_src_gen.pdbx_gene_src_scientific_name",
+                                                      "_pdbx_entity_src_syn.organism_scientific") for v in b.find_values(tag)})
+
+
+def file_atoms(path):
+    """water oxygens and the other heavy atoms as the structure file gives them (read here with no code of the pipeline)"""
+    import gemmi
+    st = gemmi.read_structure(path)
+    wat, heavy = [], []
+    for ch in st[0]:
+        for r in ch:
+            for at in r:
+                if at.element.name in ("H", "D"):
+                    continue
+                (wat if r.name in ("HOH", "WAT", "DOD") else heavy).append([at.pos.x, at.pos.y, at.pos.z])
+    return np.array(wat), np.array(heavy)
+
+
+def points_ok(a, e):
+    """an extra structure's training points against the file: [points, labelled waters not on a water of the file, empty points nearer than 3 A to a water,
+    beside-water points outside 1.2 - 2.4 A, empty points nearer than 2.4 A to a heavy atom, counts as the recipe gives them]"""
+    d = np.load(os.path.join(a.more, "points", f"{e}_points.npz"))
+    wat, heavy = file_atoms(os.path.join(a.more, "pdb", e, f"{e}.cif.gz"))
+    x, y, hard = d["xyz"].astype(np.float64), d["y"], d["hard"]
+    dw, dh = cKDTree(wat).query(x)[0], cKDTree(heavy).query(x)[0]
+    n_pos, n_neg, tol = int((y == 1).sum()), int((y == 0).sum()), 2e-3
+    counts = n_neg == int(round(n_pos / RATIO)) and int((hard == 2).sum()) == int(round(SHELL_FRAC * n_neg)) and not (hard[y == 1] != 0).any()
+    return [len(y), int((dw[y == 1] > tol).sum()), int((dw[(y == 0) & (hard == 0)] < NEG_EXCL - tol).sum()),
+            int(((dw[hard == 2] < SHELL[0] - tol) | (dw[hard == 2] > SHELL[1] + tol)).sum()), int((dh[y == 0] < 2.4 - tol).sum()), bool(counts)]
+
+
+def brute_first_pass(xyz, p):
+    """the first pass with no search tree"""
+    pool = np.flatnonzero(p >= 0.5)
+    kept, n, acc = np.empty((len(pool), 3)), 0, []
+    for i in pool[np.argsort(-p[pool], kind="stable")]:
+        if n == 0 or ((kept[:n] - xyz[i]) ** 2).sum(1).min() > MIN_SEP ** 2:
+            kept[n], n = xyz[i], n + 1
+            acc.append(i)
+    return np.array(acc)
+
+
+def cmd_check(a, T="7R44"):
+    import tempfile
+    import position as PO
+    ok_all = True
+
+    def line(ok, text):
+        nonlocal ok_all
+        ok_all &= bool(ok)
+        print(("ok   " if ok else "FAIL ") + text, flush=True)
+
+    stored = json.load(open(os.path.join(a.out, "more_structures.json")))
+    line(json.loads(json.dumps(compute(a))) == stored, "the numbers again from the stored scores and lists = the stored numbers")
+    line(render(stored) == open(os.path.join(a.out, "more_structures.md")).read(), "the page = the stored numbers")
+
+    sp = {e: file_species(os.path.join(a.more, "pdb", e, f"{e}.cif.gz")) for e in sorted(EXTRAS)}
+    line(all(v and all(EXTRAS[e][0] in x for x in v) for e, v in sp.items()) and all(json.loads(str(np.load(os.path.join(a.more, "points", f"{e}_points.npz"))["meta"]))["input_sha256"] ==
+                                                                                    stored["extras"][e]["input_sha256"] for e in EXTRAS),
+         f"the species of each extra structure in the script = every source organism its file names ({len(sp)} files; the points were built from these files)")
+
+    arms_done = [arm for arm in ("S", "F", "Fx") if os.path.isdir(os.path.join(a.more, f"runs_{arm}"))]
+    n_sets = n_net = bad = 0
+    for arm in arms_done:
+        for held in CO.HELD:
+            ids = sorted(os.path.basename(f)[:4] for f in glob.glob(os.path.join(a.more, "sets", arm, CO.fold_name(held), "*_points.npz")))
+            want = sorted([s for s in FIVE if s not in held] + extras_for(arm, held))
+            bad += ids != want or bool(leaks(ids, held))
+            n_sets += 1
+            for f in glob.glob(os.path.join(a.more, f"runs_{arm}", "ci_only" if len(held) == 1 else "ci_pair", CO.fold_name(held), "B_h4_s*.npz")):
+                tp = sorted(set(np.load(f)["train_pids"].tolist()))
+                bad += tp != want
+                n_net += 1
+    line(bad == 0 and n_net > 0, f"the leak rule: {n_sets} training sets and the structures {n_net} networks were trained on hold the four (or three) of the five and the extras the rule allows, "
+         f"no held-out structure, no structure of a held-out structure's family, not {OUTSIDE[0]}")
+    b1, b2, b3 = leaks([s for s in FIVE if s != T] + ARMS["F"], (T,)), leaks([s for s in FIVE if s != T] + extras_for("F", (T,)) + list(OUTSIDE), (T,)), leaks(FIVE, (T,))
+    line(len(b1) == sum(f == FAMILY[T][1] for _, f in EXTRAS.values()) and b2 == list(OUTSIDE) and b3 == [T],
+         f"broken copies: {T}'s training with every extra structure ({len(b1)} of its family found), with {OUTSIDE[0]} added (found), with {T} itself (found)")
+
+    po = {e: points_ok(a, e) for e in sorted(EXTRAS)}
+    line(all(v[1:5] == [0, 0, 0, 0] and v[5] for v in po.values()),
+         f"the extras' training points against the files, read with no code of the pipeline: {sum(v[0] for v in po.values()):,} points of {len(po)} structures; "
+         f"{sum(v[1] for v in po.values())} labelled waters off a water of the file, {sum(v[2] for v in po.values())} empty points nearer than {NEG_EXCL:g} Å to a water, "
+         f"{sum(v[3] for v in po.values())} beside-water points outside {SHELL[0]} to {SHELL[1]} Å, {sum(v[4] for v in po.values())} empty points nearer than 2.4 Å to a heavy atom; "
+         f"0.7 waters to 1 empty point and a third beside a water in each")
+
+    if os.path.isdir(os.path.join(a.more, "sets", "Fx")):
+        same = moved = n_lab = 0
+        for held in CO.HELD:
+            for f in sorted(glob.glob(os.path.join(a.more, "sets", "F", CO.fold_name(held), "*_points.npz"))):
+                d, x = np.load(f), np.load(f.replace(os.path.join("sets", "F"), os.path.join("sets", "Fx")))
+                extra = os.path.basename(f)[:4] in EXTRAS
+                same += all(np.array_equal(d[k], x[k]) for k in ("X", "phys", "xyz")) and int(d["y"].sum()) == int(x["y"].sum()) and (extra or np.array_equal(d["y"], x["y"]))
+                if extra and len(held) == 1:
+                    moved, n_lab = moved + int((d["y"] != x["y"]).sum()), n_lab + len(d["y"])
+        n_files = sum(len(glob.glob(os.path.join(a.more, "sets", "F", CO.fold_name(h), "*_points.npz"))) for h in CO.HELD)
+        line(same == n_files and moved > 0.4 * n_lab, f"the control's training sets are arm F's with the labels of each extra structure in another order: the same points and the same number of waters "
+             f"in {same} of {n_files} files, the five's labels untouched, {MS.pct(moved, n_lab)} of the extras' labels changed")
+
+    E = CO.Evidence(a.work, a.features)
+    sc = np.load(os.path.join(a.work, "scores", files_of("F", 0)[1]))
+    bf = brute_first_pass(E.cand[T]["xyz"], ens_p(sc[T]))
+    line(np.array_equal(bf, first_pass(E.cand[T]["xyz"], ens_p(sc[T]))), f"the first pass with no search tree = the first pass counted ({T}, arm F: {len(bf)} waters)")
+    if os.path.exists(os.path.join(a.work, "scores", files_of("S", 0)[1])):
+        s_sc = np.load(os.path.join(a.work, "scores", files_of("S", 0)[1]))
+        line(extras_for("S", (T,)) == extras_for("F", (T,)) and np.array_equal(s_sc[T], sc[T]),
+             f"{T}'s networks of arms S and F, trained apart on the same {len(extras_for('F', (T,)))} extras and seeds, give the same scores to the last digit ({s_sc[T].size:,} numbers)")
+
+    tmp = tempfile.mkdtemp(prefix="more_check_")
+    b = SimpleNamespace(**{**vars(a), "more": tmp})
+    os.makedirs(os.path.join(tmp, "points"))
+    points_of(b, T, os.path.join(a.ci_dir, f"{T}.pdb"), os.path.join(tmp, "points", f"{T}_points.npz"))
+    new, old = np.load(os.path.join(tmp, "points", f"{T}_points.npz")), np.load(os.path.join(a.base_features, f"{T}_points.npz"))
+    line(all(np.array_equal(new[k], old[k]) for k in ("xyz", "y", "hard", "X", "phys")),
+         f"the path that makes the extras' points, run on {T}, gives its stored base points back: positions, labels and all 75 inputs of {len(old['y']):,} points")
+    global SHELL_FRAC
+    keep, SHELL_FRAC = SHELL_FRAC, 0.3
+    import build_features as BF
+    import predict as PR
+    pdb = PR.as_pdb(os.path.join(a.ci_dir, f"{T}.pdb"), os.path.join(tmp, "work", T), T)[0]
+    cands, wat, is_pos = BF.prepare(T, pdb, SimpleNamespace(grid=PR.GRID["step"], probe=PR.GRID["probe"], depth=PR.GRID["depth"], clear=PR.GRID["clear"], dowser_dir=a.dowser_dir))[3:]
+    brk = sample(T, cands, wat, is_pos)
+    SHELL_FRAC = keep
+    again = sample(T, cands, wat, is_pos)
+    line(np.array_equal(again[0].astype(np.float32), old["xyz"]) and not (len(brk[0]) == len(old["xyz"]) and np.array_equal(brk[0].astype(np.float32), old["xyz"])),
+         f"broken copy: 30%, not a third, of the empty points beside a water: {int((brk[2] == 2).sum())} such points, not {int((old['hard'] == 2).sum())} (caught: the points differ)")
+
+    os.makedirs(os.path.join(tmp, "runs"))
+    ns = SimpleNamespace(features=a.features, runs=os.path.join(tmp, "runs"), train_features=os.path.join(a.work, a.labels, "{fold}"), epochs=150, patience=15, dump_fit=None)
+    _job(("ci_only", T, [s for s in FIVE if s != T], [T], "B", "h4", SEEDS[0], ns, []))
+    new, old = np.load(os.path.join(tmp, "runs", "ci_only", T, f"B_h4_s{SEEDS[0]}.npz")), np.load(os.path.join(a.stored_runs, "ci_only", T, f"B_h4_s{SEEDS[0]}.npz"))
+    line(all(np.array_equal(new[k], old[k]) for k in ("p", "mu", "sd", "loss", "val_loss", "train_pids")),
+         f"the training path with no extra structure gives the stored network back: {T}, seed {SEEDS[0]}, {len(old['loss'])} epochs, its scores to the last digit")
+    shutil.rmtree(tmp)
+
+    for arm, name, s2, scf in (("stored", "v2", RC.RUNS[0][1], RC.RUNS[0][2]), ("arm F", "moreF", *files_of("F", 0))):
+        if not os.path.exists(os.path.join(a.work, s2)):
+            continue
+        outer, nested, Z = np.load(os.path.join(a.work, "scores", scf)), np.load(os.path.join(a.work, "scores", scf.replace("_B_", "pair_B_"))), np.load(os.path.join(a.work, s2))
+        X, lab, pool, XT, p = CO.stage2_data(a, PO, E, outer, nested, T)
+        q, acc = CO.stage2_fit(E.cand[T]["xyz"], X, lab, pool, XT, p, "rest", range(5))[:2]
+        line(np.array_equal(q.astype(np.float32), Z[f"{T}|q"]) and np.array_equal(acc, Z[f"{T}|i"]),
+             f"the second stage made now from the {arm} scores = the {arm} list ({T}, reported run: q and {len(acc)} waters)")
+    print("ALL OK" if ok_all else "SOMETHING FAILED")
+    sys.exit(0 if ok_all else 1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["fetch", "points", "sets", "train", "score", "pilot", "stage2", "run"])
+    ap.add_argument("cmd", choices=["fetch", "points", "sets", "train", "score", "pilot", "stage2", "run", "check"])
     ap.add_argument("--more", default="data/more")
     ap.add_argument("--work", default="data/cionly")
     ap.add_argument("--features", default="data/features")
@@ -351,8 +512,12 @@ def main():
     ap.add_argument("--ref-name", default="9SMI")
     ap.add_argument("--ref-dir", default="data/outside")
     ap.add_argument("--out", default="results_cionly/more_structures")
+    ap.add_argument("--base-features", default="data/features_shellhn", help="check: the five's stored base points")
+    ap.add_argument("--stored-runs", default="data/runs_cionly_v2", help="check: the stored networks")
+    ap.add_argument("--maps", default="data/maps")
+    ap.add_argument("--cache", default="data/followup")
     a = ap.parse_args()
-    {"fetch": cmd_fetch, "points": cmd_points, "sets": cmd_sets, "train": cmd_train, "score": cmd_score, "pilot": cmd_pilot, "stage2": cmd_stage2, "run": cmd_run}[a.cmd](a)
+    {"fetch": cmd_fetch, "points": cmd_points, "sets": cmd_sets, "train": cmd_train, "score": cmd_score, "pilot": cmd_pilot, "stage2": cmd_stage2, "run": cmd_run, "check": cmd_check}[a.cmd](a)
 
 
 if __name__ == "__main__":
