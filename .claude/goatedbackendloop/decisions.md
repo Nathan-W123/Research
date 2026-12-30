@@ -503,3 +503,10 @@
 - Source: assumption, unconfirmed
 - Revisit if: the owner makes the re-centred list the final list (then the option becomes the default and the pages are rebuilt), or wants the tool left untouched.
 
+### D-72 · After the review: the step's gain is reported as a range, the yardstick is no ceiling, the first look is said (2026-12-30)
+- Decision: (1) the README's bullet gives the gain over three runs (2.8 to 3.7 points of deposited, 2.3 to 3.0 of map waters) and names the reported run as the largest; (2) the comparison of experimental models is counted like for like (of the waters with a partner within 2.4 A, those within 1 A) and is called no ceiling: the same enzyme solved twice agrees on 96.7%, 7R44's list on 85.9% after the step, so "position has room left" replaces "two experimental models agree less often than the list"; (3) the README says that the nine settings were tried on all five structures before the rule and that the best there is the one the nested choice picks; (4) the size of the change is given without the 1 A cut and "no new site is found" is on the page's first lines; (5) the learned distance "carries some signal but adds nothing to the centre".
+- Why: one independent review of ed34597 recounted every number (all equal) and found the wording overstated; each point was counted again by the page's own script before the text was changed (the counts agree with the reviewer's to the water).
+- Alternatives considered: keep the pooled 68.4% as the yardstick with a caveat (it reads as a ceiling whatever the caveat says, and the final list is already above it); drop the section (the same-enzyme number is the useful one and belongs on the page).
+- Source: assumption, unconfirmed
+- Revisit if: a second review of the corrected text finds more, or the owner wants the one-run headline back.
+

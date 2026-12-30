@@ -115,10 +115,12 @@
 - T-27 --touched--> C:report · 2026-12-25
 - D-68 --governs--> C:cionly · 2026-12-25
 - T-28 --touched--> C:recentre, C:model5, C:report · 2026-12-30
-- T-28 --decided--> D-69, D-70, D-71 · 2026-12-30
-- D-69, D-71 --governs--> C:recentre · 2026-12-30
+- T-28 --decided--> D-69, D-70, D-71, D-72 · 2026-12-30
+- D-69, D-71, D-72 --governs--> C:recentre · 2026-12-30
 - D-70 --governs--> C:calibration · 2026-12-30
 - D-71 --governs--> C:model5 · 2026-12-30
 - C:recentre --depends-on--> C:cionly, C:position, C:xstruct, C:missed, C:model5 · 2026-12-30
 - L-01, L-10, L-16, L-22, L-26 --applies-to--> C:recentre · 2026-12-30
 - C:report --depends-on--> C:recentre · 2026-12-30
+- T-28 --taught--> L-27 · 2026-12-30
+- L-27 --applies-to--> C:recentre, C:report · 2026-12-30
