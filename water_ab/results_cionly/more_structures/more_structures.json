@@ -1,0 +1,1670 @@
+{
+ "n_ref": {
+  "8OM1": 2706,
+  "7O71": 2730,
+  "7R44": 2516,
+  "7ZMB": 2638,
+  "6YJ4": 2733
+ },
+ "gate": 88,
+ "control max": 44,
+ "extras": {
+  "28NI": {
+   "species": "Escherichia coli",
+   "family": "Enterobacteriaceae",
+   "n_atoms_env": 37516,
+   "n_waters": 777,
+   "n_pos": 213,
+   "n_neg": 304,
+   "n_shell": 100,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "f8aa12f5d5e9419b63a26074ed89183ab76d3db353267252a8e1e666a54aa262"
+  },
+  "6ZKA": {
+   "species": "Ovis aries",
+   "family": "Bovidae",
+   "n_atoms_env": 39507,
+   "n_waters": 1293,
+   "n_pos": 532,
+   "n_neg": 760,
+   "n_shell": 251,
+   "n_atoms_unknown_name": 51,
+   "input_sha256": "877f13cd6f337a41ae7a178be460921e87c87150a309b3cfbbd999b529cf4df6"
+  },
+  "7P64": {
+   "species": "Escherichia coli",
+   "family": "Enterobacteriaceae",
+   "n_atoms_env": 37994,
+   "n_waters": 987,
+   "n_pos": 360,
+   "n_neg": 514,
+   "n_shell": 170,
+   "n_atoms_unknown_name": 117,
+   "input_sha256": "f38397834bdefa1c95fd8639c2e0998c868656888dabe9d357b6667493d4b712"
+  },
+  "7P7C": {
+   "species": "Escherichia coli",
+   "family": "Enterobacteriaceae",
+   "n_atoms_env": 37372,
+   "n_waters": 948,
+   "n_pos": 340,
+   "n_neg": 486,
+   "n_shell": 160,
+   "n_atoms_unknown_name": 83,
+   "input_sha256": "43dbe6619b16409a9441fb6485a6aa4ac4ce4e8b44eda97622fff828eb02387c"
+  },
+  "7QSM": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 68834,
+   "n_waters": 2774,
+   "n_pos": 1326,
+   "n_neg": 1894,
+   "n_shell": 625,
+   "n_atoms_unknown_name": 29,
+   "input_sha256": "30234eb33da16695357fb92b3b8f7b5b8e5a6bad1da8cdb7664cfc0fd55ca620"
+  },
+  "7R41": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 67831,
+   "n_waters": 1307,
+   "n_pos": 722,
+   "n_neg": 1031,
+   "n_shell": 340,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "ae7a32c462a2952dc746f9cf6001262707bd28b57ddc3978ff1a06b00e410726"
+  },
+  "7R42": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 67935,
+   "n_waters": 1545,
+   "n_pos": 823,
+   "n_neg": 1176,
+   "n_shell": 388,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "2d7b68fde08299b6552700c5354c8852d3bda8aef1cd0fb5843bfdfcb58f1e5a"
+  },
+  "7R43": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 67449,
+   "n_waters": 885,
+   "n_pos": 529,
+   "n_neg": 756,
+   "n_shell": 249,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "3325ad3e4475badfecb4dbf8308811fbc1eeaacabb48b25c6bbddd1cced2f66d"
+  },
+  "7R45": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 66861,
+   "n_waters": 1334,
+   "n_pos": 743,
+   "n_neg": 1061,
+   "n_shell": 350,
+   "n_atoms_unknown_name": 3,
+   "input_sha256": "ab154498afa6b8562523258a005cd6741e192aa33fb4d61a14cb58ea90b212fc"
+  },
+  "7R46": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 66755,
+   "n_waters": 859,
+   "n_pos": 506,
+   "n_neg": 723,
+   "n_shell": 239,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "dfa0cf4225c6d29cc8fe1b2613f399eafbc8cf0ce3dbd86020a8a5d9060f71ed"
+  },
+  "7R47": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 66742,
+   "n_waters": 1836,
+   "n_pos": 997,
+   "n_neg": 1424,
+   "n_shell": 470,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "9a56366982675abf79a345a944400c0ddc7067d8c0d17ad4136bc406d4898de3"
+  },
+  "7R48": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 67123,
+   "n_waters": 2124,
+   "n_pos": 1050,
+   "n_neg": 1500,
+   "n_shell": 495,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "fcac8733c77b8234618326350649066c73db10f760d323a9b692f767265cb387"
+  },
+  "7R4C": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 66520,
+   "n_waters": 1525,
+   "n_pos": 847,
+   "n_neg": 1210,
+   "n_shell": 399,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "b5f5d0ff2957ece9afec34d3bebbf32cf77ef62af9256f460977ac97807e4e63"
+  },
+  "7R4D": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 66397,
+   "n_waters": 1607,
+   "n_pos": 914,
+   "n_neg": 1306,
+   "n_shell": 431,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "9dcd7c92723ad42873cb57728fe887fcca455f603d00ac84f6a26e18467fdc39"
+  },
+  "7R4F": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 64079,
+   "n_waters": 1415,
+   "n_pos": 754,
+   "n_neg": 1077,
+   "n_shell": 355,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "0e6b8492e2215ea958600d693e58e6cf545baaebf84dc93c5542494827f3eb63"
+  },
+  "7R4G": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 64302,
+   "n_waters": 851,
+   "n_pos": 468,
+   "n_neg": 669,
+   "n_shell": 221,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "efb1378db22bfdaf467ab9953d518bf0b58737dfaebe4de52b58df4ff4e22388"
+  },
+  "7Z7S": {
+   "species": "Escherichia coli",
+   "family": "Enterobacteriaceae",
+   "n_atoms_env": 38024,
+   "n_waters": 1184,
+   "n_pos": 422,
+   "n_neg": 603,
+   "n_shell": 199,
+   "n_atoms_unknown_name": 115,
+   "input_sha256": "4d4840839d4cb42d4eac6a7c8713ae6c925abb7ac561652f7f69bb21cb73fc19"
+  },
+  "7Z7V": {
+   "species": "Escherichia coli",
+   "family": "Enterobacteriaceae",
+   "n_atoms_env": 37809,
+   "n_waters": 1297,
+   "n_pos": 437,
+   "n_neg": 624,
+   "n_shell": 206,
+   "n_atoms_unknown_name": 74,
+   "input_sha256": "747d72dd53985293d05b617379141d67eb457d05128f2ae8015697a265bb6082"
+  },
+  "8Q48": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 70273,
+   "n_waters": 1122,
+   "n_pos": 637,
+   "n_neg": 910,
+   "n_shell": 300,
+   "n_atoms_unknown_name": 101,
+   "input_sha256": "3559275132beb4da6aaa9f0de18f04c76fcb9c8c89f809b0f14650760c4b26ff"
+  },
+  "8Q49": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 69324,
+   "n_waters": 732,
+   "n_pos": 382,
+   "n_neg": 546,
+   "n_shell": 180,
+   "n_atoms_unknown_name": 83,
+   "input_sha256": "3e27cba45c73493ed16f46bc9d2c725b83b3e42ea5071a95de97fed7f1541706"
+  },
+  "8Q4A": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 69693,
+   "n_waters": 953,
+   "n_pos": 448,
+   "n_neg": 640,
+   "n_shell": 211,
+   "n_atoms_unknown_name": 72,
+   "input_sha256": "cb72d717bfbea3cc40419cb55b645fda1bb77051c1856a064cdbea23970181c9"
+  },
+  "8QBY": {
+   "species": "Paracoccus denitrificans",
+   "family": "Paracoccaceae",
+   "n_atoms_env": 41462,
+   "n_waters": 1080,
+   "n_pos": 498,
+   "n_neg": 711,
+   "n_shell": 235,
+   "n_atoms_unknown_name": 731,
+   "input_sha256": "84e1034649bef8c71c29ba4dedbc0f957d890a52fe8e333b2a932de4ac86cd9a"
+  },
+  "9F5Y": {
+   "species": "Chlamydomonas reinhardtii",
+   "family": "Chlamydomonadaceae",
+   "n_atoms_env": 73290,
+   "n_waters": 1827,
+   "n_pos": 738,
+   "n_neg": 1054,
+   "n_shell": 348,
+   "n_atoms_unknown_name": 848,
+   "input_sha256": "4b89241576dc5cffc480f7c4058f3d55af68fab2642cfcb84a07afcd6d2e13bc"
+  },
+  "9R12": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 68513,
+   "n_waters": 1636,
+   "n_pos": 1145,
+   "n_neg": 1636,
+   "n_shell": 540,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "c45c6dd70ffd2aabc333da1cacec3ec898c5d76d2783c172ab2f5b5a8d8f0620"
+  },
+  "9R13": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 68364,
+   "n_waters": 1878,
+   "n_pos": 922,
+   "n_neg": 1317,
+   "n_shell": 435,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "216f865fb507b720adcd412a011e4d969be7474d0562cd4fc169c31c62735597"
+  },
+  "9R14": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 68513,
+   "n_waters": 1850,
+   "n_pos": 1197,
+   "n_neg": 1710,
+   "n_shell": 564,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "2c64319efb5beb185c754e269f034103f804ec4ba390c9f0427c6f5bc79924bf"
+  },
+  "9R15": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 68334,
+   "n_waters": 1916,
+   "n_pos": 899,
+   "n_neg": 1284,
+   "n_shell": 424,
+   "n_atoms_unknown_name": 0,
+   "input_sha256": "075576167b1cbe6110705e618d7e1bd01211e67a890d5b5c3781df852f55faef"
+  },
+  "9SMF": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 68934,
+   "n_waters": 1997,
+   "n_pos": 1259,
+   "n_neg": 1799,
+   "n_shell": 594,
+   "n_atoms_unknown_name": 95,
+   "input_sha256": "d6009814d7cda28d807e3abe706983e37141040ae7ddd71dc8e79dcfd274cfc0"
+  },
+  "9SMG": {
+   "species": "Bos taurus",
+   "family": "Bovidae",
+   "n_atoms_env": 68755,
+   "n_waters": 1971,
+   "n_pos": 1389,
+   "n_neg": 1984,
+   "n_shell": 655,
+   "n_atoms_unknown_name": 95,
+   "input_sha256": "a34df1b9a4b76b5c265ccfd87d78b797a3f2c48d8d9685094c66dc562ff157e7"
+  }
+ },
+ "arms": {
+  "S": {
+   "8OM1": {
+    "extras": [
+     "28NI",
+     "6ZKA",
+     "7P64",
+     "7P7C",
+     "7Z7S",
+     "7Z7V",
+     "8QBY",
+     "9F5Y"
+    ],
+    "points of the four": 10834,
+    "waters of the four": 4460,
+    "points of the extras": 8596,
+    "waters of the extras": 3540
+   },
+   "7O71": {
+    "extras": [
+     "28NI",
+     "6ZKA",
+     "7P64",
+     "7P7C",
+     "7Z7S",
+     "7Z7V",
+     "8QBY",
+     "9F5Y"
+    ],
+    "points of the four": 12533,
+    "waters of the four": 5160,
+    "points of the extras": 8596,
+    "waters of the extras": 3540
+   },
+   "7R44": {
+    "extras": [
+     "28NI",
+     "7P64",
+     "7P7C",
+     "7Z7S",
+     "7Z7V",
+     "8QBY",
+     "9F5Y"
+    ],
+    "points of the four": 13440,
+    "waters of the four": 5533,
+    "points of the extras": 7304,
+    "waters of the extras": 3008
+   },
+   "7ZMB": {
+    "extras": [
+     "28NI",
+     "6ZKA",
+     "7P64",
+     "7P7C",
+     "7Z7S",
+     "7Z7V",
+     "8QBY",
+     "9F5Y"
+    ],
+    "points of the four": 13037,
+    "waters of the four": 5367,
+    "points of the extras": 8596,
+    "waters of the extras": 3540
+   },
+   "6YJ4": {
+    "extras": [
+     "28NI",
+     "6ZKA",
+     "7P64",
+     "7P7C",
+     "7Z7S",
+     "7Z7V",
+     "8QBY",
+     "9F5Y"
+    ],
+    "points of the four": 13629,
+    "waters of the four": 5612,
+    "points of the extras": 8596,
+    "waters of the extras": 3540
+   }
+  },
+  "F": {
+   "8OM1": {
+    "extras": [
+     "28NI",
+     "6ZKA",
+     "7P64",
+     "7P7C",
+     "7QSM",
+     "7R41",
+     "7R42",
+     "7R43",
+     "7R45",
+     "7R46",
+     "7R47",
+     "7R48",
+     "7R4C",
+     "7R4D",
+     "7R4F",
+     "7R4G",
+     "7Z7S",
+     "7Z7V",
+     "8Q48",
+     "8Q49",
+     "8Q4A",
+     "8QBY",
+     "9F5Y",
+     "9R12",
+     "9R13",
+     "9R14",
+     "9R15",
+     "9SMF",
+     "9SMG"
+    ],
+    "points of the four": 10834,
+    "waters of the four": 4460,
+    "points of the extras": 52206,
+    "waters of the extras": 21497
+   },
+   "7O71": {
+    "extras": [
+     "28NI",
+     "6ZKA",
+     "7P64",
+     "7P7C",
+     "7QSM",
+     "7R41",
+     "7R42",
+     "7R43",
+     "7R45",
+     "7R46",
+     "7R47",
+     "7R48",
+     "7R4C",
+     "7R4D",
+     "7R4F",
+     "7R4G",
+     "7Z7S",
+     "7Z7V",
+     "8Q48",
+     "8Q49",
+     "8Q4A",
+     "8QBY",
+     "9F5Y",
+     "9R12",
+     "9R13",
+     "9R14",
+     "9R15",
+     "9SMF",
+     "9SMG"
+    ],
+    "points of the four": 12533,
+    "waters of the four": 5160,
+    "points of the extras": 52206,
+    "waters of the extras": 21497
+   },
+   "7R44": {
+    "extras": [
+     "28NI",
+     "7P64",
+     "7P7C",
+     "7Z7S",
+     "7Z7V",
+     "8QBY",
+     "9F5Y"
+    ],
+    "points of the four": 13440,
+    "waters of the four": 5533,
+    "points of the extras": 7304,
+    "waters of the extras": 3008
+   },
+   "7ZMB": {
+    "extras": [
+     "28NI",
+     "6ZKA",
+     "7P64",
+     "7P7C",
+     "7QSM",
+     "7R41",
+     "7R42",
+     "7R43",
+     "7R45",
+     "7R46",
+     "7R47",
+     "7R48",
+     "7R4C",
+     "7R4D",
+     "7R4F",
+     "7R4G",
+     "7Z7S",
+     "7Z7V",
+     "8Q48",
+     "8Q49",
+     "8Q4A",
+     "8QBY",
+     "9F5Y",
+     "9R12",
+     "9R13",
+     "9R14",
+     "9R15",
+     "9SMF",
+     "9SMG"
+    ],
+    "points of the four": 13037,
+    "waters of the four": 5367,
+    "points of the extras": 52206,
+    "waters of the extras": 21497
+   },
+   "6YJ4": {
+    "extras": [
+     "28NI",
+     "6ZKA",
+     "7P64",
+     "7P7C",
+     "7QSM",
+     "7R41",
+     "7R42",
+     "7R43",
+     "7R45",
+     "7R46",
+     "7R47",
+     "7R48",
+     "7R4C",
+     "7R4D",
+     "7R4F",
+     "7R4G",
+     "7Z7S",
+     "7Z7V",
+     "8Q48",
+     "8Q49",
+     "8Q4A",
+     "8QBY",
+     "9F5Y",
+     "9R12",
+     "9R13",
+     "9R14",
+     "9R15",
+     "9SMF",
+     "9SMG"
+    ],
+    "points of the four": 13629,
+    "waters of the four": 5612,
+    "points of the extras": 52206,
+    "waters of the extras": 21497
+   }
+  }
+ },
+ "runs": {
+  "reported run": {
+   "first pass": {
+    "stored": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2594,
+     "n_map": 4729,
+     "map_found": 1513,
+     "deposited": 2891,
+     "beside": 2278,
+     "new": 8154,
+     "new_density": 1843
+    },
+    "S": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2668,
+      "n_map": 4729,
+      "map_found": 1500,
+      "deposited": 2978,
+      "beside": 2246,
+      "new": 8099,
+      "new_density": 1819
+     },
+     "gain": 61,
+     "per structure": {
+      "8OM1": [
+       30,
+       -11
+      ],
+      "7O71": [
+       3,
+       -15
+      ],
+      "7R44": [
+       18,
+       4
+      ],
+      "7ZMB": [
+       17,
+       3
+      ],
+      "6YJ4": [
+       6,
+       6
+      ]
+     },
+     "placed": {
+      "8OM1": 2706,
+      "7O71": 2730,
+      "7R44": 2516,
+      "7ZMB": 2638,
+      "6YJ4": 2733
+     }
+    },
+    "F": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2717,
+      "n_map": 4729,
+      "map_found": 1544,
+      "deposited": 3050,
+      "beside": 2306,
+      "new": 7967,
+      "new_density": 1881
+     },
+     "gain": 154,
+     "per structure": {
+      "8OM1": [
+       60,
+       1
+      ],
+      "7O71": [
+       15,
+       -1
+      ],
+      "7R44": [
+       18,
+       4
+      ],
+      "7ZMB": [
+       23,
+       18
+      ],
+      "6YJ4": [
+       7,
+       9
+      ]
+     },
+     "placed": {
+      "8OM1": 2706,
+      "7O71": 2730,
+      "7R44": 2516,
+      "7ZMB": 2638,
+      "6YJ4": 2733
+     }
+    },
+    "Fx": {
+     "total": {
+      "placed": 7648,
+      "n_int": 4050,
+      "found": 1503,
+      "n_map": 4729,
+      "map_found": 879,
+      "deposited": 1661,
+      "beside": 1347,
+      "new": 4640,
+      "new_density": 1047
+     },
+     "gain": -1725,
+     "per structure": {
+      "8OM1": [
+       -572,
+       -86
+      ],
+      "7O71": [
+       -312,
+       -224
+      ],
+      "7R44": [
+       6,
+       -9
+      ],
+      "7ZMB": [
+       -168,
+       -69
+      ],
+      "6YJ4": [
+       -45,
+       -246
+      ]
+     },
+     "placed": {
+      "8OM1": 999,
+      "7O71": 1015,
+      "7R44": 2516,
+      "7ZMB": 1530,
+      "6YJ4": 1588
+     }
+    }
+   },
+   "lists": {
+    "F": {
+     "as placed": {
+      "tally": {
+       "placed": 13323,
+       "n_int": 4050,
+       "found": 2903,
+       "n_map": 4729,
+       "map_found": 1621,
+       "deposited": 3243,
+       "beside": 2162,
+       "new": 7918,
+       "new_density": 1982
+      },
+      "verdict": {
+       "kept": false,
+       "failed": [
+        "both sets together rise by at least 1 point",
+        "at least four of five structures rise"
+       ],
+       "gain": 36,
+       "flips_at": -52
+      },
+      "per structure": {
+       "8OM1": [
+        23,
+        -5
+       ],
+       "7O71": [
+        -5,
+        3
+       ],
+       "7R44": [
+        -1,
+        14
+       ],
+       "7ZMB": [
+        3,
+        -6
+       ],
+       "6YJ4": [
+        0,
+        10
+       ]
+      },
+      "gained and lost": {
+       "deposited": [
+        300,
+        280
+       ],
+       "map": [
+        301,
+        285
+       ]
+      },
+      "radii": {
+       "found": {
+        "0.5": [
+         1255,
+         436
+        ],
+        "0.75": [
+         2227,
+         982
+        ],
+        "1.0": [
+         2903,
+         1621
+        ],
+        "1.25": [
+         3345,
+         2205
+        ],
+        "1.5": [
+         3626,
+         2685
+        ]
+       },
+       "median distance": 0.6814915836018679
+      },
+      "misses": [
+       2903,
+       114,
+       1000,
+       33
+      ],
+      "overlap": [
+       5995,
+       8706,
+       11361
+      ],
+      "reference": [
+       [
+        683,
+        1626
+       ],
+       [
+        671,
+        1632
+       ]
+      ]
+     },
+     "after the step": {
+      "tally": {
+       "placed": 13323,
+       "n_int": 4050,
+       "found": 3030,
+       "n_map": 4729,
+       "map_found": 1750,
+       "deposited": 3364,
+       "beside": 2135,
+       "new": 7824,
+       "new_density": 2113
+      },
+      "verdict": {
+       "kept": false,
+       "failed": [
+        "both sets together rise by at least 1 point",
+        "at least four of five structures rise"
+       ],
+       "gain": 0,
+       "flips_at": -88
+      },
+      "per structure": {
+       "8OM1": [
+        24,
+        -14
+       ],
+       "7O71": [
+        -18,
+        4
+       ],
+       "7R44": [
+        -2,
+        9
+       ],
+       "7ZMB": [
+        -7,
+        -8
+       ],
+       "6YJ4": [
+        0,
+        12
+       ]
+      },
+      "gained and lost": {
+       "deposited": [
+        255,
+        258
+       ],
+       "map": [
+        266,
+        263
+       ]
+      },
+      "radii": {
+       "found": {
+        "0.5": [
+         1497,
+         517
+        ],
+        "0.75": [
+         2428,
+         1154
+        ],
+        "1.0": [
+         3030,
+         1750
+        ],
+        "1.25": [
+         3437,
+         2315
+        ],
+        "1.5": [
+         3691,
+         2749
+        ]
+       },
+       "median distance": 0.6205605030047974
+      },
+      "misses": [
+       3030,
+       114,
+       877,
+       29
+      ],
+      "overlap": [
+       807,
+       9573,
+       11671
+      ],
+      "reference": [
+       [
+        708,
+        1612
+       ],
+       [
+        694,
+        1621
+       ]
+      ]
+     }
+    }
+   },
+   "stored list": {
+    "as placed": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2883,
+     "n_map": 4729,
+     "map_found": 1605,
+     "deposited": 3225,
+     "beside": 2236,
+     "new": 7862,
+     "new_density": 1970,
+     "radii": {
+      "found": {
+       "0.5": [
+        1282,
+        440
+       ],
+       "0.75": [
+        2236,
+        989
+       ],
+       "1.0": [
+        2883,
+        1605
+       ],
+       "1.25": [
+        3311,
+        2169
+       ],
+       "1.5": [
+        3605,
+        2646
+       ]
+      },
+      "median distance": 0.6761576733385826
+     },
+     "misses": [
+      2883,
+      81,
+      1036,
+      50
+     ]
+    },
+    "after the step": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 3033,
+     "n_map": 4729,
+     "map_found": 1747,
+     "deposited": 3368,
+     "beside": 2169,
+     "new": 7786,
+     "new_density": 2109,
+     "radii": {
+      "found": {
+       "0.5": [
+        1492,
+        524
+       ],
+       "0.75": [
+        2444,
+        1126
+       ],
+       "1.0": [
+        3033,
+        1747
+       ],
+       "1.25": [
+        3400,
+        2286
+       ],
+       "1.5": [
+        3659,
+        2742
+       ]
+      },
+      "median distance": 0.614080478863006
+     },
+     "misses": [
+      3033,
+      81,
+      890,
+      46
+     ]
+    }
+   }
+  },
+  "second run": {
+   "first pass": {
+    "stored": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2599,
+     "n_map": 4729,
+     "map_found": 1464,
+     "deposited": 2904,
+     "beside": 2276,
+     "new": 8143,
+     "new_density": 1769
+    },
+    "F": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2717,
+      "n_map": 4729,
+      "map_found": 1556,
+      "deposited": 3049,
+      "beside": 2273,
+      "new": 8001,
+      "new_density": 1907
+     },
+     "gain": 210,
+     "per structure": {
+      "8OM1": [
+       71,
+       -6
+      ],
+      "7O71": [
+       12,
+       15
+      ],
+      "7R44": [
+       2,
+       26
+      ],
+      "7ZMB": [
+       26,
+       21
+      ],
+      "6YJ4": [
+       7,
+       36
+      ]
+     },
+     "placed": {
+      "8OM1": 2706,
+      "7O71": 2730,
+      "7R44": 2516,
+      "7ZMB": 2638,
+      "6YJ4": 2733
+     }
+    }
+   },
+   "lists": {
+    "F": {
+     "as placed": {
+      "tally": {
+       "placed": 13323,
+       "n_int": 4050,
+       "found": 2898,
+       "n_map": 4729,
+       "map_found": 1668,
+       "deposited": 3245,
+       "beside": 2138,
+       "new": 7940,
+       "new_density": 2027
+      },
+      "verdict": {
+       "kept": false,
+       "failed": [
+        "both sets together rise by at least 1 point"
+       ],
+       "gain": 55,
+       "flips_at": -33
+      },
+      "per structure": {
+       "8OM1": [
+        21,
+        15
+       ],
+       "7O71": [
+        0,
+        14
+       ],
+       "7R44": [
+        5,
+        11
+       ],
+       "7ZMB": [
+        -1,
+        6
+       ],
+       "6YJ4": [
+        -4,
+        -12
+       ]
+      },
+      "gained and lost": {
+       "deposited": [
+        325,
+        304
+       ],
+       "map": [
+        304,
+        270
+       ]
+      },
+      "radii": {
+       "found": {
+        "0.5": [
+         1276,
+         439
+        ],
+        "0.75": [
+         2255,
+         1001
+        ],
+        "1.0": [
+         2898,
+         1668
+        ],
+        "1.25": [
+         3358,
+         2214
+        ],
+        "1.5": [
+         3624,
+         2675
+        ]
+       },
+       "median distance": 0.6773045783797562
+      },
+      "misses": [
+       2898,
+       126,
+       1002,
+       24
+      ],
+      "overlap": [
+       5946,
+       8727,
+       11404
+      ]
+     },
+     "after the step": {
+      "tally": {
+       "placed": 13323,
+       "n_int": 4050,
+       "found": 3054,
+       "n_map": 4729,
+       "map_found": 1780,
+       "deposited": 3390,
+       "beside": 2083,
+       "new": 7850,
+       "new_density": 2139
+      },
+      "verdict": {
+       "kept": false,
+       "failed": [
+        "both sets together rise by at least 1 point"
+       ],
+       "gain": 64,
+       "flips_at": -24
+      },
+      "per structure": {
+       "8OM1": [
+        39,
+        -3
+       ],
+       "7O71": [
+        -15,
+        22
+       ],
+       "7R44": [
+        5,
+        12
+       ],
+       "7ZMB": [
+        2,
+        8
+       ],
+       "6YJ4": [
+        6,
+        -12
+       ]
+      },
+      "gained and lost": {
+       "deposited": [
+        284,
+        247
+       ],
+       "map": [
+        293,
+        266
+       ]
+      },
+      "radii": {
+       "found": {
+        "0.5": [
+         1501,
+         517
+        ],
+        "0.75": [
+         2437,
+         1132
+        ],
+        "1.0": [
+         3054,
+         1780
+        ],
+        "1.25": [
+         3436,
+         2336
+        ],
+        "1.5": [
+         3665,
+         2764
+        ]
+       },
+       "median distance": 0.6118063991851261
+      },
+      "misses": [
+       3054,
+       126,
+       848,
+       22
+      ],
+      "overlap": [
+       806,
+       9651,
+       11706
+      ]
+     }
+    }
+   },
+   "stored list": {
+    "as placed": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2877,
+     "n_map": 4729,
+     "map_found": 1634,
+     "deposited": 3218,
+     "beside": 2238,
+     "new": 7867,
+     "new_density": 1982,
+     "radii": {
+      "found": {
+       "0.5": [
+        1228,
+        423
+       ],
+       "0.75": [
+        2213,
+        997
+       ],
+       "1.0": [
+        2877,
+        1634
+       ],
+       "1.25": [
+        3326,
+        2186
+       ],
+       "1.5": [
+        3616,
+        2658
+       ]
+      },
+      "median distance": 0.6836503010791029
+     },
+     "misses": [
+      2877,
+      86,
+      1035,
+      52
+     ]
+    },
+    "after the step": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 3017,
+     "n_map": 4729,
+     "map_found": 1753,
+     "deposited": 3354,
+     "beside": 2181,
+     "new": 7788,
+     "new_density": 2082,
+     "radii": {
+      "found": {
+       "0.5": [
+        1474,
+        503
+       ],
+       "0.75": [
+        2411,
+        1137
+       ],
+       "1.0": [
+        3017,
+        1753
+       ],
+       "1.25": [
+        3417,
+        2286
+       ],
+       "1.5": [
+        3666,
+        2745
+       ]
+      },
+      "median distance": 0.6215040588758047
+     },
+     "misses": [
+      3017,
+      86,
+      898,
+      49
+     ]
+    }
+   }
+  },
+  "third run": {
+   "first pass": {
+    "stored": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2582,
+     "n_map": 4729,
+     "map_found": 1509,
+     "deposited": 2888,
+     "beside": 2262,
+     "new": 8173,
+     "new_density": 1828
+    },
+    "F": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2725,
+      "n_map": 4729,
+      "map_found": 1537,
+      "deposited": 3059,
+      "beside": 2264,
+      "new": 8000,
+      "new_density": 1884
+     },
+     "gain": 171,
+     "per structure": {
+      "8OM1": [
+       78,
+       6
+      ],
+      "7O71": [
+       31,
+       12
+      ],
+      "7R44": [
+       5,
+       -1
+      ],
+      "7ZMB": [
+       19,
+       13
+      ],
+      "6YJ4": [
+       10,
+       -2
+      ]
+     },
+     "placed": {
+      "8OM1": 2706,
+      "7O71": 2730,
+      "7R44": 2516,
+      "7ZMB": 2638,
+      "6YJ4": 2733
+     }
+    }
+   },
+   "lists": {
+    "F": {
+     "as placed": {
+      "tally": {
+       "placed": 13323,
+       "n_int": 4050,
+       "found": 2903,
+       "n_map": 4729,
+       "map_found": 1637,
+       "deposited": 3247,
+       "beside": 2159,
+       "new": 7917,
+       "new_density": 1989
+      },
+      "verdict": {
+       "kept": false,
+       "failed": [
+        "both sets together rise by at least 1 point",
+        "at least four of five structures rise"
+       ],
+       "gain": 8,
+       "flips_at": -80
+      },
+      "per structure": {
+       "8OM1": [
+        22,
+        -1
+       ],
+       "7O71": [
+        -14,
+        13
+       ],
+       "7R44": [
+        -15,
+        0
+       ],
+       "7ZMB": [
+        14,
+        3
+       ],
+       "6YJ4": [
+        -7,
+        -7
+       ]
+      },
+      "gained and lost": {
+       "deposited": [
+        331,
+        331
+       ],
+       "map": [
+        298,
+        290
+       ]
+      },
+      "radii": {
+       "found": {
+        "0.5": [
+         1242,
+         436
+        ],
+        "0.75": [
+         2233,
+         978
+        ],
+        "1.0": [
+         2903,
+         1637
+        ],
+        "1.25": [
+         3324,
+         2208
+        ],
+        "1.5": [
+         3622,
+         2684
+        ]
+       },
+       "median distance": 0.6718602016054347
+      },
+      "misses": [
+       2903,
+       126,
+       997,
+       24
+      ],
+      "overlap": [
+       5756,
+       8592,
+       11356
+      ]
+     },
+     "after the step": {
+      "tally": {
+       "placed": 13323,
+       "n_int": 4050,
+       "found": 3029,
+       "n_map": 4729,
+       "map_found": 1779,
+       "deposited": 3357,
+       "beside": 2135,
+       "new": 7831,
+       "new_density": 2129
+      },
+      "verdict": {
+       "kept": false,
+       "failed": [
+        "both sets together rise by at least 1 point",
+        "at least four of five structures rise"
+       ],
+       "gain": 17,
+       "flips_at": -71
+      },
+      "per structure": {
+       "8OM1": [
+        10,
+        -6
+       ],
+       "7O71": [
+        -17,
+        11
+       ],
+       "7R44": [
+        -9,
+        10
+       ],
+       "7ZMB": [
+        11,
+        10
+       ],
+       "6YJ4": [
+        -2,
+        -1
+       ]
+      },
+      "gained and lost": {
+       "deposited": [
+        286,
+        293
+       ],
+       "map": [
+        281,
+        257
+       ]
+      },
+      "radii": {
+       "found": {
+        "0.5": [
+         1479,
+         526
+        ],
+        "0.75": [
+         2428,
+         1129
+        ],
+        "1.0": [
+         3029,
+         1779
+        ],
+        "1.25": [
+         3416,
+         2315
+        ],
+        "1.5": [
+         3682,
+         2759
+        ]
+       },
+       "median distance": 0.6180959965561597
+      },
+      "misses": [
+       3029,
+       125,
+       874,
+       22
+      ],
+      "overlap": [
+       749,
+       9528,
+       11656
+      ]
+     }
+    }
+   },
+   "stored list": {
+    "as placed": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 2903,
+     "n_map": 4729,
+     "map_found": 1629,
+     "deposited": 3239,
+     "beside": 2188,
+     "new": 7896,
+     "new_density": 1991,
+     "radii": {
+      "found": {
+       "0.5": [
+        1292,
+        442
+       ],
+       "0.75": [
+        2234,
+        973
+       ],
+       "1.0": [
+        2903,
+        1629
+       ],
+       "1.25": [
+        3331,
+        2187
+       ],
+       "1.5": [
+        3616,
+        2646
+       ]
+      },
+      "median distance": 0.6714407530294804
+     },
+     "misses": [
+      2903,
+      78,
+      1008,
+      61
+     ]
+    },
+    "after the step": {
+     "placed": 13323,
+     "n_int": 4050,
+     "found": 3036,
+     "n_map": 4729,
+     "map_found": 1755,
+     "deposited": 3372,
+     "beside": 2136,
+     "new": 7815,
+     "new_density": 2106,
+     "radii": {
+      "found": {
+       "0.5": [
+        1465,
+        527
+       ],
+       "0.75": [
+        2423,
+        1120
+       ],
+       "1.0": [
+        3036,
+        1755
+       ],
+       "1.25": [
+        3416,
+        2298
+       ],
+       "1.5": [
+        3661,
+        2737
+       ]
+      },
+      "median distance": 0.6231490312202713
+     },
+     "misses": [
+      3036,
+      78,
+      882,
+      54
+     ]
+    }
+   }
+  }
+ }
+}

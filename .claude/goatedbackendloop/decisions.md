@@ -545,3 +545,17 @@
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user picks another option, or says that structures outside the five may not enter training even in a side test; then T-31 stops where it is and goes to the backlog.
 
+### D-78 · T-31: more Complex I structures in training is not kept (2026-12-30)
+- Decision: the networks trained on 29 further Complex I structures stay a side result. The final list, the networks and the stored model are unchanged.
+- Why: the first pass gains (+154, +210, +171 deposited plus map waters in the three runs; gate 88) but the full list does not pass the rule in any run (+36, +55, +8 as placed; 0, +64, +17 after the step; +88 needed). The 8 structures of other species alone gain +61 in the first pass (gate not passed). The control with shuffled labels loses 1,725.
+- Alternatives considered: giving the second stage the extras too (needs their whole cavity grids, about 5 hours of features; backlog 34); cleaned labels for the extras; both not built.
+- Source: assumption, unconfirmed (the rule was fixed before the count, commit 337f592; adopting such networks would be the owner's decision in any case)
+- Revisit if: the second stage is trained with the extras and the list then passes the rule.
+
+### D-79 · Quick pilots first; the full process only for an idea that passes (2026-12-30)
+- Decision: from T-31's close on, each idea gets one quick run on the reported run's stored data or seeds, counted by the same rule. Repeat runs, the self-check with broken copies, the independent review and the write-up (page, README, report document) are done only for an idea whose pilot passes. A pilot that fails gets one line in the records and the README is left alone. No 15-minute question between pilots: the user's standing request ("whatever improves the net the most") picks the next one; the user is told which in one line.
+- Why: the user, 2026-12-30: "It's been 9 hours and only two tests have been done?". T-30 and T-31 each had their answer within one to two hours; the rest went to three repeat runs, a review, a fix round and a full write-up of results that were not kept, and to waiting on question deadlines.
+- Alternatives considered: the full process on every test (what was done); asking the user to choose between the two (they were told the change and that they can ask for the full process back).
+- Source: assumption, unconfirmed (my reading of the user's message; stated to the user)
+- Revisit if: the user asks for the full process on everything, or a pilot passes (then the full process applies to it, the independent review included, before anything is claimed).
+

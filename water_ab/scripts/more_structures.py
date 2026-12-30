@@ -271,6 +271,18 @@ def positions(D):
     return {"as placed": {T: D[T]["orig"] for T in FIVE}, "after the step": {T: RC.step(D[T], *RC.NEW)[0] for T in FIVE}}
 
 
+OVERLAP_R = (0.001, 0.5, 1.0)
+
+
+def overlap(base, pos):
+    """waters of the stored list with a water of the other list at the same position, within 0.5 A, within 1 A"""
+    n = [0, 0, 0]
+    for T in FIVE:
+        d = cKDTree(pos[T][:N_REF[T]]).query(base[T][:N_REF[T]])[0]
+        n = [n[i] + int((d <= r).sum()) for i, r in enumerate(OVERLAP_R)]
+    return n
+
+
 def per_structure(by, base):
     return {T: [by[T]["found"] - base[T]["found"], by[T]["map_found"] - base[T]["map_found"]] for T in FIVE}
 
@@ -312,23 +324,212 @@ def compute(a):
             D0 = RC.load_lists(a, E, s2, scf)
             pos0 = positions(D0)
             base = {w: RC.tallied(E, pos0[w]) for w in WAYS}
-            r["stored list"] = {w: dict(RC.total(base[w]), radii=MS.radii(E, pos0[w])) for w in WAYS}
+            r["stored list"] = {w: dict(RC.total(base[w]), radii=MS.radii(E, pos0[w]), misses=RC.loss(E, D0, pos0[w])) for w in WAYS}
             for arm in have:
-                pos, r["lists"][arm] = positions(RC.load_lists(a, E, *files_of(arm, k))), {}
+                D1 = RC.load_lists(a, E, *files_of(arm, k))
+                pos, r["lists"][arm] = positions(D1), {}
                 for w in WAYS:
                     by = RC.tallied(E, pos[w])
                     r["lists"][arm][w] = {"tally": RC.total(by), "verdict": RC.verdict(by, base[w]), "per structure": per_structure(by, base[w]),
-                                          "gained and lost": MS.gained_lost(E, pos0[w], pos[w]), "radii": MS.radii(E, pos[w])}
+                                          "gained and lost": MS.gained_lost(E, pos0[w], pos[w]), "radii": MS.radii(E, pos[w]), "misses": RC.loss(E, D1, pos[w]),
+                                          "overlap": overlap(pos0[w], pos[w])}
                     if k == 0:
                         r["lists"][arm][w]["reference"] = [MS.new_on_reference(a, E, pos0[w][a.target]), MS.new_on_reference(a, E, pos[w][a.target])]
         J["runs"][name] = r
     return J
 
 
+# ----------------------------------------------------------------------------- page
+def num(x):
+    return f"{x:,}"
+
+
+def sg(x):
+    return "0" if x == 0 else f"{'+' if x > 0 else '−'}{abs(x):,}"
+
+
+def sgs(xs):
+    return ", ".join(sg(x) for x in xs)
+
+
+def both_of(t):
+    return t["found"] + t["map_found"]
+
+
+def up(per):
+    return sum(d + m > 0 for d, m in per.values())
+
+
+def render(J):
+    names = [n for n, _, _ in RC.RUNS]
+    R = [J["runs"][n] for n in names]
+    r0, n_all, EX = R[0], sum(J["n_ref"].values()), J["extras"]
+    fp0, fpS, fpF, fpX = (r0["first pass"][k] for k in ("stored", "S", "F", "Fx"))
+    need = int(np.ceil((r0["stored list"]["as placed"]["n_int"] + r0["stored list"]["as placed"]["n_map"]) / 100))
+    gain = {w: [r["lists"]["F"][w]["verdict"]["gain"] for r in R] for w in WAYS}
+    kept = {w: [r["lists"]["F"][w]["verdict"]["kept"] for r in R] for w in WAYS}
+    fgain = [r["first pass"]["F"]["gain"] for r in R]
+    n_int, n_map = r0["stored list"]["as placed"]["n_int"], r0["stored list"]["as placed"]["n_map"]
+    # every sentence below that makes a claim is guarded by the numbers it is made from
+    assert need == J["gate"] and fpS["gain"] < J["gate"] <= fpF["gain"], "the gate did not fall as the page says"
+    assert all(g >= J["gate"] for g in fgain), "the first pass does not gain in every run"
+    assert not any(any(kept[w]) for w in WAYS), "the list passes the rule in some run: the page's first sentence is wrong"
+    assert all(g < need for w in WAYS for g in gain[w])
+    assert fpX["gain"] < J["control max"]
+    L = []
+    A = L.append
+    A("# More Complex I structures in training: a side test (not kept)\n")
+    A(f"Training the networks on {len(EX)} more Complex I structures makes the first pass better and leaves the final list about where it was. The first pass finds "
+      f"{sgs(fgain)} deposited plus map waters in the three runs. The full list finds {sgs(gain['as placed'])} as placed and {sgs(gain['after the step'])} after the position step; "
+      f"the rule fixed before the count needs +{need}. The final list and the stored model are unchanged.\n")
+    A("`python scripts/more_structures.py fetch`, `points`, `sets`, `train`, `score`, `stage2`, then `run`, writes this page; `check` is its self-check. The structures, the leak rule, "
+      "the gate, the rule and the control were committed before any structure was downloaded (commit 337f592, `.claude/goatedbackendloop/current.md`).\n")
+
+    A("## What was tested\n")
+    A("The stored networks train on four of the five Complex I structures and are tested on the fifth. Here they train on those four and on further Complex I structures of the PDB: "
+      "cryo-EM, 2.6 Å or better, at least 500 waters, at least 4,000 residues (search of 2026-12-30). 9SMI is left out: it is the outside check of 7R44's new waters.\n")
+    A("| Species | Family | Structures | Deposited waters | Training points | of them waters |")
+    A("|---|---|---|---|---|---|")
+    groups = {}
+    for e, v in EX.items():
+        groups.setdefault((v["species"], v["family"]), []).append(e)
+    for (sp, fam), es in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+        A(f"| {sp} | {fam} | {len(es)} | {num(sum(EX[e]['n_waters'] for e in es))} | {num(sum(EX[e]['n_pos'] + EX[e]['n_neg'] for e in es))} | {num(sum(EX[e]['n_pos'] for e in es))} |")
+    tot = [sum(v[k] for v in EX.values()) for k in ("n_waters", "n_pos", "n_neg", "n_atoms_unknown_name", "n_atoms_env")]
+    A(f"| all | | {len(EX)} | {num(tot[0])} | {num(tot[1] + tot[2])} | {num(tot[1])} |")
+    A("")
+    fam5 = sorted({f for _, f in FAMILY.values()})
+    hit = sorted({f for _, f in EXTRAS.values()} & set(fam5))
+    assert hit == ["Bovidae"] and all(len(J["arms"][arm]["7R44"]["extras"]) == 7 for arm in ("S", "F"))
+    A(f"- **Leak rule.** No extra structure of the held-out structure's taxonomic family is in its training. The five's families are {', '.join(fam5)}; only Bovidae has extras "
+      f"({sum(v['family'] == 'Bovidae' for v in EX.values())}: the bovine and the ovine ones). So 7R44, the bovine structure, gets 7 extras in either arm, and the other four get all of the arm.")
+    A(f"- **Training points of an extra structure** are made as the five's base points were: its deposited internal waters, empty cavity points {NEG_EXCL:g} Å or more from every water "
+      f"at {RATIO} waters to 1, and a third of those replaced by points {SHELL[0]} to {SHELL[1]} Å beside a water. Their labels are as deposited: no cleaning by map or by other "
+      f"structures. The five keep their final training sets.")
+    A(f"- **Arms.** S: the {len(ARMS['S'])} structures of species other than the five's. F: all {len(ARMS['F'])}.")
+    A("- **All else as stored:** the 75 inputs, the 75-4-2 network, seeds, stopping, validation by blocks of each training structure, the second stage (trained on the five's points "
+      "only, scored by the new networks), the placement and the number of waters per structure.\n")
+    A("| Held out | Points of the four | Arm S: extras | their points | Arm F: extras | their points |")
+    A("|---|---|---|---|---|---|")
+    for T in FIVE:
+        s_, f_ = J["arms"]["S"][T], J["arms"]["F"][T]
+        A(f"| {T} | {num(s_['points of the four'])} | {len(s_['extras'])} | {num(s_['points of the extras'])} | {len(f_['extras'])} | {num(f_['points of the extras'])} |")
+    A("")
+
+    A("## Gate and rule, as written before the count\n")
+    A(f"- **Gate.** The first pass (p alone, waters 2.4 Å apart) on the reported run's seeds, at the stored number of waters per structure ({num(n_all)} in all). The whole pipeline is "
+      f"run for an arm that finds at least {J['gate']} more deposited plus map waters (1 point of {num(n_int)} + {num(n_map)}).")
+    A(f"- **Rule for the lists.** Against the same run's stored list at the same numbers: deposited plus map waters up by at least {need}; at least four of five structures up; deposited "
+      f"not down by more than 1 point; map not down; the density-peak share of the new waters not down by more than 1 point. Applied as placed and after the position step.")
+    A(f"- **Control.** The same extra points with the labels shuffled within each extra structure must not gain {J['control max']} or more in the first pass.\n")
+
+    A("## First pass\n")
+    A("| Reported run | Waters placed | Deposited found | Map found | Both, change |")
+    A("|---|---|---|---|---|")
+    A(f"| stored networks | {num(fp0['placed'])} | {num(fp0['found'])} | {num(fp0['map_found'])} | |")
+    for lab, v in ((f"arm S ({len(ARMS['S'])} structures)", fpS), (f"arm F ({len(ARMS['F'])} structures)", fpF), ("control (arm F, labels shuffled)", fpX)):
+        t = v["total"]
+        A(f"| {lab} | {num(t['placed'])} | {num(t['found'])} ({sg(t['found'] - fp0['found'])}) | {num(t['map_found'])} ({sg(t['map_found'] - fp0['map_found'])}) | {sg(v['gain'])} |")
+    A("")
+    assert fpS["per structure"]["7R44"] == fpF["per structure"]["7R44"]
+    dS, dF = [sum(v[i] for v in fpS["per structure"].values()) for i in (0, 1)], [sum(v[i] for v in fpF["per structure"].values()) for i in (0, 1)]
+    assert all(v[0] > 0 for v in fpF["per structure"].values()) and dS[1] < 0 < dS[0]
+    A(f"Arm F passes the gate and arm S does not. Arm S finds more deposited waters ({sg(dS[0])}) and fewer map waters ({sg(dS[1])}). Arm F finds more deposited waters in each of "
+      f"the five structures. Only arm F was taken through the whole pipeline.\n")
+    A("| Held out | Arm S: deposited | map | Arm F: deposited | map |")
+    A("|---|---|---|---|---|")
+    for T in FIVE:
+        A(f"| {T} ({RC.SPECIES[T]}) | {sg(fpS['per structure'][T][0])} | {sg(fpS['per structure'][T][1])} | {sg(fpF['per structure'][T][0])} | {sg(fpF['per structure'][T][1])} |")
+    A("")
+    top = max(FIVE, key=lambda T: sum(fpF["per structure"][T]))
+    assert top == "8OM1"
+    A(f"7R44 is the same in both arms: its 7 extras are the same, and its networks come out the same to the last digit. The largest gain of arm F is on 8OM1, the mouse structure "
+      f"({sg(sum(fpF['per structure'][top]))}): the {sum(v['family'] == 'Bovidae' for v in EX.values())} bovine and ovine structures are the nearest relatives any of the five gets.\n")
+    short = [T for T in FIVE if fpX["placed"][T] < J["n_ref"][T]]
+    assert short and fpX["gain"] < 0
+    A(f"The control places {num(fpX['total']['placed'])} waters at p ≥ 0.5, not {num(n_all)}: too few in {len(short)} of the five structures to count at the stored number, so it is "
+      f"counted with those it places. It finds {num(-fpX['gain'])} fewer waters. The gain of arm F comes from the extras' labels, not from more points alone.\n")
+    A("| First pass, arm F | Stored: deposited | map | Arm F: deposited | map | Both, change |")
+    A("|---|---|---|---|---|---|")
+    for n, r in zip(names, R):
+        b, t = r["first pass"]["stored"], r["first pass"]["F"]["total"]
+        A(f"| {n} | {num(b['found'])} | {num(b['map_found'])} | {num(t['found'])} | {num(t['map_found'])} | {sg(r['first pass']['F']['gain'])} |")
+    A("")
+
+    A("## The whole pipeline, arm F\n")
+    A("New networks for every fold, the nested ones included; the second stage refitted on their scores; the same placement. Counted against the same run's stored list.\n")
+    A("| Run | Counted | Stored: deposited | map | Arm F: deposited | map | Both, change | Structures up | Rule |")
+    A("|---|---|---|---|---|---|---|---|---|")
+    for n, r in zip(names, R):
+        for w in WAYS:
+            b, v = r["stored list"][w], r["lists"]["F"][w]
+            A(f"| {n} | {w} | {num(b['found'])} | {num(b['map_found'])} | {num(v['tally']['found'])} ({sg(v['tally']['found'] - b['found'])}) | "
+              f"{num(v['tally']['map_found'])} ({sg(v['tally']['map_found'] - b['map_found'])}) | {sg(v['verdict']['gain'])} | {up(v['per structure'])} of 5 | "
+              f"{'kept' if v['verdict']['kept'] else 'not kept'} |")
+    A("")
+    adds0 = [both_of(r["stored list"]["as placed"]) - both_of(r["first pass"]["stored"]) for r in R]
+    adds1 = [both_of(r["lists"]["F"]["as placed"]["tally"]) - both_of(r["first pass"]["F"]["total"]) for r in R]
+    assert all(a1 < a0 for a0, a1 in zip(adds0, adds1))
+    m0, m1 = r0["stored list"]["as placed"]["misses"], r0["lists"]["F"]["as placed"]["misses"]
+    assert sum(m0) == sum(m1) == n_int and m0[2] > 5 * m0[1] and m1[2] > 5 * m1[1]
+    A(f"**Where the first-pass gain went.** The second stage adds {sgs(adds0)} waters to the stored first pass in the three runs, and {sgs(adds1)} to arm F's: it already recovers most of "
+      f"what the better networks find. The list's misses are not sites the networks fail to mark. Of the {num(n_int - m0[0])} deposited waters the stored list misses (reported run, "
+      f"as placed), {num(m0[1])} have no p ≥ 0.5 point within 1 Å and {num(m0[2])} have one, with the placed water 1 to 2.4 Å away. With arm F the two numbers are {num(m1[1])} and "
+      f"{num(m1[2])} of {num(n_int - m1[0])}.\n")
+
+    A("## Also counted\n")
+    gl = [r["lists"]["F"]["as placed"]["gained and lost"] for r in R]
+    ov = [r["lists"]["F"]["as placed"]["overlap"] for r in R]
+    A(f"- **The list moves more than the count.** As placed, arm F's list finds {', '.join(str(g['deposited'][0]) for g in gl)} deposited waters the stored list misses and loses "
+      f"{', '.join(str(g['deposited'][1]) for g in gl)} it finds (map waters: {', '.join(str(g['map'][0]) for g in gl)} gained, {', '.join(str(g['map'][1]) for g in gl)} lost). "
+      f"Of the stored list's {num(n_all)} waters, {', '.join(num(o[0]) for o in ov)} are at the same grid point in arm F's list and {', '.join(num(o[2]) for o in ov)} have one within 1 Å.")
+    ds = [[100 * r["stored list"][w]["new_density"] / r["stored list"][w]["new"], 100 * r["lists"]["F"][w]["tally"]["new_density"] / r["lists"]["F"][w]["tally"]["new"]] for r in R for w in WAYS]
+    assert all(abs(b - a_) < 1 for a_, b in ds)
+    A(f"- **New waters on a density peak.** The share stays within 1 point of the stored list's in every run and both ways of counting "
+      f"(reported run, as placed: {ds[0][0]:.1f}% stored, {ds[0][1]:.1f}% arm F).")
+    ref = {w: r0["lists"]["F"][w]["reference"] for w in WAYS}
+    A(f"- **7R44's new waters against 9SMI** (reported run): {num(ref['as placed'][1][0])} of {num(ref['as placed'][1][1])} comparable new waters have a 9SMI water within 1 Å "
+      f"({MS.pct(*ref['as placed'][1])}), against {num(ref['as placed'][0][0])} of {num(ref['as placed'][0][1])} ({MS.pct(*ref['as placed'][0])}) for the stored list; after the step "
+      f"{num(ref['after the step'][1][0])} of {num(ref['after the step'][1][1])} against {num(ref['after the step'][0][0])} of {num(ref['after the step'][0][1])}. "
+      f"No bovine structure is in the training of 7R44's networks.\n")
+    A("### By match radius\n")
+    A("Change of deposited plus map waters found, arm F's list against the stored list, by the distance that counts as found. The rule counts at 1 Å.\n")
+    A("| Run | Counted | " + " | ".join(f"{r_} Å" for r_ in MS.RADII) + " |")
+    A("|---|---|" + "---|" * len(MS.RADII))
+    rad = {}
+    for n, r in zip(names, R):
+        for w in WAYS:
+            rad[(n, w)] = [sum(r["lists"]["F"][w]["radii"]["found"][str(x)]) - sum(r["stored list"][w]["radii"]["found"][str(x)]) for x in MS.RADII]
+            A(f"| {n} | {w} | " + " | ".join(sg(x) for x in rad[(n, w)]) + " |")
+    A("")
+    big = max(x for v in rad.values() for x in v)
+    i1 = list(MS.RADII).index(1.0)
+    assert all(v[i1] == gain[w][names.index(n)] for (n, w), v in rad.items())
+    A(f"The largest gain at any radius is {sg(big)}" + (f", below the rule's +{need}." if big < need else f"; the rule's +{need} is counted at 1 Å.") + "\n")
+
+    A("## Limits\n")
+    A("- **A side test.** The group keeps training to its own structures. Nothing here changes the final list, the networks or the stored model.")
+    A("- **The extras are not 29 independent structures.** The bovine entries come from a few studies, several of them states of one sample. Their waters were built by few groups.")
+    A(f"- **The leak rule is by family.** Mouse (8OM1) trains on bovine and ovine enzyme, its nearest relatives here, and gains most in the first pass. 7R44 gets only the "
+      f"{len(J['arms']['F']['7R44']['extras'])} structures of other species. A structure of a species far from every training structure is the case arm S stands for.")
+    A("- **The extras' labels are as deposited.** The five's final labels are cleaned by maps and by the other structures; on the five that cleaning was worth 1.8 points of "
+      "deposited waters in the first pass. Cleaned labels for the extras were not built.")
+    A("- **The second stage saw no extra structure.** It needs every cavity point of a structure with its 75 inputs, about 6 to 13 minutes a structure. Not built.")
+    A(f"- **Names outside the vocabulary.** {num(tot[3])} of {num(tot[4])} atoms of the extras (lipids, quinones) carry atom or residue names the five never use. They get the spare code.")
+    A("- **Second conformations are not read.** The pipeline reads the first conformation listed for an atom, in the five and in the extras. Nine of the extras' empty training points "
+      "(two bovine structures) lie within 2.4 Å of an atom of a second conformation; the self-check reports the count.")
+    A("- **One choice of extras.** The search limits were set once, before the count. No other limits, and no weighting of the extras, were tried.")
+    A("- **The gate is on the first pass,** a cheap count. Arm S did not pass it, so its whole pipeline was not run.")
+    A("- **The control is one-sided.** Shuffled labels can only show that the gain needs the extras' labels. It does not show which of their properties carry it.")
+    A("- **No independent recount.** The result is not kept, so the outside recount the plan named was not run. The script's self-check is the only check.\n")
+    return "\n".join(L)
+
+
 def cmd_run(a):
-    J = compute(a)
+    J = json.loads(json.dumps(compute(a)))
     os.makedirs(a.out, exist_ok=True)
     json.dump(J, open(os.path.join(a.out, "more_structures.json"), "w"), indent=1)
+    open(os.path.join(a.out, "more_structures.md"), "w").write(render(J))
     for n, r in J["runs"].items():
         print(n, "first pass:", {arm: v["gain"] for arm, v in r["first pass"].items() if arm != "stored"},
               "lists:", {arm: {w: [v[w]["verdict"]["gain"], v[w]["verdict"]["kept"]] for w in WAYS} for arm, v in r["lists"].items()}, flush=True)
@@ -351,30 +552,39 @@ def file_species(path):
 
 
 def file_atoms(path):
-    """water oxygens and the other heavy atoms as the structure file gives them (read here with no code of the pipeline)"""
+    """water oxygens, the other heavy atoms, and whether each of those is the first conformation listed for its atom (the one the pipeline reads: common.read_structure),
+    as the structure file gives them (read here with no code of the pipeline)"""
     import gemmi
     st = gemmi.read_structure(path)
-    wat, heavy = [], []
+    wat, heavy, first = [], [], []
     for ch in st[0]:
         for r in ch:
+            seen = set()
             for at in r:
                 if at.element.name in ("H", "D"):
                     continue
-                (wat if r.name in ("HOH", "WAT", "DOD") else heavy).append([at.pos.x, at.pos.y, at.pos.z])
-    return np.array(wat), np.array(heavy)
+                if r.name in ("HOH", "WAT", "DOD"):
+                    wat.append([at.pos.x, at.pos.y, at.pos.z])
+                else:
+                    heavy.append([at.pos.x, at.pos.y, at.pos.z])
+                    first.append(at.name not in seen)
+                    seen.add(at.name)
+    return np.array(wat), np.array(heavy), np.array(first)
 
 
 def points_ok(a, e):
     """an extra structure's training points against the file: [points, labelled waters not on a water of the file, empty points nearer than 3 A to a water,
-    beside-water points outside 1.2 - 2.4 A, empty points nearer than 2.4 A to a heavy atom, counts as the recipe gives them]"""
+    beside-water points outside 1.2 - 2.4 A, empty points nearer than 2.4 A to a heavy atom of the first conformation, counts as the recipe gives them,
+    empty points nearer than 2.4 A to an atom of a further conformation]"""
     d = np.load(os.path.join(a.more, "points", f"{e}_points.npz"))
-    wat, heavy = file_atoms(os.path.join(a.more, "pdb", e, f"{e}.cif.gz"))
+    wat, heavy, first = file_atoms(os.path.join(a.more, "pdb", e, f"{e}.cif.gz"))
     x, y, hard = d["xyz"].astype(np.float64), d["y"], d["hard"]
-    dw, dh = cKDTree(wat).query(x)[0], cKDTree(heavy).query(x)[0]
+    dw, dh = cKDTree(wat).query(x)[0], cKDTree(heavy[first]).query(x)[0]
+    da = cKDTree(heavy[~first]).query(x)[0] if (~first).any() else np.full(len(x), np.inf)
     n_pos, n_neg, tol = int((y == 1).sum()), int((y == 0).sum()), 2e-3
     counts = n_neg == int(round(n_pos / RATIO)) and int((hard == 2).sum()) == int(round(SHELL_FRAC * n_neg)) and not (hard[y == 1] != 0).any()
     return [len(y), int((dw[y == 1] > tol).sum()), int((dw[(y == 0) & (hard == 0)] < NEG_EXCL - tol).sum()),
-            int(((dw[hard == 2] < SHELL[0] - tol) | (dw[hard == 2] > SHELL[1] + tol)).sum()), int((dh[y == 0] < 2.4 - tol).sum()), bool(counts)]
+            int(((dw[hard == 2] < SHELL[0] - tol) | (dw[hard == 2] > SHELL[1] + tol)).sum()), int((dh[y == 0] < 2.4 - tol).sum()), bool(counts), int((da[y == 0] < 2.4 - tol).sum())]
 
 
 def brute_first_pass(xyz, p):
@@ -429,8 +639,9 @@ def cmd_check(a, T="7R44"):
     line(all(v[1:5] == [0, 0, 0, 0] and v[5] for v in po.values()),
          f"the extras' training points against the files, read with no code of the pipeline: {sum(v[0] for v in po.values()):,} points of {len(po)} structures; "
          f"{sum(v[1] for v in po.values())} labelled waters off a water of the file, {sum(v[2] for v in po.values())} empty points nearer than {NEG_EXCL:g} Å to a water, "
-         f"{sum(v[3] for v in po.values())} beside-water points outside {SHELL[0]} to {SHELL[1]} Å, {sum(v[4] for v in po.values())} empty points nearer than 2.4 Å to a heavy atom; "
-         f"0.7 waters to 1 empty point and a third beside a water in each")
+         f"{sum(v[3] for v in po.values())} beside-water points outside {SHELL[0]} to {SHELL[1]} Å, {sum(v[4] for v in po.values())} empty points nearer than 2.4 Å to a heavy atom of the "
+         f"conformation the pipeline reads (the first listed); 0.7 waters to 1 empty point and a third beside a water in each. Not required and reported: {sum(v[6] for v in po.values())} "
+         f"empty points lie nearer than 2.4 Å to an atom of a second conformation ({', '.join(e for e, v in po.items() if v[6])})")
 
     if os.path.isdir(os.path.join(a.more, "sets", "Fx")):
         same = moved = n_lab = 0

@@ -1,6 +1,6 @@
 # Current task
 Task: T-31
-Status: building
+Status: done
 Request: (auto-picked next step, D-77) more Complex I structures in training, as a side test
 ## Brief
 - Outcome: more waters found on the five structures at the same number of placed waters, from networks that also train on further Complex I structures. A side test: nothing stored is replaced, and whether such networks become the final model is the owner's decision.
@@ -22,9 +22,9 @@ Request: (auto-picked next step, D-77) more Complex I structures in training, as
 - N2 · build · scripts/more_structures.py: fetch, points of the extras, training sets per fold, training through train.run_job, C1 · after: N1 · done · handoff: scripts/more_structures.py (fetch, points, sets, train, score, pilot, stage2, run); C1 exact twice
 - N3 · explore · pilot: arms S and F, reported run's seeds, first pass counted · after: N2 · done · handoff: S +61 (deposited +74, map -13); F +154 (deposited +123, map +31)
 - N4 · gate (own rule) · whole pipeline only for an arm whose first pass gains 88 or more · after: N3 · done · handoff: F passes, S does not
-- N5 · build · the whole pipeline for the arms that pass, three runs; the control; or the negative result · after: N4 · running · handoff:
-- N6 · verify · self-check with broken copies; one independent review on a still tree · after: N5 · pending · handoff:
-- N7 · build · write-up: page, README, report document, records · after: N6 · pending · handoff:
+- N5 · build · the whole pipeline for the arms that pass, three runs; the control; or the negative result · after: N4 · done · handoff: not kept in any run; control -1,725
+- N6 · verify · self-check with broken copies; one independent review on a still tree · after: N5 · done in part · handoff: self-check run; the independent review dropped (D-79), said on the page
+- N7 · build · write-up: page, README, report document, records · after: N6 · done in part · handoff: page, a short README entry, records; no report-document entry (D-79)
 ## Progress
 - 2026-12-30 10:30 UTC · Q-36 not answered by its deadline; option 1 taken (D-77).
 - 2026-12-30 10:30-10:50 UTC · N1: train.py, ci_only.py (build, score), build_features.py, predict.py read; the 33 entries of the search tabulated by species, resolution and waters; brief and rule written before any structure is downloaded.
@@ -32,7 +32,12 @@ Request: (auto-picked next step, D-77) more Complex I structures in training, as
 - 2026-12-30 11:20-11:34 UTC · N2 done, N3 pilot: the extras' points built (29 structures, 52,206 points, 21,497 waters; 2,497 atoms with names outside the vocabulary, mostly lipids and quinones of 8QBY and 9F5Y). Networks of both arms trained on the reported run's seeds (25 each) and scored. First pass at the stored numbers against the stored first pass (2,594 deposited, 1,513 map): arm S 2,668 (+74) and 1,500 (-13), both +61: gate not passed. Arm F 2,717 (+123) and 1,544 (+31), both +154: gate passed; every structure up in deposited (8OM1 +60, 7O71 +15, 7R44 +18, 7ZMB +23, 6YJ4 +7); 7R44 is the same in both arms, as the leak rule makes it. N4: the whole pipeline is run for arm F only.
 - 2026-12-30 11:36 UTC · N5 started in the background (data/more/full.log): arm F's nested networks, second stage and list on the reported run; then the shuffled-label control Fx (first pass); then the second and third run.
 - 2026-12-30 ~12:00 UTC · N5, reported run: arm F's nested networks (50), second stage and list done. Against the stored list at the same numbers: as placed deposited 2,903 (+20), map 1,621 (+16), both +36; after the step 3,030 (-3) and 1,750 (+3), both 0. Rule: not kept on this run (gain below 88; 3 and 3 of 5 structures up). Waters gained and lost at 1 Å: deposited 300 / 280 as placed. By radius the new list finds fewer within 0.5 Å (1,255 against 1,282 deposited) and more within 1.5 Å (3,626 against 3,605; map 2,685 against 2,646). 9SMI: 671 of 1,632 new waters on a 9SMI water, stored 683 of 1,626. The control and the other two runs go on as the brief says.
+- 2026-12-30 · N5 done: the control (arm F with shuffled labels) places 7,648 of 13,323 waters and finds 1,725 fewer (counted with those it places; an assert first stopped the chain there, and the two repeat runs were started again by hand). Second and third run: first pass +210 and +171; full list +55 and +8 as placed, +64 and +17 after the step. Not kept in any run.
+- 2026-12-30 · user, mid-task: "It's been 9 hours and only two tests have been done?" -> D-79. T-31 is closed without the independent review the brief named (the result is not kept; the page says so); self-check run once; a short README entry; no report-document entry.
+- 2026-12-30 · self-check `more_structures.py check`: 14 of 14 ok. Its first run failed one line: 9 of 52,206 empty training points of the extras lie within 2.4 Å of an atom of a second conformation (9R12, 9R14), which the pipeline does not read (first conformation only, as for the five). The line now requires the distance to the conformation the pipeline reads and reports the 9; the page's Limits say so. README entry added; pushed.
 ## Observations
+- A count that could not be made (the control places too few waters) stopped a three-step chain at step two and an hour's run did not start until it was seen. A chain's steps that do not depend on each other are started so that one failing does not hold the others.
+- Two tests in about nine hours: the answers took one to two hours each, the rest was process (D-79).
 - The first pass gained 154 and the full list 36 or 0: the second stage already recovers most of what a better first stage adds. A first-pass gain is not a list gain; the gate on the first pass was a cheap filter, not a forecast (the brief said so by asking for the whole pipeline before any claim).
 - The brief said 28 extra structures and listed 29: again a count written without counting (the same slip as T-30's "twelve inputs"). An assert in the script caught it at the first run. A count in a brief is taken from the list by code, or left out.
 ## Pending question
