@@ -25,6 +25,7 @@ Request: (user, 2026-12-30) "let's do the five hour test ... check in on the run
 
 - 2026-12-30 19:31 · first result, the eight other-species extras only (set S): as placed 2,906 deposited (+23), 1,596 map (-9), both +14; after the step 3,030 (-3), 1,714 (-33), both -36. Not kept (bar +88); inside the +-40 that other refit seeds give. Grids 9 of 29; the 21 bovine ones go on.
 - 2026-12-30 20:38 · interim, the eight other-species extras and the first four bovine ones (F_n12; 7R44 keeps its 7): as placed 2,937 deposited (+54), 1,617 map (+12), both +66; after the step 3,065 (+32), 1,747 (+0), both +32. Not kept (bar +88), but up from +14 and -36 with the bovine structures; 8OM1 gains most (+31 deposited). Grids 13 of 29.
+- 2026-12-30 22:14 · grids 21 of 29 (about 12 to 14 min each); rows made for all 21; no drop since 18:15.
 
 ## Observations
 - 2026-12-30 · a background job dies when the turn ends: the machine was restarted about a minute after the last message (uptime 0 min at the next check-in). Files written before that survived. A long run needs the turn kept open, and a script that goes on where it stopped.
