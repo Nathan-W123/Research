@@ -44,6 +44,8 @@ CTX = ["distance to the nearest first-pass water", "distance to the second neare
        "highest p among them", "those with an N or O atom within 3.5 Å", "first-pass waters 3.5 to 5.0 Å away", "highest p among them (3.5 to 5.0 Å)",
        "distance to the nearest N or O atom", "N and O atoms within 3.5 Å"]
 VARIANTS = ("stored", "context", "shuffled")
+OVERLAP_R = (0.5, 1.0, 2.4)
+LEAK_MARK = 0.95  # the planted leak of the self-check has to find at least this share of the target's deposited internal waters
 GATE = 30  # the first stage is retrained with first-pass waters among its atoms only if "context" raises the class's found count by this much
 
 
@@ -175,7 +177,8 @@ def one_run(a, E, k):
     pos0 = positions(D0)
     base = {w: RC.tallied(E, pos0[w]) for w in WAYS}
     fp = {T: E.cand[T]["xyz"][Z[f"{T}|fp"]] for T in CI_IDS}
-    out = {"stored list": {w: dict(RC.total(base[w]), radii=MS.radii(E, pos0[w])) for w in WAYS}, "variants": {},
+    out = {"stored list": {w: dict(RC.total(base[w]), radii=MS.radii(E, pos0[w]), found_by_structure={T: [base[w][T]["found"], base[w][T]["n_int"]] for T in CI_IDS}) for w in WAYS},
+           "variants": {},
            "first pass": dict(RC.total(RC.tallied(E, fp)), waters=int(sum(len(fp[T]) for T in CI_IDS)), shorter=[T for T in CI_IDS if len(fp[T]) < N_REF[T]])}
     for v in VARIANTS:
         pos, r = positions(D[v]), {}
@@ -187,14 +190,42 @@ def one_run(a, E, k):
             if k == 0 and v != "stored":
                 r[w]["reference"] = [MS.new_on_reference(a, E, pos0[w][a.target]), MS.new_on_reference(a, E, pos[w][a.target])]
         r["waters of the stored list"] = int(sum(len(np.intersect1d(D[v][T]["lst"][:N_REF[T]], D0[T]["lst"][:N_REF[T]])) for T in CI_IDS))
+        dd = np.concatenate([cKDTree(D[v][T]["orig"][:N_REF[T]]).query(D0[T]["orig"][:N_REF[T]])[0] for T in CI_IDS])  # each water of the stored list to the nearest of this list
+        r["waters of the stored list within"] = {str(x): int((dd <= x).sum()) for x in OVERLAP_R}
         r["q equal to the stored q"] = bool(all(np.array_equal(D[v][T]["q"], np.load(os.path.join(a.work, RC.RUNS[k][1]))[f"{T}|q"]) for T in CI_IDS))
         out["variants"][v] = r
+    polar, n_cls, n_near = polar_trees(a), 0, 0
+    for T in CI_IDS:  # the class's deposited waters: was there a first-pass water where a hydrogen-bonded neighbour would be?
+        w = E.cand[T]["pos"].astype(np.float64)
+        w = w[MS.partner_class(w, D0[T]["heavy"], polar[T]) == 1]
+        d = cKDTree(w).sparse_distance_matrix(cKDTree(fp[T]), SHELLS[0][1], output_type="coo_matrix")
+        n_cls, n_near = n_cls + len(w), n_near + len(np.unique(d.row[d.data > SHELLS[0][0]]))
+    out["class, deposited"] = {"waters": int(n_cls), "a first-pass water 2.4 to 3.5 Å away": int(n_near)}
     return out
+
+
+def input_facts(a, E, k, T):
+    """what the eleven inputs look like in one fold (run k, T held out): the training rows"""
+    import position as PO
+    outer, nested, _ = loaded(a, k)
+    X, lab, pool, XT, p, ctx, CT, sizes, fp = fold(a, PO, E, polar_trees(a), outer, nested, T)
+    use = lab >= 0  # the rows a fit with the target "rest" uses
+    y = (lab[use] == 1).astype(np.float64)
+    cs, _ = shuffled(ctx, sizes, CT, [k, CI_IDS.index(T)])
+    d1, d2 = ctx[:, 0], ctx[:, 1]
+    return {"run": RC.RUNS[k][0], "held out": T, "rows": int(len(ctx)), "largest distance to the nearest first-pass water": float(d1.max()),
+            "rows that are a first-pass water": int((d1 == 0).sum()), "second nearest within 2.4 Å": int((d2 <= SHELLS[0][0]).sum()),
+            "second nearest 2.4 to 3.5 Å": int(((d2 > SHELLS[0][0]) & (d2 <= SHELLS[0][1])).sum()), "second nearest farther": int((d2 > SHELLS[0][1]).sum()),
+            "nearest two equally far": int((np.abs(d2 - d1) < 1e-4).sum()),
+            "correlation with the target": [float(np.corrcoef(ctx[use][:, c], y)[0, 1]) for c in range(len(CTX))],
+            "largest correlation, shuffled": float(max(abs(np.corrcoef(cs[use][:, c], y)[0, 1]) for c in range(len(CTX))))}
 
 
 def compute(a):
     E = CO.Evidence(a.work, a.features)
     J = {"n_ref": N_REF, "inputs": CTX, "gate": GATE, "runs": {}}
+    if 0 in a.runs:
+        J["input facts"] = input_facts(a, E, 0, a.target)
     for k in a.runs:
         J["runs"][RC.RUNS[k][0]] = one_run(a, E, k)
         r = J["runs"][RC.RUNS[k][0]]["variants"]
@@ -268,7 +299,8 @@ def cmd_check(a, T="7R44", k=0, n_sample=300):
     n_all = sum(N_REF.values())
     line(all(r["variants"]["stored"]["q equal to the stored q"] and r["variants"]["stored"]["waters of the stored list"] == n_all and
              all(r["variants"]["stored"][w]["verdict"]["gain"] == 0 and r["variants"]["stored"][w]["gained and lost"] == {"deposited": [0, 0], "map": [0, 0]} for w in WAYS) for r in R),
-         f"the fit on the stored inputs alone gives the stored q and the stored list back: {n_all} of {n_all} waters in each of the three runs")
+         f"the fit on the stored inputs alone, as `fit` stored it, is the stored q and the stored list: {n_all} of {n_all} waters in each of the three runs (`fit` asserts the same "
+         f"when it makes the fit; it is not made again here)")
 
     E, polar = CO.Evidence(a.work, a.features), polar_trees(a)
     outer, nested, S2 = loaded(a, k)
@@ -297,8 +329,9 @@ def cmd_check(a, T="7R44", k=0, n_sample=300):
     X, lab, pool2, XT, p, ctx, CT, sizes, fp = fold(a, PO, E, polar, outer, nested, T)
     cs, cts = shuffled(ctx, sizes, CT, [k, CI_IDS.index(T)])
     same_values = np.array_equal(np.sort(cts, 0), np.sort(CT, 0)) and all(np.array_equal(np.sort(cs[s0:s0 + n], 0), np.sort(ctx[s0:s0 + n], 0)) for s0, n in zip(np.cumsum([0] + sizes[:-1]), sizes))
-    moved = float((cts != CT).any(1).mean())
-    line(same_values and moved > 0.99, f"the shuffled inputs hold each structure's values in other rows: the same values in every column, {100 * moved:.1f}% of {T}'s rows changed")
+    moved, moved_tr = float((cts != CT).any(1).mean()), float((cs != ctx).any(1).mean())
+    line(same_values and moved > 0.99 and moved_tr > 0.99, f"the shuffled inputs hold each structure's values in other rows: the same values in every column, {100 * moved:.1f}% of {T}'s rows "
+         f"and {100 * moved_tr:.1f}% of the training rows changed")
     q, acc, _, _ = fit_one(a, PO, E, polar, k, T, "context")
     line(np.array_equal(q, Z[f"{T}|context|q"]) and np.array_equal(acc, Z[f"{T}|context|i"]), f"a fit made now gives the stored fit with the new inputs back ({T}, {RC.RUNS[k][0]}: q and the list of {len(acc)} waters)")
 
@@ -308,9 +341,10 @@ def cmd_check(a, T="7R44", k=0, n_sample=300):
     f0, f1 = found(S2[f"{T}|i"]), found(Z[f"{T}|context|i"])
     ql, accl, _, _ = fit_one(a, PO, E, polar, k, T, "context", leak=True)
     fl = found(accl)
-    noise = max(abs(d) for r in R for v in ("context", "shuffled") for d, _ in r["variants"][v]["as placed"]["per structure"].values())
-    line(fl[0] - f0[0] > 3 * noise, f"broken copy: the first pass of every structure replaced by its waters: {fl[0]} of {T}'s deposited internal waters found, not {f1[0]} "
-         f"(stored list {f0[0]}; caught if the rise is more than three times the largest change of any structure under the new or the shuffled inputs in any run, {noise} waters)")
+    n_int = int(len(E.cand[T]["pos"]))
+    line(fl[0] >= LEAK_MARK * n_int, f"broken copy: the first pass of every structure replaced by its waters: {fl[0]} of {T}'s {n_int} deposited internal waters found "
+         f"({MS.pct(fl[0], n_int)}), not {f1[0]} (stored list {f0[0]}; caught if at least {100 * LEAK_MARK:.0f}% are found. This pass mark was set after the line's first run: "
+         f"see the page's Limits)")
     print("ALL OK" if ok_all else "SOMETHING FAILED")
     sys.exit(0 if ok_all else 1)
 
@@ -389,25 +423,32 @@ def render(J):
       f"new inputs change the count by {MS.signed(diff['as placed'])} as placed and {MS.signed(diff['after the step'])} after the step.\n")
     A("## Also counted\n")
     A("These were named before the count and are outside the rule.\n")
-    oth = {v: {s: [cls(r, v, "as placed", s, WITH) - cls(r, v, "as placed", s, WITH, 1) for r in R] for s in ("deposited", "map")} for v in ("context", "shuffled")}
-    A(f"- **The rest of the waters.** Waters with an N or O atom within {MS.PARTNER_R} Å ({num(other['deposited'])} deposited, {num(other['map'])} map), found by a list less by the stored "
-      f"list, as placed: new inputs, deposited {MS.signed(oth['context']['deposited'])}, map {MS.signed(oth['context']['map'])}; shuffled inputs, deposited "
-      f"{MS.signed(oth['shuffled']['deposited'])}, map {MS.signed(oth['shuffled']['map'])}.")
+    THIRD = MS.PARTNERS[2]
+
+    def cd(v, w, s, c):
+        return [cls(r, v, w, s, c) - cls(r, v, w, s, c, 1) for r in R]
+    third_n = cls(r0, "context", "as placed", "map", THIRD, 0)
+    t0 = r0["stored list"]["as placed"]
+    assert size["map"] + other["map"] + third_n == t0["n_map"] and size["deposited"] + other["deposited"] == t0["n_int"], "the classes do not add up to the sets"
+    pays = sum(o + c < 0 for o, c in zip(cd("context", "as placed", "deposited", WITH), cd("context", "as placed", "deposited", WITHOUT)))
+    A(f"- **The waters outside the class.** Deposited waters with an N or O atom within {MS.PARTNER_R} Å ({num(other['deposited'])}), found by the new inputs' list less by the stored list: "
+      f"{MS.signed(cd('context', 'as placed', 'deposited', WITH))} as placed and {MS.signed(cd('context', 'after the step', 'deposited', WITH))} after the step, against "
+      f"{MS.signed(cd('context', 'as placed', 'deposited', WITHOUT))} and {MS.signed(cd('context', 'after the step', 'deposited', WITHOUT))} for the class. As placed, the deposited waters lost "
+      f"outside the class outnumber those gained in it in {pays} of the {len(R)} runs. Map waters with an N or O atom near ({num(other['map'])}): "
+      f"{MS.signed(cd('context', 'as placed', 'map', WITH))} and {MS.signed(cd('context', 'after the step', 'map', WITH))}. Map waters with an atom of the model within 2.4 Å "
+      f"({num(third_n)}; they are in neither class): {MS.signed(cd('context', 'as placed', 'map', THIRD))} and {MS.signed(cd('context', 'after the step', 'map', THIRD))}. With the shuffled "
+      f"inputs, as placed: deposited {MS.signed(cd('shuffled', 'as placed', 'deposited', WITH))}, map {MS.signed(cd('shuffled', 'as placed', 'map', WITH))} and "
+      f"{MS.signed(cd('shuffled', 'as placed', 'map', THIRD))}.")
     gl = {v: r0["variants"][v]["as placed"]["gained and lost"] for v in ("context", "shuffled")}
     same = {v: [r["variants"][v]["waters of the stored list"] for r in R] for v in ("context", "shuffled")}
-    assert all(c < s_ for c, s_ in zip(same["context"], same["shuffled"]))
-    A(f"- **The list changes a lot and the count does not.** Of the {num(n_all)} waters of the stored list, {', '.join(num(x) for x in same['context'])} are also in the new inputs' list "
-      f"({MS.pct(same['context'][0], n_all)} in the reported run) and {', '.join(num(x) for x in same['shuffled'])} in the shuffled inputs' list ({MS.pct(same['shuffled'][0], n_all)}). "
-      f"Reported run, as placed, waters found by one list and not the other (within 1 Å): new inputs, deposited {gl['context']['deposited'][0]} gained and {gl['context']['deposited'][1]} lost, "
-      f"map {gl['context']['map'][0]} and {gl['context']['map'][1]}; shuffled inputs, deposited {gl['shuffled']['deposited'][0]} and {gl['shuffled']['deposited'][1]}, "
-      f"map {gl['shuffled']['map'][0]} and {gl['shuffled']['map'][1]}.")
-    rad = {v: {w: (r0["stored list"][w] if v == "stored list" else r0["variants"][v][w])["radii"]["found"] for w in WAYS} for v in ("stored list", "context")}
-    dr = [rad["context"][w][x][0] - rad["stored list"][w][x][0] for w in WAYS for x in ("0.5", "1.5")]
-    assert max(abs(x) for x in dr) < need, "another match radius changes the picture: the bullet's first words are wrong"
-    A(f"- **No other match radius changes the picture.** Reported run, deposited internal waters with a placed water within 0.5 Å: {num(rad['stored list']['as placed']['0.5'][0])} for the "
-      f"stored list and {num(rad['context']['as placed']['0.5'][0])} with the new inputs as placed, {num(rad['stored list']['after the step']['0.5'][0])} and "
-      f"{num(rad['context']['after the step']['0.5'][0])} after the step. Within 1.5 Å: {num(rad['stored list']['as placed']['1.5'][0])} and {num(rad['context']['as placed']['1.5'][0])}, "
-      f"{num(rad['stored list']['after the step']['1.5'][0])} and {num(rad['context']['after the step']['1.5'][0])}.")
+    near = {v: [r["variants"][v]["waters of the stored list within"]["1.0"] for r in R] for v in ("context", "shuffled")}
+    assert all(c < s_ for c, s_ in zip(same["context"], same["shuffled"])) and all(c < s_ for c, s_ in zip(near["context"], near["shuffled"]))
+    A(f"- **The list moves and the count does not.** Of the {num(n_all)} waters of the stored list, {', '.join(num(x) for x in same['context'])} sit at the same grid point in the new inputs' "
+      f"list ({MS.pct(same['context'][0], n_all)} in the reported run) and {', '.join(num(x) for x in near['context'])} have one of its waters within 1 Å ({MS.pct(near['context'][0], n_all)}). "
+      f"For the shuffled inputs' list: {', '.join(num(x) for x in same['shuffled'])} ({MS.pct(same['shuffled'][0], n_all)}) and {', '.join(num(x) for x in near['shuffled'])} "
+      f"({MS.pct(near['shuffled'][0], n_all)}). Reported run, as placed, waters found by one list and not the other (within 1 Å): new inputs, deposited {gl['context']['deposited'][0]} "
+      f"gained and {gl['context']['deposited'][1]} lost, map {gl['context']['map'][0]} and {gl['context']['map'][1]}; shuffled inputs, deposited {gl['shuffled']['deposited'][0]} and "
+      f"{gl['shuffled']['deposited'][1]}, map {gl['shuffled']['map'][0]} and {gl['shuffled']['map'][1]}.")
     ref = {w: r0["variants"]["context"][w].get("reference") for w in WAYS}
     if ref["as placed"] and ref["as placed"][0]:
         (b0, n0), (b1, n1) = ref["as placed"]
@@ -416,11 +457,36 @@ def render(J):
         A(f"- **Against 9SMI, no gain.** 7R44's new waters with a water of 9SMI within 1 Å, reported run: {b0} of {num(n0)} comparable ({MS.pct(b0, n0)}) for the stored list and "
           f"{b1} of {num(n1)} ({MS.pct(b1, n1)}) with the new inputs as placed; {c0} of {num(m0)} ({MS.pct(c0, m0)}) and {c1} of {num(m1)} ({MS.pct(c1, m1)}) after the step.")
     f0 = r0["first pass"]
-    assert not f0["shorter"]
-    A(f"- **The first pass itself.** Placed by p alone it finds {num(f0['found'])} of the {num(f0['n_int'])} deposited internal waters ({MS.pct(f0['found'], f0['n_int'])}) and "
+    cw = [r["class, deposited"] for r in R]
+    assert not f0["shorter"] and all(c["waters"] == size["deposited"] for c in cw)
+    A(f"- **The first pass.** Placed by p alone it finds {num(f0['found'])} of the {num(f0['n_int'])} deposited internal waters ({MS.pct(f0['found'], f0['n_int'])}) and "
       f"{num(f0['map_found'])} of the {num(f0['n_map'])} map waters at the same number of waters (reported run); the stored list finds "
-      f"{num(r0['stored list']['as placed']['found'])} and {num(r0['stored list']['as placed']['map_found'])}.")
+      f"{num(r0['stored list']['as placed']['found'])} and {num(r0['stored list']['as placed']['map_found'])}. It does put waters next to the class's waters: of the "
+      f"{size['deposited']} deposited ones, {', '.join(str(c['a first-pass water 2.4 to 3.5 Å away']) for c in cw)} have a first-pass water 2.4 to 3.5 Å away in the {len(R)} runs. "
+      f"So the new inputs were not empty where those waters are.")
     A("")
+    A("### By match radius\n")
+    xs = list(r0["stored list"]["as placed"]["radii"]["found"])
+
+    def sg(x):
+        return f"{x:+d}" if x else "0"
+
+    def rd(r, v, w):
+        return [sum(r["variants"][v][w]["radii"]["found"][x]) - sum(r["stored list"][w]["radii"]["found"][x]) for x in xs]
+    A("Deposited plus map waters with a placed water within each radius, the new inputs' list less the stored list (the shuffled inputs' list in brackets). The rule counts at 1.0 Å.\n")
+    A("| Run | Counted | " + " | ".join(f"{x} Å" for x in xs) + " |")
+    A("|---|---|" + "---|" * len(xs))
+    for n, r in zip(names, R):
+        for w in WAYS:
+            A(f"| {n} | {w} | " + " | ".join(f"{sg(c)} ({sg(h)})" for c, h in zip(rd(r, "context", w), rd(r, "shuffled", w))) + " |")
+    A("")
+    allr = [x for r in R for w in WAYS for x in rd(r, "context", w)]
+    half = [rd(r, "context", w)[xs.index("0.5")] for r in R for w in WAYS]
+    far = [rd(r, "context", "after the step")[xs.index("1.5")] for r in R]
+    assert all(x < 0 for x in half) and max(allr) < need, "the next sentence is wrong"
+    assert all(rd(r, "context", w)[xs.index("1.0")] == r["variants"]["context"][w]["verdict"]["gain"] for r in R for w in WAYS)
+    A(f"The change turns with the radius. Within 0.5 Å the new inputs' list finds fewer waters in every run, counted either way ({min(half):+d} to {max(half):+d}): it is less exact. "
+      f"Within 1.5 Å after the step it finds {MS.signed(far)}. The largest gain at any radius, in any run, is {max(allr):+d}; the rule needs +{need}.\n")
     A("## What the second stage was given\n")
     A("A first pass of each structure: its p ≥ 0.5 points placed by p alone, 2.4 Å apart. The scores are the ones the stored second stage is trained and run on: for the held-out structure "
       "those of networks that did not see it, for a training structure those of networks that saw neither it nor the held-out one. So no first pass comes from a network that saw "
@@ -430,22 +496,53 @@ def render(J):
     A("")
     A("The fit is the stored second stage's (`ci_only.stage2_fit`: gradient boosting, five refits, the same seeds, target and settings) on the stored inputs plus these. No water of any "
       "structure is read for the inputs. The shuffled control permutes the rows of the eleven inputs within each structure, in training and in the held-out structure.\n")
+    F = J["input facts"]
+    cc, rows = F["correlation with the target"], F["rows"]
+    shell, own = [cc[i] for i in (4, 5, 6, 7, 8)], [cc[i] for i in (0, 2, 9, 10)]
+    assert F["largest distance to the nearest first-pass water"] < SHELLS[0][0] and max(abs(x) for x in shell) < min(abs(x) for x in own), "the next paragraph is wrong"
+    A(f"Not all eleven are about a neighbour. Every p ≥ 0.5 point has a first-pass water within 2.4 Å (the largest distance is "
+      f"{F['largest distance to the nearest first-pass water']:.2f} Å): the point is that water ({num(F['rows that are a first-pass water'])} of {num(rows)} rows) or is covered by it. "
+      f"So inputs 1 and 3 describe the point's own first-pass water. The second nearest (inputs 2 and 4) is within 2.4 Å in {MS.pct(F['second nearest within 2.4 Å'], rows)} of rows, "
+      f"2.4 to 3.5 Å away in {MS.pct(F['second nearest 2.4 to 3.5 Å'], rows)} and farther in {MS.pct(F['second nearest farther'], rows)}. Correlation with the fit's target: inputs 1 and 3 "
+      f"{cc[0]:+.2f} and {cc[2]:+.2f}, the two protein inputs (10 and 11) {cc[9]:+.2f} and {cc[10]:+.2f}, the five inputs about the shells (5 to 9) no further from 0 than "
+      f"{max(abs(x) for x in shell):.2f}; no shuffled column is above {F['largest correlation, shuffled']:.3f} ({F['run']}, {F['held out']} held out, the training rows). The eleven were tested "
+      f"together: the result is about the bundle, and which of them the fit uses was not taken apart.\n")
     A("## Not run\n")
     A(f"- **The first stage retrained with first-pass waters among the atoms of its descriptor.** It was to run only if the new inputs raised the class's count as placed by {J['gate']} or "
       f"more in the reported run. They raise it by {kg['context']['as placed'][0]:+d}. It is a different test (the networks' inputs, not the order of their points) and stays open.")
-    A("- **The second stage with the point's two protein inputs alone** (the last two of the list). It was to run only if the list was kept or the class moved.")
+    st = [sum(cls(r, "context", "as placed", s, col=1) for s in ("deposited", "map")) for r in R]
+    assert max(abs(x) for x in kg["context"]["as placed"]) <= max(st) - min(st), "the class moved by more than the stored lists differ: the next bullet is wrong"
+    A(f"- **The second stage with the point's two protein inputs alone** (the last two of the list). It was to run only if the list was kept or the class moved. The brief set no number for "
+      f"\"moved\". The class's count changes by {MS.signed(kg['context']['as placed'])} as placed, and the stored lists of the {len(R)} runs themselves differ by {max(st) - min(st)} on it "
+      f"({', '.join(str(x) for x in st)}): read here as not moved.")
     A("- An earlier test gave the first stage neighbouring waters as inputs and also gained nothing on Complex I (commit eb70401; it was counted on all waters, not on this class).\n")
     A("## Limits\n")
     A(f"- The first pass is placed by p alone and is weaker than the final list ({MS.pct(f0['found'], f0['n_int'])} of deposited internal waters against "
       f"{MS.pct(r0['stored list']['as placed']['found'], f0['n_int'])}). A first pass from the final list needs a second stage nested inside a second stage; that was not built.")
+    A("- The eleven inputs were tested as one bundle. No input or group of inputs was tested alone.")
+    A(f"- The shuffled control is one permutation per fit, so its range rests on {len(R)} fits; counted as placed and after the step they are the same fits, not twice as many. It also stays "
+      f"nearer the stored list than the new inputs' list does ({MS.pct(same['shuffled'][0], n_all)} against {MS.pct(same['context'][0], n_all)} at the same grid point, reported run): "
+      f"it shows what columns the fit hardly uses do to the count, not what a fit that leans on new columns does.")
     A("- The limits of the inputs (2.4, 3.5, 5.0 Å) are set by hand from hydrogen-bond distances and were not tuned. 3.5 and 5.0 Å are distances between points of the 0.5 Å grid, "
       "so for a first-pass water exactly at a limit rounding decides the side.")
+    A(f"- Where the two nearest first-pass waters are equally far ({MS.pct(F['nearest two equally far'], rows)} of rows), the search tree decides whose p is given. A shell with no first-pass "
+      f"water is coded as a highest p of 0.")
     A("- The class (no N or O atom within 3.5 Å) was defined on these five structures, on the page of misses, after that page's results were seen.")
     A("- The second stage's settings were not tuned again for the wider input.")
     A("- A training structure's first pass comes from networks trained on three structures, the held-out structure's from networks trained on four, as the stored second stage's own "
       "inputs do.")
+    A("- \"After the step\" moves the whole placed list and then counts its first waters, as the page of the step does (`../recentre/recentre.md`).")
     A("- The brief said twelve inputs and listed eleven; the eleven listed were built.")
     A("- The rule compares each run with its own stored list; the three runs' stored lists differ by up to 26 deposited and 29 map waters.")
+    tb = r0["stored list"]["as placed"]["found_by_structure"]["7R44"]
+    assert 200 > tb[1] - tb[0]
+    A(f"- The self-check's last line plants a leak (every first pass replaced by the structure's own waters) and asks that the count of 7R44 jumps. Its first pass mark, a rise of more than "
+      f"200 waters, was a guess and could not be met: the stored list misses only {tb[1] - tb[0]} of 7R44's {tb[1]} deposited internal waters. The mark in use, at least "
+      f"{100 * LEAK_MARK:.0f}% of the {tb[1]} found, was set after that first run, with the leak's size known. No number of this page depends on that line.")
+    A("- One independent review recounted every count of the first version (commit cc33248) with its own code and refitted two fits; none differed. The counts added for it (the table by "
+      "match radius, the waters outside the class, the lists compared within 1 Å, the facts about the inputs) and the reworded sentences were not reviewed again; where the review "
+      "gave the same count itself (the new inputs' row of the table, the lists within 1 Å, the map waters in neither class, the class's first-pass neighbours) the two agree. The "
+      "counts against 9SMI were not recounted by the review.")
     return "\n".join(L) + "\n"
 
 

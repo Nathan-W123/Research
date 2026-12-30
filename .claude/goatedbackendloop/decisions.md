@@ -531,3 +531,9 @@
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user picks another option; then T-30 stops where it is and goes to the backlog.
 
+### D-76 · T-30: the bundle of neighbouring-water inputs is not kept in the second stage (2026-12-30)
+- Decision: the second stage keeps its stored inputs. The eleven inputs about the first-pass waters and the N and O atoms around a point are not added. The first-stage retrain with first-pass waters in its descriptor (V2) and the two protein inputs alone (C3) are not run. Script, page and fits stay as a side page (`scripts/neighbours.py`, `results_cionly/neighbours/`). The final list and the stored model are unchanged.
+- Why: by the rule committed at 807793d before any count. Deposited plus map waters found: -30, -23, -56 as placed and -14, -27, -45 after the step in the three runs (rule: +88). The same inputs shuffled: +43, -29, -38 and +20, -34, -22. The class it was built for: +4, +3, +1 as placed (gate for V2: 30). An independent review recounted every count; none differed. Within 0.5 A the new list finds fewer waters in every run; the largest gain at any radius is +59.
+- Alternatives considered: running V2 anyway (it is a different test, of the networks' inputs; the gate was my own rule and is kept as written; it stays open in backlog 33); taking the eleven inputs apart (a new experiment after a negative result on the bundle: not started without the user's choice).
+- Source: assumption, unconfirmed (the outcome of the rule of D-75's task, itself auto-picked)
+- Revisit if: the first pass is made from the final list (a second stage nested in a second stage), or the user asks for V2 or for the inputs one by one.

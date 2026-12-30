@@ -24,6 +24,7 @@
 - C:bridges · the breaks of the membrane arm's network of 7R44 that 9SMI's waters close, and how many the list's new waters close beside like points; three link distances, stricter controls, viewer file, self-check · water_ab/scripts/bridges.py, water_ab/results_cionly/bridges · tasks: T-21
 - C:calibration · how far the networks' p is from a probability (made-up data, 75 networks on held-out structures), side lists fitted on halved and 0.65 scores beside the final list, note for the group on output layer and loss, self-check · water_ab/scripts/calibration.py, water_ab/results_cionly/calibration · tasks: T-22
 - C:misses · what the list still misses after the position step; the placement that centres while it places (not kept) · water_ab/scripts/misses.py, water_ab/results_cionly/misses/
+- C:neighbours · neighbouring waters as inputs of the second stage (a bundle of eleven; not kept) · water_ab/scripts/neighbours.py, water_ab/results_cionly/neighbours/
 ## Tasks
 - T-01 to T-10 · the earlier work with networks trained on X-ray proteins (neighbour-water inputs, cross-structure and map checks, mined negatives, second stage, water lists, site table, viewer files, water wires); numbers in EARLIER.md · 2026-12-16 · done · decided: D-01 to D-24 · taught: L-01 to L-17
 - T-12 · benchmark a published deep water predictor (HydraProt) on Complex I; gate passed on 30 of its test structures; 2 of 5 Complex I structures run; set aside by the user 2026-12-17 19:00 UTC (backlog 16) · 2026-12-17 · blocked · taught: L-19, L-20
@@ -44,6 +45,7 @@
 - T-27 · the two choices made on all five structures, made again per structure from the other four's stored results: the second-stage target holds, the label variant is not settled · 2026-12-25 · done
 - T-28 · where the final list loses deposited waters (1,036 of 1,167 misses are position, 81 first stage) and a position step after placement: 71.2% -> 74.9% of deposited and 33.9% -> 36.9% of map waters at the same 13,323 placed, three runs; most of the gain is cavity geometry; an option of predict.py, off by default · 2026-12-30 · done
 - T-29 · crowded sites: a placement that centres while it places (not kept); the misses sorted by placed waters, cause and bonding partner · 2026-12-30 · done
+- T-30 · water next to water: eleven inputs about the first-pass waters around a point given to the second stage; -30, -23, -56 where +88 was needed, shuffled control +43, -29, -38: not kept · 2026-12-30 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -131,6 +133,11 @@
 - T-29 --decided--> D-74 · 2026-12-30
 - D-74 --governs--> C:misses · 2026-12-30
 - C:misses --depends-on--> C:recentre, C:cionly, C:xstruct · 2026-12-30
-- T-29 --taught--> L-28, L-29 · 2026-12-30
-- L-01, L-16, L-22, L-26, L-27, L-28, L-29 --applies-to--> C:misses · 2026-12-30
+- T-29 --taught--> L-10, L-01 (L-28 and L-29, merged into them at T-30) · 2026-12-30
+- L-01, L-10, L-16, L-22, L-26, L-27 --applies-to--> C:misses · 2026-12-30
 - T-29 --decided--> D-75 · 2026-12-30
+- T-30 --touched--> C:neighbours, C:report · 2026-12-30
+- T-30 --decided--> D-76 · 2026-12-30
+- D-76 --governs--> C:neighbours · 2026-12-30
+- C:neighbours --depends-on--> C:misses, C:recentre, C:cionly · 2026-12-30
+- L-01, L-10, L-16, L-22, L-24, L-26 --applies-to--> C:neighbours · 2026-12-30

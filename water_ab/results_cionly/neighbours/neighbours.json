@@ -57,6 +57,28 @@
        ]
       },
       "median distance": 0.6761576733385826
+     },
+     "found_by_structure": {
+      "8OM1": [
+       1066,
+       1545
+      ],
+      "7O71": [
+       678,
+       914
+      ],
+      "7R44": [
+       441,
+       535
+      ],
+      "7ZMB": [
+       588,
+       882
+      ],
+      "6YJ4": [
+       110,
+       174
+      ]
      }
     },
     "after the step": {
@@ -93,6 +115,28 @@
        ]
       },
       "median distance": 0.614080478863006
+     },
+     "found_by_structure": {
+      "8OM1": [
+       1107,
+       1545
+      ],
+      "7O71": [
+       706,
+       914
+      ],
+      "7R44": [
+       458,
+       535
+      ],
+      "7ZMB": [
+       640,
+       882
+      ],
+      "6YJ4": [
+       122,
+       174
+      ]
      }
     }
    },
@@ -341,6 +385,11 @@
       }
      },
      "waters of the stored list": 13323,
+     "waters of the stored list within": {
+      "0.5": 13323,
+      "1.0": 13323,
+      "2.4": 13323
+     },
      "q equal to the stored q": true
     },
     "context": {
@@ -607,6 +656,11 @@
       ]
      },
      "waters of the stored list": 7616,
+     "waters of the stored list within": {
+      "0.5": 9777,
+      "1.0": 11883,
+      "2.4": 13070
+     },
      "q equal to the stored q": false
     },
     "shuffled": {
@@ -872,6 +926,11 @@
       ]
      },
      "waters of the stored list": 10360,
+     "waters of the stored list within": {
+      "0.5": 11544,
+      "1.0": 12638,
+      "2.4": 13216
+     },
      "q equal to the stored q": false
     }
    },
@@ -887,6 +946,10 @@
     "new_density": 1843,
     "waters": 17479,
     "shorter": []
+   },
+   "class, deposited": {
+    "waters": 216,
+    "a first-pass water 2.4 to 3.5 \u00c5 away": 184
    }
   },
   "second run": {
@@ -925,6 +988,28 @@
        ]
       },
       "median distance": 0.6836503010791029
+     },
+     "found_by_structure": {
+      "8OM1": [
+       1076,
+       1545
+      ],
+      "7O71": [
+       659,
+       914
+      ],
+      "7R44": [
+       439,
+       535
+      ],
+      "7ZMB": [
+       590,
+       882
+      ],
+      "6YJ4": [
+       113,
+       174
+      ]
      }
     },
     "after the step": {
@@ -961,6 +1046,28 @@
        ]
       },
       "median distance": 0.6215040588758047
+     },
+     "found_by_structure": {
+      "8OM1": [
+       1111,
+       1545
+      ],
+      "7O71": [
+       692,
+       914
+      ],
+      "7R44": [
+       461,
+       535
+      ],
+      "7ZMB": [
+       630,
+       882
+      ],
+      "6YJ4": [
+       123,
+       174
+      ]
      }
     }
    },
@@ -1209,6 +1316,11 @@
       }
      },
      "waters of the stored list": 13323,
+     "waters of the stored list within": {
+      "0.5": 13323,
+      "1.0": 13323,
+      "2.4": 13323
+     },
      "q equal to the stored q": true
     },
     "context": {
@@ -1457,6 +1569,11 @@
       }
      },
      "waters of the stored list": 7653,
+     "waters of the stored list within": {
+      "0.5": 9806,
+      "1.0": 11914,
+      "2.4": 13085
+     },
      "q equal to the stored q": false
     },
     "shuffled": {
@@ -1705,6 +1822,11 @@
       }
      },
      "waters of the stored list": 10386,
+     "waters of the stored list within": {
+      "0.5": 11611,
+      "1.0": 12644,
+      "2.4": 13208
+     },
      "q equal to the stored q": false
     }
    },
@@ -1720,6 +1842,10 @@
     "new_density": 1769,
     "waters": 17601,
     "shorter": []
+   },
+   "class, deposited": {
+    "waters": 216,
+    "a first-pass water 2.4 to 3.5 \u00c5 away": 188
    }
   },
   "third run": {
@@ -1758,6 +1884,28 @@
        ]
       },
       "median distance": 0.6714407530294804
+     },
+     "found_by_structure": {
+      "8OM1": [
+       1072,
+       1545
+      ],
+      "7O71": [
+       676,
+       914
+      ],
+      "7R44": [
+       451,
+       535
+      ],
+      "7ZMB": [
+       594,
+       882
+      ],
+      "6YJ4": [
+       110,
+       174
+      ]
      }
     },
     "after the step": {
@@ -1794,6 +1942,28 @@
        ]
       },
       "median distance": 0.6231490312202713
+     },
+     "found_by_structure": {
+      "8OM1": [
+       1122,
+       1545
+      ],
+      "7O71": [
+       695,
+       914
+      ],
+      "7R44": [
+       463,
+       535
+      ],
+      "7ZMB": [
+       635,
+       882
+      ],
+      "6YJ4": [
+       121,
+       174
+      ]
      }
     }
    },
@@ -2042,6 +2212,11 @@
       }
      },
      "waters of the stored list": 13323,
+     "waters of the stored list within": {
+      "0.5": 13323,
+      "1.0": 13323,
+      "2.4": 13323
+     },
      "q equal to the stored q": true
     },
     "context": {
@@ -2290,6 +2465,11 @@
       }
      },
      "waters of the stored list": 7671,
+     "waters of the stored list within": {
+      "0.5": 9823,
+      "1.0": 11922,
+      "2.4": 13122
+     },
      "q equal to the stored q": false
     },
     "shuffled": {
@@ -2538,6 +2718,11 @@
       }
      },
      "waters of the stored list": 9055,
+     "waters of the stored list within": {
+      "0.5": 10856,
+      "1.0": 12395,
+      "2.4": 13212
+     },
      "q equal to the stored q": false
     }
    },
@@ -2553,7 +2738,36 @@
     "new_density": 1828,
     "waters": 17756,
     "shorter": []
+   },
+   "class, deposited": {
+    "waters": 216,
+    "a first-pass water 2.4 to 3.5 \u00c5 away": 187
    }
   }
+ },
+ "input facts": {
+  "run": "reported run",
+  "held out": "7R44",
+  "rows": 373020,
+  "largest distance to the nearest first-pass water": 2.345217704772949,
+  "rows that are a first-pass water": 14248,
+  "second nearest within 2.4 \u00c5": 209148,
+  "second nearest 2.4 to 3.5 \u00c5": 126565,
+  "second nearest farther": 37307,
+  "nearest two equally far": 8918,
+  "correlation with the target": [
+   -0.1433588757757135,
+   0.04178855163166019,
+   0.10424584376287295,
+   -0.00425532026677045,
+   -0.04188767109122359,
+   -0.012014509049951482,
+   -0.032051284480370236,
+   -0.025214131787006145,
+   0.0009447207350712824,
+   -0.11152305843757239,
+   0.13383256330347287
+  ],
+  "largest correlation, shuffled": 0.00390434231182341
  }
 }

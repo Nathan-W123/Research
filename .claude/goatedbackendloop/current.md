@@ -1,6 +1,6 @@
 # Current task
 Task: T-30
-Status: building
+Status: done
 Request: (auto-picked next step, D-75) water next to water: give the stages the placed waters around a point and place in two passes
 ## Brief
 - Outcome: more of the waters that bond to water are found, without losing elsewhere, at the same number of placed waters. A side list; nothing stored is replaced.
@@ -24,8 +24,8 @@ Request: (auto-picked next step, D-75) water next to water: give the stages the 
 - N2 · explore · V1 and C2 on the reported run, then the other two runs; C1 on every fold · after: N1 · done · handoff: C1 exact in all 15 folds. V1: -30, -23, -56 as placed and -14, -27, -45 after the step (rule: +88): not kept in any run. C2: +43, -29, -38 and +20, -34, -22. The class: +4, +3, +1 as placed, +10, -8, +2 after the step
 - N3 · gate (own rule) · V2 only if V1 moves the class by 30 or more · after: N2 · done · handoff: not met (+4 in the reported run, as placed): V2 is not run; C3 is not run either (V1 neither kept nor moving the class)
 - N4 · build · the kept variant as a script, a page and a side list, or the negative result on a page · after: N2, N3 · done · handoff: scripts/neighbours.py (fit, run, check), results_cionly/neighbours/, README bullet, scripts-table row and check paragraph; the fits are in data/cionly/neighbours_run<k>.npz (git-ignored)
-- N5 · verify · self-check with broken copies; one independent review on a still tree · after: N4 · running · handoff: self-check 10 of 10; the review reads the commit of this change, and nothing in the tree is edited until it reports
-- N6 · build · write-up: README, report document, records · after: N5 · pending · handoff:
+- N5 · verify · self-check with broken copies; one independent review on a still tree · after: N4 · done · handoff: the review of cc33248 recounted 510 numbers with its own code and refitted two fits: none differ, 'not kept' stands, no leak found; ten findings on framing, limits and the self-check, each confirmed by my own count (scratch t30/confirm.py); one fix round; self-check 10 of 10 after it
+- N6 · build · write-up: README, report document, records · after: N5 · done · handoff: README bullet and check paragraph reworded; one bullet in the report document; D-76; backlog 33 updated, 34 added; learnings consolidated
 ## Progress
 - 2026-12-30 07:45 UTC · Q-35 not answered by its deadline; option 1 taken (D-75).
 - 2026-12-30 07:46-07:58 UTC · N1: the stored second stage read (ci_only.stage2_data, stage2_fit, position.field: nothing beyond 2.4 A); brief and rule written before any count of V1.
@@ -35,10 +35,22 @@ Request: (auto-picked next step, D-75) water next to water: give the stages the 
 - 2026-12-30 08:10-09:12 UTC · N2/N4: the repo script's fits of all three runs (17 minutes a run); its reported run equals the scratch run bit for bit.
 - 2026-12-30 09:15 UTC · the page from the numbers; a sentence written after two runs ("the new inputs' changes lie inside the shuffled inputs' range") was stopped by its assert when the third run came (-56 against -38) and was rewritten.
 - 2026-12-30 09:20-09:32 UTC · N5: self-check 9 of 10, then 10 of 10 after the pass mark of the planted-leak line was set from the measured noise (see Observations).
+- 2026-12-30 09:28-09:58 UTC · N5: the independent review on a still tree (L-28); meanwhile only scratch work (the consolidated lessons file).
+- 2026-12-30 09:59-10:14 UTC · N5/N6: each finding confirmed with my own count, then one fix round: a table by match radius for both sets in every run in place of 'no other match radius changes the picture'; the waters outside the class with the map waters in neither class; the lists compared at the same grid point and within 1 A; what the eleven inputs are (four describe the point's own first-pass water; tested as one bundle); the reading applied to C3's condition; ties, the empty shell and the step's convention in the Limits; the shuffle line of the check now sees the training rows; the planted-leak mark is 95% of the waters found. Self-check 10 of 10. The added counts were not reviewed again; where the review gave the same count they agree.
 ## Observations
 - The brief said "twelve inputs" and listed eleven: a count written without counting. Caught when the columns were built. (L-29's rule about sentences before numbers applies to a brief too.)
 - The shuffled control is what made the result readable: +43 for columns with no information says a refit with eleven more columns moves the count by about 40 either way, so -30 is "no effect", not "harm".
 - The pass mark of my own planted-leak check was a guess (a rise of more than 200 waters) made before the leak's size was known. The leak raises one structure's count by 82, where no real or shuffled variant moves a structure by more than 20. I replaced the guess by "more than three times the largest change of any structure under any variant" and say so here and in the check's line. A pass mark for a broken copy should be set from the measured noise before the copy is run, not guessed.
 - An assert on a sentence did what L-29 asks: it stopped the page when the third run contradicted a sentence written from two.
+- The review found 'no other match radius changes the picture' false for the map waters from numbers already in my own JSON: I had asserted it on the set I printed (deposited, two radii, one run). L-24 extended.
+- The review found the first pass mark of the planted-leak line impossible, not merely high: the stored list misses 94 waters and the mark asked for a rise of 200. A mark is checked against the most the broken copy can do, as well as against the noise.
+- The still tree worked a second time (L-28, now part of L-10): every count matched and all ten findings were about what the page says.
+- 'Neighbour' inputs 1 and 3 never describe a neighbour: every p >= 0.5 point has a first-pass water within 2.4 A. Printing each new input's range before the fit would have shown it; the test still stands as a test of the bundle.
 ## Pending question
+- Q-36 · asked 2026-12-30 10:15 UTC · what is next after T-30?
+  1. (Recommended) More Complex I structures in training, as a side test (backlog 34): about 28 further PDB entries at 2.6 A or better with waters; the five stay the test, entries of the held-out structure's species are left out of its training, 9SMI stays outside; the final list and the stored model stay unchanged. Needs only public structure files (the archive answers; 32 GB of disk free) and the project's own code.
+  2. A learned rule for joining two placed waters that straddle a site (backlog 33b; at most about 316 deposited waters at stake).
+  3. The re-centred list as the final list (backlog 32b; the owner's decision, never auto-picked).
+  4. Done for now.
+- Recommended pick at the deadline: 1. Deadline: 2026-12-30 10:30 UTC (02:30 PST). Wake-up id: trig_01Wa4EXnXkGJj3YGDvNEB69a
 ## Handoff
