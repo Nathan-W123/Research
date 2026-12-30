@@ -1,0 +1,81 @@
+2026-12-30 10:39:42,765 INFO:main.py:265:print_splash_screen:PDB2PQR v3.8.0: biomolecular structure conversion software.
+2026-12-30 10:39:42,766 INFO:main.py:267:print_splash_screen:Please cite:  Jurrus E, et al.  Improvements to the APBS biomolecular solvation software suite.  Protein Sci 27 112-128 (2018).
+2026-12-30 10:39:42,766 INFO:main.py:267:print_splash_screen:Please cite:  Dolinsky TJ, et al.  PDB2PQR: expanding and upgrading automated preparation of biomolecular structures for molecular simulations. Nucleic Acids Res 35 W522-W525 (2007).
+2026-12-30 10:39:42,766 INFO:main.py:808:main_driver:Checking and transforming input arguments.
+2026-12-30 10:39:42,766 INFO:main.py:812:main_driver:Loading topology files.
+2026-12-30 10:39:42,791 INFO:main.py:814:main_driver:Loading molecule: data/more/work/28NI/28NI_clean.pdb
+2026-12-30 10:39:42,872 INFO:main.py:819:main_driver:Setting up molecule.
+2026-12-30 10:39:42,877 WARNING:biomolecule.py:1003:create_residue:Unable to find amino or nucleic acid definition for 3PE.  Parsing as new residue.
+2026-12-30 10:39:42,886 WARNING:biomolecule.py:1003:create_residue:Unable to find amino or nucleic acid definition for SF4.  Parsing as new residue.
+2026-12-30 10:39:42,898 WARNING:biomolecule.py:1003:create_residue:Unable to find amino or nucleic acid definition for FES.  Parsing as new residue.
+2026-12-30 10:39:42,908 WARNING:biomolecule.py:1003:create_residue:Unable to find amino or nucleic acid definition for SF4.  Parsing as new residue.
+2026-12-30 10:39:42,908 WARNING:biomolecule.py:1003:create_residue:Unable to find amino or nucleic acid definition for FMN.  Parsing as new residue.
+2026-12-30 10:39:42,926 WARNING:biomolecule.py:1003:create_residue:Unable to find amino or nucleic acid definition for SF4.  Parsing as new residue.
+2026-12-30 10:39:42,926 WARNING:biomolecule.py:1003:create_residue:Unable to find amino or nucleic acid definition for SF4.  Parsing as new residue.
+2026-12-30 10:39:42,926 WARNING:biomolecule.py:1003:create_residue:Unable to find amino or nucleic acid definition for SF4.  Parsing as new residue.
+2026-12-30 10:39:42,926 WARNING:biomolecule.py:1003:create_residue:Unable to find amino or nucleic acid definition for FES.  Parsing as new residue.
+2026-12-30 10:39:42,926 WARNING:io.py:45:filter:Suppressing further "Unable to find amino or nucleic acid definition for" messages
+2026-12-30 10:39:42,975 INFO:main.py:451:setup_molecule:Created biomolecule object with 4758 residues and 37516 atoms.
+2026-12-30 10:39:42,977 INFO:main.py:823:main_driver:Setting termini states for biomolecule chains.
+2026-12-30 10:39:43,014 WARNING:biomolecule.py:624:update_bonds:Gap in backbone detected between ARG A 42 and LEU A 62!
+2026-12-30 10:39:43,015 WARNING:biomolecule.py:624:update_bonds:Gap in backbone detected between ASP B 9 and ARG B 16!
+2026-12-30 10:39:43,016 WARNING:biomolecule.py:624:update_bonds:Gap in backbone detected between ALA B 74 and ARG B 87!
+2026-12-30 10:39:43,026 WARNING:biomolecule.py:624:update_bonds:Gap in backbone detected between GLY H 41 and TRP H 54!
+2026-12-30 10:39:43,027 WARNING:biomolecule.py:624:update_bonds:Gap in backbone detected between ASP H 213 and GLU H 216!
+2026-12-30 10:39:43,034 INFO:main.py:652:non_trivial:Loading forcefield.
+2026-12-30 10:39:43,038 INFO:main.py:656:non_trivial:Loading hydrogen topology definitions.
+2026-12-30 10:39:43,044 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue THR A 126
+2026-12-30 10:39:43,047 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue LYS F 442
+2026-12-30 10:39:43,048 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue GLN G 907
+2026-12-30 10:39:43,049 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom CG in residue LEU H 221
+2026-12-30 10:39:43,049 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom CD1 in residue LEU H 221
+2026-12-30 10:39:43,049 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom CD2 in residue LEU H 221
+2026-12-30 10:39:43,049 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue ALA H 324
+2026-12-30 10:39:43,050 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue ALA J 176
+2026-12-30 10:39:43,051 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue ARG L 613
+2026-12-30 10:39:43,052 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue THR M 505
+2026-12-30 10:39:43,053 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue MET N 485
+2026-12-30 10:39:43,053 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue THR A 126
+2026-12-30 10:39:43,056 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue LYS F 442
+2026-12-30 10:39:43,057 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue GLN G 907
+2026-12-30 10:39:43,058 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom CG in residue LEU H 221
+2026-12-30 10:39:43,058 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom CD1 in residue LEU H 221
+2026-12-30 10:39:43,058 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom CD2 in residue LEU H 221
+2026-12-30 10:39:43,058 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue ALA H 324
+2026-12-30 10:39:43,059 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue ALA J 176
+2026-12-30 10:39:43,060 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue ARG L 613
+2026-12-30 10:39:43,061 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue THR M 505
+2026-12-30 10:39:43,063 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue MET N 485
+2026-12-30 10:39:43,064 INFO:main.py:666:non_trivial:Attempting to repair 11 missing atoms in biomolecule.
+2026-12-30 10:39:43,064 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue THR A 126
+2026-12-30 10:39:43,066 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue LYS F 442
+2026-12-30 10:39:43,070 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue GLN G 907
+2026-12-30 10:39:43,070 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom CG in residue LEU H 221
+2026-12-30 10:39:43,070 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom CD1 in residue LEU H 221
+2026-12-30 10:39:43,070 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom CD2 in residue LEU H 221
+2026-12-30 10:39:43,071 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue ALA H 324
+2026-12-30 10:39:43,071 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue ALA J 176
+2026-12-30 10:39:43,072 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue ARG L 613
+2026-12-30 10:39:43,073 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue THR M 505
+2026-12-30 10:39:43,074 WARNING:biomolecule.py:163:num_missing_heavy:Missing atom OXT in residue MET N 485
+2026-12-30 10:39:43,074 INFO:biomolecule.py:1088:repair_heavy:Added atom OXT to residue THR A 126 at coordinates 242.994, 241.732, 209.414
+2026-12-30 10:39:43,076 INFO:biomolecule.py:1088:repair_heavy:Added atom OXT to residue LYS F 442 at coordinates 259.049, 238.157, 137.122
+2026-12-30 10:39:43,078 INFO:biomolecule.py:1088:repair_heavy:Added atom OXT to residue GLN G 907 at coordinates 183.408, 206.090, 103.856
+2026-12-30 10:39:43,078 INFO:biomolecule.py:1088:repair_heavy:Added atom CG to residue LEU H 221 at coordinates 226.459, 233.301, 191.414
+2026-12-30 10:39:43,078 INFO:biomolecule.py:1088:repair_heavy:Added atom CD1 to residue LEU H 221 at coordinates 225.859, 232.185, 192.275
+2026-12-30 10:39:43,079 INFO:biomolecule.py:1088:repair_heavy:Added atom CD2 to residue LEU H 221 at coordinates 226.236, 233.005, 189.937
+2026-12-30 10:39:43,079 INFO:biomolecule.py:1088:repair_heavy:Added atom OXT to residue ALA H 324 at coordinates 233.430, 287.049, 228.405
+2026-12-30 10:39:43,079 INFO:biomolecule.py:1088:repair_heavy:Added atom OXT to residue ALA J 176 at coordinates 241.009, 225.585, 214.321
+2026-12-30 10:39:43,081 INFO:biomolecule.py:1088:repair_heavy:Added atom OXT to residue ARG L 613 at coordinates 198.015, 251.668, 255.825
+2026-12-30 10:39:43,082 INFO:biomolecule.py:1088:repair_heavy:Added atom OXT to residue THR M 505 at coordinates 206.260, 238.573, 299.675
+2026-12-30 10:39:43,083 INFO:biomolecule.py:1088:repair_heavy:Added atom OXT to residue MET N 485 at coordinates 220.656, 265.786, 259.851
+2026-12-30 10:39:43,083 INFO:main.py:671:non_trivial:Updating disulfide bridges.
+2026-12-30 10:39:43,091 INFO:main.py:674:non_trivial:Debumping biomolecule.
+2026-12-30 10:39:43,778 INFO:main.py:699:non_trivial:Adding hydrogens to biomolecule.
+2026-12-30 10:39:45,850 INFO:main.py:702:non_trivial:Debumping biomolecule (again).
+2026-12-30 10:39:49,040 INFO:main.py:704:non_trivial:Optimizing hydrogen bonds
+2026-12-30 10:39:54,189 INFO:main.py:716:non_trivial:Applying force field to biomolecule states.
+2026-12-30 10:39:54,229 INFO:main.py:763:non_trivial:Regenerating headers.
+2026-12-30 10:39:54,240 INFO:main.py:788:non_trivial:Regenerating PDB lines.
+2026-12-30 10:39:54,447 WARNING:main.py:345:print_pqr:Ignoring 22994 header lines in output.
+2026-12-30 10:39:54,447 WARNING:main.py:349:print_pqr:Ignoring 641 missing lines in output.

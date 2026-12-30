@@ -1,0 +1,197 @@
+[
+ {
+  "split": "ci_only",
+  "fold": "8OM1",
+  "train": [
+   "7O71",
+   "7R44",
+   "7ZMB",
+   "6YJ4"
+  ],
+  "test": [
+   "8OM1"
+  ]
+ },
+ {
+  "split": "ci_only",
+  "fold": "7O71",
+  "train": [
+   "8OM1",
+   "7R44",
+   "7ZMB",
+   "6YJ4"
+  ],
+  "test": [
+   "7O71"
+  ]
+ },
+ {
+  "split": "ci_only",
+  "fold": "7R44",
+  "train": [
+   "8OM1",
+   "7O71",
+   "7ZMB",
+   "6YJ4"
+  ],
+  "test": [
+   "7R44"
+  ]
+ },
+ {
+  "split": "ci_only",
+  "fold": "7ZMB",
+  "train": [
+   "8OM1",
+   "7O71",
+   "7R44",
+   "6YJ4"
+  ],
+  "test": [
+   "7ZMB"
+  ]
+ },
+ {
+  "split": "ci_only",
+  "fold": "6YJ4",
+  "train": [
+   "8OM1",
+   "7O71",
+   "7R44",
+   "7ZMB"
+  ],
+  "test": [
+   "6YJ4"
+  ]
+ },
+ {
+  "split": "ci_pair",
+  "fold": "8OM1_7O71",
+  "train": [
+   "7R44",
+   "7ZMB",
+   "6YJ4"
+  ],
+  "test": [
+   "8OM1",
+   "7O71"
+  ]
+ },
+ {
+  "split": "ci_pair",
+  "fold": "8OM1_7R44",
+  "train": [
+   "7O71",
+   "7ZMB",
+   "6YJ4"
+  ],
+  "test": [
+   "8OM1",
+   "7R44"
+  ]
+ },
+ {
+  "split": "ci_pair",
+  "fold": "8OM1_7ZMB",
+  "train": [
+   "7O71",
+   "7R44",
+   "6YJ4"
+  ],
+  "test": [
+   "8OM1",
+   "7ZMB"
+  ]
+ },
+ {
+  "split": "ci_pair",
+  "fold": "8OM1_6YJ4",
+  "train": [
+   "7O71",
+   "7R44",
+   "7ZMB"
+  ],
+  "test": [
+   "8OM1",
+   "6YJ4"
+  ]
+ },
+ {
+  "split": "ci_pair",
+  "fold": "7O71_7R44",
+  "train": [
+   "8OM1",
+   "7ZMB",
+   "6YJ4"
+  ],
+  "test": [
+   "7O71",
+   "7R44"
+  ]
+ },
+ {
+  "split": "ci_pair",
+  "fold": "7O71_7ZMB",
+  "train": [
+   "8OM1",
+   "7R44",
+   "6YJ4"
+  ],
+  "test": [
+   "7O71",
+   "7ZMB"
+  ]
+ },
+ {
+  "split": "ci_pair",
+  "fold": "7O71_6YJ4",
+  "train": [
+   "8OM1",
+   "7R44",
+   "7ZMB"
+  ],
+  "test": [
+   "7O71",
+   "6YJ4"
+  ]
+ },
+ {
+  "split": "ci_pair",
+  "fold": "7R44_7ZMB",
+  "train": [
+   "8OM1",
+   "7O71",
+   "6YJ4"
+  ],
+  "test": [
+   "7R44",
+   "7ZMB"
+  ]
+ },
+ {
+  "split": "ci_pair",
+  "fold": "7R44_6YJ4",
+  "train": [
+   "8OM1",
+   "7O71",
+   "7ZMB"
+  ],
+  "test": [
+   "7R44",
+   "6YJ4"
+  ]
+ },
+ {
+  "split": "ci_pair",
+  "fold": "7ZMB_6YJ4",
+  "train": [
+   "8OM1",
+   "7O71",
+   "7R44"
+  ],
+  "test": [
+   "7ZMB",
+   "6YJ4"
+  ]
+ }
+]
