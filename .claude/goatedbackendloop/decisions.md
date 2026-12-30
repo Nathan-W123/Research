@@ -496,3 +496,10 @@
 - Source: assumption, unconfirmed
 - Revisit if: the user wants the check green at the head of the branch.
 
+### D-71 · The position step goes into predict.py as an option that is off by default (2026-12-30)
+- Decision: `predict.py --recentre` runs the step of recentre.py with one fixed setting (R 1.5 A, weight q x p: the best on all five structures; recentre.py stops if its results say otherwise) and writes the moved positions beside the grid ones (three CSV columns, `moved`, a second PDB file). Without the option every output file is byte for byte what it was. The final list, the stored model and the pages built on the list are not changed.
+- Why: the user asked for whatever improves the net the most and to keep going; the step is the gain of T-28 (+3.7 points of deposited, +3.0 of map waters, three runs) and a gain nobody can run on a new structure is no change to the net. Off by default keeps every stored result and the model's self-test as they are, so nothing needs the owner's word.
+- Alternatives considered: on by default (changes the tool's output and the pages that quote it: the owner's call, with the final list); leave it a side page only (the gain stays unusable); a module of its own for the step (more files for the same code; predict.py imports recentre.py only when the option is given, and that adds no library).
+- Source: assumption, unconfirmed
+- Revisit if: the owner makes the re-centred list the final list (then the option becomes the default and the pages are rebuilt), or wants the tool left untouched.
+

@@ -1621,5 +1621,43 @@
    "gained": 57,
    "lost": 23
   }
+ },
+ "outside structures": {
+  "7Z7V": {
+   "placed": 1413,
+   "internal": 437,
+   "internal found": [
+    349,
+    362
+   ],
+   "waters": 1297,
+   "waters found": [
+    411,
+    421
+   ],
+   "moves": {
+    "full": 816,
+    "shortened": 266,
+    "stays": 331
+   }
+  },
+  "9SMI": {
+   "placed": 3270,
+   "internal": 1718,
+   "internal found": [
+    1185,
+    1229
+   ],
+   "waters": 3797,
+   "waters found": [
+    1295,
+    1328
+   ],
+   "moves": {
+    "full": 1818,
+    "shortened": 678,
+    "stays": 774
+   }
+  }
  }
 }

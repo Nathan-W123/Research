@@ -18,6 +18,7 @@
 - C:names · the neighbours' atom and residue names as one 0/1 input each (train.py input codes O, Opdab, Oepdab; Ag, An for the halves of the 70 inputs); networks on each half, first stage and whole pipeline with the new coding, three runs of both pipelines, waters by kind of neighbour, tie order, seed ceilings, self-check · water_ab/scripts/names1.py, water_ab/results_cionly/names
 - C:sitefiles · the final Complex-I-only list in the layout of the site scripts (same waters, older evidence rules, differences measured), and the site table, candidate viewer files and water wires made from it; the three scripts print data-driven sentences on pages with a list note · water_ab/scripts/ci_sites.py, sites.py, candidates.py, wires.py; water_ab/results_cionly/sites_list, sites, candidates, wires
 - C:model5 · the model for a new Complex I structure: labels with nothing held out, five networks and the second stage on all five structures, stored as plain arrays with a self-test (file hashes, outputs, vocabulary, settings); one command from a PDB or mmCIF file to a ranked water list; names no training structure holds are flagged; two outside structures counted against random orders; self-check with broken copies · water_ab/scripts/predict.py, model5.py, water_ab/model, water_ab/results_cionly/model5 · tasks: T-18
+- C:recentre · the position step after placement: each placed water moved to the centre of the p >= 0.5 points around it inside the 2.4 A limits; nested choice of the setting, controls, later variants, 9SMI, two outside structures, self-check · water_ab/scripts/recentre.py, water_ab/results_cionly/recentre, option --recentre of water_ab/scripts/predict.py
 - C:missed · the new waters of bovine 7R44's leave-one-out list held against 9SMI, the same enzyme at 2.01 A that no step read: carried both ways, ceiling, floors (random order, random points, split by evidence, matched on room), tiers, evidence classes, reverse count, self-check with broken copies · water_ab/scripts/missed.py, water_ab/results_cionly/missed
 - C:where · where the waters of the 9SMI test sit in 7R44: subunit by the nearest protein atom, membrane-arm core, links in the network of titratable side chains and deposited waters, labels at both positions of a water, moved C-alpha atoms, three random floors (matched on room; the new waters' surroundings; the confirmed waters' surroundings), tables, viewer file, self-check that builds the page's sentences again, carries every point a second way and runs changes of its own code · water_ab/scripts/where.py, water_ab/results_cionly/where · tasks: T-20
 - C:bridges · the breaks of the membrane arm's network of 7R44 that 9SMI's waters close, and how many the list's new waters close beside like points; three link distances, stricter controls, viewer file, self-check · water_ab/scripts/bridges.py, water_ab/results_cionly/bridges · tasks: T-21
@@ -40,6 +41,7 @@
 - T-25 · the softened-energy experiment (hide or cap the Dowser-energy input; hide 80% not confirmed over three runs, final list unchanged) written into the report document as its own section; no count made again · 2026-12-25 · done
 - T-26 · why a last layer can be as exact a mirror image as the stored model's: steps at a rate of 0.0005 are enough, the same steps at 0.00001 are not · 2026-12-25 · done
 - T-27 · the two choices made on all five structures, made again per structure from the other four's stored results: the second-stage target holds, the label variant is not settled · 2026-12-25 · done
+- T-28 · where the final list loses deposited waters (1,036 of 1,167 misses are position, 81 first stage) and a position step after placement: 71.2% -> 74.9% of deposited and 33.9% -> 36.9% of map waters at the same 13,323 placed, three runs; most of the gain is cavity geometry; an option of predict.py, off by default · 2026-12-30 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -112,3 +114,11 @@
 - T-27 --decided--> D-66, D-67, D-68 · 2026-12-25
 - T-27 --touched--> C:report · 2026-12-25
 - D-68 --governs--> C:cionly · 2026-12-25
+- T-28 --touched--> C:recentre, C:model5, C:report · 2026-12-30
+- T-28 --decided--> D-69, D-70, D-71 · 2026-12-30
+- D-69, D-71 --governs--> C:recentre · 2026-12-30
+- D-70 --governs--> C:calibration · 2026-12-30
+- D-71 --governs--> C:model5 · 2026-12-30
+- C:recentre --depends-on--> C:cionly, C:position, C:xstruct, C:missed, C:model5 · 2026-12-30
+- L-01, L-10, L-16, L-22, L-26 --applies-to--> C:recentre · 2026-12-30
+- C:report --depends-on--> C:recentre · 2026-12-30

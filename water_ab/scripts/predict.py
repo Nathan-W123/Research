@@ -12,6 +12,10 @@ Reads a PDB or mmCIF file and writes, for the stored model (model/, made by mode
   <out>/<name>_summary.json  counts, settings, names the model never saw
   <out>/work/                the cavity grid with its inputs (kept: a second run on the same file takes seconds)
 
+  --recentre                 also runs the position step of recentre.py: each placed water is moved to the centre of the p >= 0.5 points
+                             within 1.5 A of it (weighted by q x p), 2.4 A from every atom and every other water. Adds the columns x_moved,
+                             y_moved, z_moved, moved and the file <name>_waters_recentred.pdb; rank, tier, p, q and x, y, z stay as they are
+
 What it does: every point of a 0.5 A grid inside the structure's cavities (2.4 A from every atom) gets the 75 inputs of the
 networks (the 10 nearest atoms; Dowser energy, electrostatic potential, hydrogen-bond donors and acceptors, buriedness). The
 five networks give p; the second stage re-scores the points with p >= 0.5 (q); waters are placed best first in the order
@@ -252,7 +256,7 @@ def tier_of(score, cut):
     return TIERS[int(sum(score < cut[t] for t in "ABC"))]
 
 
-def rows_of(M, L, pdb, cand_file, chains=None):
+def rows_of(M, L, pdb, cand_file, chains=None, recentre=False):
     """the rows of the list, the structure, and the names no training structure has (with the number of atoms that carry one).
     chains: names of the input file's chains by the names in `pdb` (as_pdb), for the nearest-residue column"""
     d = np.load(cand_file)
@@ -280,6 +284,15 @@ def rows_of(M, L, pdb, cand_file, chains=None):
             r["dist_deposited_water"] = f"{dw[i]:.2f}"
             r["class"] = CLASSES[0 if dw[i] <= MATCH_R else 1 if dw[i] <= MIN_SEP else 2]
         rows.append(r)
+    if recentre and len(xa):  # the position step: the list, its scores and the atoms; no water of the file
+        import recentre as RE
+        xm, moves = RE.step(RE.site_inputs(L["xyz"], L["idx"], L["pool"], L["q_pool"], L["p_all"], tree), *RE.NEW)
+        dm = cKDTree(wat).query(xm)[0] if dw is not None else None
+        L["moved"], L["moves"], L["moved_dw"] = xm, moves, dm
+        for i, r in enumerate(rows):
+            r.update(x_moved=f"{xm[i, 0]:.3f}", y_moved=f"{xm[i, 1]:.3f}", z_moved=f"{xm[i, 2]:.3f}", moved=f"{np.linalg.norm(xm[i] - xa[i]):.3f}")
+            if dm is not None:
+                r["dist_deposited_water_moved"] = f"{dm[i]:.2f}"
     return rows, st, {"names": names, "atoms": int(mask.sum())}
 
 
@@ -298,10 +311,14 @@ def write(M, rows, st, out, name, source):
              "Residue number = rank (order of placement, by the score q x p). Occupancy = network probability p.",
              "B-factor = tier, a part of the order (not a probability): " + "; ".join(
                  f"{TIER_B[t]:.0f} tier {t} (score " + (f"{cut[t]:.4f} or more" if t == "A" else f"below {cut[TIERS[k - 1]]:.4f}") + ")" for k, t in enumerate(TIERS)) + "."]
-    lines = ["REMARK   " + t for note in notes for t in textwrap.wrap(note, 70)]
-    lines += ["HETATM%5d  O   HOH %s%4d    %8.3f%8.3f%8.3f%6.2f%6.2f           O" % (r["rank"] % 100000, chain, r["rank"] % 10000, float(r["x"]), float(r["y"]), float(r["z"]),
-                                                                                    min(float(r["p"]), 1.0), TIER_B[r["tier"]]) for r in rows]
-    open(os.path.join(out, f"{name}_waters.pdb"), "w").write("\n".join(lines + ["END"]) + "\n")
+    for suffix, cols in (("", "xyz"),) + ((("_recentred", ("x_moved", "y_moved", "z_moved")),) if rows and "x_moved" in rows[0] else ()):
+        nn = list(notes)
+        if suffix:
+            nn[1] = "Positions after the position step (recentre.py): each water moved to the centre of the scored points around it; they are off the search grid."
+        lines = ["REMARK   " + t for note in nn for t in textwrap.wrap(note, 70)]
+        lines += ["HETATM%5d  O   HOH %s%4d    %8.3f%8.3f%8.3f%6.2f%6.2f           O" % (r["rank"] % 100000, chain, r["rank"] % 10000, float(r[cols[0]]), float(r[cols[1]]), float(r[cols[2]]),
+                                                                                        min(float(r["p"]), 1.0), TIER_B[r["tier"]]) for r in rows]
+        open(os.path.join(out, f"{name}_waters{suffix}.pdb"), "w").write("\n".join(lines + ["END"]) + "\n")
     return chain
 
 
@@ -326,7 +343,7 @@ def names_text(names):
     return "; ".join(parts) if parts else "none"
 
 
-def run(M, path, out, name=None, dowser_dir=None, workers=4, say=print):
+def run(M, path, out, name=None, dowser_dir=None, workers=4, say=print, recentre=False):
     """file -> list. Returns the summary, the rows and the placed list."""
     name = name or os.path.basename(path).split(".")[0]
     work = os.path.join(out, "work")
@@ -337,9 +354,15 @@ def run(M, path, out, name=None, dowser_dir=None, workers=4, say=print):
             + (" ..." if len(chains) > 6 else "") + "; the list uses the input file's names")
     cand_file = candidates(pdb, name, work, dowser_dir, workers, say, M["meta"].get("grid"))
     L = place(M, work, name)
-    rows, st, unseen = rows_of(M, L, pdb, cand_file, chains)
+    rows, st, unseen = rows_of(M, L, pdb, cand_file, chains, recentre)
     chain = write(M, rows, st, out, name, os.path.basename(path))
     S = summary(M, rows, L, cand_file, chain, os.path.basename(path), unseen, chains)
+    if "moved" in L:
+        import recentre as RE
+        S["position_step"] = {"radius": RE.NEW[0], "weight": RE.NEW[1], "moves": L["moves"], "mean_move": float(np.mean([float(r["moved"]) for r in rows]))}
+        if L["moved_dw"] is not None:
+            dm = L["moved_dw"]
+            S["position_step"]["placed_by_class"] = dict(zip(CLASSES, (int((dm <= MATCH_R).sum()), int(((dm > MATCH_R) & (dm <= MIN_SEP)).sum()), int((dm > MIN_SEP).sum()))))
     json.dump(S, open(os.path.join(out, f"{name}_summary.json"), "w"), indent=1)
     return S, rows, L
 
@@ -352,12 +375,13 @@ def main():
     ap.add_argument("--model", default=MODEL)
     ap.add_argument("--dowser-dir", default=os.environ.get("DOWSER_DIR"), help="DowserPy's bin/dowser (reform, placeWat, atomdict.db, atomparms.db)")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--recentre", action="store_true", help="also write each water's position after the position step (recentre.py)")
     a = ap.parse_args()
     name = a.name or os.path.basename(a.structure).split(".")[0]
     out = a.out or f"{name}_waters_out"
     M = load_model(a.model)
     print(f"model: {M['meta']['what']}; self-test of the files passed")
-    S, rows, _ = run(M, a.structure, out, name, a.dowser_dir, a.workers)
+    S, rows, _ = run(M, a.structure, out, name, a.dowser_dir, a.workers, recentre=a.recentre)
     print(f"placed {S['placed']:,} waters ({S['points_p_0.5_or_more']:,} of {S['cavity_points']:,} cavity points have p >= 0.5): "
           + ", ".join(f"tier {t} {n:,}" for t, n in S["by_tier"].items()))
     if "placed_by_class" in S:
@@ -367,7 +391,10 @@ def main():
     if S["atoms_with_such_a_name"]:
         print(f"names that none of the training structures has: {names_text(S['names_the_model_never_saw'])}; "
               f"{S['placed_waters_with_such_an_atom_among_the_10_nearest']:,} placed waters have such an atom among their 10 nearest (column unknown_names): treat them with care")
-    print(f"wrote {out}/{name}_waters.csv, {name}_waters.pdb, {name}_summary.json")
+    if "position_step" in S:
+        ps = S["position_step"]
+        print(f"position step: mean move {ps['mean_move']:.2f} A" + (f"; after it {ps['placed_by_class'][CLASSES[0]]:,} placed waters lie within 1 A of a water of the file" if "placed_by_class" in ps else ""))
+    print(f"wrote {out}/{name}_waters.csv, {name}_waters.pdb, {name}_summary.json" + (f", {name}_waters_recentred.pdb" if "position_step" in S else ""))
 
 
 if __name__ == "__main__":

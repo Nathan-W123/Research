@@ -85,6 +85,17 @@ The learned distance is weak on held-out structures: mean error 0.37 to 0.44 Å,
 
 On the 2,179 waters that are new and comparable both before and after: 695 confirmed before, 729 after (57 gained, 23 lost).
 
+## Two structures outside the five
+
+The stored model (trained on all five) run on two Complex I structures it never saw, then the step with the setting fixed on the five (R 1.5 Å, weight q × p). Neither structure had a part in the rule, the settings or the choice. The count was added after the result on the five was known, so no threshold was set for it beforehand; these structures have no density-map evidence here, only their deposited waters.
+
+| structure | placed waters | deposited internal waters found | after the step | all deposited waters found | after the step |
+|---|---|---|---|---|---|
+| 7Z7V | 1,413 | 349 of 437 (79.9%) | 362 (82.8%) | 411 of 1,297 | 421 |
+| 9SMI | 3,270 | 1,185 of 1,718 (69.0%) | 1,229 (71.5%) | 1,295 of 3,797 | 1,328 |
+
+`predict.py --recentre` runs the step on a new structure and writes both positions.
+
 ## How far can position go? Two experimental models against each other
 
 The waters of one structure are carried into another, as the pipeline carries them. Of a structure's internal waters with a carried water within 2.4 Å, how many have it within 1 Å?

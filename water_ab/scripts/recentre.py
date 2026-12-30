@@ -20,7 +20,8 @@ and the share of new waters on a density peak does not fall by more than 1 point
 within 1 point the one with less machinery. Variants named after the first results are marked as later.
 
   run    -> <out>/recentre.md, recentre.json, recentre_waters.csv
-  check  the page's numbers again, the limits, the tally against ci_only's, three broken copies that must be caught
+  check  the page's numbers again, the limits, the tally against ci_only's, predict.py --recentre on a stored outside run,
+         three broken copies that must be caught
 """
 import argparse
 import csv
@@ -44,6 +45,7 @@ RUNS = [("reported run", "stage2_v2_rest.npz", "v2_B_h4.npz"), ("second run", "s
 RADII, WEIGHTS = (1.0, 1.5, 2.0), ("p", "qp", "qp4")
 SETTINGS = [(R, w) for R in RADII for w in WEIGHTS]  # the nine settings of the brief
 FRACTIONS = (1.0, 0.75, 0.5, 0.25)
+NEW = (1.5, "qp")  # the setting for a structure outside the five (predict.py --recentre): the best on all five; compute() stops if the results say otherwise
 CONDITIONS = ("both sets together rise by at least 1 point", "at least four of five structures rise", "deposited waters found do not fall by more than 1 point",
               "map waters found do not fall", "the share of new waters on a density peak does not fall by more than 1 point")
 KEYS = ("placed", "n_int", "found", "n_map", "map_found", "deposited", "beside", "new", "new_density")
@@ -296,6 +298,35 @@ def outside(a, E, d, x):
                             "gained": int((same & (d0 > MATCH_R) & (d1 <= MATCH_R)).sum()), "lost": int((same & (d0 <= MATCH_R) & (d1 > MATCH_R)).sum())}}
 
 
+OUTSIDE = ("7Z7V", "9SMI")  # structures outside the five that predict.py has been run on (model5.py outside): <ref-dir>/<name>_out
+
+
+def outside_structures(a, keep=False):
+    """the stored model's lists of structures outside the five, before and after the step with the setting NEW. Neither structure had a part in that setting.
+    Reads the folders predict.py wrote (the cavity grid with its inputs) and places the list again with the stored model"""
+    import common as C
+    import predict as PR
+    out, M = {}, None
+    for name in OUTSIDE:
+        work = os.path.join(a.ref_dir, f"{name}_out", "work")
+        cand = os.path.join(work, f"{name}_candidates.npz")
+        if not os.path.exists(cand):
+            continue
+        M = M or PR.load_model(a.model)
+        L = PR.place(M, work, name)
+        pdb = os.path.join(work, f"{name}_from_cif.pdb")
+        st = C.read_structure(pdb if os.path.exists(pdb) else os.path.join(a.ref_dir, f"{name}.pdb"))
+        d = np.load(cand)
+        x0 = L["xyz"][L["idx"]]
+        x1, moves = step(site_inputs(L["xyz"], L["idx"], L["pool"], L["q_pool"], L["p_all"], cKDTree(st["xyz"][~st["is_water"]])), *NEW)
+        pos, wat = d["pos_xyz"].astype(np.float64), d["water_xyz"].astype(np.float64)
+        f = lambda w, x: int((cKDTree(x).query(w)[0] <= MATCH_R).sum())  # noqa: E731
+        out[name] = {"placed": int(len(x0)), "internal": int(len(pos)), "internal found": [f(pos, x0), f(pos, x1)], "waters": int(len(wat)), "waters found": [f(wat, x0), f(wat, x1)], "moves": moves}
+        if keep:
+            out[name]["pos"] = x1
+    return out
+
+
 # ----------------------------------------------------------------------------- run
 CAVITY, SHUFFLED = "the centre of all cavity points within R (no model)", "the step with the scores shuffled among the p ≥ 0.5 points"
 
@@ -342,6 +373,7 @@ def compute(a, learned=True):
     base = r0["base"]
     J["settings"] = {name_of(s): {"total": total(v), "verdict": verdict(v, base)} for s, v in r0["settings"].items()}
     all_five = max(SETTINGS, key=lambda s: (both(r0["settings"][s + (1,)]), -SETTINGS.index(s)))
+    assert all_five == NEW, f"the best setting on all five structures is {all_five}, not NEW = {NEW}"
     J["setting for a new structure"] = list(all_five)
     J["loss"] = {"classes": LOSS, "unmoved": loss(E, D, {T: D[T]["orig"] for T in CI_IDS}), "re-centred": loss(E, D, r0["pos"])}
     J["controls"] = {k: {"total": total(v), "verdict": verdict(v, base)} for k, v in controls(E, D, r0["pick"]).items()}
@@ -363,6 +395,7 @@ def compute(a, learned=True):
         print(fam, total(by)["found"], total(by)["map_found"], J["later"][fam]["verdict"], flush=True)
     J["agreement"] = agreement(E)
     J["outside"] = outside(a, E, D[a.target], r0["pos"][a.target])
+    J["outside structures"] = outside_structures(a)
     return J, runs, E
 
 
@@ -448,6 +481,15 @@ def render(J):
               f"| final list | {u['n']:,} | {u['comparable']:,} | {pct(u['on'], u['comparable'])} ({u['on']}) | {pct(u['beside'], u['comparable'])} |",
               f"| after the step | {m['n']:,} | {m['comparable']:,} | {pct(m['on'], m['comparable'])} ({m['on']}) | {pct(m['beside'], m['comparable'])} |", "",
               f"On the {s['n']:,} waters that are new and comparable both before and after: {s['before']} confirmed before, {s['after']} after ({s['gained']} gained, {s['lost']} lost)."]
+    if J.get("outside structures"):
+        L += ["", "## Two structures outside the five", "",
+              f"The stored model (trained on all five) run on two Complex I structures it never saw, then the step with the setting fixed on the five (R {NEW[0]} Å, weight {W_NAME[NEW[1]]}). "
+              "Neither structure had a part in the rule, the settings or the choice. The count was added after the result on the five was known, so no threshold was set for it beforehand; "
+              "these structures have no density-map evidence here, only their deposited waters.", "",
+              "| structure | placed waters | deposited internal waters found | after the step | all deposited waters found | after the step |", "|---|---|---|---|---|---|"]
+        L += [f"| {n} | {o['placed']:,} | {o['internal found'][0]:,} of {o['internal']:,} ({pct(o['internal found'][0], o['internal'])}) | {o['internal found'][1]:,} ({pct(o['internal found'][1], o['internal'])}) | "
+              f"{o['waters found'][0]:,} of {o['waters']:,} | {o['waters found'][1]:,} |" for n, o in J["outside structures"].items()]
+        L += ["", "`predict.py --recentre` runs the step on a new structure and writes both positions."]
     ag = J["agreement"]
     w24, w10 = sum(r["within 2.4 A"] for r in ag), sum(r["within 1 A"] for r in ag)
     best = max(ag, key=lambda r: r["within 1 A"] / r["within 2.4 A"])
@@ -521,6 +563,25 @@ def cmd_check(a):
     line(np.array_equal(step(alone, *r0["pick"][T])[0], r0["pos"][T]), f"{T}: the step from the candidate points, the list, the scores and the atoms alone gives the same positions")
     line(sum(J["loss"]["unmoved"]) == total(r0["base"])["n_int"] and J["loss"]["unmoved"][0] == total(r0["base"])["found"] and J["loss"]["re-centred"][0] == total(r0["nested"])["found"], "the table of misses adds up to the deposited internal waters and its first row is `found`")
     base = r0["base"]
+    # the option of predict.py: run on a copy of a stored outside run; the old columns must not change and the new ones must be the step's positions
+    import shutil
+    import tempfile
+    import predict as PR
+    name = OUTSIDE[0]
+    src = os.path.join(a.ref_dir, f"{name}_out")
+    if os.path.exists(os.path.join(src, f"{name}_waters.csv")) and os.path.exists(os.path.join(a.ref_dir, f"{name}.pdb")):
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copytree(src, os.path.join(tmp, "out"))
+            _, rows_p, _ = PR.run(PR.load_model(a.model), os.path.join(a.ref_dir, f"{name}.pdb"), os.path.join(tmp, "out"), name, say=lambda *x: None, recentre=True)
+            old = list(csv.DictReader(open(os.path.join(src, f"{name}_waters.csv"))))
+            again = list(csv.DictReader(open(os.path.join(tmp, "out", f"{name}_waters.csv"))))
+        o = outside_structures(a, keep=True)[name]
+        xm = np.array([[float(r[c + "_moved"]) for c in "xyz"] for r in again])
+        ok = len(old) == len(again) and all(ro[k] == rn[k] for ro, rn in zip(old, again) for k in ro) and np.abs(xm - o["pos"]).max() < 1e-9
+        ok &= {k: v for k, v in o.items() if k != "pos"} == J["outside structures"][name]
+        line(bool(ok), f"predict.py --recentre on {name}: the list's own columns are those of the stored run, the moved positions are the step's, the page's counts again ({o['internal found'][0]} -> {o['internal found'][1]} of {o['internal']})")
+    else:
+        line(False, f"predict.py --recentre: NOT RUN ({src} or {name}.pdb is not there)")
     # broken copies: each must be caught
     off = {T: step(D[T], *r0["pick"][T], on=False)[0] for T in CI_IDS}
     line(not all(limits_hold(off[T], D[T]["heavy"]) for T in CI_IDS), "broken copy, the limits switched off: caught by the 2.4 A check")
@@ -543,6 +604,7 @@ def main():
     ap.add_argument("--target", default="7R44")
     ap.add_argument("--ref-name", default="9SMI")
     ap.add_argument("--ref-dir", default="data/outside", help="folder that holds <ref-name>.pdb")
+    ap.add_argument("--model", default="model", help="the stored model, for the structures outside the five")
     ap.add_argument("--out", default="results_cionly/recentre")
     a = ap.parse_args()
     {"run": cmd_run, "check": cmd_check}[a.cmd](a)
