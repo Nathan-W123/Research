@@ -12,9 +12,9 @@ Request: (user, 2026-12-30) "let's do the five hour test ... check in on the run
 
 ## Graph
 - N1 · build · the script and the start of the grid run · after: none · done · handoff: running since 17:42 (machine clock), 28NI first; 7Z7V's grid reused from the outside run (same file)
-- N2 · build · grids of the eight other-species extras · after: N1 · running · handoff:
-- N3 · explore · rows and fit, set S (other species only) · after: N2 · pending · handoff:
-- N4 · build · grids of the 21 bovine extras · after: N2 · pending · handoff:
+- N2 · build · grids of the eight other-species extras · after: N1 · done · handoff: all eight there by 19:08 (5 to 15 min each)
+- N3 · explore · rows and fit, set S (other species only) · after: N2 · done · handoff: +14 as placed, -36 after the step; not kept; pilots/p12_results/S_n8.json
+- N4 · build · grids of the 21 bovine extras · after: N2 · running · handoff:
 - N5 · explore · rows and fit, set F (all) · after: N4 · pending · handoff:
 - N6 · verify · `fit --set 0` gives the stored list back (the directly affected check) · after: N1 · done · handoff: 7R44: 100.0% the same points as the stored list, 373,020 rows, 136 s
 
@@ -22,6 +22,8 @@ Request: (user, 2026-12-30) "let's do the five hour test ... check in on the run
 - 2026-12-30 · script written; grid run started; a check-in is scheduled every 30 minutes.
 - 2026-12-30 18:15 · the machine restarted when the turn ended (17:48) and stopped the run after 28NI; the files on disk survived; run started again and the turn is now kept open with foreground waits.
 - 2026-12-30 18:19 · `rows` works on 28NI and 7Z7V (about 31,000 to 35,000 points of p >= 0.5 each, 4 s a structure); `fit --set 0 --only 7R44` gives the stored list back: 100.0% the same points (N6 done).
+
+- 2026-12-30 19:31 · first result, the eight other-species extras only (set S): as placed 2,906 deposited (+23), 1,596 map (-9), both +14; after the step 3,030 (-3), 1,714 (-33), both -36. Not kept (bar +88); inside the +-40 that other refit seeds give. Grids 9 of 29; the 21 bovine ones go on.
 
 ## Observations
 - 2026-12-30 · a background job dies when the turn ends: the machine was restarted about a minute after the last message (uptime 0 min at the next check-in). Files written before that survived. A long run needs the turn kept open, and a script that goes on where it stopped.

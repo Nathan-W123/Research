@@ -1,0 +1,164 @@
+{
+ "set": "S",
+ "refits": 5,
+ "structures": {
+  "8OM1": {
+   "extras": [
+    "28NI",
+    "6ZKA",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y"
+   ],
+   "rows": [
+    334062,
+    689463
+   ],
+   "same as the stored list": 0.49963045084996305
+  },
+  "7O71": {
+   "extras": [
+    "28NI",
+    "6ZKA",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y"
+   ],
+   "rows": [
+    355175,
+    715275
+   ],
+   "same as the stored list": 0.5402930402930403
+  },
+  "7R44": {
+   "extras": [
+    "28NI",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y"
+   ],
+   "rows": [
+    373020,
+    694801
+   ],
+   "same as the stored list": 0.537758346581876
+  },
+  "7ZMB": {
+   "extras": [
+    "28NI",
+    "6ZKA",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y"
+   ],
+   "rows": [
+    358895,
+    730197
+   ],
+   "same as the stored list": 0.5382865807429871
+  },
+  "6YJ4": {
+   "extras": [
+    "28NI",
+    "6ZKA",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y"
+   ],
+   "rows": [
+    351089,
+    714040
+   ],
+   "same as the stored list": 0.5495792169776802
+  }
+ },
+ "as placed": {
+  "deposited": 2906,
+  "map": 1596,
+  "stored deposited": 2883,
+  "stored map": 1605,
+  "gain": 14,
+  "kept": false,
+  "failed": [
+   "both sets together rise by at least 1 point",
+   "at least four of five structures rise",
+   "map waters found do not fall"
+  ],
+  "new on density %": 25.5,
+  "stored new on density %": 25.1,
+  "per structure": {
+   "8OM1": [
+    21,
+    0
+   ],
+   "7O71": [
+    2,
+    -12
+   ],
+   "7R44": [
+    5,
+    13
+   ],
+   "7ZMB": [
+    -1,
+    2
+   ],
+   "6YJ4": [
+    -4,
+    -12
+   ]
+  }
+ },
+ "after the step": {
+  "deposited": 3030,
+  "map": 1714,
+  "stored deposited": 3033,
+  "stored map": 1747,
+  "gain": -36,
+  "kept": false,
+  "failed": [
+   "both sets together rise by at least 1 point",
+   "at least four of five structures rise",
+   "map waters found do not fall"
+  ],
+  "new on density %": 27.0,
+  "stored new on density %": 27.1,
+  "per structure": {
+   "8OM1": [
+    10,
+    -3
+   ],
+   "7O71": [
+    -4,
+    -25
+   ],
+   "7R44": [
+    8,
+    8
+   ],
+   "7ZMB": [
+    -14,
+    -2
+   ],
+   "6YJ4": [
+    -3,
+    -11
+   ]
+  }
+ }
+}
