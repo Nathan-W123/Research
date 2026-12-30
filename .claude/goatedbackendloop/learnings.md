@@ -4,6 +4,7 @@ Sessions: 1 · Last consolidated: 2026-12-23
 - Keep explanations short and concise; give all relevant data as simply as possible · scope: all projects · stated 2026-12-15
 - Use tables and graphs when applicable; avoid flowcharts, seating charts and org charts · scope: all projects · stated 2026-12-15
 - When coding, run only the tests the change affects, not the entire suite · scope: all projects · stated 2026-12-15
+- During the loop, report every architecture change and every test in the /simple style: the shortest correct answer, plain words, no headers, bold or tables · scope: all projects · stated 2026-12-30
 ## Workflow lessons
 
 ### L-01 · Measure where the failures come from, and the upper bound, before building the fix

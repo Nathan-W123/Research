@@ -482,3 +482,10 @@
 - Source: assumption, unconfirmed (one fix round after the independent recount; the corrected text was not reviewed again)
 - Revisit if: the user wants v3 as the final labels, or the strict repeat (backlog 9).
 
+### D-69 · Next task: whatever improves the net the most; the first lever is the position of a placed water (2026-12-30)
+- Decision: T-28. The user answered Q-32 with a new direction: "Keep going ... whatever improves the net the most", every architecture change and test reported in the /simple style, only the affected tests run. "Improves" is read as: more deposited internal waters and map waters found on structures the models never saw, at the same number of placed waters, with the share of new waters on a density peak of the held-out map as the independent check. The first lever is a position step after placement, because that is where the loss is.
+- Why: counted from the stored final list (scratchpad t28/loss.py, no training): of 4,050 deposited internal waters 2,883 are found; of the 1,167 missed, 1,036 have a p >= 0.5 point within 1 A and a placed water 1 to 2.4 A away (median 1.32 A), 81 have no p >= 0.5 point, 36 are placed after the cut, 14 are never placed, 0 lack a candidate. A better first stage can gain 2 points at most; a perfect position step 25.6.
+- Alternatives considered: a larger or different first-stage network (ceiling 81 waters); more training structures (not measured; needs new data); the strict repeat of T-27 (does not improve the net).
+- Source: stated by user (the direction); assumption, unconfirmed (the reading of "improves" and the choice of the first lever)
+- Revisit if: the user means another measure, or wants a different part of the net changed first.
+
