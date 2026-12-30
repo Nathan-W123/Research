@@ -20,6 +20,8 @@ and the result is counted on the same five structures, by the rule of recentre.p
            blocks of every training structure) -> <more>/runs_<arm>/
   score    the held-out structures' candidate points scored (ci_only.cmd_score) -> <work>/scores/more<arm>[pair]_B_<tag>.npz
   pilot    the first pass (p alone, 2.4 A apart) at the stored number of waters, against the stored first pass
+  stage2   the second stage on an arm's scores (ci_only.cmd_stage2; needs the arm's ci_pair networks scored) -> <work>/stage2_more<arm>..._rest.npz
+  run      every number of the page -> <out>/more_structures.json
 
 `data/more` holds downloaded files: run this script with `python3 -I`.
 """
@@ -40,6 +42,7 @@ from scipy.spatial import cKDTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ci_only as CO  # noqa: E402
+import misses as MS  # noqa: E402
 import recentre as RC  # noqa: E402
 from followup import MIN_SEP, ens_p, greedy  # noqa: E402
 from train import CI_IDS, SEEDS  # noqa: E402
@@ -244,9 +247,94 @@ def cmd_pilot(a):
     return out
 
 
+# ----------------------------------------------------------------------------- the whole pipeline and the numbers of the page
+TAGS = ("h4", "h4.s2", "h4.s3")  # the networks' seeds of the reported, second and third run (recentre.RUNS)
+WAYS = ("as placed", "after the step")
+
+
+def files_of(arm, k):
+    """the second-stage file and the score file of an arm in run k (the names ci_only.py gives them)"""
+    return CO.stage2_file(f"more{arm}", "rest", "B", False, 5 * k, TAGS[k]), f"more{arm}_B_{TAGS[k]}.npz"
+
+
+def cmd_stage2(a):
+    for arm in a.arms:
+        for tag in a.tags:
+            k = TAGS.index(tag)
+            CO.cmd_stage2(SimpleNamespace(work=a.work, features=a.features, name=f"more{arm}", first="B", arch=tag, labels=a.labels, targets=["rest"], seed0=5 * k, refits=5,
+                                          shuffle=False))
+
+
+def positions(D):
+    return {"as placed": {T: D[T]["orig"] for T in FIVE}, "after the step": {T: RC.step(D[T], *RC.NEW)[0] for T in FIVE}}
+
+
+def per_structure(by, base):
+    return {T: [by[T]["found"] - base[T]["found"], by[T]["map_found"] - base[T]["map_found"]] for T in FIVE}
+
+
+def set_facts(a, arm):
+    """what each single-structure fold of an arm trains on: extra structures, points, waters"""
+    out = {}
+    for held in CO.HELD:
+        if len(held) == 1:
+            n = {"five": [0, 0], "extra": [0, 0]}
+            for f in sorted(glob.glob(os.path.join(a.more, "sets", arm, held[0], "*_points.npz"))):
+                d = np.load(f)
+                g = n["five" if os.path.basename(f)[:4] in FIVE else "extra"]
+                g[0], g[1] = g[0] + len(d["y"]), g[1] + int((d["y"] == 1).sum())
+            out[held[0]] = {"extras": extras_for(arm, held), "points of the four": n["five"][0], "waters of the four": n["five"][1], "points of the extras": n["extra"][0],
+                            "waters of the extras": n["extra"][1]}
+    return out
+
+
+def compute(a):
+    E = CO.Evidence(a.work, a.features)
+    sc = lambda f: os.path.join(a.work, "scores", f)  # noqa: E731
+    J = {"n_ref": N_REF, "gate": GATE, "control max": CONTROL_MAX, "extras": {}, "arms": {}, "runs": {}}
+    for e, (sp, fam) in sorted(EXTRAS.items()):
+        m = json.loads(str(np.load(os.path.join(a.more, "points", f"{e}_points.npz"))["meta"]))
+        J["extras"][e] = {"species": sp, "family": fam, **{k: m[k] for k in ("n_atoms_env", "n_waters", "n_pos", "n_neg", "n_shell", "n_atoms_unknown_name", "input_sha256")}}
+    for arm in ("S", "F"):
+        J["arms"][arm] = set_facts(a, arm)
+    for k, (name, s2, scf) in enumerate(RC.RUNS):
+        base_fp = pass_tally(E, np.load(sc(scf)))
+        r = {"first pass": {"stored": RC.total(base_fp)}, "lists": {}}
+        for arm in ("S", "F", "Sx", "Fx"):
+            if os.path.exists(sc(files_of(arm, k)[1])):
+                by = pass_tally(E, np.load(sc(files_of(arm, k)[1])))
+                r["first pass"][arm] = {"total": RC.total(by), "verdict": RC.verdict(by, base_fp), "per structure": per_structure(by, base_fp)}
+        have = [arm for arm in ("S", "F") if os.path.exists(os.path.join(a.work, files_of(arm, k)[0]))]
+        if have:
+            D0 = RC.load_lists(a, E, s2, scf)
+            pos0 = positions(D0)
+            base = {w: RC.tallied(E, pos0[w]) for w in WAYS}
+            r["stored list"] = {w: dict(RC.total(base[w]), radii=MS.radii(E, pos0[w])) for w in WAYS}
+            for arm in have:
+                pos, r["lists"][arm] = positions(RC.load_lists(a, E, *files_of(arm, k))), {}
+                for w in WAYS:
+                    by = RC.tallied(E, pos[w])
+                    r["lists"][arm][w] = {"tally": RC.total(by), "verdict": RC.verdict(by, base[w]), "per structure": per_structure(by, base[w]),
+                                          "gained and lost": MS.gained_lost(E, pos0[w], pos[w]), "radii": MS.radii(E, pos[w])}
+                    if k == 0:
+                        r["lists"][arm][w]["reference"] = [MS.new_on_reference(a, E, pos0[w][a.target]), MS.new_on_reference(a, E, pos[w][a.target])]
+        J["runs"][name] = r
+    return J
+
+
+def cmd_run(a):
+    J = compute(a)
+    os.makedirs(a.out, exist_ok=True)
+    json.dump(J, open(os.path.join(a.out, "more_structures.json"), "w"), indent=1)
+    for n, r in J["runs"].items():
+        print(n, "first pass:", {arm: v["verdict"]["gain"] for arm, v in r["first pass"].items() if arm != "stored"},
+              "lists:", {arm: {w: [v[w]["verdict"]["gain"], v[w]["verdict"]["kept"]] for w in WAYS} for arm, v in r["lists"].items()}, flush=True)
+    print("wrote", a.out)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["fetch", "points", "sets", "train", "score", "pilot"])
+    ap.add_argument("cmd", choices=["fetch", "points", "sets", "train", "score", "pilot", "stage2", "run"])
     ap.add_argument("--more", default="data/more")
     ap.add_argument("--work", default="data/cionly")
     ap.add_argument("--features", default="data/features")
@@ -259,8 +347,12 @@ def main():
     ap.add_argument("--folds", nargs="*", default=None)
     ap.add_argument("--tags", nargs="*", default=["h4"], help="h4 = the reported run's seeds; h4.s2, h4.s3 = the second and third run's")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--target", default="7R44", help="the structure whose new waters are held against the reference structure")
+    ap.add_argument("--ref-name", default="9SMI")
+    ap.add_argument("--ref-dir", default="data/outside")
+    ap.add_argument("--out", default="results_cionly/more_structures")
     a = ap.parse_args()
-    {"fetch": cmd_fetch, "points": cmd_points, "sets": cmd_sets, "train": cmd_train, "score": cmd_score, "pilot": cmd_pilot}[a.cmd](a)
+    {"fetch": cmd_fetch, "points": cmd_points, "sets": cmd_sets, "train": cmd_train, "score": cmd_score, "pilot": cmd_pilot, "stage2": cmd_stage2, "run": cmd_run}[a.cmd](a)
 
 
 if __name__ == "__main__":
