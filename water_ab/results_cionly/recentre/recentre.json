@@ -156,31 +156,83 @@
     "gain": 292,
     "flips_at": 204
    },
+   "one setting for all": {
+    "1.0 | p": {
+     "gain": 245,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.0 | qp": {
+     "gain": 270,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.0 | qp4": {
+     "gain": 249,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.5 | p": {
+     "gain": 266,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.5 | qp": {
+     "gain": 292,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.5 | qp4": {
+     "gain": 271,
+     "kept": true,
+     "structures up": 5
+    },
+    "2.0 | p": {
+     "gain": 166,
+     "kept": true,
+     "structures up": 5
+    },
+    "2.0 | qp": {
+     "gain": 219,
+     "kept": true,
+     "structures up": 5
+    },
+    "2.0 | qp4": {
+     "gain": 245,
+     "kept": true,
+     "structures up": 5
+    }
+   },
    "moves": {
     "8OM1": {
-     "full": 1951,
+     "full": 1700,
      "shortened": 820,
-     "stays": 767
+     "stays": 767,
+     "none": 251
     },
     "7O71": {
-     "full": 1963,
+     "full": 1719,
      "shortened": 761,
-     "stays": 769
+     "stays": 769,
+     "none": 244
     },
     "7R44": {
-     "full": 1755,
+     "full": 1535,
      "shortened": 670,
-     "stays": 753
+     "stays": 753,
+     "none": 220
     },
     "7ZMB": {
-     "full": 1943,
+     "full": 1691,
      "shortened": 801,
-     "stays": 811
+     "stays": 811,
+     "none": 252
     },
     "6YJ4": {
-     "full": 2040,
+     "full": 1729,
      "shortened": 753,
-     "stays": 830
+     "stays": 830,
+     "none": 311
     }
    },
    "mean move": {
@@ -339,31 +391,83 @@
     "gain": 223,
     "flips_at": 135
    },
+   "one setting for all": {
+    "1.0 | p": {
+     "gain": 237,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.0 | qp": {
+     "gain": 256,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.0 | qp4": {
+     "gain": 261,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.5 | p": {
+     "gain": 262,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.5 | qp": {
+     "gain": 259,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.5 | qp4": {
+     "gain": 250,
+     "kept": true,
+     "structures up": 5
+    },
+    "2.0 | p": {
+     "gain": 166,
+     "kept": true,
+     "structures up": 5
+    },
+    "2.0 | qp": {
+     "gain": 213,
+     "kept": true,
+     "structures up": 5
+    },
+    "2.0 | qp4": {
+     "gain": 215,
+     "kept": true,
+     "structures up": 5
+    }
+   },
    "moves": {
     "8OM1": {
-     "full": 1967,
+     "full": 1699,
      "shortened": 856,
-     "stays": 738
+     "stays": 738,
+     "none": 268
     },
     "7O71": {
-     "full": 1961,
+     "full": 1707,
      "shortened": 822,
-     "stays": 770
+     "stays": 770,
+     "none": 254
     },
     "7R44": {
-     "full": 1755,
+     "full": 1531,
      "shortened": 734,
-     "stays": 696
+     "stays": 696,
+     "none": 224
     },
     "7ZMB": {
-     "full": 2437,
+     "full": 2133,
      "shortened": 617,
-     "stays": 536
+     "stays": 536,
+     "none": 304
     },
     "6YJ4": {
-     "full": 2159,
+     "full": 1847,
      "shortened": 665,
-     "stays": 800
+     "stays": 800,
+     "none": 312
     }
    },
    "mean move": {
@@ -522,31 +626,83 @@
     "gain": 244,
     "flips_at": 156
    },
+   "one setting for all": {
+    "1.0 | p": {
+     "gain": 226,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.0 | qp": {
+     "gain": 262,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.0 | qp4": {
+     "gain": 244,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.5 | p": {
+     "gain": 242,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.5 | qp": {
+     "gain": 259,
+     "kept": true,
+     "structures up": 5
+    },
+    "1.5 | qp4": {
+     "gain": 253,
+     "kept": true,
+     "structures up": 5
+    },
+    "2.0 | p": {
+     "gain": 155,
+     "kept": true,
+     "structures up": 5
+    },
+    "2.0 | qp": {
+     "gain": 216,
+     "kept": true,
+     "structures up": 5
+    },
+    "2.0 | qp4": {
+     "gain": 225,
+     "kept": true,
+     "structures up": 5
+    }
+   },
    "moves": {
     "8OM1": {
-     "full": 2566,
+     "full": 2255,
      "shortened": 660,
-     "stays": 430
+     "stays": 430,
+     "none": 311
     },
     "7O71": {
-     "full": 1979,
+     "full": 1732,
      "shortened": 743,
-     "stays": 824
+     "stays": 824,
+     "none": 247
     },
     "7R44": {
-     "full": 2248,
+     "full": 2003,
      "shortened": 604,
-     "stays": 383
+     "stays": 383,
+     "none": 245
     },
     "7ZMB": {
-     "full": 2454,
+     "full": 2162,
      "shortened": 674,
-     "stays": 449
+     "stays": 449,
+     "none": 292
     },
     "6YJ4": {
-     "full": 2095,
+     "full": 1789,
      "shortened": 735,
-     "stays": 813
+     "stays": 813,
+     "none": 306
     }
    },
    "mean move": {
@@ -775,6 +931,25 @@
     "flips_at": 95
    }
   },
+  "the step with every p \u2265 0.5 point weighted alike": {
+   "total": {
+    "placed": 13323,
+    "n_int": 4050,
+    "found": 3011,
+    "n_map": 4729,
+    "map_found": 1723,
+    "deposited": 3329,
+    "beside": 2210,
+    "new": 7784,
+    "new_density": 2083
+   },
+   "verdict": {
+    "kept": true,
+    "failed": [],
+    "gain": 246,
+    "flips_at": 158
+   }
+  },
   "the step with the scores shuffled among the p \u2265 0.5 points": {
    "total": {
     "placed": 13323,
@@ -819,6 +994,212 @@
     "flips_at": -368
    }
   }
+ },
+ "control draws": {
+  "the step with the scores shuffled among the p \u2265 0.5 points": [
+   239,
+   249,
+   224,
+   251,
+   247
+  ],
+  "each water's own move, in a random direction": [
+   -280,
+   -321,
+   -295,
+   -358,
+   -324
+  ]
+ },
+ "size": {
+  "radii": {
+   "0.5": {
+    "found": [
+     1282,
+     1492
+    ],
+    "map_found": [
+     440,
+     524
+    ],
+    "structures up": {
+     "found": 5,
+     "map_found": 5
+    }
+   },
+   "0.75": {
+    "found": [
+     2236,
+     2444
+    ],
+    "map_found": [
+     989,
+     1126
+    ],
+    "structures up": {
+     "found": 5,
+     "map_found": 5
+    }
+   },
+   "1.0": {
+    "found": [
+     2883,
+     3033
+    ],
+    "map_found": [
+     1605,
+     1747
+    ],
+    "structures up": {
+     "found": 5,
+     "map_found": 5
+    }
+   },
+   "1.25": {
+    "found": [
+     3311,
+     3400
+    ],
+    "map_found": [
+     2169,
+     2286
+    ],
+    "structures up": {
+     "found": 5,
+     "map_found": 5
+    }
+   },
+   "1.5": {
+    "found": [
+     3605,
+     3659
+    ],
+    "map_found": [
+     2646,
+     2742
+    ],
+    "structures up": {
+     "found": 5,
+     "map_found": 5
+    }
+   }
+  },
+  "gained and lost": {
+   "found": {
+    "gained": 201,
+    "lost": 51,
+    "gained from 1.0-1.2 A": 168
+   },
+   "map_found": {
+    "gained": 216,
+    "lost": 74,
+    "gained from 1.0-1.2 A": 163
+   }
+  },
+  "no placed water within 2.4 A": [
+   100,
+   97
+  ],
+  "like for like": {
+   "8OM1": {
+    "unmoved": [
+     1066,
+     1488
+    ],
+    "re-centred": [
+     1107,
+     1490
+    ]
+   },
+   "7O71": {
+    "unmoved": [
+     678,
+     894
+    ],
+    "re-centred": [
+     706,
+     895
+    ]
+   },
+   "7R44": {
+    "unmoved": [
+     441,
+     533
+    ],
+    "re-centred": [
+     458,
+     533
+    ]
+   },
+   "7ZMB": {
+    "unmoved": [
+     588,
+     861
+    ],
+    "re-centred": [
+     640,
+     861
+    ]
+   },
+   "6YJ4": {
+    "unmoved": [
+     110,
+     174
+    ],
+    "re-centred": [
+     122,
+     174
+    ]
+   }
+  },
+  "distance": {
+   "n": 3946,
+   "median": [
+    0.6755066562995901,
+    0.6136197555313736
+   ],
+   "mean": [
+    0.7850606499299999,
+    0.7286329099760527
+   ],
+   "closer": 1747,
+   "farther": 772,
+   "same": 1427
+  }
+ },
+ "size, other runs": {
+  "second run": {
+   "n": 3935,
+   "median": [
+    0.681861369130768,
+    0.6327796720351943
+   ],
+   "mean": [
+    0.7838574750625047,
+    0.7373826839521151
+   ],
+   "closer": 1685,
+   "farther": 866,
+   "same": 1384
+  },
+  "third run": {
+   "n": 3941,
+   "median": [
+    0.6713257774091458,
+    0.6144832307551485
+   ],
+   "mean": [
+    0.7791499754519164,
+    0.7244403709101525
+   ],
+   "closer": 1842,
+   "farther": 639,
+   "same": 1460
+  }
+ },
+ "radius nudged": {
+  "1.49": 284,
+  "1.51": 292
  },
  "no limits": {
   "placed": 13323,
@@ -1590,6 +1971,8 @@
  "outside": {
   "target": "7R44",
   "reference": "9SMI",
+  "list": 3178,
+  "first": 2516,
   "unmoved, new waters": {
    "n": 2366,
    "comparable": 2204,
@@ -1601,6 +1984,18 @@
    "comparable": 2192,
    "on": 732,
    "beside": 566
+  },
+  "unmoved, new waters, first": {
+   "n": 1746,
+   "comparable": 1626,
+   "on": 683,
+   "beside": 498
+  },
+  "re-centred, new waters, first": {
+   "n": 1731,
+   "comparable": 1612,
+   "on": 708,
+   "beside": 471
   },
   "unmoved, every water": {
    "n": 3178,
@@ -1620,6 +2015,55 @@
    "after": 729,
    "gained": 57,
    "lost": 23
+  },
+  "same waters, first": {
+   "n": 1602,
+   "before": 674,
+   "after": 705,
+   "gained": 53,
+   "lost": 22
+  },
+  "same waters by radius": {
+   "0.5": {
+    "n": 2179,
+    "before": 240,
+    "after": 257,
+    "gained": 73,
+    "lost": 56
+   },
+   "0.75": {
+    "n": 2179,
+    "before": 486,
+    "after": 521,
+    "gained": 76,
+    "lost": 41
+   },
+   "1.0": {
+    "n": 2179,
+    "before": 695,
+    "after": 729,
+    "gained": 57,
+    "lost": 23
+   },
+   "1.25": {
+    "n": 2179,
+    "before": 863,
+    "after": 884,
+    "gained": 36,
+    "lost": 15
+   },
+   "1.5": {
+    "n": 2179,
+    "before": 974,
+    "after": 997,
+    "gained": 30,
+    "lost": 7
+   }
+  },
+  "experiment": {
+   "comparable": 522,
+   "within 2.4 A": 515,
+   "within 1 A": 498
   }
  },
  "outside structures": {
@@ -1636,9 +2080,10 @@
     421
    ],
    "moves": {
-    "full": 816,
+    "full": 707,
     "shortened": 266,
-    "stays": 331
+    "stays": 331,
+    "none": 109
    }
   },
   "9SMI": {
@@ -1654,9 +2099,10 @@
     1328
    ],
    "moves": {
-    "full": 1818,
+    "full": 1568,
     "shortened": 678,
-    "stays": 774
+    "stays": 774,
+    "none": 250
    }
   }
  }

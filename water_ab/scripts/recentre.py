@@ -20,8 +20,8 @@ and the share of new waters on a density peak does not fall by more than 1 point
 within 1 point the one with less machinery. Variants named after the first results are marked as later.
 
   run    -> <out>/recentre.md, recentre.json, recentre_waters.csv
-  check  the page's numbers again, the limits, the tally against ci_only's, predict.py --recentre on a stored outside run,
-         three broken copies that must be caught
+  check  the page's numbers again (the step, the match radii, the settings used alone), the limits, the tally against
+         ci_only's, predict.py --recentre on a stored outside run, three broken copies that must be caught
 """
 import argparse
 import csv
@@ -65,12 +65,12 @@ def centre(px, tree, w, pos, R):
 
 def limits(orig, prop, heavy, on=True):
     """the moves that the 2.4 A limits allow, waters best first. Returns the final positions and how many moves were made in full,
-    shortened or not at all. on=False: every move is made in full (a broken copy for the self-check)"""
-    n, final, st = len(orig), orig.copy(), {"full": 0, "shortened": 0, "stays": 0}
+    shortened, not at all (stays: the limits hold the water) or were not asked for (none: the target is the water's own position). on=False: every move is made in full (a broken copy for the self-check)"""
+    n, final, st = len(orig), orig.copy(), {"full": 0, "shortened": 0, "stays": 0, "none": 0}
     lim2 = (MIN_SEP - EPS) ** 2
     for k in range(n):
-        if np.allclose(prop[k], orig[k]):
-            st["full"] += 1
+        if np.allclose(prop[k], orig[k]):  # the target is the water's own position: no move to make
+            st["none"] += 1
             continue
         for f in FRACTIONS:
             x = orig[k] + f * (prop[k] - orig[k])
@@ -262,6 +262,41 @@ def loss(E, D, pos_by):
     return n
 
 
+RADIUS_TABLE = (0.5, 0.75, 1.0, 1.25, 1.5)
+SPECIES = {"8OM1": "mouse", "7O71": "Yarrowia", "7R44": "bovine", "7ZMB": "Chaetomium", "6YJ4": "Yarrowia"}  # the files' SOURCE records
+
+
+def size(E, D, pos_by):
+    """how large the change is without the 1 A cut: the counts at other match radii, the waters gained and lost at 1 A, the distance from a deposited
+    internal water to the nearest placed water, and the like-for-like count of the yardstick (of the waters with a placed water within 2.4 A, those within 1 A)"""
+    radii = {r: {"found": [0, 0], "map_found": [0, 0], "structures up": {"found": 0, "map_found": 0}} for r in RADIUS_TABLE}
+    gl = {k: {"gained": 0, "lost": 0, "gained from 1.0-1.2 A": 0} for k in ("found", "map_found")}
+    d0s, d1s, far, like = [], [], [0, 0], {}
+    for T in CI_IDS:
+        t0, t1 = cKDTree(D[T]["orig"][:N_REF[T]]), cKDTree(pos_by[T][:N_REF[T]])
+        dd = {k: (t0.query(w)[0], t1.query(w)[0]) for k, w in (("found", E.cand[T]["pos"]), ("map_found", E.S[T]["map_waters"]))}
+        for k, (a0, a1) in dd.items():
+            for r in RADIUS_TABLE:
+                n0, n1 = int((a0 <= r).sum()), int((a1 <= r).sum())
+                radii[r][k][0] += n0
+                radii[r][k][1] += n1
+                radii[r]["structures up"][k] += int(n1 > n0)
+            gl[k]["gained"] += int(((a0 > MATCH_R) & (a1 <= MATCH_R)).sum())
+            gl[k]["lost"] += int(((a0 <= MATCH_R) & (a1 > MATCH_R)).sum())
+            gl[k]["gained from 1.0-1.2 A"] += int(((a0 > MATCH_R) & (a0 <= 1.2) & (a1 <= MATCH_R)).sum())
+        a0, a1 = dd["found"]
+        sel = (a0 <= MIN_SEP) & (a1 <= MIN_SEP)
+        d0s.append(a0[sel])
+        d1s.append(a1[sel])
+        far[0] += int((a0 > MIN_SEP).sum())
+        far[1] += int((a1 > MIN_SEP).sum())
+        like[T] = {"unmoved": [int((a0 <= MATCH_R).sum()), int((a0 <= MIN_SEP).sum())], "re-centred": [int((a1 <= MATCH_R).sum()), int((a1 <= MIN_SEP).sum())]}
+    d0, d1 = np.concatenate(d0s), np.concatenate(d1s)
+    return {"radii": {str(r): v for r, v in radii.items()}, "gained and lost": gl, "no placed water within 2.4 A": far, "like for like": like,
+            "distance": {"n": int(len(d0)), "median": [float(np.median(d0)), float(np.median(d1))], "mean": [float(d0.mean()), float(d1.mean())],
+                         "closer": int((d1 < d0 - 0.05).sum()), "farther": int((d1 > d0 + 0.05).sum()), "same": int((np.abs(d1 - d0) <= 0.05).sum())}}
+
+
 def agreement(E):
     """two experimental models against each other: the waters of b carried into a (as the pipeline carries them) against a's deposited internal waters.
     Of a's internal waters with a carried water within 2.4 A, the share with one within 1 A: what `found` would be for a list made from b's model"""
@@ -289,15 +324,22 @@ def outside(a, E, d, x):
 
     def row(ok, dd, sel):
         return {"n": int(sel.sum()), "comparable": int((sel & ok).sum()), "on": int((sel & ok & (dd <= MATCH_R)).sum()), "beside": int((sel & ok & (dd > MATCH_R) & (dd <= MIN_SEP)).sum())}
+    def same_waters(same, r=MATCH_R):
+        return {"n": int(same.sum()), "before": int((same & (d0 <= r)).sum()), "after": int((same & (d1 <= r)).sum()),
+                "gained": int((same & (d0 > r) & (d1 <= r)).sum()), "lost": int((same & (d0 <= r) & (d1 > r)).sum())}
     ok0, d0, new0 = carried(d["orig"])
     ok1, d1, new1 = carried(x)
-    same, every = new0 & new1 & ok0 & ok1, np.ones(len(x), bool)
-    return {"target": a.target, "reference": a.ref_name, "unmoved, new waters": row(ok0, d0, new0), "re-centred, new waters": row(ok1, d1, new1),
+    same, every, first = new0 & new1 & ok0 & ok1, np.ones(len(x), bool), np.arange(len(x)) < N_REF[a.target]
+    okw, dw = XS.carry(A, B, m_ab, E.cand[a.target]["pos"], tree_a)[:2]  # the target's own internal waters against the reference's waters: two experimental models of one enzyme
+    return {"target": a.target, "reference": a.ref_name, "list": int(len(x)), "first": int(first.sum()),
+            "unmoved, new waters": row(ok0, d0, new0), "re-centred, new waters": row(ok1, d1, new1),
+            "unmoved, new waters, first": row(ok0, d0, new0 & first), "re-centred, new waters, first": row(ok1, d1, new1 & first),
             "unmoved, every water": row(ok0, d0, every), "re-centred, every water": row(ok1, d1, every),
-            "same waters": {"n": int(same.sum()), "before": int((same & (d0 <= MATCH_R)).sum()), "after": int((same & (d1 <= MATCH_R)).sum()),
-                            "gained": int((same & (d0 > MATCH_R) & (d1 <= MATCH_R)).sum()), "lost": int((same & (d0 <= MATCH_R) & (d1 > MATCH_R)).sum())}}
+            "same waters": same_waters(same), "same waters, first": same_waters(same & first), "same waters by radius": {str(r): same_waters(same, r) for r in RADIUS_TABLE},
+            "experiment": {"comparable": int(okw.sum()), "within 2.4 A": int((okw & (dw <= MIN_SEP)).sum()), "within 1 A": int((okw & (dw <= MATCH_R)).sum())}}
 
 
+UNIFORM, RANDOM, DRAWS = "the step with every p ≥ 0.5 point weighted alike", "each water's own move, in a random direction", 5
 OUTSIDE = ("7Z7V", "9SMI")  # structures outside the five that predict.py has been run on (model5.py outside): <ref-dir>/<name>_out
 
 
@@ -331,20 +373,25 @@ def outside_structures(a, keep=False):
 CAVITY, SHUFFLED = "the centre of all cavity points within R (no model)", "the step with the scores shuffled among the p ≥ 0.5 points"
 
 
-def controls(E, D, pick, rng_seed=0):
-    """three lists the kept step is held against, same limits: (1) no model: the centre of all cavity points within R; (2) the step with the scores shuffled among the
-    p >= 0.5 points: the shape of the scored region without the values in it; (3) each water's own move, turned to a random direction"""
-    cav, rnd, shuf = {}, {}, {}
+def controls(E, D, pick, rng_seed=0, draws_only=False):
+    """four lists the kept step is held against, same limits: (1) no model: the centre of all cavity points within R; (2) the step with every p >= 0.5 point
+    weighted alike and (3) with the scores shuffled among those points: the shape of the scored region without the values in it; (4) each water's own move,
+    turned to a random direction. draws_only: the two with a random part alone (another draw)"""
+    cav, rnd, shuf, uni = {}, {}, {}, {}
     for T in CI_IDS:
         d, (R, w, n) = D[T], pick[T]
         xyz = E.cand[T]["xyz"]
-        cav[T] = np.round(limits(d["orig"], centre(xyz, cKDTree(xyz), np.ones(len(xyz)), d["orig"], R), d["heavy"])[0], 3)
+        if not draws_only:
+            cav[T] = np.round(limits(d["orig"], centre(xyz, cKDTree(xyz), np.ones(len(xyz)), d["orig"], R), d["heavy"])[0], 3)
+            uni[T] = step(dict(d, val=np.ones(len(d["px"])), p=np.ones(len(d["px"]))), R, w, n)[0]
         perm = np.random.default_rng([rng_seed, CI_IDS.index(T), 1]).permutation(len(d["px"]))
         shuf[T] = step(dict(d, val=d["val"][perm], p=d["p"][perm]), R, w, n)[0]
         asked = centre(d["px"], d["pt"], weight(d, w), d["orig"], R) - d["orig"]
         u = np.random.default_rng([rng_seed, CI_IDS.index(T)]).normal(size=asked.shape)
         rnd[T] = np.round(limits(d["orig"], d["orig"] + u / np.linalg.norm(u, axis=1)[:, None] * np.linalg.norm(asked, axis=1)[:, None], d["heavy"])[0], 3)
-    return {CAVITY: tallied(E, cav), SHUFFLED: tallied(E, shuf), "each water's own move, in a random direction": tallied(E, rnd)}
+    if draws_only:
+        return {SHUFFLED: tallied(E, shuf), RANDOM: tallied(E, rnd)}
+    return {CAVITY: tallied(E, cav), UNIFORM: tallied(E, uni), SHUFFLED: tallied(E, shuf), RANDOM: tallied(E, rnd)}
 
 
 def one_run(E, D):
@@ -367,6 +414,8 @@ def compute(a, learned=True):
         r = runs[name] = one_run(E, D)
         r["D"] = D
         J["runs"][name] = {"unmoved": r["base"], "re-centred": r["nested"], "pick": {T: list(s) for T, s in r["pick"].items()}, "verdict": r["verdict"],
+                           "one setting for all": {name_of(s[:2]): {"gain": verdict(v, r["base"])["gain"], "kept": verdict(v, r["base"])["kept"],
+                                                                    "structures up": sum(both(v, [p]) > both(r["base"], [p]) for p in CI_IDS)} for s, v in r["settings"].items()},
                            "moves": r["moves"], "mean move": {T: float(np.linalg.norm(r["pos"][T][:N_REF[T]] - D[T]["orig"][:N_REF[T]], axis=1).mean()) for T in CI_IDS}}
         print(name, "unmoved", total(r["base"])["found"], total(r["base"])["map_found"], "re-centred", total(r["nested"])["found"], total(r["nested"])["map_found"], r["verdict"], flush=True)
     r0, D = runs[RUNS[0][0]], runs[RUNS[0][0]]["D"]
@@ -377,6 +426,14 @@ def compute(a, learned=True):
     J["setting for a new structure"] = list(all_five)
     J["loss"] = {"classes": LOSS, "unmoved": loss(E, D, {T: D[T]["orig"] for T in CI_IDS}), "re-centred": loss(E, D, r0["pos"])}
     J["controls"] = {k: {"total": total(v), "verdict": verdict(v, base)} for k, v in controls(E, D, r0["pick"]).items()}
+    J["control draws"] = {k: [] for k in (SHUFFLED, RANDOM)}  # the two controls with a random part, drawn DRAWS times; the first draw is the one of the table
+    for seed in range(DRAWS):
+        for k, v in controls(E, D, r0["pick"], seed, draws_only=True).items():
+            J["control draws"][k].append(verdict(v, base)["gain"])
+    assert all(J["control draws"][k][0] == J["controls"][k]["verdict"]["gain"] for k in J["control draws"])
+    J["size"] = size(E, D, r0["pos"])
+    J["size, other runs"] = {name: size(E, runs[name]["D"], runs[name]["pos"])["distance"] for name in list(runs)[1:]}
+    J["radius nudged"] = {str(R): verdict(tallied(E, {T: step(D[T], R, NEW[1])[0] for T in CI_IDS}), base)["gain"] for R in (NEW[0] - 0.01, NEW[0] + 0.01)}
     J["no limits"] = total(tallied(E, {T: step(D[T], *r0["pick"][T], on=False)[0] for T in CI_IDS}))
     # later variants (named in the loop records, commit 076ecd0, after the first results and before their own): chosen under the same rule
     later = {"the step repeated two or three times": {s: v for s, v in variants_a(E, D, (2, 3)).items()}}
@@ -427,11 +484,22 @@ def render(J):
     def picked(r):
         ps = [tuple(s) for s in r["pick"].values()]
         return "; ".join(f"R {s[0]} Å with weight {W_NAME[s[1]]} for {ps.count(s)} of five structures" for s in sorted(set(ps), key=ps.index))
-    ct, cs = J["controls"][CAVITY], J["controls"][SHUFFLED]
+    ct, cs, cu = J["controls"][CAVITY], J["controls"][SHUFFLED], J["controls"][UNIFORM]
+    others = [r for name, r in J["runs"].items() if name != RUNS[0][0]]
+
+    def pts(r, k, n):
+        return 100 * (total(r["re-centred"])[k] - total(r["unmoved"])[k]) / total(r["unmoved"])[n]
+    other_dep = " and ".join(f"{pts(r, 'found', 'n_int'):.1f}" for r in others)
+    other_map = " and ".join(f"{pts(r, 'map_found', 'n_map'):.1f}" for r in others)
+    one = {name: r["one setting for all"] for name, r in J["runs"].items()}
+    new_name = name_of(NEW)
+    ahead = [max(x["gain"] for x in o.values()) - o[new_name]["gain"] for o in one.values()]
     L = ["# A position step after placement", "",
          f"**Moving each placed water to the centre of the scored points around it raises deposited waters found from {pct(b['found'], b['n_int'])} to {pct(t['found'], t['n_int'])} "
          f"and map waters found from {pct(b['map_found'], b['n_map'])} to {pct(t['map_found'], t['n_map'])}, at the same {b['placed']:,} placed waters.** "
-         "Nothing is trained and no water or map is read. The final list, the stored model and the pages built on them are unchanged; this is a side list.", "",
+         f"That is the reported run, the largest of three: the other two gain {other_dep} points of deposited and {other_map} of map waters. "
+         "The step fits nothing and reads no water or map of the structure it moves; its one setting was chosen among nine on the other structures' waters and maps. "
+         "It finds no new site: it moves waters that sat just over 1 Å from one. The final list, the stored model and the pages built on them are unchanged; this is a side list.", "",
          "## Where the final list loses deposited waters", "",
          f"Counted before anything was built. Of {b['n_int']:,} deposited internal waters:", "", "| | final list | after the step |", "|---|---|---|"]
     L += [f"| {c} | {x:,} | {y:,} |" for c, x, y in zip(J["loss"]["classes"], J["loss"]["unmoved"], J["loss"]["re-centred"])]
@@ -444,7 +512,8 @@ def render(J):
           "If it does not, 3/4, 1/2 and 1/4 of the move are tried; if none fits, the water stays. The sites and their order do not change.", "",
           f"R is 1.0, 1.5 or 2.0 Å; w is p, q × p or (q × p)⁴. A structure's setting is the one that finds the most deposited + map waters on the other four structures. "
           f"Settings picked: {'. '.join(f'{name}: {picked(r)}' for name, r in J['runs'].items())}. "
-          f"A new structure gets R {J['setting for a new structure'][0]} Å and weight {W_NAME[J['setting for a new structure'][1]]}, the best setting on all five.", "",
+          f"A new structure gets R {J['setting for a new structure'][0]} Å and weight {W_NAME[J['setting for a new structure'][1]]}: used alone on all five it is the best of the nine in the reported run"
+          + (f"; in the other two runs another setting is ahead of it by {' and '.join(str(x) for x in ahead[1:])} waters." if any(ahead[1:]) else " and in the other two.") + " That choice reads the waters and maps of all five.", "",
           "## Result", "", "Each structure's list comes from networks that never saw it. Every row holds the same number of placed waters.", "",
           "| | deposited internal waters found | map waters found | new waters on a density peak | placed 1–2.4 Å from a deposited water | deposited + map waters, change | rule |", "|---|---|---|---|---|---|---|"]
     for name, r in J["runs"].items():
@@ -454,33 +523,74 @@ def render(J):
           f"and {max(total(r['unmoved'])['map_found'] for r in J['runs'].values()) - min(total(r['unmoved'])['map_found'] for r in J['runs'].values())} map waters.", "",
           "| structure (reported run) | deposited found | after | map waters found | after | mean move, Å |", "|---|---|---|---|---|---|"]
     L += [f"| {T} | {R0['unmoved'][T]['found']:,} of {R0['unmoved'][T]['n_int']:,} | {R0['re-centred'][T]['found']:,} | {R0['unmoved'][T]['map_found']:,} of {R0['unmoved'][T]['n_map']:,} | {R0['re-centred'][T]['map_found']:,} | {R0['mean move'][T]:.2f} |" for T in CI_IDS]
-    mv = {k: sum(R0["moves"][T][k] for T in CI_IDS) for k in ("full", "shortened", "stays")}
-    L += ["", f"Of {sum(mv.values()):,} waters of the whole lists, {mv['full']:,} make their move in full, {mv['shortened']:,} a shortened one and {mv['stays']:,} stay. "
+    mv = {k: sum(R0["moves"][T][k] for T in CI_IDS) for k in ("full", "shortened", "stays", "none")}
+    sz = J["size"]
+    gl, ds, far = sz["gained and lost"], sz["distance"], sz["no placed water within 2.4 A"]
+    all_up = all(v["structures up"][k] == len(CI_IDS) for v in sz["radii"].values() for k in ("found", "map_found"))
+    gains = [x["gain"] for o in one.values() for x in o.values()]
+    every = all(x["kept"] and x["structures up"] == len(CI_IDS) for o in one.values() for x in o.values())
+    new_gains = ", ".join(f"{o[new_name]['gain']:+d}" for o in one.values())
+    nested_gains = ", ".join(f"{r['verdict']['gain']:+d}" for r in J["runs"].values())
+    L += ["", f"Of {sum(mv.values()):,} waters of the whole lists, {mv['full']:,} make their move in full and {mv['shortened']:,} a shortened one; {mv['stays']:,} are held in place by the limits "
+          f"and {mv['none']:,} have no move to make (their target is their own position). "
           f"Without the 2.4 Å limits the same step would find {J['no limits']['found']:,} deposited waters, but that list breaks the spacing a water list must keep.", "",
+          "### How large the change is", "", "The same two lists (reported run) at other match radii:", "",
+          "| match radius, Å | deposited internal waters found | change | map waters found | change |", "|---|---|---|---|---|"]
+    L += [f"| {r}{' (the tables above)' if float(r) == MATCH_R else ''} | {v['found'][0]:,} → {v['found'][1]:,} | {v['found'][1] - v['found'][0]:+d} | {v['map_found'][0]:,} → {v['map_found'][1]:,} | {v['map_found'][1] - v['map_found'][0]:+d} |"
+          for r, v in sz["radii"].items()]
+    L += ["", ("Both counts rise in every structure at every radius. " if all_up else "")
+          + f"At 1 Å, {gl['found']['gained']} deposited waters are gained and {gl['found']['lost']} lost; {pct(gl['found']['gained from 1.0-1.2 A'], gl['found']['gained'])} of the gained had a placed water 1.0 to 1.2 Å away before. "
+          f"Map waters: {gl['map_found']['gained']} gained, {gl['map_found']['lost']} lost.", "",
+          f"For the {ds['n']:,} deposited internal waters with a placed water within 2.4 Å both before and after, the median distance to it falls from {ds['median'][0]:.3f} to {ds['median'][1]:.3f} Å "
+          f"(mean {ds['mean'][0]:.3f} to {ds['mean'][1]:.3f}); {ds['closer']:,} come closer by more than 0.05 Å, {ds['farther']:,} move away and {ds['same']:,} keep their distance. "
+          f"No new site is found: {far[0]} deposited waters have no placed water within 2.4 Å before and {far[1]} after.", "",
+          "### One setting for all", "",
+          f"Each of the nine settings, used alone on every structure, gains {min(gains):+d} to {max(gains):+d} waters over the three runs"
+          + (", passes the rule and raises all five structures every time. " if every else ". ")
+          + f"R {NEW[0]} Å with {W_NAME[NEW[1]]} alone gives {new_gains}; the nested choice gives {nested_gains}. "
+          "So the choice of setting moves the size of the gain, not its direction.", "",
           "## Controls", "", "Same limits, same waters, reported run.", "",
           "| | deposited internal waters found | map waters found | new waters on a density peak | placed 1–2.4 Å from a deposited water | deposited + map waters, change | rule |", "|---|---|---|---|---|---|---|"]
     L += [row(k, c["total"], c["verdict"]) for k, c in J["controls"].items()]
-    L += ["", f"Cavity geometry alone gives {ct['verdict']['gain']} of the {v['gain']} waters gained: a water sits near the middle of the free space, and the placement tends to pick a point at its edge. "
-          f"With the scores shuffled inside the p ≥ 0.5 region the step still gains {cs['verdict']['gain']}: the shape of that region does most of the work, and the score values add {v['gain'] - cs['verdict']['gain']}. "
-          "A move of the same length in a random direction loses waters.", "",
-          "## Also tried", "", "Named after the first results and before their own; chosen under the same rule. "
+    dr = J["control draws"]
+    L += ["", f"Cavity points alone, with no model, give {ct['verdict']['gain']} of the {v['gain']} waters gained ({ct['total']['found'] - b['found']} of {t['found'] - b['found']} deposited, "
+          f"{ct['total']['map_found'] - b['map_found']} of {t['map_found'] - b['map_found']} map): a water sits near the middle of the free space, and the placement tends to pick a point at its edge. "
+          f"With every p ≥ 0.5 point weighted alike the step gains {cu['verdict']['gain']}; with the scores shuffled among those points, {min(dr[SHUFFLED])} to {max(dr[SHUFFLED])} over {len(dr[SHUFFLED])} draws "
+          f"(the table shows the first). So the shape of the region the model marks does most of the work, and the score values add about {v['gain'] - cu['verdict']['gain']} to {v['gain'] - min(dr[SHUFFLED])} waters. "
+          f"A move of the same length in a random direction loses waters in every draw ({min(dr[RANDOM])} to {max(dr[RANDOM])}). "
+          "Every control starts from the model's sites and their order, and the controls were run on the reported run only.", "",
+          "## Also tried", "", "The learned rows were named in the brief, before any result; the other rows after the first results and before their own. All are chosen under the same rule. "
           "In this table `kept` means only that the five conditions hold against the final list. None replaces the plain step: none is more than 1 point above it.", "",
           "| | deposited internal waters found | map waters found | new waters on a density peak | placed 1–2.4 Å from a deposited water | deposited + map waters, change | rule |", "|---|---|---|---|---|---|---|"]
     L += [row(k, c["total"], c["verdict"]) for k, c in J["later"].items()]
     if "distance model" in J:
         f = J["distance model"]
-        L += ["", f"The learned distance is weak on held-out structures: mean error {min(x['mean abs error'] for x in f.values()):.2f} to {max(x['mean abs error'] for x in f.values()):.2f} Å, "
-              f"against {min(x['always the mean'] for x in f.values()):.2f} to {max(x['always the mean'] for x in f.values()):.2f} Å for always saying the mean. "
-              "Weighted by it, the centre does no better than with shuffled distances. The inputs do not say where inside a site the water sits."]
+        la = {k: J["later"][k]["verdict"]["gain"] for k in J["later"] if k.startswith("learned")}
+        lp, lps, lw, lws = (la[k] for k in ("learned: least predicted distance", "learned: least predicted distance (control: shuffled distances)",
+                                             "learned: centre weighted by predicted distance", "learned: centre weighted by predicted distance (control: shuffled distances)"))
+        L += ["", f"The learned distance carries some signal on held-out structures: its correlation with the true distance is {min(x['correlation'] for x in f.values()):.2f} to {max(x['correlation'] for x in f.values()):.2f} "
+              f"(mean error {min(x['mean abs error'] for x in f.values()):.2f} to {max(x['mean abs error'] for x in f.values()):.2f} Å, "
+              f"against {min(x['always the mean'] for x in f.values()):.2f} to {max(x['always the mean'] for x in f.values()):.2f} Å for always saying the mean), "
+              f"and the point of least predicted distance does far better than the same pick with shuffled distances ({lp:+d} against {lps:+d}). "
+              f"But it adds nothing to the centre: weighted by it the step gains {lw:+d}, against {lws:+d} with shuffled distances and {v['gain']:+d} for the plain step. "
+              "A third learned variant of the brief, the position the predicted distances point to (least squares over the points around a water), was run once before this script was written "
+              "and lost waters (2,798 deposited, 1,528 map); it is not in this script or in `recentre.json`."]
     if J["outside"]:
         o = J["outside"]
         u, m, s = o["unmoved, new waters"], o["re-centred, new waters"], o["same waters"]
+        uf, mf = o["unmoved, new waters, first"], o["re-centred, new waters, first"]
+        by_r = "; ".join(f"{r} Å {x['gained']} and {x['lost']}" for r, x in o["same waters by radius"].items() if float(r) != MATCH_R)
         L += ["", f"## Against {o['reference']}", "",
-              f"{o['reference']} is the same enzyme as {o['target']} at better resolution; no training, label or evidence step read it. Counted as on the page of the new waters.", "",
+              f"{o['reference']} is the same enzyme as {o['target']} at better resolution; no training, label or evidence step read it. "
+              f"Counted as on the page of the new waters: on the whole list of {o['target']} ({o['list']:,} waters), not only its first {o['first']:,}.", "",
               f"| new waters of {o['target']}'s list | n | comparable | a {o['reference']} water within 1 Å | one 1–2.4 Å away |", "|---|---|---|---|---|",
               f"| final list | {u['n']:,} | {u['comparable']:,} | {pct(u['on'], u['comparable'])} ({u['on']}) | {pct(u['beside'], u['comparable'])} |",
               f"| after the step | {m['n']:,} | {m['comparable']:,} | {pct(m['on'], m['comparable'])} ({m['on']}) | {pct(m['beside'], m['comparable'])} |", "",
-              f"On the {s['n']:,} waters that are new and comparable both before and after: {s['before']} confirmed before, {s['after']} after ({s['gained']} gained, {s['lost']} lost)."]
+              f"| final list, first {o['first']:,} | {uf['n']:,} | {uf['comparable']:,} | {pct(uf['on'], uf['comparable'])} ({uf['on']}) | {pct(uf['beside'], uf['comparable'])} |",
+              f"| after the step, first {o['first']:,} | {mf['n']:,} | {mf['comparable']:,} | {pct(mf['on'], mf['comparable'])} ({mf['on']}) | {pct(mf['beside'], mf['comparable'])} |", "",
+              f"On the {s['n']:,} waters that are new and comparable both before and after: {s['before']} confirmed before, {s['after']} after ({s['gained']} gained, {s['lost']} lost). "
+              f"At other match radii, gained and lost on the same waters: {by_r}. "
+              "The gain is small, and at 0.5 Å it is weak."]
     if J.get("outside structures"):
         L += ["", "## Two structures outside the five", "",
               f"The stored model (trained on all five) run on two Complex I structures it never saw, then the step with the setting fixed on the five (R {NEW[0]} Å, weight {W_NAME[NEW[1]]}). "
@@ -494,21 +604,47 @@ def render(J):
     w24, w10 = sum(r["within 2.4 A"] for r in ag), sum(r["within 1 A"] for r in ag)
     best = max(ag, key=lambda r: r["within 1 A"] / r["within 2.4 A"])
     worst = min(ag, key=lambda r: r["within 1 A"] / r["within 2.4 A"])
-    lr = J["loss"]["re-centred"]
-    L += ["", "## How far can position go? Two experimental models against each other", "",
-          "The waters of one structure are carried into another, as the pipeline carries them. Of a structure's internal waters with a carried water within 2.4 Å, how many have it within 1 Å?", "",
-          f"- All 20 pairs: {pct(w10, w24)} ({w10:,} of {w24:,}).",
-          f"- Best pair: {pct(best['within 1 A'], best['within 2.4 A'])} ({best['from']} into {best['into']}). Worst: {pct(worst['within 1 A'], worst['within 2.4 A'])} ({worst['from']} into {worst['into']}).",
-          f"- The list after the step, counted the same way: {pct(lr[0], lr[0] + lr[2])} ({lr[0]:,} of {lr[0] + lr[2]:,}).", "",
-          f"On average two experimental models agree on a shared water's position less often than the list agrees with a structure's own waters. "
-          f"Only one pair is well above the list: {best['from']} and {best['into']}, {' and '.join(pct(r['within 1 A'], r['within 2.4 A']) for r in ag if {r['into'], r['from']} == {best['into'], best['from']})} in the two directions. "
-          "Carrying a water over adds its own error, so this is a rough yardstick, not a limit.", "",
-          "## Limits", "",
-          "- The rule and the nine settings were written down before any result chosen without the tested structure. A first look at the nine settings on all five structures came earlier and is not a result.",
-          "- The second stage, the labels and the number of placed waters were themselves chosen on all five structures (README, Limits).",
-          "- Moves are small: about a quarter of an ångström on average. The gain comes from waters that sat just over 1 Å from the site.",
-          f"- Most of the gain is geometry, not score values: {ct['verdict']['gain']} of {v['gain']} waters from the cavity alone, {cs['verdict']['gain']} with shuffled scores (Controls).",
+    lk = sz["like for like"]
+    lk0, lk1 = ([sum(lk[T][k][i] for T in CI_IDS) for i in (0, 1)] for k in ("unmoved", "re-centred"))
+
+    def pair(x, y):
+        return " and ".join(pct(r["within 1 A"], r["within 2.4 A"]) for r in ag if (r["from"], r["into"]) in ((x, y), (y, x)))
+    same_species = [(x, y) for i, x in enumerate(CI_IDS) for y in CI_IDS[i + 1:] if SPECIES[x] == SPECIES[y]]
+    L += ["", "## Two experimental models against each other", "",
+          "The waters of one structure are carried into another, as the pipeline carries them. Of a structure's internal waters with a carried water within 2.4 Å, how many have it within 1 Å? "
+          "The lists are counted the same way: of a structure's internal waters with a placed water within 2.4 Å, those with one within 1 Å.", "",
+          "| | share within 1 Å |", "|---|---|",
+          f"| the five structures, all 20 pairs (four species) | {pct(w10, w24)} ({w10:,} of {w24:,}) |",
+          f"| worst pair: {worst['from']} ({SPECIES[worst['from']]}) into {worst['into']} ({SPECIES[worst['into']]}) | {pct(worst['within 1 A'], worst['within 2.4 A'])} |"]
+    L += [f"| same species: {x} and {y} ({SPECIES[x]}), the two directions | {pair(x, y)} |" for x, y in same_species]
+    L += [f"| best pair: {best['from']} ({SPECIES[best['from']]}) and {best['into']} ({SPECIES[best['into']]}), the two directions | {pair(best['from'], best['into'])} |"]
+    if J["outside"]:
+        ex, T = J["outside"]["experiment"], J["outside"]["target"]
+        L += [f"| same enzyme: {T}'s waters against {J['outside']['reference']}'s | {pct(ex['within 1 A'], ex['within 2.4 A'])} ({ex['within 1 A']:,} of {ex['within 2.4 A']:,}) |",
+              f"| {T}'s list against {T}'s waters, before and after the step | {pct(*lk[T]['unmoved'])} and {pct(*lk[T]['re-centred'])} |"]
+    L += [f"| the final list against its own structures' waters | {pct(*lk0)} ({lk0[0]:,} of {lk0[1]:,}) |",
+          f"| after the step | {pct(*lk1)} ({lk1[0]:,} of {lk1[1]:,}) |", "",
+          "The pooled number is no ceiling for the list and says nothing about the step: the final list is already above it. The pairs are mostly different species, carrying a water adds its own error, "
+          "and the count depends on how many waters each model holds (a list has a placed water near almost every internal water; a carried model near far fewer)."]
+    if J["outside"]:
+        L += [f"Where the same enzyme was solved twice, the two experimental models agree on {pct(ex['within 1 A'], ex['within 2.4 A'])} of the waters they share, "
+              f"against {pct(*lk[T]['re-centred'])} for the list after the step. Position has room left."]
+    nudge = J["radius nudged"]
+    L += ["", "## Limits", "",
+          "- The rule was committed (3720ea0) before any result chosen without the tested structure. The nine settings had been tried before that, on all five structures, on deposited waters alone and without the limits; "
+          f"the best of them there (R {NEW[0]} Å, {W_NAME[NEW[1]]}: the {J['no limits']['found']:,} of the Result section) is the setting the nested choice picks. The commit names them only as \"nine settings\". "
+          "So the rule was written knowing that the step raises deposited waters; map waters, density peaks, the limits and the other two runs came after.",
+          "- The reported run has the largest gain of the three runs.",
+          f"- The change is small in distance: the median distance from a deposited water to its placed water falls by {ds['median'][0] - ds['median'][1]:.2f} Å, and the gain comes from waters that sat just over 1 Å from the site. No new site is found.",
+          "- The second stage, the labels and the number of placed waters were themselves chosen on all five structures (README, Limits). The setting for a new structure is chosen on all five too.",
+          f"- Most of the gain needs no score values: {ct['verdict']['gain']} of {v['gain']} waters from cavity points alone, {cu['verdict']['gain']} with every p ≥ 0.5 point weighted alike (Controls). "
+          "The shape that does the work in the second number is the region the model marks, not the protein alone.",
+          f"- The count against 9SMI is on the whole list of 7R44, is small, and is weak at a 0.5 Å match radius.",
+          f"- A point exactly R from a water is in or out of its neighbourhood by float round-off (on a 0.5 Å grid many points lie exactly 1.5 Å away). With R {' and '.join(nudge)} Å the gain is {' and '.join(f'{x:+d}' for x in nudge.values())}.",
           "- A moved water is off the 0.5 Å grid, so its p and q are those of the grid point it came from.",
+          "- The two outside structures were counted after the result on the five was known.",
+          "- One independent review read the page at commit ed34597. Its findings are worked in: the match radii, the gained and lost waters, the settings used alone, the like-for-like count of the last section, "
+          "the first sentence of these limits. The corrected text, the outside structures and `predict.py --recentre` were not reviewed again.",
           "- The final list is not replaced. Whether it should be is the owner's decision.", "",
           "Files: `recentre.json` (every number above), `recentre_waters.csv` (the reported run's list after the step: new and grid coordinates, the move, the distance to the nearest deposited water)."]
     return "\n".join(L) + "\n"
@@ -563,6 +699,14 @@ def cmd_check(a):
     line(np.array_equal(step(alone, *r0["pick"][T])[0], r0["pos"][T]), f"{T}: the step from the candidate points, the list, the scores and the atoms alone gives the same positions")
     line(sum(J["loss"]["unmoved"]) == total(r0["base"])["n_int"] and J["loss"]["unmoved"][0] == total(r0["base"])["found"] and J["loss"]["re-centred"][0] == total(r0["nested"])["found"], "the table of misses adds up to the deposited internal waters and its first row is `found`")
     base = r0["base"]
+    # the size of the change: counted again, and held against the tally and the table of misses
+    sz, tb, tn = size(E, D, r0["pos"]), total(base), total(r0["nested"])
+    at1, gl = sz["radii"][str(MATCH_R)], sz["gained and lost"]
+    ok = sz == J["size"] and all(at1[k] == [tb[k], tn[k]] and gl[k]["gained"] - gl[k]["lost"] == tn[k] - tb[k] for k in ("found", "map_found"))
+    ok &= [sum(sz["like for like"][T][c][0] for T in CI_IDS) for c in ("unmoved", "re-centred")] == [tb["found"], tn["found"]]
+    line(bool(ok), f"the match radii, the gained and lost waters and the like-for-like count again; at 1 A they are the tally's numbers ({gl['found']['gained']} gained, {gl['found']['lost']} lost)")
+    one = {name: {name_of(s[:2]): verdict(v, r["base"])["gain"] for s, v in r["settings"].items()} for name, r in runs.items()}
+    line(all(one[name] == {k: x["gain"] for k, x in J["runs"][name]["one setting for all"].items()} for name in runs), "each of the nine settings used alone, three runs: the stored gains again")
     # the option of predict.py: run on a copy of a stored outside run; the old columns must not change and the new ones must be the step's positions
     import shutil
     import tempfile
