@@ -524,3 +524,10 @@
 - Source: assumption, unconfirmed (outcome of the rule committed before the results)
 - Revisit if: a rule that reads the scores of a pair is tried, or the placement is changed for another reason.
 
+### D-75 · Next task after T-29: water next to water (2026-12-30)
+- Decision: T-30 gives the second stage what the first pass placed around each point (a first-pass list by p alone, built with the same nesting as the stored pipeline) and places again. The first stage is retrained with waters among its atoms only if that cheap test moves the class it is built for. Stored arrays, a rule fixed before results, a side list; the final list and the stored model stay as they are.
+- Why: Q-35 offered it as the recommended option. Waters with no N or O atom of the model within 3.5 A are found 27-29% of the time (deposited, 216) and 14-15% (map, 892) against 77% and 48% for the rest; they hold 153 of 1,017 deposited and 761 of 2,982 map misses; the second stage sees nothing beyond 2.4 A of a point. The loop can do it alone and nothing in it is irreversible.
+- Alternatives considered: a learned rule for joining straddling pairs (backlog 33b); the position step as the final list (owner's decision, not auto-picked); done for now.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user picks another option; then T-30 stops where it is and goes to the backlog.
+
