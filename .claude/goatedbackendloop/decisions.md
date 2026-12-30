@@ -537,3 +537,11 @@
 - Alternatives considered: running V2 anyway (it is a different test, of the networks' inputs; the gate was my own rule and is kept as written; it stays open in backlog 33); taking the eleven inputs apart (a new experiment after a negative result on the bundle: not started without the user's choice).
 - Source: assumption, unconfirmed (the outcome of the rule of D-75's task, itself auto-picked)
 - Revisit if: the first pass is made from the final list (a second stage nested in a second stage), or the user asks for V2 or for the inputs one by one.
+
+### D-77 · Next task after T-30: more Complex I structures in training, as a side test (2026-12-30)
+- Decision: T-31 adds further Complex I structures from the PDB to the training of the networks and counts the result on the same five structures by the rule of T-28 to T-30. The final list, the stored model and the stored training sets stay as they are; taking the result into the final model is the owner's decision.
+- Why: Q-36 offered it as the recommended option. Inputs, placement, a second stage with neighbours and more seeds have each been tried without a gain; the one curve that still rises is the number of training structures (a first pass from networks trained on four structures against three: +40, +44, +31 deposited waters). 28 further Complex I entries at 2.6 A or better with 500 or more waters are public. It needs public structure files and the project's own code only.
+- Alternatives considered: a learned rule for joining straddling pairs (backlog 33b); the re-centred list as the final list (owner's decision, not auto-picked); done for now.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user picks another option, or says that structures outside the five may not enter training even in a side test; then T-31 stops where it is and goes to the backlog.
+
