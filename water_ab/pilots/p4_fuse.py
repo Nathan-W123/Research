@@ -10,11 +10,13 @@ a = SimpleNamespace(work="data/cionly", labels="v2", features="data/features", c
 E = CO.Evidence(a.work, a.features)
 FIVE, N = CO.CI_IDS, CO.N_REF
 P = "data/pilots/"
-z = np.load(P + "p3_boost_F_scores.npz")
-PIPE = {"net": (np.load("data/cionly/stage2_v2_rest.npz"), np.load("data/cionly/scores/v2_B_h4.npz")),
-        "boost": (np.load("data/cionly/stage2_v2.hgb_rest.npz"), np.load("data/cionly/scores/v2_B_hgb.npz")),
-        "net+extras": (np.load("data/cionly/stage2_moreF_rest.npz"), np.load("data/cionly/scores/moreF_B_h4.npz")),
-        "boost+extras": (np.load(P + "p3_boost_F_stage2.npz"), {T: z[f"outer|{T}"] for T in FIVE})}
+RUN = int(sys.argv[1]) if len(sys.argv) > 1 else 0  # 0 = the reported run's pipelines, 1 = the second run's (other seeds and refits throughout)
+R3 = P + "p3_boost_F" + (f"_run{RUN + 1}" if RUN else "")
+z = np.load(R3 + "_scores.npz")
+ld = lambda s2, scf: (np.load(f"data/cionly/{s2}.npz"), np.load(f"data/cionly/scores/{scf}.npz"))  # noqa: E731
+PIPE = [{"net": ld("stage2_v2_rest", "v2_B_h4"), "boost": ld("stage2_v2.hgb_rest", "v2_B_hgb"), "net+extras": ld("stage2_moreF_rest", "moreF_B_h4")},
+        {"net": ld("stage2_v2.h4.s2_rest_s5", "v2_B_h4.s2"), "boost": ld("stage2_v2.hgb.s2_rest_s5", "v2_B_hgb.s2"), "net+extras": ld("stage2_moreF.h4.s2_rest_s5", "moreF_B_h4.s2")}][RUN]
+PIPE["boost+extras"] = (np.load(R3 + "_stage2.npz"), {T: z[f"outer|{T}"] for T in FIVE})
 SC = {}
 for k, (s2, sc) in PIPE.items():
     SC[k] = {}
@@ -25,7 +27,9 @@ for k, (s2, sc) in PIPE.items():
         v = np.zeros(len(p))
         v[pool] = s2[f"{T}|q"].astype(np.float64) * p[pool]
         SC[k][T] = v
-        assert np.array_equal(greedy(E.cand[T]["xyz"], pool[np.argsort(-v[pool], kind="stable")], MIN_SEP)[:N[T]], s2[f"{T}|i"][:N[T]]), (k, T)  # the stored list comes back
+        again = greedy(E.cand[T]["xyz"], pool[np.argsort(-v[pool], kind="stable")], MIN_SEP)[:N[T]]
+        same = len(set(again.tolist()) & set(s2[f"{T}|i"][:N[T]].tolist())) / N[T]
+        assert same > 0.99, (k, T, same)  # the stored list comes back (q is stored in single precision: near-ties can swap)
 
 
 def place(keys):
@@ -55,4 +59,11 @@ for n in (1, 2, 3, 4):
         print(f"{' + '.join(keys)}: dep {t['found']} ({t['found'] - b['found']:+d}) map {t['map_found']} ({t['map_found'] - b['map_found']:+d}) both {v['gain']:+d} kept {v['kept']} "
               f"up {out[' + '.join(keys)]['structures up']}/5 density {out[' + '.join(keys)]['new on density %']}% within0.5 {r05:+d}"
               + (f" 9SMI {MI.new_on_reference(a, E, pos['7R44'])}" if n == 4 or keys == ("net",) else ""), flush=True)
-json.dump(out, open(P + "p4_fuse.json", "w"), indent=1)
+res = {}
+for n in (1, 2, 3, 4):
+    for keys in itertools.combinations(PIPE, n):
+        res[" + ".join(keys)] = RC.tallied(E, place(list(keys)))
+by, pick = RC.nested(res, list(res))
+t = RC.total(by)
+print(f"mix chosen for each structure on the other four: dep {t['found']} map {t['map_found']} both {RC.both(by) - RC.both(base):+d} kept {RC.verdict(by, base)['kept']}; picks {pick}", flush=True)
+json.dump(out, open(P + "p4_fuse" + (f"_run{RUN + 1}" if RUN else "") + ".json", "w"), indent=1)
