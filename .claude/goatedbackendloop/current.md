@@ -19,16 +19,18 @@ Request: (auto-picked next step, D-77) more Complex I structures in training, as
 - Success criteria: C1 exact; the gate and the rule applied as written; the control; a self-check with broken copies (a same-family extra let into a fold must be caught by the leak rule); one independent review on a tree not edited meanwhile; sentences written from the numbers.
 ## Graph
 - N1 · plan · arms, leak rule, gate, rule, control · after: none · done · handoff: this brief
-- N2 · build · scripts/more_structures.py: fetch, points of the extras, training sets per fold, training through train.run_job, C1 · after: N1 · running · handoff: fetch, points, sets, train, score, pilot written; C1 exact twice (below)
-- N3 · explore · pilot: arms S and F, reported run's seeds, first pass counted · after: N2 · pending · handoff:
-- N4 · gate (own rule) · whole pipeline only for an arm whose first pass gains 88 or more · after: N3 · pending · handoff:
-- N5 · build · the whole pipeline for the arms that pass, three runs; the control; or the negative result · after: N4 · pending · handoff:
+- N2 · build · scripts/more_structures.py: fetch, points of the extras, training sets per fold, training through train.run_job, C1 · after: N1 · done · handoff: scripts/more_structures.py (fetch, points, sets, train, score, pilot, stage2, run); C1 exact twice
+- N3 · explore · pilot: arms S and F, reported run's seeds, first pass counted · after: N2 · done · handoff: S +61 (deposited +74, map -13); F +154 (deposited +123, map +31)
+- N4 · gate (own rule) · whole pipeline only for an arm whose first pass gains 88 or more · after: N3 · done · handoff: F passes, S does not
+- N5 · build · the whole pipeline for the arms that pass, three runs; the control; or the negative result · after: N4 · running · handoff:
 - N6 · verify · self-check with broken copies; one independent review on a still tree · after: N5 · pending · handoff:
 - N7 · build · write-up: page, README, report document, records · after: N6 · pending · handoff:
 ## Progress
 - 2026-12-30 10:30 UTC · Q-36 not answered by its deadline; option 1 taken (D-77).
 - 2026-12-30 10:30-10:50 UTC · N1: train.py, ci_only.py (build, score), build_features.py, predict.py read; the 33 entries of the search tabulated by species, resolution and waters; brief and rule written before any structure is downloaded.
 - 2026-12-30 10:50-11:20 UTC · N2: scripts/more_structures.py (fetch, points, sets, train, score, pilot). The 29 structure files downloaded (43 MB). C1, features: 7R44's base points made again through the new path equal the stored ones (positions, labels, all 75 inputs of 1,299 points). C1, training: with no extra structure the new path gives the stored networks of 7R44's fold back exactly (seeds 1029 and 1033: p, loss curves, scaling). The extras' points are being built (about 1 to 1.5 minutes a structure).
+- 2026-12-30 11:20-11:34 UTC · N2 done, N3 pilot: the extras' points built (29 structures, 52,206 points, 21,497 waters; 2,497 atoms with names outside the vocabulary, mostly lipids and quinones of 8QBY and 9F5Y). Networks of both arms trained on the reported run's seeds (25 each) and scored. First pass at the stored numbers against the stored first pass (2,594 deposited, 1,513 map): arm S 2,668 (+74) and 1,500 (-13), both +61: gate not passed. Arm F 2,717 (+123) and 1,544 (+31), both +154: gate passed; every structure up in deposited (8OM1 +60, 7O71 +15, 7R44 +18, 7ZMB +23, 6YJ4 +7); 7R44 is the same in both arms, as the leak rule makes it. N4: the whole pipeline is run for arm F only.
+- 2026-12-30 11:36 UTC · N5 started in the background (data/more/full.log): arm F's nested networks, second stage and list on the reported run; then the shuffled-label control Fx (first pass); then the second and third run.
 ## Observations
 - The brief said 28 extra structures and listed 29: again a count written without counting (the same slip as T-30's "twelve inputs"). An assert in the script caught it at the first run. A count in a brief is taken from the list by code, or left out.
 ## Pending question
