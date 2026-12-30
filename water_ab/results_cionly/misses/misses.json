@@ -360,15 +360,69 @@
    },
    "second shell": {
     "deposited": {
-     "all": 216,
-     "a deposited water within 3.5 \u00c5": 194,
-     "a deposited or map water within 3.5 \u00c5": 203
+     "an N or O atom within 3.5 \u00c5": {
+      "all": 3834,
+      "a deposited water within 3.5 \u00c5": 2461,
+      "a deposited or map water within 3.5 \u00c5": 2800,
+      "the nearest atom is a carbon": 153,
+      "missed after the step": 864
+     },
+     "no N or O atom within 3.5 \u00c5": {
+      "all": 216,
+      "a deposited water within 3.5 \u00c5": 194,
+      "a deposited or map water within 3.5 \u00c5": 203,
+      "the nearest atom is a carbon": 166,
+      "missed after the step": 153
+     }
     },
     "map": {
-     "all": 892,
-     "a deposited water within 3.5 \u00c5": 138,
-     "a deposited or map water within 3.5 \u00c5": 612
+     "an N or O atom within 3.5 \u00c5": {
+      "all": 3023,
+      "a deposited water within 3.5 \u00c5": 573,
+      "a deposited or map water within 3.5 \u00c5": 1838,
+      "the nearest atom is a carbon": 872,
+      "missed after the step": 1586
+     },
+     "no N or O atom within 3.5 \u00c5": {
+      "all": 892,
+      "a deposited water within 3.5 \u00c5": 138,
+      "a deposited or map water within 3.5 \u00c5": 612,
+      "the nearest atom is a carbon": 736,
+      "missed after the step": 761
+     }
     }
+   },
+   "straddled": {
+    "after the step": [
+     527,
+     408,
+     316
+    ],
+    "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": [
+     531,
+     409,
+     304
+    ]
+   },
+   "against the fixed setting": {
+    "baseline": 0,
+    "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": 15,
+    "C: spacing 2.6 \u00c5, then the step": -22,
+    "C: spacing 2.8 \u00c5, then the step": -108
+   },
+   "radius nudged": {
+    "0.99": -6,
+    "1.01": 16
+   },
+   "gained and lost": {
+    "deposited": [
+     114,
+     108
+    ],
+    "map": [
+     143,
+     134
+    ]
    }
   },
   "second run": {
@@ -718,15 +772,69 @@
    },
    "second shell": {
     "deposited": {
-     "all": 216,
-     "a deposited water within 3.5 \u00c5": 194,
-     "a deposited or map water within 3.5 \u00c5": 203
+     "an N or O atom within 3.5 \u00c5": {
+      "all": 3834,
+      "a deposited water within 3.5 \u00c5": 2461,
+      "a deposited or map water within 3.5 \u00c5": 2800,
+      "the nearest atom is a carbon": 153,
+      "missed after the step": 901
+     },
+     "no N or O atom within 3.5 \u00c5": {
+      "all": 216,
+      "a deposited water within 3.5 \u00c5": 194,
+      "a deposited or map water within 3.5 \u00c5": 203,
+      "the nearest atom is a carbon": 166,
+      "missed after the step": 157
+     }
     },
     "map": {
-     "all": 892,
-     "a deposited water within 3.5 \u00c5": 138,
-     "a deposited or map water within 3.5 \u00c5": 612
+     "an N or O atom within 3.5 \u00c5": {
+      "all": 3023,
+      "a deposited water within 3.5 \u00c5": 573,
+      "a deposited or map water within 3.5 \u00c5": 1838,
+      "the nearest atom is a carbon": 872,
+      "missed after the step": 1584
+     },
+     "no N or O atom within 3.5 \u00c5": {
+      "all": 892,
+      "a deposited water within 3.5 \u00c5": 138,
+      "a deposited or map water within 3.5 \u00c5": 612,
+      "the nearest atom is a carbon": 736,
+      "missed after the step": 759
+     }
     }
+   },
+   "straddled": {
+    "after the step": [
+     557,
+     442,
+     325
+    ],
+    "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": [
+     545,
+     422,
+     313
+    ]
+   },
+   "against the fixed setting": {
+    "baseline": -36,
+    "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": 8,
+    "C: spacing 2.6 \u00c5, then the step": -24,
+    "C: spacing 2.8 \u00c5, then the step": -119
+   },
+   "radius nudged": {
+    "0.99": 30,
+    "1.01": 44
+   },
+   "gained and lost": {
+    "deposited": [
+     135,
+     111
+    ],
+    "map": [
+     161,
+     141
+    ]
    }
   },
   "third run": {
@@ -1081,15 +1189,69 @@
    },
    "second shell": {
     "deposited": {
-     "all": 216,
-     "a deposited water within 3.5 \u00c5": 194,
-     "a deposited or map water within 3.5 \u00c5": 203
+     "an N or O atom within 3.5 \u00c5": {
+      "all": 3834,
+      "a deposited water within 3.5 \u00c5": 2461,
+      "a deposited or map water within 3.5 \u00c5": 2800,
+      "the nearest atom is a carbon": 153,
+      "missed after the step": 875
+     },
+     "no N or O atom within 3.5 \u00c5": {
+      "all": 216,
+      "a deposited water within 3.5 \u00c5": 194,
+      "a deposited or map water within 3.5 \u00c5": 203,
+      "the nearest atom is a carbon": 166,
+      "missed after the step": 154
+     }
     },
     "map": {
-     "all": 892,
-     "a deposited water within 3.5 \u00c5": 138,
-     "a deposited or map water within 3.5 \u00c5": 612
+     "an N or O atom within 3.5 \u00c5": {
+      "all": 3023,
+      "a deposited water within 3.5 \u00c5": 573,
+      "a deposited or map water within 3.5 \u00c5": 1838,
+      "the nearest atom is a carbon": 872,
+      "missed after the step": 1574
+     },
+     "no N or O atom within 3.5 \u00c5": {
+      "all": 892,
+      "a deposited water within 3.5 \u00c5": 138,
+      "a deposited or map water within 3.5 \u00c5": 612,
+      "the nearest atom is a carbon": 736,
+      "missed after the step": 766
+     }
     }
+   },
+   "straddled": {
+    "after the step": [
+     532,
+     409,
+     315
+    ],
+    "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": [
+     535,
+     410,
+     315
+    ]
+   },
+   "against the fixed setting": {
+    "baseline": -15,
+    "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": -2,
+    "C: spacing 2.6 \u00c5, then the step": -37,
+    "C: spacing 2.8 \u00c5, then the step": -131
+   },
+   "radius nudged": {
+    "0.99": -1,
+    "1.01": 13
+   },
+   "gained and lost": {
+    "deposited": [
+     81,
+     72
+    ],
+    "map": [
+     101,
+     97
+    ]
    }
   }
  },
@@ -1142,7 +1304,9 @@
    "placed farther from N or O by over 0.3 A": 423,
    "placed nearer by over 0.3 A": 206,
    "energy lower at the water by over 2": 299,
-   "energy lower at the placed water by over 2": 713
+   "energy lower at the placed water by over 2": 713,
+   "energy lower at the water": 963,
+   "energy lower at the placed water": 1593
   },
   "missed, a placed water 1 to 2.4 \u00c5 away": {
    "n": 920,
@@ -1151,9 +1315,48 @@
    "placed farther from N or O by over 0.3 A": 260,
    "placed nearer by over 0.3 A": 218,
    "energy lower at the water by over 2": 126,
-   "energy lower at the placed water by over 2": 411
+   "energy lower at the placed water by over 2": 411,
+   "energy lower at the water": 283,
+   "energy lower at the placed water": 635
   }
  },
+ "energy move": {
+  "0.5": [
+   328,
+   268,
+   324
+  ],
+  "0.75": [
+   447,
+   380,
+   93
+  ],
+  "1.0": [
+   477,
+   381,
+   62
+  ]
+ },
+ "join by distance": {
+  "2.6": [
+   5318,
+   173,
+   1499,
+   188,
+   1832
+  ],
+  "3.0": [
+   7881,
+   251,
+   2293,
+   281,
+   2825
+  ]
+ },
+ "placed in regions of six or more": [
+  7252,
+  13323
+ ],
  "radii": {
   "after the step": {
    "found": {
@@ -1230,6 +1433,18 @@
    },
    "median distance": 0.603504820833386
   }
+ },
+ "reference": {
+  "target": "7R44",
+  "name": "9SMI",
+  "after the step": [
+   708,
+   1612
+  ],
+  "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": [
+   702,
+   1632
+  ]
  },
  "moves, A": {
   "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": {

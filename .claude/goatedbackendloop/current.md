@@ -1,6 +1,6 @@
 # Current task
 Task: T-29
-Status: building
+Status: done
 Request: (auto-picked next step, D-73) crowded sites: place the waters of one scored region together instead of one by one
 ## Brief
 - Outcome: more of the deposited and map waters found at the same number of placed waters, by removing the case where two placed waters stand either side of one site. A side list beside the final list and the list of T-28; nothing stored is replaced.
@@ -19,13 +19,24 @@ Request: (auto-picked next step, D-73) crowded sites: place the waters of one sc
 - Success criteria: the rule above; a self-check with broken copies; one independent review that reads a tree I do not edit meanwhile (observation of T-28); sentences of the page checked against the numbers by the script (L-27).
 ## Graph
 - N1 · plan · where the misses left by T-28 are; variants; rule · after: none · done · handoff: scratchpad t29/diag.py (copy as seen before the rule: diag.seen_before_rule.py); this brief
-- N2 · explore · (A) eight settings, (C) two, nested; controls; three runs · after: N1 · pending · handoff:
-- N3 · build · the kept variant in scripts and a results page, or the negative result on the page of T-28 · after: N2 · pending · handoff:
-- N4 · verify · self-check with broken copies; one independent review on a tree that is not edited meanwhile · after: N3 · pending · handoff:
-- N5 · build · write-up: README, report document, records · after: N4 · pending · handoff:
+- N2 · explore · (A) eight settings, (C) two, nested; three runs · after: N1 · done · handoff: none kept (nested A +15, +20, +13; C -22, +12, -22; rule needs 88). Variant B not run: no rule for joining pairs came out of the counts; the random-join control not run (no gain to guard). Scratch t29/exp.py, exp.log
+- N3 · build · the negative result and the sorting of the misses as a page of its own (changed from "on the page of T-28": that page is reviewed and stays untouched) · after: N2 · done · handoff: scripts/misses.py, results_cionly/misses/, README bullet; commit cba7f44
+- N4 · verify · self-check with broken copies; one independent review on a tree not edited meanwhile · after: N3 · done · handoff: review agreed on every count with its own code; nine findings on the text, each confirmed by my own count (scratch t29/confirm.py), one fix round; self-check 11 of 11
+- N5 · build · write-up: README, report document (rev 103), records · after: N4 · done · handoff: this file
 ## Progress
 - 2026-12-30 05:51 UTC · Q-34 not answered by its deadline; option 1 taken (D-73).
-- 2026-12-30 05:52-06:00 UTC · N1: diagnostic from stored arrays (527 crowded of 1,017 misses; 316 with the pair's midpoint within 1 A); brief and rule written before any variant is counted.
+- 2026-12-30 05:52-05:54 UTC · N1: diagnostic from stored arrays (527 crowded of 1,017 misses; 316 with the pair's midpoint within 1 A); brief and rule written before any variant is counted.
+- 2026-12-30 05:55-05:58 UTC · N2: ten settings, three runs, under the committed rule: none kept.
+- 2026-12-30 05:59-06:05 UTC · after the result: regions, causes for map waters, partner classes, direction (scratch t29/comp.py, maploss.py, mapsites.py, mapclass.py, bias.py).
+- 2026-12-30 06:10-06:40 UTC · N3: scripts/misses.py and its page; a sentence written before its numbers ("it is not closer either") was wrong and was replaced from the numbers; self-check 9 of 9; commit cba7f44.
+- 2026-12-30 06:40-07:25 UTC · N4: independent review (all counts equal; nine findings on the text). Each finding confirmed with my own count, one fix round, self-check 11 of 11.
+- 2026-12-30 07:25-07:35 UTC · N5: README, report document, records; Q-35 asked.
 ## Observations
+- The variant was built to remove a named class of misses (two placed waters either side of a site), and my page reported only the headline count. The reviewer counted the class before and after: unchanged (527 and 531). The mechanism had not worked, and the page read as if it had worked too little. (L-29)
+- A sentence written before its numbers existed ("it is not closer either") was false; I caught it only by reading the table beside it. Sentences guarded by asserts in render() could not have gone out wrong. (L-27, outcome)
+- The nested baseline was 36 waters below the fixed-setting step in the second run, which made the best setting look like +44 there (it is +8 like for like). L-27 names this and I did not apply it to the baseline. (L-27, outcome)
+- The reviewer read a tree that I did not touch until it reported: every one of its counts matched, and none of its findings was about a moving target. (L-28)
+- Five analyses were added after the negative result with thresholds chosen then. The page says so only since the review.
 ## Pending question
+- Q-35 · asked 2026-12-30 07:30 UTC · What next? 1 water next to water: give the stages the placed waters around a point and place in two passes; cheap second-stage test first (Recommended); 2 a learned rule for joining straddling pairs; 3 the position step as the final list (owner's decision, not auto-picked); 4 done for now · recommended: 1 · deadline 07:45 UTC (23:45 PST) · wake-up trig_01Gj1HHE4r2UhK44LbcDc5QQ
 ## Handoff

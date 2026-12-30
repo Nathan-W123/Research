@@ -517,3 +517,10 @@
 - Source: auto-picked, no answer in 15 min
 - Revisit if: the user picks another option; then the work on T-29 stops where it is and goes to the backlog.
 
+### D-74 · T-29: the placement that centres while it places is not kept; the sorting of the misses is a page of its own (2026-12-30)
+- Decision: variants A and C of T-29 are not kept (the rule of 168caa2: nested A +15, +20, +13 and C -22, +12, -22 waters of both sets in three runs, 88 needed). The final list, the position step and the stored model are unchanged. Variant B was not run (no rule for joining pairs came out of the counts; joining by distance loses about nine pairs for each that gains), and the random-join control was not run (it guards a gain; there is none). The result and the sorting of the misses are in scripts/misses.py and results_cionly/misses/, not on the page of T-28.
+- Why: the rule was fixed before the counts and none of ten settings comes near it; the class the variant was built for is unchanged under it (527 and 531 misses with two or more placed waters around the site). A page of its own leaves the reviewed page of T-28 untouched.
+- Alternatives considered: adding a section to recentre.md (touches reviewed text and its 18-line check); running the control and variant B anyway (nothing for either to test without a rule or a gain); a learned rule on the pair's scores (open, backlog 33).
+- Source: assumption, unconfirmed (outcome of the rule committed before the results)
+- Revisit if: a rule that reads the scores of a pair is tried, or the placement is changed for another reason.
+

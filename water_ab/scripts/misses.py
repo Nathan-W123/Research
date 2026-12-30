@@ -19,8 +19,8 @@ The page also sorts the waters still missed: by the placed waters around the sit
 has an N or O atom of the model to bond to. Sorting reads the deposited and map waters; nothing is fitted to them.
 
   run    -> <out>/misses.md, misses.json
-  check  the numbers again, the limits, counts redone without the search trees and from the structure file's text,
-         broken copies that must be caught
+  check  the numbers again, the limits, the centring move from its definition, counts redone without the search trees
+         and from the structure files' text, broken copies that must be caught
 """
 import argparse
 import json
@@ -59,10 +59,11 @@ def name_c(r):
 
 
 # ----------------------------------------------------------------------------- the variants
-def place_centred(d, R, r, open_only, on=True):
-    """variant A for one structure: positions (three decimals, best first) and the count of moves. R = 0: no move, the plain placement."""
+def place_centred(d, R, r, open_only, on=True, seeds=False):
+    """variant A for one structure: positions (three decimals, best first) and the count of moves (a target within float tolerance of the water, about 0.003 A here,
+    counts as no move, as in recentre.limits). R = 0: no move, the plain placement. seeds: also each water's grid point, as a position in the pool."""
     px, val, heavy, pt = d["px"], d["val"], d["heavy"], d["pt"]
-    alive, n, P = np.ones(len(px), bool), 0, np.zeros((1024, 3))
+    alive, n, P, grid = np.ones(len(px), bool), 0, np.zeros((1024, 3)), []
     st = {"full": 0, "shortened": 0, "stays": 0, "none": 0}
     lim2 = (MIN_SEP - RC.EPS) ** 2
     for i in np.argsort(-val, kind="stable"):
@@ -91,10 +92,11 @@ def place_centred(d, R, r, open_only, on=True):
         if n == len(P):
             P = np.vstack([P, np.zeros_like(P)])
         P[n] = np.round(x, 3)
+        grid.append(i)
         alive[pt.query_ball_point(P[n], r)] = False
         alive[i] = False
         n += 1
-    return P[:n].copy(), st
+    return (P[:n].copy(), st, np.array(grid, int)) if seeds else (P[:n].copy(), st)
 
 
 def plain(d, r):
@@ -120,10 +122,14 @@ def variants(E, D):
 
 # ----------------------------------------------------------------------------- sorting the misses
 def atoms(a, T):
-    """the model's atoms without its waters: all of them, and the N and O atoms"""
+    """the model's atoms without its waters: positions, elements, and the positions of the N and O atoms"""
     s = C.read_structure(os.path.join(a.ci_dir, f"{T}.pdb"))
     env = ~s["is_water"]
-    return s["xyz"][env], s["xyz"][env & np.isin(s["el"], ["N", "O"])]
+    return s["xyz"][env], s["el"][env], s["xyz"][env & np.isin(s["el"], ["N", "O"])]
+
+
+def waters(E, T, s):
+    return E.cand[T]["pos"].astype(np.float64) if s == "deposited" else np.asarray(E.S[T]["map_waters"], np.float64)
 
 
 def regions(d, n):
@@ -149,14 +155,14 @@ STANDS = ("two or more placed waters within 2.4 Å of the site: neither of the n
           "no placed water within 2.4 Å")
 
 
-def stands(E, D, pos_by, match=MATCH_R):
+def stands(E, D, pos_by, match=MATCH_R, with_regions=True):
     """the deposited internal waters with no placed water within 1 A, by the placed waters around the site; for the first class, the midpoint and the region"""
     n, mid, reg, per_placed = dict.fromkeys(STANDS, 0), 0, {}, {}
     for T in CI_IDS:
         x, pos = pos_by[T][:N_REF[T]], E.cand[T]["pos"].astype(np.float64)
         dpl, ipl = cKDTree(x).query(pos, k=2)
         on = cKDTree(E.cand[T]["water"]).query(x)[0] <= match
-        comp, _, per = regions(D[T], N_REF[T])
+        comp, _, per = regions(D[T], N_REF[T]) if with_regions else (None, None, np.zeros(0, int))
         dpool, ipool = D[T]["pt"].query(pos)
         for k in per[per > 0]:
             per_placed[bin_of(k)] = per_placed.get(bin_of(k), 0) + int(k)
@@ -171,6 +177,7 @@ def stands(E, D, pos_by, match=MATCH_R):
                 n[STANDS[k]] += 1
                 if k == 0:
                     mid += int(np.linalg.norm((x[A] + x[B]) / 2 - pos[w]) <= match)
+                if k == 0 and with_regions:
                     b = bin_of(per[comp[ipool[w]]]) if dpool[w] <= match and per[comp[ipool[w]]] else "no placed water in the region, or no p ≥ 0.5 point within 1 Å"
                     reg[b] = reg.get(b, 0) + 1
     return {"classes": n, "midpoint within 1 A": mid, "regions of the first class": reg, "placed waters by region": per_placed}
@@ -189,6 +196,9 @@ def causes(d, x, w):
 PARTNERS = ("an N or O atom within 3.5 Å", "no N or O atom within 3.5 Å", "an atom within 2.4 Å (no candidate point can be there)")
 
 
+SHELL = ("all", "a deposited water within 3.5 Å", "a deposited or map water within 3.5 Å", "the nearest atom is a carbon", "missed after the step")
+
+
 def partner_class(w, heavy, polar, partner_r=PARTNER_R):
     """0, 1, 2 = PARTNERS. Internal deposited waters are never in the last class: a candidate point is at least 2.4 A from every heavy atom."""
     k = np.where(polar.query(w)[0] <= partner_r, 0, 1)
@@ -199,9 +209,10 @@ def partner_class(w, heavy, polar, partner_r=PARTNER_R):
 def partners(a, E, D, before, after, with_waters=False):
     """deposited internal and map waters by PARTNERS: how many, found before and after the step, with a p >= 0.5 point within 1 A; and the waters around the second class"""
     out = {s: {c: [0, 0, 0, 0] for c in PARTNERS} for s in ("deposited", "map")}
-    shell = {s: {"all": 0, "a deposited water within 3.5 Å": 0, "a deposited or map water within 3.5 Å": 0} for s in ("deposited", "map")}
+    shell = {s: {c: dict.fromkeys(SHELL, 0) for c in PARTNERS[:2]} for s in ("deposited", "map")}
     for T in CI_IDS:
-        allx, polx = atoms(a, T)
+        allx, el, polx = atoms(a, T)
+        ta = cKDTree(allx)
         wat, mp = E.cand[T]["water"].astype(np.float64), np.asarray(E.S[T]["map_waters"], np.float64)
         assert np.abs(D[T]["heavy"].query(allx)[0]).max() < 1e-3, "the model's atoms read here are not the ones the limits use"
         polar = cKDTree(np.vstack([polx, wat]) if with_waters else polx)  # with_waters: a broken copy for the self-check
@@ -212,12 +223,13 @@ def partners(a, E, D, before, after, with_waters=False):
             for c, name in enumerate(PARTNERS):
                 m = k == c
                 out[s][name] = [u + int(v) for u, v in zip(out[s][name], (m.sum(), (m & f0).sum(), (m & f1).sum(), (m & sc).sum()))]
-            m = k == 1
             dwat = tw.query(w, k=2)[0][:, 1] if s == "deposited" else tw.query(w)[0]  # the nearest other deposited water
             dmap = tm.query(w, k=2)[0][:, 1] if s == "map" else tm.query(w)[0]
-            shell[s]["all"] += int(m.sum())
-            shell[s]["a deposited water within 3.5 Å"] += int((m & (dwat <= PARTNER_R)).sum())
-            shell[s]["a deposited or map water within 3.5 Å"] += int((m & ((dwat <= PARTNER_R) | (dmap <= PARTNER_R))).sum())
+            carbon = el[ta.query(w)[1]] == "C"
+            for c, name in enumerate(PARTNERS[:2]):
+                m = k == c
+                for key, v in zip(SHELL, (m, m & (dwat <= PARTNER_R), m & ((dwat <= PARTNER_R) | (dmap <= PARTNER_R)), m & carbon, m & ~f1)):
+                    shell[s][name][key] += int(v.sum())
     return out, shell
 
 
@@ -228,7 +240,7 @@ def direction(a, E, D, pos_by):
     for T in CI_IDS:
         cd = np.load(os.path.join(a.features, f"{T}_candidates.npz"))
         tc, en = cKDTree(cd["xyz"].astype(np.float64)), cd["phys"][:, 0].astype(np.float64)
-        polar = cKDTree(atoms(a, T)[1])
+        polar = cKDTree(atoms(a, T)[2])
         x, pos = pos_by[T][:N_REF[T]], E.cand[T]["pos"].astype(np.float64)
         dn, i = cKDTree(x).query(pos)
         for key, m in zip(rows, (dn <= MATCH_R, (dn > MATCH_R) & (dn <= MIN_SEP))):
@@ -238,8 +250,67 @@ def direction(a, E, D, pos_by):
         b = np.vstack(v)
         out[key] = {"n": int(len(b)), "nearest N or O, water": float(np.median(b[:, 0])), "nearest N or O, placed": float(np.median(b[:, 1])),
                     "placed farther from N or O by over 0.3 A": int((b[:, 1] - b[:, 0] > 0.3).sum()), "placed nearer by over 0.3 A": int((b[:, 0] - b[:, 1] > 0.3).sum()),
-                    "energy lower at the water by over 2": int((b[:, 3] - b[:, 2] > 2).sum()), "energy lower at the placed water by over 2": int((b[:, 2] - b[:, 3] > 2).sum())}
+                    "energy lower at the water by over 2": int((b[:, 3] - b[:, 2] > 2).sum()), "energy lower at the placed water by over 2": int((b[:, 2] - b[:, 3] > 2).sum()),
+                    "energy lower at the water": int((b[:, 2] < b[:, 3]).sum()), "energy lower at the placed water": int((b[:, 3] < b[:, 2]).sum())}
     return out
+
+
+RHOS = (0.5, 0.75, 1.0)
+
+
+def energy_move(a, E, pos_by):
+    """a literal move towards lower energy: each placed water 1 to 2.4 A from a missed deposited water goes to the candidate point of lowest Dowser energy within rho of it.
+    Counted: farther from the water, nearer, or unchanged (the lowest point is the candidate point nearest the placed water, or there is none)."""
+    out = {str(r): [0, 0, 0] for r in RHOS}
+    for T in CI_IDS:
+        cd = np.load(os.path.join(a.features, f"{T}_candidates.npz"))
+        cx, en = cd["xyz"].astype(np.float64), cd["phys"][:, 0].astype(np.float64)
+        tc, x, pos = cKDTree(cx), pos_by[T][:N_REF[T]], E.cand[T]["pos"].astype(np.float64)
+        dn, i = cKDTree(x).query(pos)
+        for w in np.flatnonzero((dn > MATCH_R) & (dn <= MIN_SEP)):
+            p_, c0 = x[i[w]], tc.query(x[i[w]])[1]
+            for r in RHOS:
+                nb = np.asarray(tc.query_ball_point(p_, r), int)
+                c = nb[np.argmin(en[nb])] if len(nb) else c0
+                out[str(r)][2 if c == c0 else 0 if np.linalg.norm(cx[c] - pos[w]) > dn[w] else 1] += 1
+    return out
+
+
+def gained_lost(E, base, pos):
+    """waters found (within 1 A) by one list and not the other: [gained, lost] for the deposited internal and the map waters"""
+    out = {}
+    for s in ("deposited", "map"):
+        g = l_ = 0
+        for T in CI_IDS:
+            w = waters(E, T, s)
+            b, v = cKDTree(base[T][:N_REF[T]]).query(w)[0] <= MATCH_R, cKDTree(pos[T][:N_REF[T]]).query(w)[0] <= MATCH_R
+            g, l_ = g + int((v & ~b).sum()), l_ + int((b & ~v).sum())
+        out[s] = [g, l_]
+    return out
+
+
+JOIN_D = (2.6, 3.0)
+
+
+def join_by_distance(E, pos_by, d_max):
+    """each pair of placed waters at most d_max apart, taken alone: one water at their midpoint in place of the two. Deposited internal waters within 1 A of the
+    midpoint and of neither water are gained, those within 1 A of one of the two and not of the midpoint are lost. Returns pairs, pairs that gain more than they lose,
+    pairs that lose more than they gain, waters gained, waters lost. The freed place is not refilled."""
+    n = up = down = gain = loss = 0
+    for T in CI_IDS:
+        x, tw = pos_by[T][:N_REF[T]], cKDTree(E.cand[T]["pos"])
+        for i, j in sorted(cKDTree(x).query_pairs(d_max)):
+            before = set(tw.query_ball_point(x[i], MATCH_R)) | set(tw.query_ball_point(x[j], MATCH_R))
+            after = set(tw.query_ball_point((x[i] + x[j]) / 2, MATCH_R))
+            g, l_ = len(after - before), len(before - after)
+            n, up, down, gain, loss = n + 1, up + (g > l_), down + (l_ > g), gain + g, loss + l_
+    return [n, up, down, gain, loss]
+
+
+def new_on_reference(a, E, x):
+    """the new waters among the first placed waters of the target's list x that have a water of the reference structure within 1 A: [on, comparable] (recentre.outside)"""
+    o = RC.outside(a, E, {"orig": x}, x)
+    return None if o is None else [o["re-centred, new waters, first"]["on"], o["re-centred, new waters, first"]["comparable"]]
 
 
 def radii(E, pos_by):
@@ -272,6 +343,14 @@ def one_run(a, E, D):
         out["nested"][fam] = {"total": RC.total(by), "verdict": RC.verdict(by, base), "pick": pick, "structures up": sum(RC.both(by, [p]) > RC.both(base, [p]) for p in CI_IDS)}
         picked[fam] = {T: pos[pick[T]][T] for T in CI_IDS}
     out["partners"], out["second shell"] = partners(a, E, D, unmoved, r["pos"])
+    first = name_a(SETTINGS_A[0])
+    short = lambda t: [sum(t["classes"][k] for k in STANDS[:3]), t["classes"][STANDS[0]], t["midpoint within 1 A"]]  # noqa: E731
+    out["straddled"] = {"after the step": short(stands(E, D, r["pos"], with_regions=False)), first: short(stands(E, D, pos[first], with_regions=False))}
+    fixed = r["settings"][RC.NEW + (1,)]  # the step with its one fixed setting on all five structures
+    out["against the fixed setting"] = {"baseline": RC.both(base) - RC.both(fixed), **{k: RC.both(res[k]) - RC.both(fixed) for k in [first] + [name_c(x) for x in SPACINGS_C]}}
+    out["radius nudged"] = {str(R): RC.verdict(RC.tallied(E, {T: place_centred(D[T], R, *SETTINGS_A[0][1:])[0] for T in CI_IDS}), base)["gain"]
+                            for R in (SETTINGS_A[0][0] - 0.01, SETTINGS_A[0][0] + 0.01)}
+    out["gained and lost"] = gained_lost(E, r["pos"], pos[first])
     return out, r, pos, picked
 
 
@@ -290,9 +369,13 @@ def compute(a):
     J["causes"] = {s: [sum(v) for v in zip(*(causes(D[T], r["pos"][T][:N_REF[T]], w(T)) for T in CI_IDS))]
                    for s, w in (("deposited", lambda T: E.cand[T]["pos"].astype(np.float64)), ("map", lambda T: np.asarray(E.S[T]["map_waters"], np.float64)))}
     J["direction"] = direction(a, E, D, r["pos"])
+    J["energy move"] = energy_move(a, E, r["pos"])
+    J["join by distance"] = {str(x): join_by_distance(E, r["pos"], x) for x in JOIN_D}
+    J["placed in regions of six or more"] = [sum(v for k, v in J["stands"]["placed waters by region"].items() if k in ("6 to 20", "21 or more")), sum(N_REF.values())]
     first = name_a(SETTINGS_A[0])  # the one setting that gains in every run; its R is 1.0 A, the baseline's 1.5 A, so the step at R 1.0 A is counted beside it
     J["radii"] = {"after the step": radii(E, r["pos"]), first: radii(E, keep["pos"][first]),
                   f"the step at R {SETTINGS_A[0][0]} Å": radii(E, {T: RC.step(D[T], SETTINGS_A[0][0], RC.NEW[1])[0] for T in CI_IDS})}
+    J["reference"] = {"target": a.target, "name": a.ref_name, "after the step": new_on_reference(a, E, r["pos"][a.target]), first: new_on_reference(a, E, keep["pos"][first][a.target])}
     J["moves, A"] = {k: {s: sum(place_centred(D[T], *st)[1][s] for T in CI_IDS) for s in ("full", "shortened", "stays", "none")}
                      for k, st in ((name_a(s), s) for s in SETTINGS_A[:1])}
     return J, keep, E
@@ -302,9 +385,14 @@ def pct(x, n):
     return f"{100 * x / n:.1f}%"
 
 
+def signed(xs):
+    return ", ".join(f"{x:+d}" for x in xs)
+
+
 def render(J):
     runs = J["runs"]
     r0 = runs[RC.RUNS[0][0]]
+    first_a = name_a(SETTINGS_A[0])
     gains = {f: [v["nested"][f]["verdict"]["gain"] for v in runs.values()] for f in ("A", "C")}
     best = [max(s["gain"] for s in v["settings"].values()) for v in runs.values()]
     need = int(np.ceil((r0["after the step"]["n_int"] + r0["after the step"]["n_map"]) / 100))
@@ -317,74 +405,99 @@ def render(J):
     crowded, first = sum(cl[k] for k in STANDS[:3]), cl[STANDS[0]]
     reg = st["regions of the first class"]
     big = sum(v for k, v in reg.items() if k in ("6 to 20", "21 or more"))
-    two = reg.get("2", 0)
+    big_all, placed_all = J["placed in regions of six or more"]
+    sd = [(v["straddled"]["after the step"], v["straddled"][first_a]) for v in runs.values()]
+    assert sd[0][0] == [crowded, first, st["midpoint within 1 A"]] and all(a_[0] > 0.9 * b[0] for b, a_ in sd)  # "does not remove": the class is still there in every run
+    jn = J["join by distance"]
+    assert all(v[2] > v[1] and v[4] > v[3] for v in jn.values())  # "distance alone loses more than it finds"
     P, sh = r0["partners"], r0["second shell"]
     share = lambda s, c, j: [100 * v["partners"][s][c][j] / v["partners"][s][c][0] for v in runs.values()]  # noqa: E731
     rng = lambda x: f"{min(x):.1f}% to {max(x):.1f}%" if round(min(x), 1) != round(max(x), 1) else f"{x[0]:.1f}%"  # noqa: E731
     with_, without = PARTNERS[0], PARTNERS[1]
     assert max(share("deposited", without, 2)) < min(share("deposited", with_, 2)) / 2 and max(share("map", without, 2)) < min(share("map", with_, 2)) / 2
-    d = J["direction"]["missed, a placed water 1 to 2.4 Å away"]
+    near = lambda s, c, key=SHELL[1]: (sh[s][c][key], sh[s][c]["all"])  # noqa: E731
+    assert near("deposited", without)[0] / near("deposited", without)[1] > near("deposited", with_)[0] / near("deposited", with_)[1] + 0.15  # "waters next to water", deposited
+    mis_dep, mis_map = sum(J["causes"]["deposited"][1:]), sum(J["causes"]["map"][1:])
+    fx, fb = [v["against the fixed setting"][first_a] for v in runs.values()], [v["against the fixed setting"]["baseline"] for v in runs.values()]
+    nud = {R: [v["radius nudged"][R] for v in runs.values()] for R in r0["radius nudged"]}
+    fa = [v["settings"][first_a]["gain"] for v in runs.values()]
     L = ["# What the list still misses after the position step", "",
-         f"**Result.** A placement that centres each water while it places is not kept. Chosen per structure on the other four, it changes deposited plus map waters found by "
-         f"{', '.join(f'{g:+d}' for g in gains['A'])} in the three runs against the list after the position step; the rule asks for {need}. "
-         f"No single setting passes the rule in any run (best: {', '.join(f'{g:+d}' for g in best)}). A wider spacing loses waters ({', '.join(f'{g:+d}' for g in gains['C'])}). "
-         "The final list and the position step stay as they are.", "",
-         f"**What the misses show.** Of the {missed:,} deposited internal waters still missed, {crowded} have two placed waters within 2.4 Å of the site. "
-         f"These are not pairs that a rule could join: {big} of the {first} with neither placed water on a deposited water lie in scored regions that hold six or more placed waters, {two} in regions that hold two. "
-         f"The largest gap is elsewhere. Waters with no N or O atom of the model within {PARTNER_R} Å are found {rng(share('deposited', without, 2))} of the time (deposited) and "
-         f"{rng(share('map', without, 2))} (map waters), against {rng(share('deposited', with_, 2))} and {rng(share('map', with_, 2))} for waters with one. "
-         f"{sh['deposited']['a deposited water within 3.5 Å']} of those {sh['deposited']['all']} deposited waters have another deposited water within {PARTNER_R} Å: they bond to water, "
-         "and each point is scored against the model's atoms alone.", "",
+         f"**Result.** A placement that centres each water while it places is not kept, and it does not do what it was built for. Chosen per structure on the other four, it changes deposited plus map waters found by "
+         f"{signed(gains['A'])} in the three runs against the list after the position step; the rule asks for {need}. No single setting passes the rule in any run. "
+         f"The misses with two or more placed waters within 2.4 Å of the site number {sd[0][0][0]} after the step and {sd[0][1][0]} with the best setting "
+         f"({'; '.join(f'{b[0]} and {a_[0]}' for b, a_ in sd[1:])} in the other runs). A wider spacing loses waters. The final list and the position step stay as they are.", "",
+         f"**What the misses show.** Of the {missed:,} deposited internal waters still missed, {crowded} have two or more placed waters within 2.4 Å of the site. No rule was found that picks the pairs to join: "
+         f"distance alone loses more than it finds (of {jn[str(JOIN_D[0])][0]:,} pairs of placed waters up to {JOIN_D[0]} Å apart, one water at the midpoint gains for {jn[str(JOIN_D[0])][1]} and loses for {jn[str(JOIN_D[0])][2]:,}), "
+         "and a rule that reads the pair's scores was not tried. "
+         f"The lowest found rate is at waters with no N or O atom of the model within {PARTNER_R} Å: {rng(share('deposited', without, 2))} of the deposited ones are found and "
+         f"{rng(share('map', without, 2))} of the map waters, against {rng(share('deposited', with_, 2))} and {rng(share('map', with_, 2))} for waters with one. "
+         f"The class holds {sh['deposited'][without][SHELL[4]]} of the {mis_dep:,} deposited misses and {sh['map'][without][SHELL[4]]} of the {mis_map:,} map misses. "
+         f"Of its deposited waters {near('deposited', without)[0]} of {near('deposited', without)[1]} have another deposited water within {PARTNER_R} Å, against {near('deposited', with_)[0]:,} of {near('deposited', with_)[1]:,} of the rest: "
+         "they are waters next to water, and each point is scored against the model's atoms alone. For the map waters the difference is small, and some of those peaks may not be waters.", "",
          "Everything here is from stored arrays and the structure files. Sorting the misses reads the deposited and map waters; nothing is fitted to them. "
          f"Counts are at the reference number of placed waters ({' / '.join(f'{N_REF[T]:,}' for T in CI_IDS)}), a match is a placed water within {MATCH_R:g} Å, and where no run is named it is the reported run.", "",
          "## A placement that centres while it places", "",
          "The pipeline takes the best point of a scored region, closes the points within 2.4 Å of it and places the next water on what is left. A water placed at the edge of a region leaves the far edge open, "
-         "and a second water goes there. Variant A moves each new water to the centre of the p ≥ 0.5 points around it before it closes the points around the water, so the region is closed from its middle. "
+         "and a second water goes there. Variant A moves each new water to the centre of the p ≥ 0.5 points around it before it closes the points around the water, so that a region is closed from its middle. "
          "Variant C keeps the placement and widens the spacing. The variants and the rule were written down (loop records, commit 168caa2) before any of them was counted.", "",
          "| setting (the same on all five structures) | deposited found | map waters found | new waters on a density peak | change in both sets: reported, second, third run | kept |", "|---|---|---|---|---|---|",
          f"| the final list | {r0['final list']['found']:,} | {r0['final list']['map_found']:,} | {pct(r0['final list']['new_density'], r0['final list']['new'])} | | |",
          f"| after the position step (baseline) | {r0['after the step']['found']:,} | {r0['after the step']['map_found']:,} | {pct(r0['after the step']['new_density'], r0['after the step']['new'])} | 0, 0, 0 | |"]
     for k, s in r0["settings"].items():
         t = s["total"]
-        L += [f"| {k} | {t['found']:,} | {t['map_found']:,} | {pct(t['new_density'], t['new'])} | {', '.join(f'{v['settings'][k]['gain']:+d}' for v in runs.values())} | no |"]
+        L += [f"| {k} | {t['found']:,} | {t['map_found']:,} | {pct(t['new_density'], t['new'])} | {signed([v['settings'][k]['gain'] for v in runs.values()])} | no |"]
     for f, lab in (("A", "A, the setting of each structure chosen on the other four"), ("C", "C, chosen on the other four")):
         t = r0["nested"][f]["total"]
-        L += [f"| **{lab}** | {t['found']:,} | {t['map_found']:,} | {pct(t['new_density'], t['new'])} | {', '.join(f'{g:+d}' for g in gains[f])} | **no** |"]
-    first_a = name_a(SETTINGS_A[0])
+        L += [f"| **{lab}** | {t['found']:,} | {t['map_found']:,} | {pct(t['new_density'], t['new'])} | {signed(gains[f])} | **no** |"]
     ra, rb, rs, mv = J["radii"][first_a], J["radii"]["after the step"], J["radii"][f"the step at R {SETTINGS_A[0][0]} Å"], J["moves, A"][first_a]
-    fa = [v["settings"][first_a]["gain"] for v in runs.values()]
     at = lambda x, r: x["found"][str(r)][0]  # noqa: E731
-    # the sentences below: this setting is the only one that gains in every run; it is closer than the baseline at 0.5 A, and most of that is the radius
-    assert min(fa) > 0 and all(min(v["settings"][k]["gain"] for v in runs.values()) < 0 for k in r0["settings"] if k != first_a)
-    assert at(ra, 0.5) > at(rs, 0.5) > at(rb, 0.5) and at(ra, 0.5) - at(rs, 0.5) < at(rs, 0.5) - at(rb, 0.5) and at(ra, 1.5) < at(rb, 1.5)
+    assert at(ra, 0.5) > at(rs, 0.5) > at(rb, 0.5) and at(ra, 0.5) - at(rs, 0.5) < at(rs, 0.5) - at(rb, 0.5) and at(ra, 1.5) < at(rb, 1.5)  # "closer, but mostly as the step at its radius does"
     lose28 = [s["gain"] for v in runs.values() for k, s in v["settings"].items() if "closes 2.8" in k]
+    gl = r0["gained and lost"]
     L += ["", f"Baseline of the other runs: {', '.join(f'{v['after the step']['found']:,} and {v['after the step']['map_found']:,}' for v in list(runs.values())[1:])}. "
-          f"The rule needs +{need} and four of five structures up; variant A has {', '.join(str(v['nested']['A']['structures up']) for v in runs.values())} structures up.",
-          "", f"- **One setting gains in every run** (R 1.0 Å, closing at 2.4 Å, the centre over all points): {', '.join(f'{g:+d}' for g in fa)} waters, where the rule asks for {need}. "
+          f"The rule needs +{need} and four of five structures up; variant A has {', '.join(str(v['nested']['A']['structures up']) for v in runs.values())} structures up.", "",
+          "- **It does not remove the straddled sites.** Deposited internal waters missed with two or more placed waters within 2.4 Å of the site, after the step and with the best setting (R 1.0 Å, closing at 2.4 Å, the centre over all points): "
+          + "; ".join(f"{b[0]} and {a_[0]}" for b, a_ in sd) + " in the three runs. Of them with neither of the nearest two on a deposited water: " + "; ".join(f"{b[1]} and {a_[1]}" for b, a_ in sd)
+          + ". With the midpoint of the two within 1 Å of the site: " + "; ".join(f"{b[2]} and {a_[2]}" for b, a_ in sd) + ".",
+          f"- **The best setting's gain depends on the baseline and on the exact radius.** Against the baseline of the rule it is {signed(fa)}. Against the position step with its one fixed setting on all five structures "
+          f"(R {RC.NEW[0]} Å, {RC.W_NAME[RC.NEW[1]]}) it is {signed(fx)}: the baseline of the rule is {signed(fb)} against that. "
+          + " ".join(f"With R {R} Å it is {signed(v)}." for R, v in nud.items()) + " Points exactly 1.0 Å from a water are in or out of its neighbourhood by float round-off. "
+          f"Variant C against the fixed setting: {'; '.join(signed([v['against the fixed setting'][name_c(x)] for v in runs.values()]) + f' at {x} Å' for x in SPACINGS_C)}. "
           f"Closing at 2.8 Å loses {-max(lose28)} to {-min(lose28)} waters in every run: true waters do sit closer than 2.8 Å to each other, as the earlier spacing work found.",
-          f"- **It puts waters closer, but mostly as the step at its radius does.** At a match radius of 0.5 Å that setting finds {at(ra, 0.5):,} deposited waters, the position step at R 1.0 Å {at(rs, 0.5):,} "
+          f"- **It puts waters closer, but mostly as the step at its radius does.** At a match radius of 0.5 Å the best setting finds {at(ra, 0.5):,} deposited waters, the position step at R 1.0 Å {at(rs, 0.5):,} "
           f"and the baseline (R 1.5 Å) {at(rb, 0.5):,}; at 1.5 Å {at(ra, 1.5):,}, {at(rs, 1.5):,} and {at(rb, 1.5):,}. "
           f"The median distance from a deposited water to its placed water is {ra['median distance']:.3f}, {rs['median distance']:.3f} and {rb['median distance']:.3f} Å. "
           f"A smaller radius trades waters 1 to 1.5 Å away for waters within 0.5 Å; centring while placing adds {at(ra, 0.5) - at(rs, 0.5)} waters at 0.5 Å to that. "
-          "The rule counts at 1 Å, where the three differ by "
-          f"{max(at(x, 1.0) for x in (ra, rs, rb)) - min(at(x, 1.0) for x in (ra, rs, rb))} waters.",
-          f"- **The code is the pipeline's when the move is switched off.** With no move and closing at 2.4 Å it gives the stored list back, water for water, in all three runs. "
-          f"In the first setting {mv['full']:,} waters move in full, {mv['shortened']:,} part of the way, {mv['stays']:,} are held by the limits and {mv['none']:,} have no move to make (whole lists).",
-          "- **Not run.** Joining pairs after placement by a rule on the region's shape (variant B of the brief) was to be tried only if the misses pointed to such a rule; they do not (next section). "
-          "The random-join control and the counts on 9SMI and the two outside structures were for a kept variant, and there is none.", "",
+          f"At 1 Å the best setting finds {gl['deposited'][0]} deposited waters the baseline misses and misses {gl['deposited'][1]} it finds (map waters: {gl['map'][0]} and {gl['map'][1]})."]
+    ref = J["reference"]
+    if ref["after the step"]:
+        (b_on, b_n), (a_on, a_n) = ref["after the step"], ref[first_a]
+        L += [f"- **Against {ref['name']}** ({ref['target']}'s enzyme, solved again): of {ref['target']}'s new waters that can be carried over, {b_on} of {b_n:,} ({pct(b_on, b_n)}) have a {ref['name']} water within 1 Å after the step "
+              f"and {a_on} of {a_n:,} ({pct(a_on, a_n)}) with the best setting."]
+    L += [f"- **The code is the pipeline's when the move is switched off.** With no move and closing at 2.4 Å it gives the stored list back, water for water, in all three runs. "
+          f"In the best setting {mv['full']:,} waters move in full, {mv['shortened']:,} part of the way, {mv['stays']:,} are held by the limits and {mv['none']:,} have no move to make (whole lists).",
+          "- **Not run.** Variant B of the brief, joining pairs after placement by a rule on the region's shape, was to be tried only if the misses pointed to such a rule. None came out of the counts below, "
+          "and joining by distance alone loses more than it finds. A learned rule on the scores of the pair is open. The brief also named a random-join control (it guards a gain against \"any thinning helps\"); "
+          "there is no gain, and it was not run. The lists of the two outside structures were for a kept variant.", "",
           "## The misses by the placed waters around the site", "",
           f"The {missed:,} deposited internal waters with no placed water within 1 Å after the step:", "", "| | waters |", "|---|---|"]
     L += [f"| {k} | {v:,} |" for k, v in cl.items()]
-    L += ["", f"In {st['midpoint within 1 A']} of the {first} of the first row the midpoint of the two placed waters is within 1 Å of the site: one water where two were placed would find it. "
-          "But the scored regions are not water-sized. The p ≥ 0.5 points form connected regions of the grid, and the first row's waters sort by the number of placed waters in their region like this:", "",
+    L += ["", f"In {st['midpoint within 1 A']} of the {first} of the first row the midpoint of the nearest two placed waters is within 1 Å of the site: one water where two were placed would find it. "
+          "The p ≥ 0.5 points form connected regions of the grid, and the first row's waters sort by the number of placed waters in their region like this:", "",
           "| placed waters in the region | missed waters of the first row | all placed waters |", "|---|---|---|"]
     order = [bin_of(lo) for lo, _ in REGION_BINS]
     L += [f"| {b} | {reg.get(b, 0)} | {st['placed waters by region'].get(b, 0):,} |" for b in order]
     other = sum(v for k, v in reg.items() if k not in order)
     L += [f"| none, or no p ≥ 0.5 point within 1 Å | {other} | |", "",
-          "Most of these waters are in regions packed with many waters, where the placed waters and the true waters are two different packings of one volume. No shape tells which two placed waters stand for one true water.", "",
+          f"Region size does not single these waters out: {big} of the {first} ({pct(big, first)}) lie in regions that hold six or more placed waters, and so do {big_all:,} of all {placed_all:,} placed waters ({pct(big_all, placed_all)}). "
+          "Distance between the two placed waters does not either:", "",
+          "| pairs of placed waters | pairs | gain more than they lose | lose more than they gain | deposited waters gained | lost |", "|---|---|---|---|---|---|"]
+    L += [f"| up to {d_} Å apart | {v[0]:,} | {v[1]:,} | {v[2]:,} | {v[3]:,} | {v[4]:,} |" for d_, v in jn.items()]
+    L += ["", "One water at the midpoint in place of the two, each pair taken alone, the freed place not refilled; deposited internal waters within 1 Å count. "
+          "A rule that reads the scores of the pair was not tried.", "",
           "## The misses by cause, deposited and map waters", "", "| | deposited internal | map waters |", "|---|---|---|"]
     L += [f"| {c} | {J['causes']['deposited'][k]:,} | {J['causes']['map'][k]:,} |" for k, c in enumerate(CAUSES)]
+    assert J["causes"]["deposited"][2] == max(J["causes"]["deposited"][1:]) and J["causes"]["map"][2] == max(J["causes"]["map"][1:])  # "position is the largest loss in both sets"
     L += [f"| all | {sum(J['causes']['deposited']):,} | {sum(J['causes']['map']):,} |", "",
           f"Position is the largest loss in both sets. For the map waters the first stage is the second: {J['causes']['map'][1]:,} have no p ≥ 0.5 point within 1 Å.", "",
           "## The misses by what the water can bond to", "",
@@ -396,26 +509,42 @@ def render(J):
             n, f0, f1, sc = P[s][c]
             if n:
                 L += [f"| {lab}: {c} | {n:,} | {f0:,} ({pct(f0, n)}) | {f1:,} ({pct(f1, n)}) | {pct(sc, n)} |"]
+    close = [(v["partners"]["map"][PARTNERS[2]][1], v["partners"]["map"][PARTNERS[2]][2]) for v in runs.values()]
+    assert all(b_ <= a_ for a_, b_ in close)  # "the step does not raise them"
     L += ["", f"Over the three runs, after the step: deposited {rng(share('deposited', with_, 2))} with an N or O atom near and {rng(share('deposited', without, 2))} without; "
           f"map waters {rng(share('map', with_, 2))} and {rng(share('map', without, 2))}.", "",
-          f"- **The waters without an N or O atom near are waters bonded to water.** {sh['deposited']['a deposited water within 3.5 Å']} of the {sh['deposited']['all']} deposited ones have another deposited water within {PARTNER_R} Å, "
-          f"and {sh['map']['a deposited or map water within 3.5 Å']} of the {sh['map']['all']} map waters have a deposited or map water within {PARTNER_R} Å.",
-          f"- **They are a small part of the deposited waters and a fifth of the map waters**: {pct(sh['deposited']['all'], sum(J['causes']['deposited']))} and {pct(sh['map']['all'], sum(J['causes']['map']))}.",
+          f"- **For the deposited waters the class is waters next to water.** {near('deposited', without)[0]} of the {near('deposited', without)[1]} have another deposited water within {PARTNER_R} Å ({pct(*near('deposited', without))}), "
+          f"against {near('deposited', with_)[0]:,} of the {near('deposited', with_)[1]:,} with an N or O atom near ({pct(*near('deposited', with_))}). Distance is all that is measured.",
+          f"- **For the map waters it is less clear.** {near('map', without, SHELL[2])[0]} of the {near('map', without)[1]} have a deposited or map water within {PARTNER_R} Å ({pct(*near('map', without, SHELL[2]))}), "
+          f"against {near('map', with_, SHELL[2])[0]:,} of {near('map', with_)[1]:,} ({pct(*near('map', with_, SHELL[2]))}); {near('map', without)[0]} have a deposited water, and the nearest atom is a carbon for {near('map', without, SHELL[3])[0]}. "
+          "Some of these peaks may not be waters, and then a low found rate is partly right.",
+          f"- **The class is small**: {pct(near('deposited', without)[1], sum(J['causes']['deposited']))} of the deposited internal waters and {pct(near('map', without)[1], sum(J['causes']['map']))} of the map waters; "
+          f"{sh['deposited'][without][SHELL[4]]} of the {mis_dep:,} deposited misses and {sh['map'][without][SHELL[4]]} of the {mis_map:,} map misses.",
           "- **Both stages lose them.** The first stage marks fewer of their sites (last column), and of the marked ones fewer are found.",
-          f"- **The map waters with an atom within 2.4 Å** ({P['map'][PARTNERS[2]][0]:,}) are found only when a candidate point happens to lie within 1 Å; the step cannot move a water there.",
+          f"- **The map waters with an atom within 2.4 Å** ({P['map'][PARTNERS[2]][0]:,}) have no candidate point of their own, and the step does not raise them: "
+          f"{'; '.join(f'{a_} and {b_}' for a_, b_ in close)} found before and after it in the three runs.",
           "- **An earlier test gave the network its neighbouring waters as inputs** and gained nothing on Complex I (README, earlier work; commit eb70401). It was counted on all waters, not on this class.", "",
-          "## Is the placed water off in a direction that could be named?", "",
-          f"No. For the {d['n']} missed deposited waters with a placed water 1 to 2.4 Å away, the nearest N or O atom is {d['nearest N or O, water']:.2f} Å from the water and {d['nearest N or O, placed']:.2f} Å from the placed water (medians); "
-          f"the placed water is farther by over 0.3 Å for {d['placed farther from N or O by over 0.3 A']} and nearer for {d['placed nearer by over 0.3 A']}. "
-          f"The Dowser energy of the nearest candidate point is lower at the placed water by over 2 for {d['energy lower at the placed water by over 2']} and lower at the true water for {d['energy lower at the water by over 2']}: "
-          "moving a placed water towards lower energy would move it away from the water more often than towards it.", "",
+          "## Is the placed water off in a direction that could be named?", ""]
+    d, df, em = J["direction"]["missed, a placed water 1 to 2.4 Å away"], J["direction"]["found (within 1 Å)"], J["energy move"]
+    assert all(v[0] > v[1] for v in em.values())  # "farther more often than nearer"
+    L += [f"Weakly, and not in a way a move could use. For the {d['n']} missed deposited waters with a placed water 1 to 2.4 Å away, the nearest N or O atom is {d['nearest N or O, water']:.2f} Å from the water and "
+          f"{d['nearest N or O, placed']:.2f} Å from the placed water (medians); the placed water is farther by over 0.3 Å for {d['placed farther from N or O by over 0.3 A']} and nearer for {d['placed nearer by over 0.3 A']}. "
+          f"The placed water sits at the lower Dowser energy for {d['energy lower at the placed water']} and the true water for {d['energy lower at the water']} "
+          f"(the energy of the nearest candidate point; for the {df['n']:,} found waters {df['energy lower at the placed water']:,} and {df['energy lower at the water']}). "
+          f"A move to the candidate point of lowest energy within {', '.join(em)} Å of the placed water takes it farther from the water for {', '.join(str(v[0]) for v in em.values())} "
+          f"and nearer for {', '.join(str(v[1]) for v in em.values())} (no move for {', '.join(str(v[2]) for v in em.values())}).", "",
           "## Limits", "",
-          "- The split of the misses was counted before the rule was written (it is why the variants were tried); the variants' counts came after.",
+          "- The split of the misses by placed waters was counted before the rule was written (it is why the variants were tried). The regions, the causes for the map waters, the partner classes, "
+          f"the join by distance and the direction were counted after the variants' result, and their thresholds ({PARTNER_R} Å, {' and '.join(str(x) for x in JOIN_D)} Å, the region bins, 0.3 Å, the radii of the energy move) were chosen then.",
           "- The sorting of the misses reads the waters of the tested structures. It says where the list fails, not how to fix it.",
+          "- The baseline of the rule is the step with each structure's setting chosen on the other four. In the second run it is below the step with one fixed setting, which flatters the variants there (second bullet above).",
           "- Regions are grid-connected p ≥ 0.5 points; the number of placed waters in a region counts the list's own grid points, before the step.",
-          f"- The N or O atoms are those of the deposited models, lipids and cofactors included; {PARTNER_R} Å is a common limit for a hydrogen bond, not fitted.",
+          f"- The N or O atoms are those of the deposited models, lipids and cofactors included; {PARTNER_R} Å is a common limit for a hydrogen bond, not fitted. Whether a water bonds to another water is judged by distance alone.",
+          "- A target within about 0.003 Å of a water (float tolerance) counts as no move, here and in the position step.",
           "- The partner classes of runs two and three use those runs' lists; the tables are the reported run.",
-          "- Not reviewed independently yet.", "",
+          "- One independent review recounted the first version (commit cba7f44) with its own code and got every count of it, the variants' lists included. Its findings on the text are worked in: "
+          "the straddled sites under variant A, the join by distance in place of a claim about shape, the fixed-setting baseline and the nudged radius, the map waters' weaker case, the energy move, "
+          "the gained and lost waters and the count against 9SMI that the brief had named, and the first sentence of these limits. The added counts and the corrected text were not reviewed again.", "",
           "Files: `misses.json` (every number above)."]
     return "\n".join(L) + "\n"
 
@@ -432,9 +561,9 @@ def cmd_run(a):
 def brute_min(x, y, k=1):
     """the k smallest distances from each row of x to the rows of y, with no search tree"""
     out = np.empty((len(x), k))
-    for i in range(0, len(x), 256):
-        d = np.sqrt(((x[i:i + 256, None, :] - y[None, :, :]) ** 2).sum(2))
-        out[i:i + 256] = np.sort(d, axis=1)[:, :k]
+    for i in range(0, len(x), 128):
+        d = np.sqrt(((x[i:i + 128, None, :] - y[None, :, :]) ** 2).sum(2))
+        out[i:i + 128] = np.sort(d, axis=1)[:, :k] if k > 1 else d.min(1, keepdims=True)
     return out
 
 
@@ -467,43 +596,76 @@ def cmd_check(a):
     stored = json.load(open(os.path.join(a.out, "misses.json")))
     J, keep, E = compute(a)
     same = json.loads(json.dumps(J)) == stored
-    line(same, "every number of misses.json again from the stored arrays and the structure files")
+    line(same, "every number of misses.json again from the stored arrays and the structure files (the same code run again)")
     line(open(os.path.join(a.out, "misses.md")).read() == render(stored), "the page is the one the stored numbers give")
     line(all(v["no move gives the stored list"] for v in J["runs"].values()), "variant A with no move, and the plain placement at 2.4 A, give the stored list back in all three runs")
     D, r = keep["D"], keep["r"]
     hold = all(RC.limits_hold(place_centred(D[T], *s)[0], D[T]["heavy"]) for s in SETTINGS_A for T in CI_IDS)
     loose = all(RC.limits_hold(place_centred(D[T], *SETTINGS_A[0], on=False)[0], D[T]["heavy"]) for T in CI_IDS)
-    line(hold and not loose, f"variant A keeps every water 2.4 A from every atom and every other water in all eight settings; a copy with the limits off does not ({'caught' if not loose else 'NOT caught'})")
+    line(hold and not loose, f"variant A keeps every water 2.4 A from every atom and every other water in all eight settings (reported run); a copy with the limits off does not ({'caught' if not loose else 'NOT caught'})")
+    # the centring move from its definition, with no search tree: every 4th water of one structure must sit on the line from its grid point to the centre, at an allowed fraction
+    T, (R, r_close, _) = a.target, SETTINGS_A[0]
+    d = D[T]
+    P, _, grid = place_centred(d, R, r_close, False, seeds=True)
+    bad = moved = 0
+    for k in range(0, N_REF[T], 4):
+        x0 = d["px"][grid[k]].astype(np.float64)
+        dist = np.sqrt(((d["px"] - x0) ** 2).sum(1))
+        hit = False
+        for edge in (1e-9, -1e-9):  # a point exactly R away is in or out by round-off: either reading is taken
+            nb = dist <= R + edge
+            tgt = (d["px"][nb] * d["val"][nb, None]).sum(0) / d["val"][nb].sum()
+            hit |= any(np.abs(P[k] - np.round(x0 + f * (tgt - x0), 3)).max() < 1.5e-3 for f in RC.FRACTIONS + (0.0,))
+        bad += not hit
+        moved += bool(np.abs(P[k] - np.round(x0, 3)).max() > 1e-3)
+    line(bad == 0 and moved > 100, f"the centring move from its definition, no search tree: {N_REF[T] // 4 + (N_REF[T] % 4 > 0)} waters of {T}, {moved} moved, {bad} off the line from grid point to centre")
     # the split of the misses again, with no search tree, for every structure
-    n = dict.fromkeys(("missed", "two", "one", "none"), 0)
+    n, sub, mid = dict.fromkeys(("missed", "two", "one", "none"), 0), [0, 0, 0], 0
+    cause = {"deposited": [0, 0, 0, 0], "map": [0, 0, 0, 0]}
     for T in CI_IDS:
-        d2 = brute_min(E.cand[T]["pos"].astype(np.float64), r["pos"][T][:N_REF[T]], 2)
+        x, pos = r["pos"][T][:N_REF[T]], E.cand[T]["pos"].astype(np.float64)
+        d2 = brute_min(pos, x, 2)
+        on = brute_min(x, E.cand[T]["water"].astype(np.float64))[:, 0] <= MATCH_R
         miss = d2[:, 0] > MATCH_R
         n["missed"] += int(miss.sum())
         n["two"] += int((miss & (d2[:, 1] <= MIN_SEP)).sum())
         n["one"] += int((miss & (d2[:, 0] <= MIN_SEP) & (d2[:, 1] > MIN_SEP)).sum())
         n["none"] += int((miss & (d2[:, 0] > MIN_SEP)).sum())
+        for w in np.flatnonzero(miss & (d2[:, 1] <= MIN_SEP)):
+            two = np.argsort(np.sqrt(((x - pos[w]) ** 2).sum(1)))[:2]
+            k = int(on[two[0]]) + int(on[two[1]])
+            sub[k] += 1
+            mid += int(k == 0 and np.sqrt(((x[two].mean(0) - pos[w]) ** 2).sum()) <= MATCH_R)
+        for s_ in cause:
+            w = waters(E, T, s_)
+            dn, has = brute_min(w, x)[:, 0], brute_min(w, D[T]["px"].astype(np.float64))[:, 0] <= MATCH_R
+            for j, m in enumerate((dn <= MATCH_R, (dn > MATCH_R) & ~has, (dn > MATCH_R) & has & (dn <= MIN_SEP), (dn > MIN_SEP) & has)):
+                cause[s_][j] += int(m.sum())
     cl = stored["stands"]["classes"]
-    line([n["two"], n["one"], n["none"]] == [sum(cl[k] for k in STANDS[:3]), sum(cl[k] for k in STANDS[3:6]), cl[STANDS[6]]] and n["missed"] == sum(cl.values()),
-         f"the misses by the number of placed waters within 2.4 A, counted with no search tree: {n['two']} / {n['one']} / {n['none']} of {n['missed']}")
-    # the partner classes again from the structure files' text, with no search tree, deposited internal waters
-    cnt, found = [0, 0, 0], [0, 0, 0]
+    line([n["two"], n["one"], n["none"]] == [sum(cl[k] for k in STANDS[:3]), sum(cl[k] for k in STANDS[3:6]), cl[STANDS[6]]] and n["missed"] == sum(cl.values())
+         and sub == [cl[k] for k in STANDS[:3]] and mid == stored["stands"]["midpoint within 1 A"],
+         f"the misses by the placed waters around the site, counted with no search tree: {n['two']} / {n['one']} / {n['none']} of {n['missed']}; {sub[0]} / {sub[1]} / {sub[2]}; midpoint {mid}")
+    line(cause == stored["causes"], f"the misses by cause, counted with no search tree: deposited {cause['deposited']}, map {cause['map']}")
+    # the partner classes again from the structure files' text, with no search tree
+    cnt, found = {"deposited": [0, 0, 0], "map": [0, 0, 0]}, {"deposited": [0, 0, 0], "map": [0, 0, 0]}
     for T in CI_IDS:
         xyz, pol = text_atoms(os.path.join(a.ci_dir, f"{T}.pdb"))
-        w = E.cand[T]["pos"].astype(np.float64)
-        dp, dh, dn = brute_min(w, xyz[pol])[:, 0], brute_min(w, xyz)[:, 0], brute_min(w, r["pos"][T][:N_REF[T]])[:, 0]
-        k = np.where(dh < MIN_SEP, 2, np.where(dp <= PARTNER_R, 0, 1))
-        for c in range(3):
-            cnt[c] += int((k == c).sum())
-            found[c] += int(((k == c) & (dn <= MATCH_R)).sum())
-    Pd = stored["runs"][RC.RUNS[0][0]]["partners"]["deposited"]
-    line(cnt == [Pd[c][0] for c in PARTNERS] and found == [Pd[c][2] for c in PARTNERS],
-         f"deposited waters by partner, read from the files' text with no search tree: {cnt[0]} / {cnt[1]} / {cnt[2]}, found after the step {found[0]} / {found[1]}")
-    # broken copies
+        for s_ in cnt:
+            w = waters(E, T, s_)
+            dp, dh, dn = brute_min(w, xyz[pol])[:, 0], brute_min(w, xyz)[:, 0], brute_min(w, r["pos"][T][:N_REF[T]])[:, 0]
+            k = np.where(dh < MIN_SEP, 2, np.where(dp <= PARTNER_R, 0, 1))
+            for c in range(3):
+                cnt[s_][c] += int((k == c).sum())
+                found[s_][c] += int(((k == c) & (dn <= MATCH_R)).sum())
+    Ps = stored["runs"][RC.RUNS[0][0]]["partners"]
+    line(all(cnt[s_] == [Ps[s_][c][0] for c in PARTNERS] and found[s_] == [Ps[s_][c][2] for c in PARTNERS] for s_ in cnt),
+         f"waters by partner, read from the files' text with no search tree: deposited {cnt['deposited']} found {found['deposited']}, map {cnt['map']} found {found['map']}")
+    # broken copies: each shows that a count moves under a gross change, not that a subtle error would be caught
     unmoved = {T: D[T]["orig"] for T in CI_IDS}
+    Pd = Ps["deposited"]
     wrong = partners(a, E, D, unmoved, r["pos"], with_waters=True)[0]["deposited"][PARTNERS[1]][0]
     line(wrong != Pd[PARTNERS[1]][0], f"broken copy: waters counted among the partner atoms leave {wrong} deposited waters without a partner, not {Pd[PARTNERS[1]][0]} ({'caught' if wrong != Pd[PARTNERS[1]][0] else 'NOT caught'})")
-    loose = sum(stands(E, D, r["pos"], match=1.2)["classes"].values())
+    loose = sum(stands(E, D, r["pos"], match=1.2, with_regions=False)["classes"].values())
     line(loose != sum(cl.values()), f"broken copy: a match radius of 1.2 A leaves {loose} misses, not {sum(cl.values())} ({'caught' if loose != sum(cl.values()) else 'NOT caught'})")
     shifted = RC.verdict(RC.tallied(E, {T: v + np.array([1.0, 0, 0]) for T, v in keep["picked"]["A"].items()}), r["nested"])["gain"]
     line(shifted < -500, f"broken copy: variant A with every water 1 A off changes both sets by {shifted:+d} (caught if far below zero)")
@@ -517,6 +679,9 @@ def main():
     ap.add_argument("--work", default="data/cionly")
     ap.add_argument("--features", default="data/features")
     ap.add_argument("--ci-dir", default=os.environ.get("CI_DIR", "/home/user/wang-py/dowsernn/test_data"))
+    ap.add_argument("--target", default="7R44")
+    ap.add_argument("--ref-name", default="9SMI")
+    ap.add_argument("--ref-dir", default="data/outside", help="folder that holds <ref-name>.pdb")
     ap.add_argument("--out", default="results_cionly/misses")
     a = ap.parse_args()
     {"run": cmd_run, "check": cmd_check}[a.cmd](a)

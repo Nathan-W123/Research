@@ -111,6 +111,20 @@ Sessions: 1 · Last consolidated: 2026-12-30
 - Adjustment: before a yardstick or ceiling goes on a page or to the user, (1) compute both sides with one function, (2) put the baseline through it too (if the baseline is already above the yardstick it measures nothing), (3) add the closest like-for-like case there is. Until a review has seen it, call it unreviewed.
 - Scope: workflow
 - Status: provisional
+- Outcomes: -2026-12-30 T-29: not applied to the baseline (a nested baseline 36 waters below the fixed-setting one made a variant look +44, like for like +8; the review found it). Added to the adjustment: (4) show the variant against every baseline a reader could mean.
+### L-28 · While an independent review runs, the tree it reads is not edited or committed to
+- Observation: in T-28 the builder edited the working tree while the reviewer read it, and part of the review was about a moving target. In T-29 nothing was touched until the report came: every count matched and every finding was about the text.
+- Evidence: 2026-12-30 · water_ab T-28 (observation) and T-29 (review of commit cba7f44).
+- Adjustment: name the commit under review in the brief, tell the reviewer to write only in its own scratch folder, and hold every edit, record and commit in that tree until it reports. Work that cannot wait goes to scratch.
+- Scope: workflow
+- Status: provisional
+- Outcomes: +2026-12-30 T-29 helped
+### L-29 · A variant built to remove a named failure is counted on that failure, before and after
+- Observation: a placement was built to remove misses with two placed waters either side of a site. The page gave only the headline count (+15 where 88 were needed) and read as if the mechanism worked too little. The reviewer counted the class: 527 before, 531 after. The mechanism had not worked at all.
+- Evidence: 2026-12-30 · water_ab T-29, review finding 1.
+- Adjustment: when a brief names the failure a change is meant to remove, the first table of the result is that failure's count before and after, in every run; the headline comes second. Sentences about a result are written from the numbers and guarded by an assert, never before the numbers exist.
+- Scope: workflow
+- Status: provisional
 - Outcomes:
 ## Retired
 ## Changelog
@@ -122,3 +136,4 @@ Sessions: 1 · Last consolidated: 2026-12-30
 - 2026-12-18 · T-17 to T-19: no new lesson; L-01, L-16, L-18, L-22, L-25 extended (rebuild from inputs or print NOT RUN; final check after the last edit; commit before a long run; each criterion ticked against the broken copies and the code broken as well as the data; later changes to a page listed on the page); outcomes after each task
 - 2026-12-23 to 2026-12-25 · T-20 to T-27: no new lesson; L-16, L-18, L-22, L-26 and the project lessons L-04, L-11 extended (broken copies aimed at one line each and run as written; tolerances from the number's grain; a git-watching check re-run after a commit it watches; an arm for every quantity that differs; an earlier rule applied as written first; the test applied to every stored repeat)
 - 2026-12-30 · T-28: consolidated (changelog merged); stated preference added (simple-style reports on architecture changes and tests); outcomes for L-01, L-16, L-22, L-26; no new lesson
+- 2026-12-30 · T-29: L-27 outcome and a fourth step; L-28 (review reads a still tree) and L-29 (count the named failure before and after) added, both provisional.
