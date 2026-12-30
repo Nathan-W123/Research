@@ -489,3 +489,10 @@
 - Source: stated by user (the direction); assumption, unconfirmed (the reading of "improves" and the choice of the first lever)
 - Revisit if: the user means another measure, or wants a different part of the net changed first.
 
+### D-70 · The networks' p self-check is left as it is when T-28 adds files (2026-12-30)
+- Decision: no question is asked and line 46 of scripts/calibration.py check is not changed. From the first commit that adds a script or a results file for T-28, that line reports the later files and the check fails on it; the README says so and names the last commit at which the full check passed (d497289; records-only commits after it). Pinning the line to that page's own period stays the owner's choice.
+- Why: the line does what it was written to do; leaving it changes no check and costs no machine time, while pinning it needs the page's full check again (about 2 h on a machine T-28 needs). A 15-minute question for a default that changes nothing is noise for a user who asked for short reports.
+- Alternatives considered: pin the line to 57351e2..af35317 now (the cleaner end state; a change to a check, so the owner's call); keep T-28's files out of the paths the line watches (dodging the check; rejected).
+- Source: assumption, unconfirmed
+- Revisit if: the user wants the check green at the head of the branch.
+
