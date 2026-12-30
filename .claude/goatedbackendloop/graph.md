@@ -124,3 +124,5 @@
 - C:report --depends-on--> C:recentre · 2026-12-30
 - T-28 --taught--> L-27 · 2026-12-30
 - L-27 --applies-to--> C:recentre, C:report · 2026-12-30
+- T-28 --decided--> D-73 · 2026-12-30
+

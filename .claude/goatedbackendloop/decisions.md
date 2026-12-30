@@ -510,3 +510,10 @@
 - Source: assumption, unconfirmed
 - Revisit if: a second review of the corrected text finds more, or the owner wants the one-run headline back.
 
+### D-73 · Next task after T-28: crowded sites (2026-12-30)
+- Decision: T-29 works on the waters still missed because two placed waters crowd one site: the placement is changed so that a water is moved to the centre of its scored region before the points around it are closed, instead of after the whole list is placed. Stored arrays only, a rule fixed before results, a side list; the final list and the stored model stay as they are.
+- Why: Q-34 offered it as the recommended option (the largest class of the misses left: 527 of 1,017 counted in t29/diag.py; a single water at the pair's midpoint would be within 1 A of the site in 316); the loop can do it alone and nothing in it is irreversible.
+- Alternatives considered: the re-centred list as the final list (owner's decision, not auto-picked); more Complex I training structures (about 1 point each, needs the owner's word on data scope); done for now.
+- Source: auto-picked, no answer in 15 min
+- Revisit if: the user picks another option; then the work on T-29 stops where it is and goes to the backlog.
+
