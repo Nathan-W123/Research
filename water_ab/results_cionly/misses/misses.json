@@ -1,0 +1,1242 @@
+{
+ "n_ref": {
+  "8OM1": 2706,
+  "7O71": 2730,
+  "7R44": 2516,
+  "7ZMB": 2638,
+  "6YJ4": 2733
+ },
+ "runs": {
+  "reported run": {
+   "final list": {
+    "placed": 13323,
+    "n_int": 4050,
+    "found": 2883,
+    "n_map": 4729,
+    "map_found": 1605,
+    "deposited": 3225,
+    "beside": 2236,
+    "new": 7862,
+    "new_density": 1970
+   },
+   "after the step": {
+    "placed": 13323,
+    "n_int": 4050,
+    "found": 3033,
+    "n_map": 4729,
+    "map_found": 1747,
+    "deposited": 3368,
+    "beside": 2169,
+    "new": 7786,
+    "new_density": 2109
+   },
+   "no move gives the stored list": true,
+   "settings": {
+    "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3039,
+      "n_map": 4729,
+      "map_found": 1756,
+      "deposited": 3394,
+      "beside": 2048,
+      "new": 7881,
+      "new_density": 2117
+     },
+     "gain": 15,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise"
+     ],
+     "structures up": 2
+    },
+    "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over open points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3006,
+      "n_map": 4729,
+      "map_found": 1704,
+      "deposited": 3354,
+      "beside": 1972,
+      "new": 7997,
+      "new_density": 2089
+     },
+     "gain": -70,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "map waters found do not fall"
+     ],
+     "structures up": 1
+    },
+    "A: R 1.0 \u00c5, closes 2.8 \u00c5, centre over all points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2904,
+      "n_map": 4729,
+      "map_found": 1709,
+      "deposited": 3243,
+      "beside": 1625,
+      "new": 8455,
+      "new_density": 2055
+     },
+     "gain": -167,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    },
+    "A: R 1.0 \u00c5, closes 2.8 \u00c5, centre over open points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2806,
+      "n_map": 4729,
+      "map_found": 1635,
+      "deposited": 3131,
+      "beside": 1596,
+      "new": 8596,
+      "new_density": 2001
+     },
+     "gain": -339,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    },
+    "A: R 1.5 \u00c5, closes 2.4 \u00c5, centre over all points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3015,
+      "n_map": 4729,
+      "map_found": 1740,
+      "deposited": 3337,
+      "beside": 1971,
+      "new": 8015,
+      "new_density": 2105
+     },
+     "gain": -25,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "map waters found do not fall"
+     ],
+     "structures up": 1
+    },
+    "A: R 1.5 \u00c5, closes 2.4 \u00c5, centre over open points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3007,
+      "n_map": 4729,
+      "map_found": 1726,
+      "deposited": 3330,
+      "beside": 1845,
+      "new": 8148,
+      "new_density": 2093
+     },
+     "gain": -47,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 2
+    },
+    "A: R 1.5 \u00c5, closes 2.8 \u00c5, centre over all points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2903,
+      "n_map": 4729,
+      "map_found": 1720,
+      "deposited": 3206,
+      "beside": 1605,
+      "new": 8512,
+      "new_density": 2061
+     },
+     "gain": -157,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    },
+    "A: R 1.5 \u00c5, closes 2.8 \u00c5, centre over open points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2756,
+      "n_map": 4729,
+      "map_found": 1639,
+      "deposited": 3054,
+      "beside": 1556,
+      "new": 8713,
+      "new_density": 1979
+     },
+     "gain": -385,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    },
+    "C: spacing 2.6 \u00c5, then the step": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3013,
+      "n_map": 4729,
+      "map_found": 1745,
+      "deposited": 3341,
+      "beside": 1886,
+      "new": 8096,
+      "new_density": 2116
+     },
+     "gain": -22,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "map waters found do not fall"
+     ],
+     "structures up": 2
+    },
+    "C: spacing 2.8 \u00c5, then the step": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2943,
+      "n_map": 4729,
+      "map_found": 1729,
+      "deposited": 3249,
+      "beside": 1730,
+      "new": 8344,
+      "new_density": 2077
+     },
+     "gain": -108,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 1
+    }
+   },
+   "nested": {
+    "A": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3039,
+      "n_map": 4729,
+      "map_found": 1756,
+      "deposited": 3394,
+      "beside": 2048,
+      "new": 7881,
+      "new_density": 2117
+     },
+     "verdict": {
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise"
+      ],
+      "gain": 15,
+      "flips_at": -73
+     },
+     "pick": {
+      "8OM1": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points",
+      "7O71": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points",
+      "7R44": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points",
+      "7ZMB": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points",
+      "6YJ4": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points"
+     },
+     "structures up": 2
+    },
+    "C": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3013,
+      "n_map": 4729,
+      "map_found": 1745,
+      "deposited": 3341,
+      "beside": 1886,
+      "new": 8096,
+      "new_density": 2116
+     },
+     "verdict": {
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise",
+       "map waters found do not fall"
+      ],
+      "gain": -22,
+      "flips_at": -110
+     },
+     "pick": {
+      "8OM1": "C: spacing 2.6 \u00c5, then the step",
+      "7O71": "C: spacing 2.6 \u00c5, then the step",
+      "7R44": "C: spacing 2.6 \u00c5, then the step",
+      "7ZMB": "C: spacing 2.6 \u00c5, then the step",
+      "6YJ4": "C: spacing 2.6 \u00c5, then the step"
+     },
+     "structures up": 2
+    }
+   },
+   "partners": {
+    "deposited": {
+     "an N or O atom within 3.5 \u00c5": [
+      3834,
+      2832,
+      2970,
+      3798
+     ],
+     "no N or O atom within 3.5 \u00c5": [
+      216,
+      51,
+      63,
+      171
+     ],
+     "an atom within 2.4 \u00c5 (no candidate point can be there)": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "map": {
+     "an N or O atom within 3.5 \u00c5": [
+      3023,
+      1312,
+      1437,
+      2608
+     ],
+     "no N or O atom within 3.5 \u00c5": [
+      892,
+      114,
+      131,
+      476
+     ],
+     "an atom within 2.4 \u00c5 (no candidate point can be there)": [
+      814,
+      179,
+      179,
+      460
+     ]
+    }
+   },
+   "second shell": {
+    "deposited": {
+     "all": 216,
+     "a deposited water within 3.5 \u00c5": 194,
+     "a deposited or map water within 3.5 \u00c5": 203
+    },
+    "map": {
+     "all": 892,
+     "a deposited water within 3.5 \u00c5": 138,
+     "a deposited or map water within 3.5 \u00c5": 612
+    }
+   }
+  },
+  "second run": {
+   "final list": {
+    "placed": 13323,
+    "n_int": 4050,
+    "found": 2877,
+    "n_map": 4729,
+    "map_found": 1634,
+    "deposited": 3218,
+    "beside": 2238,
+    "new": 7867,
+    "new_density": 1982
+   },
+   "after the step": {
+    "placed": 13323,
+    "n_int": 4050,
+    "found": 2992,
+    "n_map": 4729,
+    "map_found": 1742,
+    "deposited": 3314,
+    "beside": 2211,
+    "new": 7798,
+    "new_density": 2074
+   },
+   "no move gives the stored list": true,
+   "settings": {
+    "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3016,
+      "n_map": 4729,
+      "map_found": 1762,
+      "deposited": 3367,
+      "beside": 2069,
+      "new": 7887,
+      "new_density": 2121
+     },
+     "gain": 44,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point"
+     ],
+     "structures up": 4
+    },
+    "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over open points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2976,
+      "n_map": 4729,
+      "map_found": 1736,
+      "deposited": 3329,
+      "beside": 2003,
+      "new": 7991,
+      "new_density": 2099
+     },
+     "gain": -22,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "map waters found do not fall"
+     ],
+     "structures up": 2
+    },
+    "A: R 1.0 \u00c5, closes 2.8 \u00c5, centre over all points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2865,
+      "n_map": 4729,
+      "map_found": 1681,
+      "deposited": 3194,
+      "beside": 1671,
+      "new": 8458,
+      "new_density": 2024
+     },
+     "gain": -188,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    },
+    "A: R 1.0 \u00c5, closes 2.8 \u00c5, centre over open points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2777,
+      "n_map": 4729,
+      "map_found": 1618,
+      "deposited": 3105,
+      "beside": 1617,
+      "new": 8601,
+      "new_density": 1978
+     },
+     "gain": -339,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    },
+    "A: R 1.5 \u00c5, closes 2.4 \u00c5, centre over all points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3013,
+      "n_map": 4729,
+      "map_found": 1743,
+      "deposited": 3347,
+      "beside": 1996,
+      "new": 7980,
+      "new_density": 2087
+     },
+     "gain": 22,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point"
+     ],
+     "structures up": 4
+    },
+    "A: R 1.5 \u00c5, closes 2.4 \u00c5, centre over open points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2984,
+      "n_map": 4729,
+      "map_found": 1737,
+      "deposited": 3319,
+      "beside": 1872,
+      "new": 8132,
+      "new_density": 2090
+     },
+     "gain": -13,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "map waters found do not fall"
+     ],
+     "structures up": 2
+    },
+    "A: R 1.5 \u00c5, closes 2.8 \u00c5, centre over all points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2867,
+      "n_map": 4729,
+      "map_found": 1687,
+      "deposited": 3167,
+      "beside": 1658,
+      "new": 8498,
+      "new_density": 2008
+     },
+     "gain": -180,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    },
+    "A: R 1.5 \u00c5, closes 2.8 \u00c5, centre over open points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2747,
+      "n_map": 4729,
+      "map_found": 1606,
+      "deposited": 3053,
+      "beside": 1560,
+      "new": 8710,
+      "new_density": 1945
+     },
+     "gain": -381,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    },
+    "C: spacing 2.6 \u00c5, then the step": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3000,
+      "n_map": 4729,
+      "map_found": 1746,
+      "deposited": 3329,
+      "beside": 1912,
+      "new": 8082,
+      "new_density": 2084
+     },
+     "gain": 12,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise"
+     ],
+     "structures up": 3
+    },
+    "C: spacing 2.8 \u00c5, then the step": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2938,
+      "n_map": 4729,
+      "map_found": 1713,
+      "deposited": 3252,
+      "beside": 1733,
+      "new": 8338,
+      "new_density": 2039
+     },
+     "gain": -83,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 1
+    }
+   },
+   "nested": {
+    "A": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3013,
+      "n_map": 4729,
+      "map_found": 1741,
+      "deposited": 3359,
+      "beside": 2072,
+      "new": 7892,
+      "new_density": 2090
+     },
+     "verdict": {
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "map waters found do not fall"
+      ],
+      "gain": 20,
+      "flips_at": -68
+     },
+     "pick": {
+      "8OM1": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points",
+      "7O71": "A: R 1.5 \u00c5, closes 2.4 \u00c5, centre over all points",
+      "7R44": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points",
+      "7ZMB": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points",
+      "6YJ4": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points"
+     },
+     "structures up": 4
+    },
+    "C": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3000,
+      "n_map": 4729,
+      "map_found": 1746,
+      "deposited": 3329,
+      "beside": 1912,
+      "new": 8082,
+      "new_density": 2084
+     },
+     "verdict": {
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise"
+      ],
+      "gain": 12,
+      "flips_at": -76
+     },
+     "pick": {
+      "8OM1": "C: spacing 2.6 \u00c5, then the step",
+      "7O71": "C: spacing 2.6 \u00c5, then the step",
+      "7R44": "C: spacing 2.6 \u00c5, then the step",
+      "7ZMB": "C: spacing 2.6 \u00c5, then the step",
+      "6YJ4": "C: spacing 2.6 \u00c5, then the step"
+     },
+     "structures up": 3
+    }
+   },
+   "partners": {
+    "deposited": {
+     "an N or O atom within 3.5 \u00c5": [
+      3834,
+      2826,
+      2933,
+      3793
+     ],
+     "no N or O atom within 3.5 \u00c5": [
+      216,
+      51,
+      59,
+      171
+     ],
+     "an atom within 2.4 \u00c5 (no candidate point can be there)": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "map": {
+     "an N or O atom within 3.5 \u00c5": [
+      3023,
+      1334,
+      1439,
+      2607
+     ],
+     "no N or O atom within 3.5 \u00c5": [
+      892,
+      119,
+      133,
+      485
+     ],
+     "an atom within 2.4 \u00c5 (no candidate point can be there)": [
+      814,
+      181,
+      170,
+      457
+     ]
+    }
+   },
+   "second shell": {
+    "deposited": {
+     "all": 216,
+     "a deposited water within 3.5 \u00c5": 194,
+     "a deposited or map water within 3.5 \u00c5": 203
+    },
+    "map": {
+     "all": 892,
+     "a deposited water within 3.5 \u00c5": 138,
+     "a deposited or map water within 3.5 \u00c5": 612
+    }
+   }
+  },
+  "third run": {
+   "final list": {
+    "placed": 13323,
+    "n_int": 4050,
+    "found": 2903,
+    "n_map": 4729,
+    "map_found": 1629,
+    "deposited": 3239,
+    "beside": 2188,
+    "new": 7896,
+    "new_density": 1991
+   },
+   "after the step": {
+    "placed": 13323,
+    "n_int": 4050,
+    "found": 3021,
+    "n_map": 4729,
+    "map_found": 1755,
+    "deposited": 3369,
+    "beside": 2123,
+    "new": 7831,
+    "new_density": 2108
+   },
+   "no move gives the stored list": true,
+   "settings": {
+    "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3030,
+      "n_map": 4729,
+      "map_found": 1759,
+      "deposited": 3383,
+      "beside": 2035,
+      "new": 7905,
+      "new_density": 2107
+     },
+     "gain": 13,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise"
+     ],
+     "structures up": 3
+    },
+    "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over open points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3003,
+      "n_map": 4729,
+      "map_found": 1749,
+      "deposited": 3353,
+      "beside": 1954,
+      "new": 8016,
+      "new_density": 2105
+     },
+     "gain": -24,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "map waters found do not fall"
+     ],
+     "structures up": 0
+    },
+    "A: R 1.0 \u00c5, closes 2.8 \u00c5, centre over all points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2890,
+      "n_map": 4729,
+      "map_found": 1720,
+      "deposited": 3224,
+      "beside": 1627,
+      "new": 8472,
+      "new_density": 2068
+     },
+     "gain": -166,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    },
+    "A: R 1.0 \u00c5, closes 2.8 \u00c5, centre over open points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2789,
+      "n_map": 4729,
+      "map_found": 1650,
+      "deposited": 3116,
+      "beside": 1619,
+      "new": 8588,
+      "new_density": 2008
+     },
+     "gain": -337,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    },
+    "A: R 1.5 \u00c5, closes 2.4 \u00c5, centre over all points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3008,
+      "n_map": 4729,
+      "map_found": 1743,
+      "deposited": 3336,
+      "beside": 1989,
+      "new": 7998,
+      "new_density": 2097
+     },
+     "gain": -25,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "map waters found do not fall"
+     ],
+     "structures up": 0
+    },
+    "A: R 1.5 \u00c5, closes 2.4 \u00c5, centre over open points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2981,
+      "n_map": 4729,
+      "map_found": 1744,
+      "deposited": 3307,
+      "beside": 1870,
+      "new": 8146,
+      "new_density": 2115
+     },
+     "gain": -51,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "map waters found do not fall"
+     ],
+     "structures up": 0
+    },
+    "A: R 1.5 \u00c5, closes 2.8 \u00c5, centre over all points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2869,
+      "n_map": 4729,
+      "map_found": 1705,
+      "deposited": 3181,
+      "beside": 1647,
+      "new": 8495,
+      "new_density": 2046
+     },
+     "gain": -202,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    },
+    "A: R 1.5 \u00c5, closes 2.8 \u00c5, centre over open points": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2752,
+      "n_map": 4729,
+      "map_found": 1625,
+      "deposited": 3067,
+      "beside": 1552,
+      "new": 8704,
+      "new_density": 1970
+     },
+     "gain": -399,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    },
+    "C: spacing 2.6 \u00c5, then the step": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3006,
+      "n_map": 4729,
+      "map_found": 1748,
+      "deposited": 3333,
+      "beside": 1884,
+      "new": 8106,
+      "new_density": 2110
+     },
+     "gain": -22,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "map waters found do not fall"
+     ],
+     "structures up": 2
+    },
+    "C: spacing 2.8 \u00c5, then the step": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 2932,
+      "n_map": 4729,
+      "map_found": 1728,
+      "deposited": 3249,
+      "beside": 1743,
+      "new": 8331,
+      "new_density": 2072
+     },
+     "gain": -116,
+     "kept": false,
+     "failed": [
+      "both sets together rise by at least 1 point",
+      "at least four of five structures rise",
+      "deposited waters found do not fall by more than 1 point",
+      "map waters found do not fall",
+      "the share of new waters on a density peak does not fall by more than 1 point"
+     ],
+     "structures up": 0
+    }
+   },
+   "nested": {
+    "A": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3030,
+      "n_map": 4729,
+      "map_found": 1759,
+      "deposited": 3383,
+      "beside": 2035,
+      "new": 7905,
+      "new_density": 2107
+     },
+     "verdict": {
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise"
+      ],
+      "gain": 13,
+      "flips_at": -75
+     },
+     "pick": {
+      "8OM1": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points",
+      "7O71": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points",
+      "7R44": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points",
+      "7ZMB": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points",
+      "6YJ4": "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points"
+     },
+     "structures up": 3
+    },
+    "C": {
+     "total": {
+      "placed": 13323,
+      "n_int": 4050,
+      "found": 3006,
+      "n_map": 4729,
+      "map_found": 1748,
+      "deposited": 3333,
+      "beside": 1884,
+      "new": 8106,
+      "new_density": 2110
+     },
+     "verdict": {
+      "kept": false,
+      "failed": [
+       "both sets together rise by at least 1 point",
+       "at least four of five structures rise",
+       "map waters found do not fall"
+      ],
+      "gain": -22,
+      "flips_at": -110
+     },
+     "pick": {
+      "8OM1": "C: spacing 2.6 \u00c5, then the step",
+      "7O71": "C: spacing 2.6 \u00c5, then the step",
+      "7R44": "C: spacing 2.6 \u00c5, then the step",
+      "7ZMB": "C: spacing 2.6 \u00c5, then the step",
+      "6YJ4": "C: spacing 2.6 \u00c5, then the step"
+     },
+     "structures up": 2
+    }
+   },
+   "partners": {
+    "deposited": {
+     "an N or O atom within 3.5 \u00c5": [
+      3834,
+      2847,
+      2959,
+      3795
+     ],
+     "no N or O atom within 3.5 \u00c5": [
+      216,
+      56,
+      62,
+      177
+     ],
+     "an atom within 2.4 \u00c5 (no candidate point can be there)": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "map": {
+     "an N or O atom within 3.5 \u00c5": [
+      3023,
+      1330,
+      1449,
+      2615
+     ],
+     "no N or O atom within 3.5 \u00c5": [
+      892,
+      116,
+      126,
+      492
+     ],
+     "an atom within 2.4 \u00c5 (no candidate point can be there)": [
+      814,
+      183,
+      180,
+      456
+     ]
+    }
+   },
+   "second shell": {
+    "deposited": {
+     "all": 216,
+     "a deposited water within 3.5 \u00c5": 194,
+     "a deposited or map water within 3.5 \u00c5": 203
+    },
+    "map": {
+     "all": 892,
+     "a deposited water within 3.5 \u00c5": 138,
+     "a deposited or map water within 3.5 \u00c5": 612
+    }
+   }
+  }
+ },
+ "stands": {
+  "classes": {
+   "two or more placed waters within 2.4 \u00c5 of the site: neither of the nearest two is on another deposited water": 408,
+   "two or more placed waters within 2.4 \u00c5 of the site: one of the nearest two is on another deposited water": 105,
+   "two or more placed waters within 2.4 \u00c5 of the site: both of the nearest two are on other deposited waters": 14,
+   "one placed water within 2.4 \u00c5, 1.0 to 1.5 \u00c5 from the site, on no deposited water": 235,
+   "one placed water within 2.4 \u00c5, over 1.5 \u00c5 from the site, on no deposited water": 120,
+   "one placed water within 2.4 \u00c5, and it is on another deposited water": 38,
+   "no placed water within 2.4 \u00c5": 97
+  },
+  "midpoint within 1 A": 316,
+  "regions of the first class": {
+   "21 or more": 191,
+   "no placed water in the region, or no p \u2265 0.5 point within 1 \u00c5": 4,
+   "3 to 5": 55,
+   "6 to 20": 144,
+   "2": 12,
+   "1": 2
+  },
+  "placed waters by region": {
+   "1": 2719,
+   "3 to 5": 2116,
+   "6 to 20": 3405,
+   "21 or more": 3847,
+   "2": 1236
+  }
+ },
+ "causes": {
+  "deposited": [
+   3033,
+   81,
+   890,
+   46
+  ],
+  "map": [
+   1747,
+   1185,
+   1546,
+   251
+  ]
+ },
+ "direction": {
+  "found (within 1 \u00c5)": {
+   "n": 3033,
+   "nearest N or O, water": 2.813585474493703,
+   "nearest N or O, placed": 2.8939676915957397,
+   "placed farther from N or O by over 0.3 A": 423,
+   "placed nearer by over 0.3 A": 206,
+   "energy lower at the water by over 2": 299,
+   "energy lower at the placed water by over 2": 713
+  },
+  "missed, a placed water 1 to 2.4 \u00c5 away": {
+   "n": 920,
+   "nearest N or O, water": 2.8991248959281197,
+   "nearest N or O, placed": 2.9665852417813166,
+   "placed farther from N or O by over 0.3 A": 260,
+   "placed nearer by over 0.3 A": 218,
+   "energy lower at the water by over 2": 126,
+   "energy lower at the placed water by over 2": 411
+  }
+ },
+ "radii": {
+  "after the step": {
+   "found": {
+    "0.5": [
+     1492,
+     524
+    ],
+    "0.75": [
+     2444,
+     1126
+    ],
+    "1.0": [
+     3033,
+     1747
+    ],
+    "1.25": [
+     3400,
+     2286
+    ],
+    "1.5": [
+     3659,
+     2742
+    ]
+   },
+   "median distance": 0.614080478863006
+  },
+  "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": {
+   "found": {
+    "0.5": [
+     1614,
+     534
+    ],
+    "0.75": [
+     2508,
+     1140
+    ],
+    "1.0": [
+     3039,
+     1756
+    ],
+    "1.25": [
+     3379,
+     2274
+    ],
+    "1.5": [
+     3653,
+     2754
+    ]
+   },
+   "median distance": 0.5956760417763283
+  },
+  "the step at R 1.0 \u00c5": {
+   "found": {
+    "0.5": [
+     1580,
+     523
+    ],
+    "0.75": [
+     2470,
+     1124
+    ],
+    "1.0": [
+     3021,
+     1737
+    ],
+    "1.25": [
+     3381,
+     2264
+    ],
+    "1.5": [
+     3643,
+     2735
+    ]
+   },
+   "median distance": 0.603504820833386
+  }
+ },
+ "moves, A": {
+  "A: R 1.0 \u00c5, closes 2.4 \u00c5, centre over all points": {
+   "full": 12296,
+   "shortened": 2030,
+   "stays": 1173,
+   "none": 1511
+  }
+ }
+}
