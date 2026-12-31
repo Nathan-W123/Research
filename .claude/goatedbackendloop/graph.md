@@ -52,6 +52,7 @@
 - T-32 · quick pilots (water_ab/pilots/LOG.md): second-stage variants fail; the mean of several pipelines' scores passes (+133, +140 for four on two runs; +183, +167 for five) · 2026-12-30 · done
 - T-33 · the mix of five built as a candidate list (scripts/mix.py): +183, +167 as placed, +125, +149 after the step; check 18 of 18; one independent recount agrees · 2026-12-30 · done
 - T-34 · long pilot: a second stage trained with the extra structures too (pilots/p12_stage2_extras.py): +41, +20, not kept · 2026-12-31 · done
+- T-35 · the mix of five made runnable on a new structure (scripts/mix_model.py, scripts/predict_mix.py, model_mix/) · 2026-12-31 · done
 ## Edges
 - C:train --depends-on--> C:features · 2026-12-16
 - C:placement --depends-on--> C:train · 2026-12-16
@@ -164,3 +165,6 @@
 - T-34 --touched--> C:mix, C:more_structures · 2026-12-30
 - T-34 --decided--> D-82 · 2026-12-31
 - T-34 --taught--> L-32 · 2026-12-31
+- T-35 --touched--> C:mix · 2026-12-31
+- T-35 --decided--> D-83 · 2026-12-31
+- D-83 --governs--> C:mix · 2026-12-31

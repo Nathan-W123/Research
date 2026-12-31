@@ -580,3 +580,10 @@
 - Source: recommended and approved (the user chose the test; the fail follows the rule fixed before it, D-79)
 - Revisit if: extras with labels of the five's kind (waters carried between structures) are wanted, or the owner allows outside structures and a larger set of high-resolution ones exists.
 
+### D-83 · The stored mix has a smaller tree member; it stays a candidate (2026-12-31)
+- Decision: `model_mix/` stores the mix of five with nothing held out (T-35). Its tree member has 40 trees a seed with 10 points a leaf, not mix.py's 200 and 3. `model/` and `predict.py` are unchanged; the mix is run by `predict_mix.py` and is not the final list.
+- Why: The user asked for a runnable mix ("Make mix runnable"). mix.py's tree member would take about 100 MB as arrays, beside a 118 MB repository. The small one was the first setting tried and was counted once, leave-one-out: the mix with it +174 as placed and +119 after the step, mix.py's +183 and +125, noise about 40; it passes the rule both ways.
+- Alternatives considered: storing the full forest (too large); the scikit-learn models as pickle files (needs the same library version, and a pickle runs code when read); dropping the tree member (the mix without it: +133 and +90, the largest loss of any member).
+- Source: assumption, unconfirmed (the size limit and the setting are mine; the request was the user's)
+- Revisit if: the owner takes the mix as the final list (then the stored mix needs a count on a structure of an unseen lineage, and a second look at the tree member's size), or repository size stops mattering.
+

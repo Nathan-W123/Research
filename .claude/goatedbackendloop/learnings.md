@@ -133,7 +133,7 @@ Sessions: 1 · Last consolidated: 2026-12-30 (T-30)
 - Adjustment: for a run longer than a turn, write each unit of work to disk as it finishes and skip what is there on restart; keep the turn open with foreground waits; push the script, the resume command and each result as it comes. Do not rely on a scheduled wake-up to find the job still running.
 - Scope: stack: Claude Code cloud session
 - Status: provisional
-- Outcomes: +2026-12-30 helped: the restart cost five minutes of work, not the run
+- Outcomes: +2026-12-30 helped: the restart cost five minutes of work, not the run · +2026-12-31 helped: T-35's runs all finished inside one open turn
 ## Retired
 - L-28 (review reads a still tree) · merged into L-10 at T-30
 - L-29 (count the named failure before and after) · merged into L-01 at T-30

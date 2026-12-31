@@ -1,0 +1,30 @@
+{
+ "structure": "9SMI",
+ "waters of the file in a cavity": 1718,
+ "placed": {
+  "mix": 3392,
+  "single model": 3270
+ },
+ "at": {
+  "1718": {
+   "as placed": {
+    "mix": 1050,
+    "single model": 1013
+   },
+   "after the step": {
+    "mix": 1075,
+    "single model": 1048
+   }
+  },
+  "3270": {
+   "as placed": {
+    "mix": 1243,
+    "single model": 1185
+   },
+   "after the step": {
+    "mix": 1276,
+    "single model": 1229
+   }
+  }
+ }
+}

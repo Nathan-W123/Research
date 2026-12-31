@@ -1,40 +1,34 @@
 # Current task
-Task: T-34
+Task: T-35
 Status: done
-Request: (user, 2026-12-30) "let's do the five hour test ... check in on the run and actively cache anything important incase something drops"
+Request: (user, 2026-12-31) "Make mix runnable"
 
 ## Brief
-- Outcome: does a second stage trained with the extra Complex I structures too improve the final list's pipeline? One long pilot, one run (reported run's networks and refit seeds), counted by the usual rule against the final list (2,883 deposited, 1,605 map; bar +88), as placed and after the position step.
-- Approach: `water_ab/pilots/p12_stage2_extras.py`. For held-out T, every cavity point of an extra is scored by T's own networks (trained on the other four of the five), its p >= 0.5 points become second-stage rows labelled against the extra's deposited waters; extras of T's family are left out (7R44: 7 extras; the others: 29). The first stage is not changed.
-- Steps and cost: `grid` (cavity grids with Dowser energies: about 6 min for an E. coli structure, 13 min for a bovine one; 29 structures, about 5.5 hours), `rows`, `fit`. The eight other-species structures go first, so a first result (set S) comes after about an hour.
-- What is kept where: every grid, every rows file and each structure's fitted second stage is written as soon as it is made (data/more/cand, data/pilots: on this machine only, too large for the repository); the script, this record, the progress lines and every result file (pilots/p12_results/*.json) are pushed at each check-in.
-- Limits to say with the result: one run; extras' labels are waters as deposited; nothing changes the final list.
+- Outcome: the mix of five pipelines (T-33, `scripts/mix.py`) runs on a structure file outside the training: `python scripts/predict_mix.py NEW.pdb`. The published model and `predict.py` stay as they are.
+- Approach: `scripts/mix_model.py` trains each member with nothing held out (as `model5.py` does for the networks) and stores it as plain arrays in `water_ab/model_mix/`; `scripts/predict_mix.py` reads them with numpy, scores the cavity grid with each member and places the waters on the mean score. The member "networks" is the stored model of `model/`.
+- The tradeoff: the tree member as mix.py has it (200 trees a seed, 3 points a leaf) would be about 100 MB as arrays, too large for the repository. A smaller one (40 trees a seed, 10 points a leaf) is stored if the leave-one-out mix holds with it; that count is made here and stored in `mix.json`.
+- Success: every member's stored arrays give the library's own scores; the runner's mixing step gives mix.py's list point for point from the same scores; the member "networks" through the runner gives predict.py's own list for 9SMI; broken copies are refused; the stored mix runs on 9SMI's cavity grid and its count beside the single model's is reported.
+- Limits to say: nothing held out, so no test among the five; 9SMI is bovine and 21 bovine structures are in three members' training; three members use structures outside the five (owner's decision, D-81).
 
 ## Graph
-- N1 · build · the script and the start of the grid run · after: none · done · handoff: running since 17:42 (machine clock), 28NI first; 7Z7V's grid reused from the outside run (same file)
-- N2 · build · grids of the eight other-species extras · after: N1 · done · handoff: all eight there by 19:08 (5 to 15 min each)
-- N3 · explore · rows and fit, set S (other species only) · after: N2 · done · handoff: +14 as placed, -36 after the step; not kept; pilots/p12_results/S_n8.json
-- N4 · build · grids of the 21 bovine extras · after: N2 · done · handoff: all there at 00:20
-- N5 · explore · rows and fit, set F (all) · after: N4 · done · handoff: +41 as placed, +20 after the step; not kept; pilots/p12_results/F_n29.json
-- N6 · verify · `fit --set 0` gives the stored list back (the directly affected check) · after: N1 · done · handoff: 7R44: 100.0% the same points as the stored list, 373,020 rows, 136 s
+- N1 · build · training sets, networks with extras (nothing held out) · after: none · done · handoff: 34 structures in data/more/sets_mix/all; five networks in data/more/runs_mix (37 to 107 epochs)
+- N2 · explore · the small tree member, leave-one-out, against mix.py's · after: none · done · handoff: 40 trees a seed, 10 points a leaf: the mix with it +174 as placed, +119 after the step (mix.py's +183, +125); passes both ways; the only setting tried
+- N3 · build · first stages of the boosted and tree members, second stages, arrays, mix.json · after: N2 · done · handoff: model_mix/ 11.4 MB; every member's arrays equal scikit-learn's q on its rows
+- N4 · build · predict_mix.py · after: none · done · handoff: written; runs after N3
+- N5 · verify · mix_model.py check (--tamper) and the run on 9SMI · after: N3, N4 · done · handoff: check 21 of 21; predict_mix.py on 9SMI.cif.gz 3.6 min, 3,392 waters; 9SMI's cavity waters found: 1,050 against 1,013 at 1,718 placed, 1,243 against 1,185 at 3,270
+- N6 · build · README entry, records, push · after: N5 · done · handoff: README section "The mix of five on a new structure (a candidate)"
 
 ## Progress
-- 2026-12-30 · script written; grid run started; a check-in is scheduled every 30 minutes.
-- 2026-12-30 18:15 · the machine restarted when the turn ended (17:48) and stopped the run after 28NI; the files on disk survived; run started again and the turn is now kept open with foreground waits.
-- 2026-12-30 18:19 · `rows` works on 28NI and 7Z7V (about 31,000 to 35,000 points of p >= 0.5 each, 4 s a structure); `fit --set 0 --only 7R44` gives the stored list back: 100.0% the same points (N6 done).
+- 2026-12-31 · the machine had restarted between turns; data on disk intact. Networks with the 29 extras trained on all five (2 min). Tree member at full size measured: 14,300 nodes a tree, 1,000 trees.
 
-- 2026-12-30 19:31 · first result, the eight other-species extras only (set S): as placed 2,906 deposited (+23), 1,596 map (-9), both +14; after the step 3,030 (-3), 1,714 (-33), both -36. Not kept (bar +88); inside the +-40 that other refit seeds give. Grids 9 of 29; the 21 bovine ones go on.
-- 2026-12-30 20:38 · interim, the eight other-species extras and the first four bovine ones (F_n12; 7R44 keeps its 7): as placed 2,937 deposited (+54), 1,617 map (+12), both +66; after the step 3,065 (+32), 1,747 (+0), both +32. Not kept (bar +88), but up from +14 and -36 with the bovine structures; 8OM1 gains most (+31 deposited). Grids 13 of 29.
-- 2026-12-30 22:14 · grids 21 of 29 (about 12 to 14 min each); rows made for all 21; no drop since 18:15.
-- 2026-12-31 00:21 · all 29 grids there (6.1 h after the restart, 12 to 17 min a bovine structure); rows made; the final fit (F_n29) started with the whole machine.
-- 2026-12-31 00:54 · final, all 29 extras: as placed 2,924 deposited (+41), 1,605 map (+0), both +41; after the step 3,069 (+36), 1,731 (-16), both +20. Not kept. As a member of the mix of five (p13): +191 and +122 as a sixth, +212 and +132 in place of the networks, against +183 and +125: inside the noise.
+- 2026-12-31 · small tree member counted (10 min); first stages and build (12 min); check 21 of 21; 9SMI run and comparison; README regenerated.
 
 ## Observations
-- 2026-12-30 · a background job dies when the turn ends: the machine was restarted about a minute after the last message (uptime 0 min at the next check-in). Files written before that survived. A long run needs the turn kept open, and a script that goes on where it stopped.
+- The turn was kept open through every run (L-32): no job lost.
+- No independent review was run (D-79: quick process); the check holds the stored arrays against the libraries and the runner against mix.py and predict.py.
+- Not verified: a structure of a lineage no member saw; calibration.py check (line 46 fails on any new script, D-70).
 
 ## Pending question
 
 ## Handoff
-- Done: a negative result. Nothing changes the final list or the mix.
-- The cavity grids and rows of the 29 extras are in `water_ab/data/more/cand/` (this machine only): any further test that needs every point of the extras can start from them.
-- Check run (notest): `python3 -I -u pilots/p12_stage2_extras.py fit --set 0 --only 7R44` -> 100.0% the same points as the stored list.
+- Resume: `cd /home/user/Research/water_ab`; steps in order: `python3 -I -u scripts/mix_model.py sets | networks | trees | first | build | check --tamper | outside` (each skips or overwrites what is there; local working files in data/cionly/mix_model and data/more/runs_mix, not in the repository).
