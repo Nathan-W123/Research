@@ -83,10 +83,10 @@
 - L-16, L-22, L-24 --applies-to--> C:independent · 2026-12-18
 - C:boost --depends-on--> C:cionly, C:energyinput, C:independent · 2026-12-18
 - D-37, D-38 --governs--> C:boost · 2026-12-18
-- L-02, L-11, L-16, L-25, L-26 --applies-to--> C:boost · 2026-12-18
+- L-02, L-11, L-16, L-25, L-22 --applies-to--> C:boost · 2026-12-18
 - C:names --depends-on--> C:train, C:cionly, C:boost · 2026-12-18
 - D-39, D-40 --governs--> C:names · 2026-12-18
-- L-01, L-22, L-25, L-26 --applies-to--> C:names · 2026-12-18
+- L-01, L-22, L-25 --applies-to--> C:names · 2026-12-18
 - D-34, D-41, D-42, D-43 --governs--> C:sitefiles · 2026-12-18
 - C:sitefiles --depends-on--> C:cionly, C:earlier, C:xstruct, C:mapcheck · 2026-12-18
 - L-01, L-11, L-16, L-23, L-25 --applies-to--> C:sitefiles · 2026-12-18
@@ -99,15 +99,15 @@
 - C:where --depends-on--> C:missed, C:sitefiles, C:xstruct · 2026-12-18
 - T-20 --decided--> D-50, D-51, D-52 · 2026-12-23
 - D-51, D-52 --governs--> C:where · 2026-12-23
-- L-04, L-11, L-16, L-22, L-26 --applies-to--> C:where · 2026-12-23
+- L-04, L-11, L-16, L-22 --applies-to--> C:where · 2026-12-23
 - C:bridges --depends-on--> C:where, C:missed, C:sitefiles, C:xstruct · 2026-12-24
 - T-21 --decided--> D-54, D-55, D-56 · 2026-12-24
 - D-51, D-55, D-56 --governs--> C:bridges · 2026-12-24
-- L-04, L-10, L-11, L-16, L-22, L-26 --applies-to--> C:bridges · 2026-12-24
+- L-04, L-10, L-11, L-16, L-22 --applies-to--> C:bridges · 2026-12-24
 - C:calibration --depends-on--> C:cionly, C:position, C:train, C:energyinput, C:missed · 2026-12-24
 - T-22 --decided--> D-57, D-58, D-59 · 2026-12-24
 - D-53, D-58, D-59 --governs--> C:calibration · 2026-12-24
-- L-01, L-04, L-10, L-11, L-16, L-18, L-22, L-26 --applies-to--> C:calibration · 2026-12-24
+- L-01, L-04, L-10, L-11, L-16, L-18, L-22 --applies-to--> C:calibration · 2026-12-24
 - T-23 --decided--> D-60 · 2026-12-24
 - T-24 --decided--> D-61 · 2026-12-24
 - T-24 --decided--> D-62 · 2026-12-24
@@ -123,23 +123,23 @@
 - D-70 --governs--> C:calibration · 2026-12-30
 - D-71 --governs--> C:model5 · 2026-12-30
 - C:recentre --depends-on--> C:cionly, C:position, C:xstruct, C:missed, C:model5 · 2026-12-30
-- L-01, L-10, L-16, L-22, L-26 --applies-to--> C:recentre · 2026-12-30
+- L-01, L-10, L-16, L-22 --applies-to--> C:recentre · 2026-12-30
 - C:report --depends-on--> C:recentre · 2026-12-30
-- T-28 --taught--> L-27 · 2026-12-30
-- L-27 --applies-to--> C:recentre, C:report · 2026-12-30
+- T-28 --taught--> L-24 · 2026-12-30
+- L-24 --applies-to--> C:recentre, C:report · 2026-12-30
 - T-28 --decided--> D-73 · 2026-12-30
 - T-29 --touched--> C:misses, C:report · 2026-12-30
 - T-29 --decided--> D-74 · 2026-12-30
 - D-74 --governs--> C:misses · 2026-12-30
 - C:misses --depends-on--> C:recentre, C:cionly, C:xstruct · 2026-12-30
 - T-29 --taught--> L-10, L-01 · 2026-12-30
-- L-01, L-10, L-16, L-22, L-26, L-27 --applies-to--> C:misses · 2026-12-30
+- L-01, L-10, L-16, L-22, L-24 --applies-to--> C:misses · 2026-12-30
 - T-29 --decided--> D-75 · 2026-12-30
 - T-30 --touched--> C:neighbours, C:report · 2026-12-30
 - T-30 --decided--> D-76 · 2026-12-30
 - D-76 --governs--> C:neighbours · 2026-12-30
 - C:neighbours --depends-on--> C:misses, C:recentre, C:cionly · 2026-12-30
-- L-01, L-10, L-16, L-22, L-24, L-26 --applies-to--> C:neighbours · 2026-12-30
+- L-01, L-10, L-16, L-22, L-24 --applies-to--> C:neighbours · 2026-12-30
 - T-31 --touched--> C:more_structures · 2026-12-30
 - T-31 --decided--> D-77, D-78, D-79 · 2026-12-30
 - D-78 --governs--> C:more_structures · 2026-12-30
