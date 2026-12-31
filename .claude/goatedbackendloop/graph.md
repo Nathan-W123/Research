@@ -8,7 +8,7 @@
 - C:mapcheck · samples the deposited cryo-EM maps at placed waters and anchor points · water_ab/scripts/mapcheck.py · tasks: T-03
 - C:position · second-stage classifier for the exact position (site against the other high-scoring points), placement in the order q x p, controls, refit seeds, report · water_ab/scripts/position.py, run_position.sh, water_ab/results_position
 - C:earlier · outputs of the X-ray-trained networks, kept for the record (EARLIER.md): water lists in both orders, the site table, viewer files, water wires · water_ab/scripts/waterlist.py, waterlist2.py, sites.py, candidates.py, wires.py and their results folders · tasks: T-04, T-07, T-08, T-09, T-10 · decisions: D-11, D-12, D-17 to D-22, D-24 · lessons used there: L-04, L-11, L-15, L-16, L-17
-- C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results* · tasks: T-01, T-02, T-03, T-04, T-05
+- C:report · README, results folders, Claude Docs report · water_ab/README.md, water_ab/results* · tasks: T-01, T-02, T-03, T-04, T-05, T-20, T-21, T-22, T-23, T-24, T-25, T-26, T-27
 - C:cionly · Complex-I-only pipeline: evidence cache (carried waters, density peaks), training labels per held-out structure, scoring, nested second stage, evidence tally at equal numbers placed, report, README tables, water list, self-check · water_ab/scripts/ci_only.py, run_all.sh, water_ab/results_cionly · tasks: T-13
 - C:papertest · the manuscript's test rebuilt: Yes / No-A / No-B points made its way from the five models and the group's cavity files, networks trained and tested on them (same-structure 20 % and held-out structure; inputs A, A8, Apdab, Ae, B, W, Wy), gradient boosting on the same points and splits, stored networks tested without retraining, report, self-check · water_ab/scripts/paper_test.py, water_ab/results_cionly/paper_test
 - C:energyinput · Dowser energy as an input, from stored scores: energy-alone list, accuracy at equal numbers placed, rank correlation and overlap with the energy list, share found by site energy, agreement of two lists as evidence, self-check · water_ab/scripts/energy_input.py, water_ab/results_cionly/energy
@@ -20,9 +20,9 @@
 - C:model5 · the model for a new Complex I structure: labels with nothing held out, five networks and the second stage on all five structures, stored as plain arrays with a self-test (file hashes, outputs, vocabulary, settings); one command from a PDB or mmCIF file to a ranked water list; names no training structure holds are flagged; two outside structures counted against random orders; self-check with broken copies · water_ab/scripts/predict.py, model5.py, water_ab/model, water_ab/results_cionly/model5 · tasks: T-18
 - C:recentre · the position step after placement: each placed water moved to the centre of the p >= 0.5 points around it inside the 2.4 A limits; nested choice of the setting, controls, later variants, 9SMI, two outside structures, self-check · water_ab/scripts/recentre.py, water_ab/results_cionly/recentre, option --recentre of water_ab/scripts/predict.py
 - C:missed · the new waters of bovine 7R44's leave-one-out list held against 9SMI, the same enzyme at 2.01 A that no step read: carried both ways, ceiling, floors (random order, random points, split by evidence, matched on room), tiers, evidence classes, reverse count, self-check with broken copies · water_ab/scripts/missed.py, water_ab/results_cionly/missed
-- C:where · where the waters of the 9SMI test sit in 7R44: subunit by the nearest protein atom, membrane-arm core, links in the network of titratable side chains and deposited waters, labels at both positions of a water, moved C-alpha atoms, three random floors (matched on room; the new waters' surroundings; the confirmed waters' surroundings), tables, viewer file, self-check that builds the page's sentences again, carries every point a second way and runs changes of its own code · water_ab/scripts/where.py, water_ab/results_cionly/where · tasks: T-20
-- C:bridges · the breaks of the membrane arm's network of 7R44 that 9SMI's waters close, and how many the list's new waters close beside like points; three link distances, stricter controls, viewer file, self-check · water_ab/scripts/bridges.py, water_ab/results_cionly/bridges · tasks: T-21
-- C:calibration · how far the networks' p is from a probability (made-up data, 75 networks on held-out structures), side lists fitted on halved and 0.65 scores beside the final list, note for the group on output layer and loss, self-check · water_ab/scripts/calibration.py, water_ab/results_cionly/calibration · tasks: T-22
+- C:where · where the waters of the 9SMI test sit in 7R44: subunit by the nearest protein atom, membrane-arm core, links in the network of titratable side chains and deposited waters, labels at both positions of a water, moved C-alpha atoms, three random floors (matched on room; the new waters' surroundings; the confirmed waters' surroundings), tables, viewer file, self-check that builds the page's sentences again, carries every point a second way and runs changes of its own code · water_ab/scripts/where.py, water_ab/results_cionly/where · tasks: T-20, T-20
+- C:bridges · the breaks of the membrane arm's network of 7R44 that 9SMI's waters close, and how many the list's new waters close beside like points; three link distances, stricter controls, viewer file, self-check · water_ab/scripts/bridges.py, water_ab/results_cionly/bridges · tasks: T-21, T-21, T-23
+- C:calibration · how far the networks' p is from a probability (made-up data, 75 networks on held-out structures), side lists fitted on halved and 0.65 scores beside the final list, note for the group on output layer and loss, self-check · water_ab/scripts/calibration.py, water_ab/results_cionly/calibration · tasks: T-22, T-22, T-23, T-24, T-26
 - C:misses · what the list still misses after the position step; the placement that centres while it places (not kept) · water_ab/scripts/misses.py, water_ab/results_cionly/misses/
 - C:neighbours · neighbouring waters as inputs of the second stage (a bundle of eleven; not kept) · water_ab/scripts/neighbours.py, water_ab/results_cionly/neighbours/
 - C:more_structures · a side test: the networks trained on 29 more Complex I structures of the PDB (first pass up, list not kept) · water_ab/scripts/more_structures.py, water_ab/results_cionly/more_structures/
@@ -97,33 +97,25 @@
 - D-48, D-49 --governs--> C:missed · 2026-12-18
 - L-11, L-16, L-22 --applies-to--> C:missed · 2026-12-18
 - C:where --depends-on--> C:missed, C:sitefiles, C:xstruct · 2026-12-18
-- T-20 --touched--> C:where, C:report · 2026-12-23
 - T-20 --decided--> D-50, D-51, D-52 · 2026-12-23
 - D-51, D-52 --governs--> C:where · 2026-12-23
 - L-04, L-11, L-16, L-22, L-26 --applies-to--> C:where · 2026-12-23
 - C:bridges --depends-on--> C:where, C:missed, C:sitefiles, C:xstruct · 2026-12-24
-- T-21 --touched--> C:bridges, C:report · 2026-12-24
 - T-21 --decided--> D-54, D-55, D-56 · 2026-12-24
 - D-51, D-55, D-56 --governs--> C:bridges · 2026-12-24
 - L-04, L-10, L-11, L-16, L-22, L-26 --applies-to--> C:bridges · 2026-12-24
 - C:calibration --depends-on--> C:cionly, C:position, C:train, C:energyinput, C:missed · 2026-12-24
-- T-22 --touched--> C:calibration, C:report · 2026-12-24
 - T-22 --decided--> D-57, D-58, D-59 · 2026-12-24
 - D-53, D-58, D-59 --governs--> C:calibration · 2026-12-24
 - L-01, L-04, L-10, L-11, L-16, L-18, L-22, L-26 --applies-to--> C:calibration · 2026-12-24
 - T-23 --decided--> D-60 · 2026-12-24
-- T-23 --touched--> C:calibration, C:bridges, C:report · 2026-12-24
 - T-24 --decided--> D-61 · 2026-12-24
 - T-24 --decided--> D-62 · 2026-12-24
-- T-24 --touched--> C:calibration, C:report · 2026-12-25
 - T-25 --decided--> D-63 · 2026-12-25
 - T-26 --decided--> D-64, D-65 · 2026-12-25
-- T-26 --touched--> C:calibration, C:report · 2026-12-25
 - D-65 --governs--> C:calibration · 2026-12-25
-- T-25 --touched--> C:report · 2026-12-25
 - D-62 --governs--> C:calibration · 2026-12-24
 - T-27 --decided--> D-66, D-67, D-68 · 2026-12-25
-- T-27 --touched--> C:report · 2026-12-25
 - D-68 --governs--> C:cionly · 2026-12-25
 - T-28 --touched--> C:recentre, C:model5, C:report · 2026-12-30
 - T-28 --decided--> D-69, D-70, D-71, D-72 · 2026-12-30
@@ -140,7 +132,7 @@
 - T-29 --decided--> D-74 · 2026-12-30
 - D-74 --governs--> C:misses · 2026-12-30
 - C:misses --depends-on--> C:recentre, C:cionly, C:xstruct · 2026-12-30
-- T-29 --taught--> L-10, L-01 (L-28 and L-29, merged into them at T-30) · 2026-12-30
+- T-29 --taught--> L-10, L-01 · 2026-12-30
 - L-01, L-10, L-16, L-22, L-26, L-27 --applies-to--> C:misses · 2026-12-30
 - T-29 --decided--> D-75 · 2026-12-30
 - T-30 --touched--> C:neighbours, C:report · 2026-12-30
@@ -154,11 +146,9 @@
 - C:more_structures --depends-on--> C:cionly, C:recentre, C:misses · 2026-12-30
 - T-31 --taught--> L-30 · 2026-12-30
 - L-01, L-16, L-22 --applies-to--> C:more_structures · 2026-12-30
-- T-32 --decided--> D-80 · 2026-12-30
 - T-32, T-33 --touched--> C:mix · 2026-12-30
 - T-33 --decided--> D-81 · 2026-12-30
 - D-81 --governs--> C:mix · 2026-12-30
-- D-81 --supersedes--> D-80 · 2026-12-30
 - C:mix --depends-on--> C:cionly, C:recentre, C:misses, C:more_structures · 2026-12-30
 - T-33 --taught--> L-31 · 2026-12-30
 - L-16, L-30, L-31 --applies-to--> C:mix · 2026-12-30
