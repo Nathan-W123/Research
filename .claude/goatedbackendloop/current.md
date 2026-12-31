@@ -14,8 +14,8 @@ Request: (user, 2026-12-30) "let's do the five hour test ... check in on the run
 - N1 · build · the script and the start of the grid run · after: none · done · handoff: running since 17:42 (machine clock), 28NI first; 7Z7V's grid reused from the outside run (same file)
 - N2 · build · grids of the eight other-species extras · after: N1 · done · handoff: all eight there by 19:08 (5 to 15 min each)
 - N3 · explore · rows and fit, set S (other species only) · after: N2 · done · handoff: +14 as placed, -36 after the step; not kept; pilots/p12_results/S_n8.json
-- N4 · build · grids of the 21 bovine extras · after: N2 · running · handoff:
-- N5 · explore · rows and fit, set F (all) · after: N4 · pending · handoff:
+- N4 · build · grids of the 21 bovine extras · after: N2 · done · handoff: all there at 00:20
+- N5 · explore · rows and fit, set F (all) · after: N4 · running · handoff:
 - N6 · verify · `fit --set 0` gives the stored list back (the directly affected check) · after: N1 · done · handoff: 7R44: 100.0% the same points as the stored list, 373,020 rows, 136 s
 
 ## Progress
@@ -26,6 +26,7 @@ Request: (user, 2026-12-30) "let's do the five hour test ... check in on the run
 - 2026-12-30 19:31 · first result, the eight other-species extras only (set S): as placed 2,906 deposited (+23), 1,596 map (-9), both +14; after the step 3,030 (-3), 1,714 (-33), both -36. Not kept (bar +88); inside the +-40 that other refit seeds give. Grids 9 of 29; the 21 bovine ones go on.
 - 2026-12-30 20:38 · interim, the eight other-species extras and the first four bovine ones (F_n12; 7R44 keeps its 7): as placed 2,937 deposited (+54), 1,617 map (+12), both +66; after the step 3,065 (+32), 1,747 (+0), both +32. Not kept (bar +88), but up from +14 and -36 with the bovine structures; 8OM1 gains most (+31 deposited). Grids 13 of 29.
 - 2026-12-30 22:14 · grids 21 of 29 (about 12 to 14 min each); rows made for all 21; no drop since 18:15.
+- 2026-12-31 00:21 · all 29 grids there (6.1 h after the restart, 12 to 17 min a bovine structure); rows made; the final fit (F_n29) started with the whole machine.
 
 ## Observations
 - 2026-12-30 · a background job dies when the turn ends: the machine was restarted about a minute after the last message (uptime 0 min at the next check-in). Files written before that survived. A long run needs the turn kept open, and a script that goes on where it stopped.
