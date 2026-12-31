@@ -572,3 +572,11 @@
 - Alternatives considered: the 5-hour pilot of a second stage trained with the extras (offered, not chosen for now); keep piloting (D-80).
 - Source: stated by user
 - Revisit if: the owner decides on structures outside the five, or wants the mix run on a new structure.
+
+### D-82 · A second stage trained with the extra structures is not kept (2026-12-31)
+- Decision: The long pilot ran once (T-34). With all 29 extras in the second stage's training the list gains +41 as placed and +20 after the position step (bar +88); as a member of the mix of five it changes nothing beyond the noise. Not kept; no repeat run, no page, no report-document entry.
+- Why: The user chose the test ("let's do the five hour test"). The result is inside what other refit seeds give (about +-40), and the map waters do not rise.
+- Alternatives considered: a second run with other seeds (a pass would have needed it; a fail does not); relabelling the extras with carried waters as the five are (not tried: no sign in the three readings that more or better rows help).
+- Source: recommended and approved (the user chose the test; the fail follows the rule fixed before it, D-79)
+- Revisit if: extras with labels of the five's kind (waters carried between structures) are wanted, or the owner allows outside structures and a larger set of high-resolution ones exists.
+

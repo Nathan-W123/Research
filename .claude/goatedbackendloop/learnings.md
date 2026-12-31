@@ -127,6 +127,13 @@ Sessions: 1 · Last consolidated: 2026-12-30 (T-30)
 - Scope: workflow
 - Status: provisional
 - Outcomes:
+### L-32 · In a cloud session a background job dies when the turn ends; keep the turn open and make long runs resumable
+- Observation: a six-hour run started with nohup was stopped about a minute after the turn ended: the machine was restarted (uptime 0 min at the next wake-up). Files already written survived; the process did not.
+- Evidence: 2026-12-30 · T-34: grid run started 17:42, dead by 17:48; restarted 18:15 and kept alive for 6.6 hours by foreground waits of under ten minutes each
+- Adjustment: for a run longer than a turn, write each unit of work to disk as it finishes and skip what is there on restart; keep the turn open with foreground waits; push the script, the resume command and each result as it comes. Do not rely on a scheduled wake-up to find the job still running.
+- Scope: stack: Claude Code cloud session
+- Status: provisional
+- Outcomes: +2026-12-30 helped: the restart cost five minutes of work, not the run
 ## Retired
 - L-28 (review reads a still tree) · merged into L-10 at T-30
 - L-29 (count the named failure before and after) · merged into L-01 at T-30

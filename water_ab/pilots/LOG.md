@@ -40,3 +40,20 @@ Notes
 - Three of the five members were trained with Complex I structures outside the five (an earlier version of this note said four), and one more is the boosted first stage: using any mix as the final list is the owner's decision. Without outside structures a mix of three or more model types passes as placed (+127; +147 and +122) but not reliably with the position step (+73; +37 and +113); networks + boosting alone passed in run 1 only (+101, then +66).
 - Where the pilots stand: the mean of five pipelines is the best list found and holds on two runs. More members of the same kinds add nothing. The untried levers are long ones (a second stage trained with the extra structures, about 5 hours).
 - 2026-12-30, later: the mix of five is now built by `scripts/mix.py`, with list files, a page (`results_cionly/mix/mix.md`), a self-check and one independent recount.
+
+## 2026-12-31 · the long pilot: a second stage trained with the extra structures too
+
+`p12_stage2_extras.py` (`grid`, `rows`, `fit`; goes on where it stopped). The first stage is the final list's networks; for a held-out structure the second stage also gets the p >= 0.5 points of the extras, scored by that structure's own networks and labelled against the extras' deposited waters. Extras of the held-out structure's family are left out (7R44: 7 extras). One run. Final list: 2,883 deposited, 1,605 map as placed; 3,033 and 1,747 after the step. Result files: `pilots/p12_results/`.
+
+| Extras in the second stage | As placed: deposited, map, both | After the step: deposited, map, both | Passes the bar (+88) |
+|---|---|---|---|
+| none (the check) | the stored list, point for point (7R44) | | |
+| the 8 of other species | 2,906 (+23), 1,596 (−9), +14 | 3,030 (−3), 1,714 (−33), −36 | no |
+| those and the first 4 bovine | 2,937 (+54), 1,617 (+12), +66 | 3,065 (+32), 1,747 (0), +32 | no |
+| all 29 | 2,924 (+41), 1,605 (0), +41 | 3,069 (+36), 1,731 (−16), +20 | no |
+
+- Not kept. With all 29 the change is inside what other refit seeds give (about ±40). 8OM1 gains (+39 deposited, +5 map as placed); 7O71 and 7ZMB lose map waters (−15, −13).
+- Rows of the second stage go from about 350,000 to about 2.5 million a structure; the placed points change a lot (42% to 54% the same grid points as the stored list) while the counts hardly move.
+- As a member of the mix of five (`p13_mix_sixth.py`, reported run): as a sixth member +191 as placed and +122 after the step, in place of the networks +212 and +132, against the mix's +183 and +125. Inside the noise.
+- Cost: 6.1 hours for the cavity grids of 28 structures (5 to 17 minutes each, the Dowser energies), 40 minutes for the last fit. The grids stay in `data/more/cand/` (not in the repository).
+- Where the pilots stand now: extra structures have been tried in the first stage (networks, boosting, trees) and in the second stage. Only the mix of pipelines passes the bar.

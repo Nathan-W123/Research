@@ -1,0 +1,247 @@
+{
+ "set": "F",
+ "refits": 5,
+ "structures": {
+  "8OM1": {
+   "extras": [
+    "28NI",
+    "6ZKA",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y",
+    "7QSM",
+    "7R41",
+    "7R42",
+    "7R43",
+    "7R45",
+    "7R46",
+    "7R47",
+    "7R48",
+    "7R4C",
+    "7R4D",
+    "7R4F",
+    "7R4G",
+    "8Q48",
+    "8Q49",
+    "8Q4A",
+    "9R12",
+    "9R13",
+    "9R14",
+    "9R15",
+    "9SMF",
+    "9SMG"
+   ],
+   "rows": [
+    334062,
+    2456207
+   ],
+   "same as the stored list": 0.4231337767923134
+  },
+  "7O71": {
+   "extras": [
+    "28NI",
+    "6ZKA",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y",
+    "7QSM",
+    "7R41",
+    "7R42",
+    "7R43",
+    "7R45",
+    "7R46",
+    "7R47",
+    "7R48",
+    "7R4C",
+    "7R4D",
+    "7R4F",
+    "7R4G",
+    "8Q48",
+    "8Q49",
+    "8Q4A",
+    "9R12",
+    "9R13",
+    "9R14",
+    "9R15",
+    "9SMF",
+    "9SMG"
+   ],
+   "rows": [
+    355175,
+    2528923
+   ],
+   "same as the stored list": 0.4586080586080586
+  },
+  "7R44": {
+   "extras": [
+    "28NI",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y"
+   ],
+   "rows": [
+    373020,
+    694801
+   ],
+   "same as the stored list": 0.537758346581876
+  },
+  "7ZMB": {
+   "extras": [
+    "28NI",
+    "6ZKA",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y",
+    "7QSM",
+    "7R41",
+    "7R42",
+    "7R43",
+    "7R45",
+    "7R46",
+    "7R47",
+    "7R48",
+    "7R4C",
+    "7R4D",
+    "7R4F",
+    "7R4G",
+    "8Q48",
+    "8Q49",
+    "8Q4A",
+    "9R12",
+    "9R13",
+    "9R14",
+    "9R15",
+    "9SMF",
+    "9SMG"
+   ],
+   "rows": [
+    358895,
+    2599697
+   ],
+   "same as the stored list": 0.47649734647460196
+  },
+  "6YJ4": {
+   "extras": [
+    "28NI",
+    "6ZKA",
+    "7P64",
+    "7P7C",
+    "7Z7S",
+    "7Z7V",
+    "8QBY",
+    "9F5Y",
+    "7QSM",
+    "7R41",
+    "7R42",
+    "7R43",
+    "7R45",
+    "7R46",
+    "7R47",
+    "7R48",
+    "7R4C",
+    "7R4D",
+    "7R4F",
+    "7R4G",
+    "8Q48",
+    "8Q49",
+    "8Q4A",
+    "9R12",
+    "9R13",
+    "9R14",
+    "9R15",
+    "9SMF",
+    "9SMG"
+   ],
+   "rows": [
+    351089,
+    2543574
+   ],
+   "same as the stored list": 0.45078668130259786
+  }
+ },
+ "as placed": {
+  "deposited": 2924,
+  "map": 1605,
+  "stored deposited": 2883,
+  "stored map": 1605,
+  "gain": 41,
+  "kept": false,
+  "failed": [
+   "both sets together rise by at least 1 point",
+   "at least four of five structures rise"
+  ],
+  "new on density %": 25.6,
+  "stored new on density %": 25.1,
+  "per structure": {
+   "8OM1": [
+    39,
+    5
+   ],
+   "7O71": [
+    -4,
+    -15
+   ],
+   "7R44": [
+    5,
+    13
+   ],
+   "7ZMB": [
+    0,
+    -13
+   ],
+   "6YJ4": [
+    1,
+    10
+   ]
+  }
+ },
+ "after the step": {
+  "deposited": 3069,
+  "map": 1731,
+  "stored deposited": 3033,
+  "stored map": 1747,
+  "gain": 20,
+  "kept": false,
+  "failed": [
+   "both sets together rise by at least 1 point",
+   "at least four of five structures rise",
+   "map waters found do not fall"
+  ],
+  "new on density %": 27.3,
+  "stored new on density %": 27.1,
+  "per structure": {
+   "8OM1": [
+    33,
+    -4
+   ],
+   "7O71": [
+    3,
+    -23
+   ],
+   "7R44": [
+    8,
+    8
+   ],
+   "7ZMB": [
+    -12,
+    -15
+   ],
+   "6YJ4": [
+    4,
+    18
+   ]
+  }
+ }
+}

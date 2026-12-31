@@ -1,6 +1,6 @@
 # Current task
 Task: T-34
-Status: building
+Status: done
 Request: (user, 2026-12-30) "let's do the five hour test ... check in on the run and actively cache anything important incase something drops"
 
 ## Brief
@@ -15,7 +15,7 @@ Request: (user, 2026-12-30) "let's do the five hour test ... check in on the run
 - N2 · build · grids of the eight other-species extras · after: N1 · done · handoff: all eight there by 19:08 (5 to 15 min each)
 - N3 · explore · rows and fit, set S (other species only) · after: N2 · done · handoff: +14 as placed, -36 after the step; not kept; pilots/p12_results/S_n8.json
 - N4 · build · grids of the 21 bovine extras · after: N2 · done · handoff: all there at 00:20
-- N5 · explore · rows and fit, set F (all) · after: N4 · running · handoff:
+- N5 · explore · rows and fit, set F (all) · after: N4 · done · handoff: +41 as placed, +20 after the step; not kept; pilots/p12_results/F_n29.json
 - N6 · verify · `fit --set 0` gives the stored list back (the directly affected check) · after: N1 · done · handoff: 7R44: 100.0% the same points as the stored list, 373,020 rows, 136 s
 
 ## Progress
@@ -27,6 +27,7 @@ Request: (user, 2026-12-30) "let's do the five hour test ... check in on the run
 - 2026-12-30 20:38 · interim, the eight other-species extras and the first four bovine ones (F_n12; 7R44 keeps its 7): as placed 2,937 deposited (+54), 1,617 map (+12), both +66; after the step 3,065 (+32), 1,747 (+0), both +32. Not kept (bar +88), but up from +14 and -36 with the bovine structures; 8OM1 gains most (+31 deposited). Grids 13 of 29.
 - 2026-12-30 22:14 · grids 21 of 29 (about 12 to 14 min each); rows made for all 21; no drop since 18:15.
 - 2026-12-31 00:21 · all 29 grids there (6.1 h after the restart, 12 to 17 min a bovine structure); rows made; the final fit (F_n29) started with the whole machine.
+- 2026-12-31 00:54 · final, all 29 extras: as placed 2,924 deposited (+41), 1,605 map (+0), both +41; after the step 3,069 (+36), 1,731 (-16), both +20. Not kept. As a member of the mix of five (p13): +191 and +122 as a sixth, +212 and +132 in place of the networks, against +183 and +125: inside the noise.
 
 ## Observations
 - 2026-12-30 · a background job dies when the turn ends: the machine was restarted about a minute after the last message (uptime 0 min at the next check-in). Files written before that survived. A long run needs the turn kept open, and a script that goes on where it stopped.
@@ -34,10 +35,6 @@ Request: (user, 2026-12-30) "let's do the five hour test ... check in on the run
 ## Pending question
 
 ## Handoff
-- If the run has dropped (no `p12_stage2_extras.py grid` process and grids missing), start it again; it skips what is there:
-  `cd /home/user/Research/water_ab && export DOWSER_DIR=/tmp/claude-0/s/182523823106/scratchpad/dowser_src/DowserPy-main/bin/dowser && (nohup python3 -I -u pilots/p12_stage2_extras.py grid --dowser-dir "$DOWSER_DIR" >> data/more/cand/grid.log 2>&1 &)`
-  (if the scratchpad was cleared, DowserPy has to be unpacked again from the user's upload before the grid can go on)
-- What is there: `python3 -I pilots/p12_stage2_extras.py status`; lines of progress: `data/more/cand/progress.log`.
-- After the eight other-species grids: `nice -n 10 python3 -I -u pilots/p12_stage2_extras.py rows` then `... fit --set 0 --only 7R44` (must print 100.0% same points) and `... fit --set S`.
-- After all 29: `rows` then `fit --set F`. Results: `pilots/p12_results/<set>_n<count>.json`.
-- One heavy job at a time, except rows/fit of set S niced beside the grid run.
+- Done: a negative result. Nothing changes the final list or the mix.
+- The cavity grids and rows of the 29 extras are in `water_ab/data/more/cand/` (this machine only): any further test that needs every point of the extras can start from them.
+- Check run (notest): `python3 -I -u pilots/p12_stage2_extras.py fit --set 0 --only 7R44` -> 100.0% the same points as the stored list.
